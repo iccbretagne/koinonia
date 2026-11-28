@@ -19,7 +19,9 @@ export async function GET(request: Request, { params }: Params) {
     if (file.kind === "pdf") {
       const name = `${file.name.replace(/\.pdf$/i, "") || "document"}.pdf`;
       headers["Content-Type"] = "application/pdf";
-      headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(name)}`;
+      // RFC 8187 : ' ( ) * ne sont pas admis tels quels, `encodeURIComponent` les laisse passer.
+      const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+      headers["Content-Disposition"] = `attachment; filename*=UTF-8''${encoded}`;
     } else {
       headers["Content-Type"] = "image/webp";
     }

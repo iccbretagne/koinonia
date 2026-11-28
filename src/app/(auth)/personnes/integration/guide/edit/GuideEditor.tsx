@@ -131,6 +131,8 @@ export default function GuideEditor({ initial }: { readonly initial: GuideDraftV
 
   const images = library.filter((a) => a.kind === "image");
   const imageIds = assetUsagesOf(doc).filter((u) => !u.pdf).map((u) => u.assetId);
+  // « Utilisé » : brouillon et version publiée enregistrés, mais aussi le brouillon à l'écran.
+  const onScreen = new Set(assetUsagesOf(doc).map((u) => u.assetId));
   const tools = { assetUrl: guideAssetUrl, upload, library: images, pool: [...new Set([...imageIds, ...images.map((a) => a.id)])] };
   const options: EditorUsage = {
     usage: "guide",
@@ -288,7 +290,7 @@ export default function GuideEditor({ initial }: { readonly initial: GuideDraftV
                                   <img src={guideAssetUrl(a.id, 640)} alt="" className="h-12 w-16 rounded-chip border border-line object-cover" />
                                 )}
                                 <span className="min-w-0 flex-1 truncate text-[15px] text-ink">{label}</span>
-                                {a.usedIn.draft.length + a.usedIn.published.length > 0 ? (
+                                {onScreen.has(a.id) || a.usedIn.draft.length + a.usedIn.published.length > 0 ? (
                                   <span className="text-[13px] text-ink-muted">Utilisé</span>
                                 ) : (
                                   <IconButton icon={Trash2} aria-label={`Supprimer « ${label} »`} onClick={() => setRemoving(a)} />

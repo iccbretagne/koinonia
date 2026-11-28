@@ -10,7 +10,9 @@ const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 export async function GET() {
   try {
     const { churchId } = await requireCurrentGuideEdit();
-    return successResponse(await listGuideAssets(churchId));
+    const response = successResponse(await listGuideAssets(churchId));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     return errorResponse(error);
   }
