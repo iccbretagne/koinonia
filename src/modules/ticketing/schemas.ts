@@ -15,7 +15,7 @@ export { blockingChecks, readinessChecks, type ReadinessCheck, type ReadinessEve
 export * from "@/lib/site-engine/site-schemas";
 export * from "./site-describe";
 export { RichTextError, parseInline, parseRichText, richTextToMarkdown } from "@/lib/site-engine/rich-text";
-export { MIN_CONTRAST, contrastIssues, contrastRatio, hexToRgb, luminance, surfaceColors, worstContrast, type ContrastIssue } from "@/lib/site-engine/contrast";
+export { MIN_CONTRAST, MIN_CONTRAST_LARGE, contrastIssues, contrastRatio, hexToRgb, luminance, readableOn, surfaceColors, worstContrast, type ContrastIssue } from "@/lib/site-engine/contrast";
 
 /**
  * Schémas purs de la billetterie (spec 074), partagés par les contrats d'API (ADR-0023), les

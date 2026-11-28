@@ -128,7 +128,7 @@ export function describeSite(only?: string): SiteDescription[] {
 export function describeSiteText(descriptions: SiteDescription[]): string {
   return descriptions
     .map((d) => {
-      const head = d.kind === "block" ? `Bloc « ${d.subject} »` : `Structure « ${d.subject} »${d.subject === "band" ? " (bande : fond, textColor, blocks)" : ""}`;
+      const head = d.kind === "block" ? `Bloc « ${d.subject} »` : `Structure « ${d.subject} »${d.subject === "band" ? " (bande : fond, textColor, blocks, columns, width)" : ""}`;
       const lines = d.fields.map((f) => {
         const bits = [f.type, f.required ? "obligatoire" : "facultatif", f.limits, f.values ? `valeurs : ${f.values.join(", ")}` : undefined, f.default !== undefined ? `défaut ${JSON.stringify(f.default)}` : undefined, f.description].filter(Boolean);
         return `- ${f.path || "(racine)"} : ${bits.join(" ; ")}`;

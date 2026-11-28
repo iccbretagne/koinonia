@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Images } from "lucide-react";
-import { Select, buttonClasses } from "@/components/ui";
+import { Select, Switch, buttonClasses } from "@/components/ui";
 import { PALETTE_KEYS, PALETTE_LABEL, SITE_FONTS, SITE_FONT_LABEL, type SiteDocument } from "@/lib/site-engine/site-schemas";
 import { BackgroundFields, ImageField, type ImageTools } from "./SiteFields";
 
@@ -58,6 +58,7 @@ export default function ThemeFields({
         <ImageField label="Logo" current={doc.theme.logoAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.logoAssetId = id))} onClear={() => edit((d) => void delete d.theme.logoAssetId)} />
         <ImageField label="Image d'en-tête" current={doc.theme.headerAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.headerAssetId = id))} onClear={() => edit((d) => void delete d.theme.headerAssetId)} />
         <BackgroundFields label="Fond de page" value={doc.theme.background} tools={tools} onChange={(bg) => edit((d) => void (d.theme.background = bg))} />
+        <Switch label="Apparition légère des bandes" description="Coupée pour les personnes qui demandent moins d'animations." checked={!!doc.theme.animations} onChange={(on) => edit((d) => void (d.theme.animations = on || undefined))} />
       </Card>
     </>
   );
