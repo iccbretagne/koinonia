@@ -46,6 +46,7 @@ let portalDraft: SiteDocument;
 let guideDraft: SiteDocument;
 let version = 0;
 let published = false;
+let liveDocument: SiteDocument | null = null;
 let assets: { id: string; kind: "image" | "pdf"; name: string; alt: string; width: number; height: number; bytes: number; usedIn: { draft: string[]; published: string[] } }[] = [];
 let pending = 0;
 let assetState: { pending: boolean } | null = { pending: true };
@@ -64,6 +65,7 @@ const view = (draft: SiteDocument) => ({
 
 const portal = {
   getPortal: vi.fn(async () => view(portalDraft)),
+  publishedPortalDocument: vi.fn(async () => liveDocument),
   saveDraft: vi.fn(async (_c: string, _u: string, doc: SiteDocument) => {
     portalDraft = doc;
     version++;
@@ -82,6 +84,7 @@ vi.mock("@/modules/portal", () => portal);
 
 const integration = {
   getGuideDraft: vi.fn(async () => view(guideDraft)),
+  publishedGuideDocument: vi.fn(async () => liveDocument),
   saveGuideDraft: vi.fn(async (_c: string, _u: string, doc: SiteDocument) => {
     guideDraft = doc;
     version++;
@@ -131,6 +134,7 @@ beforeEach(() => {
   guideDraft = defaultGuideDocument();
   version = 0;
   published = false;
+  liveDocument = null;
   assets = [];
   pending = 0;
   assetState = { pending: true };
@@ -387,5 +391,82 @@ describe("lectures", () => {
     expect(guide).toContain("Bloc « checklist »");
     expect(guide).not.toContain("Bloc « channel »");
     expect((await call("describe_portal_blocks")).text).toContain("Bloc « channel »");
+  });
+});
+
+describe("l'accord porte sur ce qui sera réellement modifié", () => {
+  const band = (...titles: string[]) => ({ background: { kind: "none" }, textColor: "text", blocks: titles.map(heading) });
+  const bands = () => page(guideDraft, "notre-mission").sections;
+  const at = { type: "block", page: "notre-mission" };
+  beforeEach(() => {
+    page(guideDraft, "notre-mission").sections = [band("Premier"), band("Deuxième", "Bis"), band("Troisième")] as never;
+  });
+
+  it("lot : supprimer la bande 0 deux fois montre et surveille les deux bandes perdues", async () => {
+    const operations = [0, 0].map((n) => ({ ...at, op: "delete", target: "band", band: n }));
+    const shown = await preview("edit_guide_batch", { operations });
+    expect(shown.text).toContain("Premier");
+    expect(shown.text).toContain("Deuxième");
+    (bands()[1].blocks[0] as { title: string }).title = "Changé ailleurs";
+    expect((await confirm("edit_guide_batch")).text).toContain("ont changé");
+    expectNoWrite();
+  });
+
+  it("lot : supprimer la bande 0 puis le bloc 0 de la nouvelle bande 0", async () => {
+    const operations = [
+      { ...at, op: "delete", target: "band", band: 0 },
+      { ...at, op: "delete", target: "block", band: 0, block: 0 },
+    ];
+    expect((await preview("edit_guide_batch", { operations })).text).toMatch(/2\. Bloc : delete[\s\S]*contenu supprimé : «[^\n]*Deuxième/);
+    (bands()[1].blocks[0] as { title: string }).title = "Changé ailleurs";
+    expect((await confirm("edit_guide_batch")).text).toContain("ont changé");
+    expectNoWrite();
+
+    await preview("edit_guide_batch", { operations });
+    expect((await confirm("edit_guide_batch")).structured.done).toBe(true);
+    expect(bands()).toHaveLength(2);
+  });
+
+  it("champ sans effet : refusé, jamais annoncé", async () => {
+    const block = { op: "delete", target: "block", page: "notre-mission", band: 0, block: 0 };
+    for (const input of [
+      { ...block, hidden: true },
+      { ...block, op: "move", direction: "down", markdown: "x" },
+      { op: "update", target: "band", page: "notre-mission", band: 0, hidden: true },
+      { op: "update", target: "block", page: "notre-mission", band: 0, block: 0, markdown: "x", bandFields: { columns: 2 } },
+      { op: "update", target: "block", page: "notre-mission", band: 0, block: 0, markdown: "x", blockData: heading("y") },
+    ]) {
+      expect((await preview("edit_guide_block", input)).text, JSON.stringify(input)).toContain("Sans effet");
+    }
+    expect((await preview("edit_guide_page", { op: "delete", slug: "notre-mission", page: { title: "X" } })).text).toContain("Sans effet");
+    expect(mcp.createConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("suppression d'une bande ou d'une page : le contenu perdu est listé", async () => {
+    expect((await preview("edit_guide_block", { op: "delete", target: "band", page: "notre-mission", band: 1 })).text).toMatch(/Deuxième[\s\S]*Bis/);
+    expect((await preview("edit_guide_page", { op: "delete", slug: "notre-mission" })).text).toMatch(/contenu supprimé[\s\S]*Premier[\s\S]*Troisième/);
+  });
+
+  it("nouveau texte montré en entier ; coupé, la coupure est annoncée et tous les liens listés", async () => {
+    const create = { op: "create", target: "block", page: "notre-mission", band: 0 };
+    const short = await preview("edit_guide_block", { ...create, markdown: `${"mot ".repeat(200)}fin du texte` });
+    expect(short.text).toContain("fin du texte");
+    expect(short.text).not.toContain("tronqué");
+    const long = await preview("edit_guide_block", { ...create, markdown: `${`${"mot ".repeat(400)}\n\n`.repeat(4)}[ici](https://exemple.test/cache)` });
+    expect(long.text).toContain("tronqué");
+    expect(long.text).toContain("liens (1) : « https://exemple.test/cache »");
+  });
+
+  it("publication : pages ajoutées, retirées, modifiées et thème, face à la version publiée", async () => {
+    published = true;
+    liveDocument = structuredClone(guideDraft);
+    page(guideDraft, "notre-mission").title = "Mission revue";
+    guideDraft.pages = guideDraft.pages.filter((p) => p.slug !== "grandissons-ensemble");
+    guideDraft.pages.push({ ...structuredClone(page(guideDraft, "notre-mission")), slug: "nouveau", title: "Nouveau chapitre" });
+    const { text } = await preview("publish_guide", { op: "publish" });
+    expect(text).toContain("Pages ajoutées : « Nouveau chapitre » [nouveau]");
+    expect(text).toContain("Pages retirées : « Grandissons ensemble » [grandissons-ensemble]");
+    expect(text).toContain("Pages modifiées : « Mission revue » [notre-mission]");
+    expect(text).toContain("Thème : inchangé");
   });
 });

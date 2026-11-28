@@ -11,7 +11,7 @@ import { richTextToMarkdown } from "@/lib/site-engine/rich-text";
 import { assetUsagesOf, backgroundSchema, themeSchema, type SiteBlock, type SiteDocument } from "@/lib/site-engine/site-schemas";
 import { consumeConfirmation, createConfirmation, publicOrigin } from "@/modules/mcp";
 import { type ActionContext, type ActionResult, type McpActionDef, CHANGED, EXPIRED, confirmInput, fingerprint, previewText, refusal } from "./common";
-import { describeOperation, documentOps, portionOf, themePatch, type DocumentOperation, type DocumentUsage } from "./document-ops";
+import { documentChanges, documentOps, themePatch, type DocumentOperation, type DocumentUsage } from "./document-ops";
 
 /**
  * Contenus de pages par l'assistant (spec 094) : portail d'accueil et guide du conseiller. Mêmes
@@ -65,6 +65,8 @@ export interface ContentSpec {
   /** Lignes propres à l'usage dans la lecture (adresse, avertissements) ; données jointes au résultat. */
   extras: (ctx: ActionContext, view: ContentView) => Promise<{ lines: string[]; structured: Record<string, unknown> }>;
   publishSummary: (ctx: ActionContext, view: ContentView) => Promise<string[]>;
+  /** Version publiée telle qu'enregistrée, pour dire ce que publier changerait. */
+  published: (ctx: ActionContext) => Promise<SiteDocument | null>;
   save: (ctx: ActionContext, document: SiteDocument, updatedAt: string) => Promise<unknown>;
   publish: (ctx: ActionContext, updatedAt: string) => Promise<unknown>;
   unpublish: (ctx: ActionContext) => Promise<unknown>;
@@ -128,21 +130,6 @@ const pageData = (page: SiteDocument["pages"][number], detailed: boolean) => ({
     })),
   }),
 });
-
-/** Ce qu'une opération apporte et ce qu'elle vise, montré à la personne avant son accord. */
-function operationText(draft: SiteDocument, op: DocumentOperation): string {
-  if (op.type !== "block") return describeOperation(op);
-  const added = op.markdown ?? JSON.stringify(op.blockData ?? op.bandFields);
-  const band = draft.pages.find((p) => p.slug === op.page)?.sections[op.band ?? -1];
-  const target = op.target === "block" && op.block !== undefined ? band?.blocks[op.block] : undefined;
-  return [
-    describeOperation(op),
-    added ? `   nouveau contenu : ${quoted(added, 400)}` : "",
-    target && op.op !== "create" ? `   bloc visé actuellement : ${quoted(JSON.stringify(target), 200)}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
 
 const zodRefusal = (error: z.ZodError) => error.issues.map((i) => `${i.path.join(".") || "saisie"} : ${i.message}`).join(" ; ");
 
@@ -329,13 +316,13 @@ export function contentActions(spec: ContentSpec): McpActionDef[] {
       const kinds = new Map((await spec.assets.list(ctx)).map((a) => [a.id, a.kind]));
       if (usages.some((u) => kinds.get(u.assetId) !== (u.pdf ? "pdf" : "image"))) return FOREIGN_ASSET;
     }
-    const lines = list.map((op, i) => `${list.length > 1 ? `${i + 1}. ` : ""}${operationText(draft, op)}`);
+    const lines = ops.describe(draft, list);
     return { lines: ["Brouillon seulement : rien n'est visible tant qu'il n'est pas publié.", ...lines], payload: { ops: JSON.parse(JSON.stringify(list)) as DocumentOperation[] } };
   }
 
   const opsState = async (p: OpsPayload, ctx: ActionContext) => {
     const { draft } = await spec.view(ctx);
-    return p.ops.map((op) => portionOf(draft, op));
+    return ops.portions(draft, p.ops);
   };
 
   /** Les opérations sont réappliquées sur le brouillon courant, puis enregistrées par le service de l'écran. */
@@ -502,7 +489,9 @@ export function contentActions(spec: ContentSpec): McpActionDef[] {
       const checked = ops.validate(view.draft);
       if (typeof checked === "string") return untrustedText(checked, 1500);
       const intro = view.published && !view.unpublishedChanges ? "Le brouillon est identique à la version publiée." : `Publier le brouillon du ${spec.label}`;
-      return { lines: [intro, ...(await spec.publishSummary(ctx, view)), screen], payload };
+      const live = view.published ? await spec.published(ctx) : null;
+      const changes = view.published && !live ? ["Version publiée illisible : comparaison impossible."] : documentChanges(live, view.draft);
+      return { lines: [intro, ...changes, ...(await spec.publishSummary(ctx, view)), screen], payload };
     },
     state: async (_p, ctx) => {
       const view = await spec.view(ctx);

@@ -86,6 +86,12 @@ export async function getPortal(churchId: string, userId: string): Promise<Porta
   };
 }
 
+/** Instantané publié de l'église, pour le comparer au brouillon ; `null` s'il n'y en a pas. */
+export async function publishedPortalDocument(churchId: string): Promise<SiteDocument | null> {
+  const row = await prisma.churchPortal.findUnique({ where: { churchId }, select: { published: true } });
+  return read(row?.published);
+}
+
 /** Validation commune au brouillon et à la publication : schéma, lisibilité, images du portail. */
 async function validate(portalId: string, input: unknown): Promise<SiteDocument> {
   const doc = portalDocumentSchema.parse(input) as unknown as SiteDocument;

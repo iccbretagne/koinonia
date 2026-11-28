@@ -914,7 +914,9 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
   revérifiés à chaque appel. Aucun outil ne touche un dossier, une demande, une personne ou la
   mention de confidentialité, et aucune question n'entre dans `MCP_TOOLS`. Opérations de document
   partagées avec le site d'événement (`_actions/document-ops.ts`, avec `duplicate` et `hidden` pour
-  ces deux usages) ; empreinte limitée à la portion touchée ; fichiers en attente plafonnés à 10 et
+  ces deux usages) ; empreinte limitée à la portion touchée, lue opération par opération sur le document
+  intermédiaire ; champ sans effet refusé ; résumé montrant le texte écrit, les liens et le contenu
+  supprimé ; publication listant les pages et le thème changés ; fichiers en attente plafonnés à 10 et
   purgés après une heure (tâche cron `content-assets-purge`), PDF par adresse sous la même garde
   SSRF que les images (`safeFetchPdf`)
 

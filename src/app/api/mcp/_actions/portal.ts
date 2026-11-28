@@ -53,6 +53,7 @@ export const PORTAL_ACTIONS: McpActionDef[] = contentActions({
     const state = await publicState(ctx, view.draft);
     return [`Visible de tous à l'adresse ${state.address}`, ...state.warnings.map((w) => `ATTENTION : ${quoted(w, 200)}`)];
   },
+  published: async (ctx) => (await portal()).publishedPortalDocument(ctx.churchId),
   save: async (ctx, document, updatedAt) => (await portal()).saveDraft(ctx.churchId, ctx.session.user.id, document, updatedAt),
   publish: async (ctx, updatedAt) => (await portal()).publish(ctx.churchId, ctx.session.user.id, updatedAt),
   unpublish: async (ctx) => (await portal()).unpublish(ctx.churchId, ctx.session.user.id),

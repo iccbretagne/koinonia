@@ -12,7 +12,7 @@ import { safeFetchImage } from "@/lib/safe-fetch";
 import { publicOrigin } from "@/modules/mcp";
 import { type ActionContext, type ActionResult, type McpActionDef, refusal } from "./common";
 import { eventAction, eventFor, eventRef, type Prepared } from "./ticketing";
-import { describeOperation, documentOps, portionOf, themePatch, type DocumentOperation } from "./document-ops";
+import { documentOps, themePatch, type DocumentOperation } from "./document-ops";
 import { paths } from "@/lib/paths";
 
 /**
@@ -198,14 +198,14 @@ interface OpsPayload {
 /** Empreinte : la portion du brouillon que les opérations touchent n'a pas bougé depuis l'aperçu. */
 const opsState = async (p: { eventId?: string; ops?: SiteOperation[] }) => {
   const { draft } = await (await ticketing()).getSite(p.eventId!);
-  return (p.ops ?? []).map((op) => portionOf(draft, op));
+  return site.portions(draft, p.ops ?? []);
 };
 
 async function prepareOps(event: { id: string; title: string }, ops: SiteOperation[]): Promise<Prepared<OpsPayload> | string> {
-  const site = await (await ticketing()).getSite(event.id);
-  const next = applyOperations(site.draft, ops);
+  const { draft } = await (await ticketing()).getSite(event.id);
+  const next = applyOperations(draft, ops);
   if (typeof next === "string") return next;
-  const lines = ops.length === 1 ? [describeOperation(ops[0])] : ops.map((op, i) => `${i + 1}. ${describeOperation(op)}`);
+  const lines = site.describe(draft, ops);
   return { lines: [`Site de « ${event.title} » (brouillon, non publié tant que vous ne le publiez pas)`, ...lines], payload: { eventId: event.id, ops: jsonify(ops) } };
 }
 

@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { quoted } from "@/core/assistant";
 import { contrastIssues } from "@/lib/site-engine/contrast";
 import { explainIssues } from "@/lib/site-engine/describe";
-import { RichTextError, parseRichText } from "@/lib/site-engine/rich-text";
+import { RichTextError, parseRichText, richTextToMarkdown } from "@/lib/site-engine/rich-text";
 import { PALETTE_KEYS, backgroundSchema, themeSchema, type SiteBlock, type SiteDocument, type SitePage, type SiteSection } from "@/lib/site-engine/site-schemas";
 
 /**
@@ -56,8 +57,8 @@ export const themePatch = z
     fonts: themeSchema.shape.fonts.partial().optional(),
     background: backgroundSchema.optional(),
     animations: z.boolean().optional().describe("Apparition légère des bandes"),
-    logoAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer le logo"),
-    headerAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
+    logoAssetId: z.string().min(1).nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer le logo"),
+    headerAssetId: z.string().min(1).nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
   })
   .strict();
 
@@ -87,6 +88,120 @@ function withoutAnchor<T extends { anchor?: string }>(value: T): T {
 function setHidden(target: { hidden?: boolean }, hidden: boolean) {
   if (hidden) target.hidden = true;
   else delete target.hidden;
+}
+
+/**
+ * Champs fournis que l'opération n'appliquerait pas : refusés, pour que le résumé montré à la
+ * personne n'annonce jamais un effet qui n'aura pas lieu.
+ */
+function ignoredFields(o: DocumentOperation): string | null {
+  if (o.type === "theme") return null;
+  const writes = o.op === "create" || o.op === "update";
+  const refused: [boolean, string][] =
+    o.type === "page"
+      ? [
+          [o.page !== undefined && (o.op === "move" || o.op === "delete"), "`page`"],
+          [o.slug !== undefined && o.op === "create", "`slug` hors de `page` (utilisez `page.slug`)"],
+          [o.direction !== undefined && o.op !== "move", "`direction`"],
+        ]
+      : [
+          [o.direction !== undefined && o.op !== "move", "`direction`"],
+          [o.position !== undefined && o.op !== "create" && o.op !== "duplicate", "`position`"],
+          [o.hidden !== undefined && (o.target === "band" || !writes), o.target === "band" ? "`hidden` sur une bande (utilisez `bandFields.hidden` avec op update)" : "`hidden`"],
+          [(o.blockData !== undefined || o.markdown !== undefined) && (o.target === "band" || !writes), "`blockData` / `markdown`"],
+          [o.bandFields !== undefined && (o.target === "block" || !writes), "`bandFields`"],
+          [o.block !== undefined && (o.target === "band" || o.op === "create"), "`block` (à la création, utilisez `position`)"],
+          [o.band !== undefined && o.target === "band" && o.op === "create", "`band` à la création d'une bande (utilisez `position`)"],
+          [o.markdown !== undefined && o.blockData !== undefined && (o.blockData.content !== undefined || (o.blockData.kind ?? "richText") !== "richText"), "`markdown` avec un autre contenu dans `blockData`"],
+        ];
+  const found = refused.filter(([bad]) => bad).map(([, name]) => name);
+  return found.length ? `Sans effet avec ${o.op}, retirez : ${found.join(", ")}.` : null;
+}
+
+/** Au-delà, le texte montré est coupé, et la coupure annoncée. */
+const SHOWN_MAX = 4000;
+
+function shown(label: string, text: string, max = SHOWN_MAX): string[] {
+  const length = Array.from(text).length;
+  return [`   ${label} : ${quoted(text, max)}`, ...(length > max ? [`   ATTENTION : ${label} tronqué (${max} caractères montrés sur ${length}) ; faites vérifier le texte complet avant l'accord.`] : [])];
+}
+
+/** Toutes les destinations d'un contenu : adresses, pages, ancres, démarches, écrans. */
+function linksOf(value: unknown, found = new Set<string>()): Set<string> {
+  if (typeof value === "string") {
+    for (const match of value.match(/(?:https?:\/\/|mailto:|tel:)[^\s"<>]+|^page:\S+/gi) ?? []) found.add(match);
+  } else if (Array.isArray(value)) value.forEach((v) => linksOf(v, found));
+  else if (value && typeof value === "object") {
+    for (const [key, v] of Object.entries(value)) {
+      if ((key === "target" || key === "link") && v && typeof v === "object" && !("url" in v)) found.add(JSON.stringify(v));
+      else linksOf(v, found);
+    }
+  }
+  return found;
+}
+
+const linkLines = (value: unknown): string[] => {
+  const links = [...linksOf(value)];
+  return links.length ? [`   liens (${links.length}) : ${links.map((l) => quoted(l, 2100)).join(" ; ")}`] : [];
+};
+
+/** Un bloc en une ligne : son texte (Markdown pour un texte riche), sinon ses champs. */
+function blockSummary(block: SiteBlock): string {
+  if (block.kind !== "richText") return JSON.stringify(block);
+  const { content, ...rest } = block;
+  return `${JSON.stringify(rest)} ${richTextToMarkdown(content).replace(/\n+/g, " ⏎ ")}`;
+}
+
+/** Ce qu'une suppression fait perdre : chaque bloc, en abrégé. */
+const bandContent = (band: SiteSection, rank: number): string[] => [
+  `   bande ${rank} : ${band.blocks.length ? `${band.blocks.length} bloc(s)` : "vide"}`,
+  ...band.blocks.map((b, i) => `      bloc ${i} : ${quoted(blockSummary(b), 120)}`),
+];
+
+/** Résumé d'une opération, d'après le document qu'elle trouve (`before`) et celui qu'elle laisse. */
+function stepLines(before: SiteDocument, after: SiteDocument, op: DocumentOperation): string[] {
+  const head = describeOperation(op);
+  if (op.type === "theme") return [head];
+  if (op.type === "page") {
+    const page = before.pages.find((p) => p.slug === op.slug);
+    return op.op === "delete" && page ? [head, `   contenu supprimé (page ${quoted(page.title, 80)}) :`, ...page.sections.flatMap(bandContent)] : [head];
+  }
+  const band = before.pages.find((p) => p.slug === op.page)?.sections[op.band ?? -1];
+  if (op.target === "band") {
+    const fields = op.bandFields ? [...shown("champs de la bande", JSON.stringify(op.bandFields)), ...linkLines(op.bandFields)] : [];
+    const lost = op.op === "delete" && band ? ["   contenu supprimé :", ...bandContent(band, op.band!)] : [];
+    const moved = (op.op === "move" || op.op === "duplicate" || op.op === "update") && band ? ["   bande visée :", ...bandContent(band, op.band!)] : [];
+    return [head, ...fields, ...lost, ...moved];
+  }
+  const target = op.block === undefined ? undefined : band?.blocks[op.block];
+  const lines = [head];
+  if (op.position !== undefined) lines.push(`   position : ${op.position}`);
+  if (op.op === "create" || op.op === "update") {
+    const rank = op.op === "create" ? Math.min(op.position ?? band?.blocks.length ?? 0, band?.blocks.length ?? 0) : op.block!;
+    const written = after.pages.find((p) => p.slug === op.page)?.sections[op.band ?? -1]?.blocks[rank];
+    if (written && (op.blockData !== undefined || op.markdown !== undefined)) lines.push(...shown("nouveau contenu", blockSummary(written)), ...linkLines(written));
+    if (target) lines.push(...shown("bloc visé actuellement", blockSummary(target), 300));
+  } else if (target) lines.push(...shown(op.op === "delete" ? "contenu supprimé" : "bloc visé actuellement", blockSummary(target), 300));
+  return lines;
+}
+
+/** Ce que publier changerait par rapport à la version publiée : pages et thème. */
+export function documentChanges(published: SiteDocument | null, draft: SiteDocument): string[] {
+  const name = (p: SitePage) => `${quoted(p.title, 80)} [${p.slug}]${p.hidden ? " (masquée)" : ""}`;
+  if (!published) return [`Première publication. Pages (${draft.pages.length}) : ${draft.pages.map(name).join(", ")}`];
+  const before = new Map(published.pages.map((p) => [p.slug, p]));
+  const after = new Map(draft.pages.map((p) => [p.slug, p]));
+  const added = draft.pages.filter((p) => !before.has(p.slug));
+  const removed = published.pages.filter((p) => !after.has(p.slug));
+  const changed = draft.pages.filter((p) => before.has(p.slug) && JSON.stringify(before.get(p.slug)) !== JSON.stringify(p));
+  const order = (pages: SitePage[], other: Map<string, SitePage>) => pages.filter((p) => other.has(p.slug)).map((p) => p.slug).join();
+  return [
+    `Pages ajoutées : ${added.map(name).join(", ") || "aucune"}`,
+    `Pages retirées : ${removed.map(name).join(", ") || "aucune"}`,
+    `Pages modifiées : ${changed.map(name).join(", ") || "aucune"}`,
+    ...(order(published.pages, after) !== order(draft.pages, before) ? ["Ordre des pages modifié"] : []),
+    `Thème : ${JSON.stringify(published.theme) === JSON.stringify(draft.theme) ? "inchangé" : "modifié"}`,
+  ];
 }
 
 export function documentOps(usage: DocumentUsage) {
@@ -327,6 +442,8 @@ export function documentOps(usage: DocumentUsage) {
   }
 
   function applyOne(doc: SiteDocument, o: DocumentOperation): SiteDocument | string {
+    const ignored = ignoredFields(o);
+    if (ignored) return ignored;
     try {
       if (o.type === "theme") return applyTheme(doc, o.theme);
       return o.type === "page" ? applyPage(doc, o) : applyBlock(doc, o);
@@ -336,25 +453,53 @@ export function documentOps(usage: DocumentUsage) {
     }
   }
 
-  /** Opérations appliquées dans l'ordre sur une copie, puis une seule validation (schéma et lisibilité) : tout ou rien. */
-  function apply(doc: SiteDocument, list: DocumentOperation[]): SiteDocument | string {
-    let current = doc;
-    for (const [i, o] of list.entries()) {
-      const next = applyOne(current, o);
-      if (typeof next === "string") return list.length > 1 ? `Opération ${i + 1} : ${next}` : next;
-      current = next;
-    }
-    return validate(current);
+  interface Step {
+    op: DocumentOperation;
+    before: SiteDocument;
+    after: SiteDocument;
   }
 
-  return { pageSchema, sectionSchema, blockSchema, pageShape, blockShape, operationSchema, validate, apply };
+  /** Opérations appliquées une à une : chacune voit le document laissé par les précédentes. */
+  function run(doc: SiteDocument, list: DocumentOperation[]): { steps: Step[]; error?: string } {
+    const steps: Step[] = [];
+    let current = doc;
+    for (const [i, op] of list.entries()) {
+      const next = applyOne(current, op);
+      if (typeof next === "string") return { steps, error: list.length > 1 ? `Opération ${i + 1} : ${next}` : next };
+      steps.push({ op, before: current, after: next });
+      current = next;
+    }
+    return { steps };
+  }
+
+  /** Opérations appliquées dans l'ordre sur une copie, puis une seule validation (schéma et lisibilité) : tout ou rien. */
+  function apply(doc: SiteDocument, list: DocumentOperation[]): SiteDocument | string {
+    const { steps, error } = run(doc, list);
+    return error ?? validate(steps.at(-1)?.after ?? doc);
+  }
+
+  /**
+   * Empreinte d'un lot : la portion que chaque opération touche, lue dans le document **intermédiaire**
+   * qu'elle trouve — après une suppression, le rang 0 désigne l'élément suivant.
+   */
+  function portions(doc: SiteDocument, list: DocumentOperation[]): unknown {
+    const { steps, error } = run(doc, list);
+    return { error, touched: steps.map((s) => portionOf(s.before, s.op)) };
+  }
+
+  /** Résumé montré avant l'accord, opération par opération sur le document intermédiaire. */
+  function describe(doc: SiteDocument, list: DocumentOperation[]): string[] {
+    return run(doc, list).steps.map((s, i) => `${list.length > 1 ? `${i + 1}. ` : ""}${stepLines(s.before, s.after, s.op).join("\n")}`);
+  }
+
+  return { pageSchema, sectionSchema, blockSchema, pageShape, blockShape, operationSchema, validate, apply, portions, describe };
 }
 
 /**
  * Portion du brouillon qu'une opération touche : seule elle est comparée entre l'aperçu et la
  * confirmation, si bien que deux aperçus sur des endroits différents restent valides l'un après l'autre.
  */
-export function portionOf(doc: SiteDocument, op: DocumentOperation): unknown {
+function portionOf(doc: SiteDocument, op: DocumentOperation): unknown {
   if (op.type === "theme") return { theme: doc.theme };
   const slugs = doc.pages.map((p) => p.slug);
   if (op.type === "page") {

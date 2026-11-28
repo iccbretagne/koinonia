@@ -39,6 +39,7 @@ export const GUIDE_ACTIONS: McpActionDef[] = contentActions({
       ({ page, children }) => `- ${quoted(page.title, 80)}${children.length ? ` (${children.map((c) => quoted(c.title, 80)).join(", ")})` : ""}`
     ),
   ],
+  published: async (ctx) => (await integration()).publishedGuideDocument(ctx.churchId),
   save: async (ctx, document, updatedAt) => (await integration()).saveGuideDraft(ctx.churchId, ctx.session.user.id, document, updatedAt),
   publish: async (ctx, updatedAt) => (await integration()).publishGuide(ctx.churchId, ctx.session.user.id, updatedAt),
   unpublish: async (ctx) => (await integration()).unpublishGuide(ctx.churchId, ctx.session.user.id),
