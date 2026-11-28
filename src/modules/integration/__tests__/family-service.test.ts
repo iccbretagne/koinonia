@@ -116,7 +116,12 @@ describe("getIntegrationSettings", () => {
 
   it("valeurs par défaut tant qu'aucun réglage n'a été enregistré", async () => {
     prismaMock.integrationSettings.findUnique.mockResolvedValue(null as never);
-    expect(await getIntegrationSettings("church-1")).toEqual({ recontactDelayDays: 60, missionDelayDays: 30 });
+    expect(await getIntegrationSettings("church-1")).toEqual({
+      recontactDelayDays: 60,
+      missionDelayDays: 30,
+      privacyNotice: null,
+      intentionChoiceEnabled: false,
+    });
   });
 });
 

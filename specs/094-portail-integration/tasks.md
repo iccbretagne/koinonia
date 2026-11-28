@@ -29,7 +29,7 @@
 - [ ] **T11** — Moteur : `channel`, destination `journey`, `hidden`, second bouton, duplication.
 - [ ] **T12** — Module `portal` : manifeste, `portal:publish`, gardes, schémas, services, API.
 - [ ] **T13** — `/bienvenue/[slug]`, écran d'administration, QR code, navigation.
-- [ ] **T14** — `/rejoindre` : consentement, information, intentions ; machine à états et écrans.
+- [x] **T14** — `/rejoindre` : consentement, information, intentions ; machine à états et écrans.
 - [ ] **T15** — Assistant virtuel, guide utilisateur, documentation, `CLAUDE.md`, tests, sécurité.
 
 ## PR 4 — Guide du conseiller (`feat/portail-guide`)

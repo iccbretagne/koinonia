@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.46.0",
+    "version": "1.48.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -19853,7 +19853,7 @@
           "integration"
         ],
         "summary": "Dépôt d'une demande d'intégration",
-        "description": "**Accès** : public, sans session.\n\nFormulaire public « rejoindre », limité à 5 appels par minute et par IP et protégé par Turnstile (400 si la vérification échoue). Géocode l'adresse pour suggérer une famille, crée un dossier de parcours (sans bloquer en cas de doublon) et émet l'événement `request.submitted` dans la même transaction (le module `care` y crée un rendez-vous pastoral ou un suivi de nouveau converti, spec 052). Prévient l'équipe Intégration et envoie un email de confirmation au demandeur s'il a donné une adresse.",
+        "description": "**Accès** : public, sans session.\n\nFormulaire public « rejoindre », limité à 5 appels par minute et par IP et protégé par Turnstile (400 si la vérification échoue). Le consentement au traitement des données (`dataConsent: true`) est obligatoire et sa date est conservée. Si l'église a activé le choix de l'intention, `intention` est enregistrée ; pour `DISCOVER` et `ACCOMPANY`, l'adresse est ignorée (aucun géocodage, aucune famille suggérée) et la confirmation est neutre ; sinon `intention` est ignorée. Géocode l'adresse pour suggérer une famille, crée un dossier de parcours (sans bloquer en cas de doublon) et émet l'événement `request.submitted` dans la même transaction (le module `care` y crée un rendez-vous pastoral ou un suivi de nouveau converti, spec 052). Prévient l'équipe Intégration et envoie un email de confirmation au demandeur s'il a donné une adresse.",
         "security": [],
         "x-access": "public",
         "requestBody": {
@@ -19953,6 +19953,20 @@
                     ],
                     "default": "NOW"
                   },
+                  "dataConsent": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "intention": {
+                    "type": "string",
+                    "enum": [
+                      "DISCOVER",
+                      "ACCOMPANY",
+                      "JOIN_FAMILY"
+                    ]
+                  },
                   "memberId": {
                     "type": "string"
                   },
@@ -19970,6 +19984,7 @@
                   "lastName",
                   "phone",
                   "ageRange",
+                  "dataConsent",
                   "churchId",
                   "turnstileToken"
                 ]
@@ -20122,6 +20137,20 @@
                         "type": "string",
                         "enum": [
                           "integrate"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "complete"
                         ]
                       }
                     },
@@ -20527,7 +20556,7 @@
           "integration"
         ],
         "summary": "Délais de relance de l'intégration",
-        "description": "**Accès** : permission `integration:manage` — ou responsable d'un département de fonction INTEGRATION ; un simple membre de l'équipe ou un berger est refusé.\n\nDélais avant relance des demandes en attente (spec 051).",
+        "description": "**Accès** : permission `integration:manage` — ou responsable d'un département de fonction INTEGRATION ; un simple membre de l'équipe ou un berger est refusé.\n\nDélais avant relance des demandes en attente (spec 051), texte d'information sur les données et choix de l'intention du formulaire public (spec 094).",
         "security": [
           {
             "session": []
@@ -20548,7 +20577,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Réglages de l'église (délais de recontact et de mission, en jours)",
+            "description": "Réglages de l'église (délais en jours, texte d'information, choix de l'intention)",
             "content": {
               "application/json": {
                 "schema": {}
@@ -20567,7 +20596,7 @@
         "tags": [
           "integration"
         ],
-        "summary": "Modification des délais de relance",
+        "summary": "Modification des réglages de l'intégration",
         "description": "**Accès** : permission `integration:manage` — ou responsable d'un département de fonction INTEGRATION.",
         "security": [
           {
@@ -20594,6 +20623,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365
+                  },
+                  "privacyNotice": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 4000
+                  },
+                  "intentionChoiceEnabled": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -20653,7 +20690,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Totaux (en cours, intégrées, abandonnées), taux de conversion, délai moyen d'intégration, répartitions par statut, famille (10 premières), tranche d'âge, statut d'église, motif d'abandon, tendance sur 12 mois et nombre de soins pastoraux demandés",
+            "description": "Totaux (en cours, intégrées, abandonnées, accompagnements terminés sans famille — comptés à part), taux de conversion, délai moyen d'intégration, répartitions par statut, famille (10 premières), tranche d'âge, statut d'église, motif d'abandon, tendance sur 12 mois et nombre de soins pastoraux demandés",
             "content": {
               "application/json": {
                 "schema": {}

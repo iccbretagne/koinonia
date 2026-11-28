@@ -1,7 +1,8 @@
 /**
  * GET/PUT /api/integration/settings — délais avant relance des demandes en attente
- * (spec 051), réglables par l'Admin/Secrétaire et le responsable de l'équipe intégration.
+ * (spec 051), texte d'information et choix de l'intention (spec 094), réglables par l'Admin/Secrétaire et le responsable de l'équipe intégration.
  */
+import { logAudit } from "@/lib/audit";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import {
   requireIntegrationSettingsAccess,
@@ -23,9 +24,27 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
   try {
-    const { churchId, ...delays } = schema.parse(await request.json());
-    await requireIntegrationSettingsAccess(churchId);
-    return successResponse(await updateIntegrationSettings(churchId, delays));
+    const { churchId, privacyNotice, ...rest } = schema.parse(await request.json());
+    const { session } = await requireIntegrationSettingsAccess(churchId);
+    const before = await getIntegrationSettings(churchId);
+    const data = {
+      ...rest,
+      // Texte simple : espaces retirés, vide = texte par défaut (jamais interprété comme du HTML).
+      ...(privacyNotice !== undefined && { privacyNotice: privacyNotice?.trim() || null }),
+    };
+    const updated = await updateIntegrationSettings(churchId, data);
+    await logAudit({
+      userId: session.user.id,
+      churchId,
+      action: "UPDATE",
+      entityType: "IntegrationSettings",
+      entityId: churchId,
+      details: {
+        intentionChoiceEnabled: { from: before.intentionChoiceEnabled, to: updated.intentionChoiceEnabled },
+        privacyNoticeChanged: before.privacyNotice !== updated.privacyNotice,
+      },
+    });
+    return successResponse(updated);
   } catch (error) {
     return errorResponse(error);
   }

@@ -6,6 +6,8 @@ import {
   initialRequestStatusData,
   integrationBus,
   notifyIntegrationTeamNewRequest,
+  getIntegrationSettings,
+  isFamilylessIntention,
 } from "@/modules/integration";
 import { sendEmail } from "@/lib/email";
 import { geocodeAddress, findFamilyByCoords } from "@/lib/family-geo";
@@ -92,14 +94,22 @@ export async function POST(request: Request) {
       if (!member) throw new ApiError(400, "Membre introuvable");
     }
 
+    // Intention (spec 094) : ignorée si l'église n'a pas activé le choix ; sans famille
+    // (DISCOVER/ACCOMPANY), aucune adresse n'est conservée ni envoyée à un service externe.
+    const settings = await getIntegrationSettings(data.churchId);
+    const intention = settings.intentionChoiceEnabled ? (data.intention ?? null) : null;
+    const familyless = isFamilylessIntention(intention);
+    const address = familyless ? null : data.address || null;
+    const now = new Date();
+
     // Géolocalisation de l'adresse
     let lat: number | null = null;
     let lng: number | null = null;
     let suggestedFamilyId: number | null = null;
     let suggestedFamilyName: string | null = null;
 
-    if (data.address) {
-      const geo = await geocodeAddress(data.address);
+    if (address) {
+      const geo = await geocodeAddress(address);
       if (geo) {
         lat = geo.lat;
         lng = geo.lng;
@@ -125,7 +135,7 @@ export async function POST(request: Request) {
           lastName: data.lastName,
           email: data.email || null,
           phone: data.phone,
-          address: data.address || null,
+          address,
           lat,
           lng,
           ageRange: data.ageRange as FamilyAgeRange,
@@ -136,7 +146,9 @@ export async function POST(request: Request) {
           suggestedFamilyId,
           suggestedFamilyName,
           contactConsent: data.contactConsent,
-          ...initialRequestStatusData(data.contactConsent, new Date()),
+          dataConsentAt: now,
+          intention,
+          ...initialRequestStatusData(data.contactConsent, now),
         },
       });
 
@@ -196,6 +208,7 @@ export async function POST(request: Request) {
           suggestedFamilyName,
           pastoralCare: data.pastoralCareRequested,
           contactLater: data.contactConsent === "LATER",
+          neutral: familyless,
         }),
       }).catch(() => {
         // Email non bloquant

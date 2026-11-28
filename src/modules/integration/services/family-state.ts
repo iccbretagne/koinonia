@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ABANDON_REASON_CODES, familyPatchSchema } from "../schemas";
+import { ABANDON_REASON_CODES, familyPatchSchema, isFamilylessIntention } from "../schemas";
 import { ApiError } from "@/lib/api-utils";
 import type { FamilyIntegrationStatus } from "@/generated/prisma/client";
 
@@ -58,6 +58,8 @@ export interface FamilyRequestState {
   assignedAt?: Date | null;
   contactedAt?: Date | null;
   whatsappAddedAt?: Date | null;
+  /** Intention du formulaire (spec 094) ; absente ou `null` = comportement historique. */
+  intention?: string | null;
 }
 
 export interface FamilyActor {
@@ -120,10 +122,23 @@ function stepData(step: keyof typeof STEPS, current: FamilyRequestState, actor: 
   return { status: to, [stamp]: now };
 }
 
+/**
+ * Premier contact d'une demande sans famille (DISCOVER/ACCOMPANY, spec 094) : permis depuis
+ * « demande reçue » sans famille ni berger, par l'équipe intégration seule.
+ */
+function contactWithoutFamily(actor: FamilyActor, now: Date) {
+  requireIntegrationMember(actor);
+  return { status: "CONTACTED", contactedAt: now };
+}
+
 function assignTransition(body: FamilyBodyOf<"assign">, current: FamilyRequestState, actor: FamilyActor, now: Date, result: FamilyTransitionResult) {
   requireIntegrationMember(actor);
-  if (current.status !== "SUBMITTED" && current.status !== "ASSIGNED")
-    throw new ApiError(400, "Transition invalide : la demande doit être SUBMITTED ou ASSIGNED");
+  // Une personne qui découvre ou est accompagnée peut être affectée plus tard à une famille.
+  const allowed = isFamilylessIntention(current.intention)
+    ? ["SUBMITTED", "ASSIGNED", "CONTACTED"]
+    : ["SUBMITTED", "ASSIGNED"];
+  if (!allowed.includes(current.status))
+    throw new ApiError(400, `Transition invalide : la demande doit être ${allowed.join(" ou ")}`);
   result.data = {
     status: "ASSIGNED",
     assignedFamilyId: body.assignedFamilyId,
@@ -138,6 +153,8 @@ function assignTransition(body: FamilyBodyOf<"assign">, current: FamilyRequestSt
 
 function abandonData(body: FamilyBodyOf<"abandon">, current: FamilyRequestState, actor: FamilyActor, now: Date) {
   requireBergerOrIntegrationMember(actor);
+  if (current.status === "ACCOMPANIED")
+    throw new ApiError(400, "Impossible d'abandonner un accompagnement terminé : rouvrez-le d'abord");
   if (current.status === "INTEGRATED")
     throw new ApiError(400, "Impossible d'abandonner une demande déjà intégrée");
   // Les champs d'attente sont conservés : une réouverture peut ramener la demande dans
@@ -148,6 +165,16 @@ function abandonData(body: FamilyBodyOf<"abandon">, current: FamilyRequestState,
     abandonReasonCode: body.abandonReasonCode,
     abandonReason: body.abandonReason || null,
   };
+}
+
+/** « Accompagnement terminé » : demandes sans famille, depuis le premier contact établi. */
+function completeData(current: FamilyRequestState, actor: FamilyActor, now: Date) {
+  requireBergerOrIntegrationMember(actor);
+  if (!isFamilylessIntention(current.intention))
+    throw new ApiError(400, "Transition invalide : cette action concerne les demandes sans famille");
+  if (current.status !== "CONTACTED")
+    throw new ApiError(400, "Transition invalide : la demande doit être CONTACTED");
+  return { status: "ACCOMPANIED", accompaniedAt: now };
 }
 
 function waitData(body: FamilyBodyOf<"wait">, current: FamilyRequestState, actor: FamilyActor, now: Date) {
@@ -179,6 +206,8 @@ function resumeData(current: FamilyRequestState, actor: FamilyActor) {
 
 function handbackTransition(current: FamilyRequestState, actor: FamilyActor, result: FamilyTransitionResult) {
   requireBergerOrIntegrationMember(actor);
+  if (isFamilylessIntention(current.intention) && !current.assignedBergerId)
+    throw new ApiError(400, "Transition invalide : aucun berger n'est en charge de cette demande");
   if (!HANDBACK_STATUSES.has(current.status))
     throw new ApiError(
       400,
@@ -223,9 +252,20 @@ export function computeFamilyTransitionData(
       assignTransition(body, current, actor, now, result);
       break;
     case "contact":
+      result.data =
+        current.status === "SUBMITTED" && isFamilylessIntention(current.intention)
+          ? contactWithoutFamily(actor, now)
+          : stepData("contact", current, actor, now);
+      break;
     case "whatsapp":
     case "integrate":
+      // Le groupe WhatsApp et l'intégration supposent une famille : à affecter d'abord.
+      if (isFamilylessIntention(current.intention) && current.assignedFamilyId === null)
+        throw new ApiError(400, "Transition invalide : affectez d'abord une famille à cette demande");
       result.data = stepData(body.action, current, actor, now);
+      break;
+    case "complete":
+      result.data = completeData(current, actor, now);
       break;
     case "abandon":
       result.data = abandonData(body, current, actor, now);
@@ -286,8 +326,17 @@ export function computeReopenData(
   actor: FamilyActor
 ): FamilyTransitionResult {
   requireIntegrationMember(actor);
+  if (request.status === "ACCOMPANIED") {
+    // Réouverture d'un accompagnement terminé : retour au premier contact (ou à zéro).
+    const base = mode === "resume" ? { status: "CONTACTED" } : { ...DETACH_TO_SUBMITTED };
+    return {
+      data: { ...base, accompaniedAt: null },
+      notifyAssignedBergerId: null,
+      notifyUnassignedBergerId: mode === "resume" ? null : request.assignedBergerId,
+    };
+  }
   if (request.status !== "ABANDONED")
-    throw new ApiError(400, "Seule une demande abandonnée peut être rouverte");
+    throw new ApiError(400, "Seule une demande abandonnée ou un accompagnement terminé peut être rouvert");
 
   if (mode === "resume") {
     return {
