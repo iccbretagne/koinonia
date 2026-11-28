@@ -180,7 +180,8 @@ export async function getGuideAccess(session: Session, churchId: string): Promis
   const team = new Set(departments.map((d) => d.id));
   const integration = new Set(departments.filter((d) => d.function === "INTEGRATION").map((d) => d.id));
   if (roles.some((r) => r.role === "DEPARTMENT_HEAD" && r.departments.some((d) => integration.has(d.department.id)))) return all;
-  if (roles.some((r) => r.departments.some((d) => team.has(d.department.id)))) return reader;
+  // Responsable ou adjoint MSDP. Les départements de session d'un Ministre ne valent pas appartenance.
+  if (roles.some((r) => r.role === "DEPARTMENT_HEAD" && r.departments.some((d) => team.has(d.department.id)))) return reader;
 
   if (team.size > 0) {
     const link = await prisma.memberUserLink.findUnique({ where: { userId_churchId: { userId: session.user.id!, churchId } }, select: { memberId: true } });

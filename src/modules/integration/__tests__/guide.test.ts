@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prismaMock } from "@/__mocks__/prisma";
-import { createAdminSession, createDepartmentHeadSession, createSecretarySession, createStarSession, createSuperAdminSession } from "@/__mocks__/auth";
+import { createAdminSession, createDepartmentHeadSession, createMinisterSession, createSecretarySession, createStarSession, createSuperAdminSession } from "@/__mocks__/auth";
 
 const auth = vi.hoisted(() => ({ requireAuth: vi.fn(), getCurrentChurchId: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -111,6 +111,13 @@ describe("droits du guide", () => {
     prismaMock.memberDepartment.count.mockResolvedValue(0);
     prismaMock.familyLeaderAssignment.count.mockResolvedValue(1);
     expect(await access(createStarSession())).toEqual({ read: true, edit: false });
+  });
+
+  it("Ministre du ministère qui contient l'équipe, sans en être membre : rien", async () => {
+    prismaMock.department.findMany.mockResolvedValue([{ id: "dept-1", function: "INTEGRATION" }]);
+    const minister = createMinisterSession("min-1");
+    minister.user.churchRoles[0].departments = createDepartmentHeadSession([{ id: "dept-1", name: "Intégration" }]).user.churchRoles[0].departments;
+    expect(await access(minister)).toEqual({ read: false, edit: false });
   });
 
   it("sans droit : 404 ; un lecteur qui veut rédiger : refus", async () => {

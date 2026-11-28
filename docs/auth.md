@@ -324,6 +324,7 @@ Contenu privé du module `integration`, sans permission propre. `getGuideAccess(
 | Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
 | Équipe des départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) | oui | non |
 | Berger de famille affecté | oui | non |
+| Ministre du ministère qui contient ces départements, sans en être membre ni berger | non | non |
 | Autres | non | non |
 
 Gardes : `requireGuideRead` / `requireGuideEdit` (et `requireCurrentGuide…`). Sans droit de

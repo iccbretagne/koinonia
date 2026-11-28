@@ -888,7 +888,7 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
 - Contenu **privé** de formation de l'équipe d'accueil, `/personnes/integration/guide[/<chapitre>]`,
   rédigé sur `…/guide/edit`. Droits résolus par `getGuideAccess` (`@/modules/integration/auth`) :
   lecture pour les départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) et les
-  bergers affectés, quel que soit le rôle ; lecture, rédaction et publication pour
+  bergers affectés, quel que soit le rôle (le Ministre du ministère n'y gagne rien) ; lecture, rédaction et publication pour
   `integration:manage` et le responsable / adjoint d'un département `INTEGRATION`. Sans droit ou
   autre église : 404 ; lecteur sur la rédaction : 403
 - `integration_guides` (brouillon + instantané publié) et `integration_guide_assets` (images WebP,
