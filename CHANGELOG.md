@@ -6,6 +6,16 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.48.0] - 2026-11-28
+
+### Ajouté
+
+- Raccourcis de l'Accueil adaptés au rôle : au plus six, pris dans le travail du rôle principal, puis des autres rôles et des équipes (Navette, Vie des STAR, Captation audio, Photos et Production média, Intégration, Billetterie, Questionnaires). Ils proposent aussi les gestes fréquents de la recherche (déclarer une absence, nouvelle demande, nouvel événement, nouvelle demande comptable, nouvelle saisie de trésorerie). Aucun ne répète la barre du bas ni une file du bloc « À traiter ». « Mon profil » sort des raccourcis. Aucun droit nouveau : chaque raccourci vient de la navigation déjà autorisée. (Spec 093, PR #802.)
+
+### Corrigé
+
+- « Calendrier de l'église » partout : raccourci de l'Accueil, lien « Voir tout le calendrier », titre de l'écran `/evenements` et lien de l'assistant gardaient « Agenda de l'église ». (PR #801.)
+
 ## [v1.47.0] - 2026-11-28
 
 ### Ajouté

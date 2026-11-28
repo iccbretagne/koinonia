@@ -1,7 +1,7 @@
 # Spec — Raccourcis de l'Accueil adaptés au rôle
 
 - **Numéro** : 093
-- **Statut** : Validée
+- **Statut** : Implémentée
 - **Créée le** : 2026-11-28
 - **Branche suggérée** : `feat/raccourcis-accueil`
 
