@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { rolePermissions, registry } from "@/lib/registry";
 import { buildMediaSpaceCards, type MediaSpaceAccess } from "@/lib/media-space";
@@ -541,6 +542,29 @@ export async function loadNavigationInput(
     hasStarPlanning,
     hasAnyNavigation,
   };
+}
+
+/** Mémoire d'une requête serveur (layout et page partagent le même calcul). */
+const requestMemo = cache(() => new Map<string, Promise<LoadedNavigation>>());
+
+/**
+ * `loadNavigationInput` calculé **une fois par requête** (spec 093) : le layout et l'Accueil
+ * lisent la même navigation sans refaire ses requêtes. Hors rendu serveur (tests), `cache`
+ * n'a pas de mémoire et chaque appel recalcule.
+ */
+export function loadNavigationInputOnce(
+  session: Session,
+  currentChurchId: string | null | undefined,
+  isPastoral: boolean
+): Promise<LoadedNavigation> {
+  const memo = requestMemo();
+  const key = `${session.user.id}|${currentChurchId ?? ""}|${isPastoral}`;
+  let loaded = memo.get(key);
+  if (!loaded) {
+    loaded = loadNavigationInput(session, currentChurchId, isPastoral);
+    memo.set(key, loaded);
+  }
+  return loaded;
 }
 
 /** Rôle principal de l'église courante (barre du bas, visite guidée) : présentation seule. */

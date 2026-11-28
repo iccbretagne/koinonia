@@ -169,8 +169,20 @@ function CountChip({ count }: { readonly count: number }) {
 const rowLinkClasses =
   "flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
-export default async function TodoBlock({ session, churchId }: { readonly session: Session; readonly churchId: string }) {
-  const queues = await loadTodoQueues(session, churchId);
+/**
+ * `queues` : la promesse déjà lancée par l'Accueil, partagée avec les raccourcis (spec 093) ; à
+ * défaut, le bloc calcule ses files lui-même.
+ */
+export default async function TodoBlock({
+  session,
+  churchId,
+  queues: pending,
+}: {
+  readonly session: Session;
+  readonly churchId: string;
+  readonly queues?: Promise<TodoQueue[]>;
+}) {
+  const queues = await (pending ?? loadTodoQueues(session, churchId));
   if (queues.length === 0) return null;
 
   return (
