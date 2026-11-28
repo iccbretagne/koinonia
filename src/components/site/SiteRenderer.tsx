@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, UserRound } from "lucide-react";
 import { dateAndPlace, formatDateTime } from "@/components/ticketing/format";
 import { AGE_GROUP_LABEL, PAYMENT_METHOD_LABEL, formatEuros } from "@/modules/ticketing/schemas";
-import { COVER_VEIL_DEFAULT, COVER_VEIL_OPACITY, buttonTargetSchema, type ButtonTarget, type SiteButton } from "@/lib/site-engine/site-schemas";
+import { CHANNEL_URL, COVER_VEIL_DEFAULT, COVER_VEIL_OPACITY, buttonTargetSchema, journeyHref, visibleDocument, type ButtonTarget, type JourneyLinks, type SiteButton } from "@/lib/site-engine/site-schemas";
 import { readableOn } from "@/lib/site-engine/contrast";
 import type { PublicEvent } from "@/modules/ticketing/schemas";
 import type { SiteBlock, SiteDocument, SiteSection, SiteTheme } from "@/lib/site-engine/site-schemas";
@@ -13,7 +13,8 @@ import { fontClasses } from "./fonts";
 import { backdropLayers, colorVar, srcSetOf, themeStyle, type AssetUrl } from "./theme";
 
 /**
- * Rendu d'un site d'événement (spec 084), partagé par le site public et l'aperçu de l'éditeur :
+ * Rendu du moteur de pages (sites d'événement, spec 084 ; portail d'accueil, spec 094), partagé par
+ * la page publique et l'aperçu de l'éditeur :
  * mêmes composants, donc aucun écart entre l'aperçu et la publication. Aucun HTML stocké ni
  * `dangerouslySetInnerHTML` : chaque bloc est un composant React ; le style vient de variables CSS
  * calculées du thème et d'énumérations traduites dans `theme.ts`.
@@ -21,12 +22,15 @@ import { backdropLayers, colorVar, srcSetOf, themeStyle, type AssetUrl } from ".
 
 export interface SiteRenderProps {
   readonly document: SiteDocument;
-  /** `null` : événement clôturé, ou données indisponibles. */
-  readonly event: PublicEvent | null;
+  /** Sites d'événement seulement. `null` : événement clôturé, ou données indisponibles. */
+  readonly event?: PublicEvent | null;
   readonly title: string;
-  readonly churchSlug: string;
-  readonly eventSlug: string;
-  readonly ended: boolean;
+  /** Absents hors d'un site d'événement : ni inscription ni « Retrouver ma réservation ». */
+  readonly churchSlug?: string;
+  readonly eventSlug?: string;
+  readonly ended?: boolean;
+  /** Adresses des démarches disponibles (portail) ; une démarche absente est masquée. */
+  readonly journeys?: JourneyLinks;
   /** Page affichée ; la première (accueil) par défaut. */
   readonly pageSlug?: string;
   /** Adresse d'une image ; `width` : variante demandée (640, 1280 ou 2400). */
@@ -37,7 +41,7 @@ export interface SiteRenderProps {
   readonly fullHeight?: boolean;
 }
 
-type Ctx = Pick<SiteRenderProps, "event" | "title" | "churchSlug" | "eventSlug" | "assetUrl" | "pageHref"> & { readonly colors: SiteTheme["colors"] };
+type Ctx = Pick<SiteRenderProps, "event" | "title" | "churchSlug" | "eventSlug" | "assetUrl" | "pageHref" | "journeys"> & { readonly colors: SiteTheme["colors"]; readonly preview: boolean };
 
 /** Image du site avec ses variantes (`srcset`) ; les anciennes images sans variantes retombent sur l'original côté serveur. */
 function SiteImage({ id, alt, assetUrl, sizes = "(min-width: 48rem) 48rem, 100vw", eager = false, className }: { readonly id: string; readonly alt: string; readonly assetUrl: AssetUrl; readonly sizes?: string; readonly eager?: boolean; readonly className?: string }) {
@@ -79,6 +83,12 @@ function linkProps(ctx: Ctx, target: ButtonTarget): { href: string; target?: str
   const parsed = buttonTargetSchema.safeParse(target);
   if (!parsed.success) return null;
   const t = parsed.data;
+  if ("journey" in t) {
+    const href = journeyHref(ctx.journeys, t);
+    if (!href) return null;
+    // Aperçu : nouvel onglet, pour ne pas quitter l'éditeur et son brouillon.
+    return ctx.preview || href.startsWith("https://") ? { href, target: "_blank", rel: "noopener noreferrer" } : { href };
+  }
   if ("booking" in t) return ctx.event && !ctx.event.open ? null : { href: bookingHref(ctx) };
   if ("url" in t) return { href: t.url, target: "_blank", rel: "noopener noreferrer" };
   return { href: "page" in t ? ctx.pageHref(t.page) : "mailto" in t ? `mailto:${t.mailto}` : "tel" in t ? `tel:${t.tel.replace(/[ .-]/g, "")}` : `#${t.anchor}` };
@@ -204,7 +214,10 @@ function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx })
           {block.tagline && <p className="text-lg">{block.tagline}</p>}
           {block.showDateLocation && ctx.event && <p className="font-semibold">{dateAndPlace(ctx.event.startsAt, ctx.event.location)}</p>}
           {block.showCountdown && ctx.event && <Countdown target={ctx.event.startsAt} align={block.align} />}
-          <div className="pt-2">{block.button ? <LinkButton ctx={ctx} label={block.button.label} target={block.button.target} style={block.button.style} /> : <BookingButton ctx={ctx} label={block.buttonLabel} />}</div>
+          <div className={block.secondButton ? `flex flex-wrap items-center gap-3 pt-2${left ? "" : " justify-center"}` : "pt-2"}>
+            {block.button ? <LinkButton ctx={ctx} label={block.button.label} target={block.button.target} style={block.button.style} /> : ctx.eventSlug && <BookingButton ctx={ctx} label={block.buttonLabel} />}
+            {block.secondButton && <LinkButton ctx={ctx} label={block.secondButton.label} target={block.secondButton.target} style={block.secondButton.style} />}
+          </div>
         </>
       );
       return (
@@ -394,6 +407,20 @@ function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx })
           </ul>
         </div>
       );
+    case "channel": {
+      // L'adresse est revérifiée ici, comme à l'écriture.
+      if (!block.url || !CHANNEL_URL.test(block.url)) return null;
+      return (
+        <div className="space-y-3 rounded-xl border-2 border-current p-6 text-center">
+          <NetworkIcon name="whatsapp" className="mx-auto size-10" />
+          <Heading>{block.title}</Heading>
+          {block.text && <p>{block.text}</p>}
+          <div className="pt-1">
+            <LinkButton ctx={ctx} label={block.label} target={{ url: block.url }} />
+          </div>
+        </div>
+      );
+    }
     case "separator":
       return block.style === "line" ? (
         <hr className="border-current opacity-40" />
@@ -530,8 +557,9 @@ function PracticalPage({ ctx }: { readonly ctx: Ctx }) {
 }
 
 export default function SiteRenderer(props: SiteRenderProps) {
-  const { document: doc, ended, pageSlug, onNavigate } = props;
-  const ctx: Ctx = { ...props, colors: doc.theme.colors };
+  const { ended, pageSlug, onNavigate } = props;
+  const doc = visibleDocument(props.document, props.journeys);
+  const ctx: Ctx = { ...props, colors: doc.theme.colors, preview: !!onNavigate };
   const page = doc.pages.find((p) => p.slug === (pageSlug ?? doc.pages[0].slug)) ?? doc.pages[0];
   const { theme } = doc;
   const menu = doc.pages.filter((p) => p.inMenu);
@@ -547,14 +575,14 @@ export default function SiteRenderer(props: SiteRenderProps) {
           {theme.logoAssetId && <SiteImage id={theme.logoAssetId} alt="" assetUrl={props.assetUrl} sizes="9rem" eager className="h-9 w-auto" />}
           {props.title}
         </a>
-        {!ended && (
+        {!ended && (menu.length > 1 || props.eventSlug) && (
           <nav aria-label="Pages du site" className="flex flex-wrap items-center gap-4">
             {menu.map((p) => (
               <a key={p.slug} href={props.pageHref(p.slug)} aria-current={p.slug === page.slug ? "page" : undefined} onClick={onNavigate && ((e) => { e.preventDefault(); onNavigate(p.slug); })} className="no-underline">
                 {p.title}
               </a>
             ))}
-            <a href={bookingHref(ctx)} aria-label="Retrouver ma réservation" title="Retrouver ma réservation"><UserRound className="size-5" aria-hidden="true" /></a>
+            {props.eventSlug && <a href={bookingHref(ctx)} aria-label="Retrouver ma réservation" title="Retrouver ma réservation"><UserRound className="size-5" aria-hidden="true" /></a>}
           </nav>
         )}
       </header>

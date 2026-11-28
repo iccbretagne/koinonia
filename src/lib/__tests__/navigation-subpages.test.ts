@@ -45,6 +45,7 @@ const everything: NavigationInput = {
     { href: "/personnes/integration/parcours", label: "Parcours d'intégration" },
     { href: "/personnes/integration/stats", label: "Statistiques intégration" },
     { href: "/personnes/integration/parametres", label: "Paramètres intégration" },
+    { href: "/personnes/portail-accueil", label: "Portail d'accueil" },
   ],
   servingLinks: [{ href: "/personnes/candidatures", label: "Candidatures" }],
   hasDiscipleship: true,

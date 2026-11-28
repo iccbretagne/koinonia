@@ -677,6 +677,14 @@ const FEATURES: Feature[] = [
     screenshotFile: "guide-integration-stats.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
+  {
+    name: "Portail d'accueil",
+    description: "La page publique des nouveaux arrivants, consultable sans compte depuis une adresse et un QR code qui ne changent jamais. Préparez-la depuis /personnes/portail-accueil : onglet « Contenu » (couleurs, images avec texte alternatif, pages et blocs, aperçu aux largeurs mobile, tablette et ordinateur), onglet « Diffusion » (adresse à copier, QR code en PNG haute définition et SVG). « Enregistrer le brouillon » ne change rien pour le public ; « Publier » et « Retirer » sont réservés à l'administration, au secrétariat et au responsable du département intégration, les membres de l'équipe d'intégration préparant les contenus. Les boutons mènent aux formulaires existants et sont masqués quand la démarche est indisponible ; la chaîne WhatsApp n'apparaît qu'avec l'adresse d'une chaîne (jamais un lien de groupe).",
+    category: "Intégration",
+    screenshotTitle: "Portail d'accueil",
+    screenshotFile: "guide-portail-accueil.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "edit", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
 
   // ── Audio ────────────────────────────────────────────────────────────────
   {

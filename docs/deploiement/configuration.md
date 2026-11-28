@@ -72,7 +72,7 @@ Changer l'un de ces secrets **invalide les liens déjà envoyés**.
 | `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_ID`, `MEDIA_S3_SECRET_ACCESS_KEY` | oui pour photos, visuels, audio | Bucket média. **Aucun repli sur `BACKUP_S3_*`** (le commentaire de `.env.example` qui l'évoque est périmé) |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | non | Bucket des sauvegardes BDD, distinct du bucket média |
 | `BACKUP_RETENTION_DAYS` | non | Rétention des sauvegardes (défaut 30) |
-| `ACCOUNTING_S3_BUCKET`, `ACCOUNTING_S3_ENDPOINT`, `ACCOUNTING_S3_REGION`, `ACCOUNTING_S3_ACCESS_KEY` (ou `_ID`), `ACCOUNTING_S3_SECRET_KEY` (ou `_SECRET_ACCESS_KEY`) | non | Pièces jointes de la comptabilité, de la navette, de la trésorerie et images des sites d'événement. À défaut : disque |
+| `ACCOUNTING_S3_BUCKET`, `ACCOUNTING_S3_ENDPOINT`, `ACCOUNTING_S3_REGION`, `ACCOUNTING_S3_ACCESS_KEY` (ou `_ID`), `ACCOUNTING_S3_SECRET_KEY` (ou `_SECRET_ACCESS_KEY`) | non | Pièces jointes de la comptabilité, de la navette, de la trésorerie et images des sites d'événement et du portail d'accueil. À défaut : disque |
 | `FILE_STORAGE_DIR` | non | Dossier de ces fichiers sans S3. **Doit être hors du dossier de la release** (ex. `/opt/koinonia/shared/uploads`), sinon ils disparaissent au déploiement suivant |
 | `AUDIO_CACHE_DIR`, `AUDIO_CACHE_MAX_BYTES` | non | Cache disque des renditions audio ([détail](#cache-disque-des-renditions-audio-adr-0008)) |
 | `AUDIO_XACCEL_LOCATION` | non | Délégation nginx, **inutile** sur l'infra actuelle |
@@ -93,6 +93,7 @@ Changer l'un de ces secrets **invalide les liens déjà envoyés**.
 | Variable | Rôle |
 |---|---|
 | `FAMILLES_URL` | Service externe de géolocalisation des familles (module intégration), défaut `https://familles.iccrennes.fr` |
+| `NEXT_PUBLIC_FAMILIES_URL` | Adresse de l'annuaire des familles côté navigateur (au build). Le bouton « annuaire des familles » du portail d'accueil n'est montré que si elle (ou `FAMILLES_URL`) est une adresse https : **aucun défaut** pour le portail |
 | `ASSISTANT_MODEL_DIR` | Dossier du modèle de sens de l'assistant (défaut `models`, embarqué dans l'artefact) |
 
 ### Variables qui n'appartiennent pas au serveur
@@ -334,6 +335,27 @@ Cycle d'un domaine : demande par l'organisateur (jeton de preuve) → enregistre
 approbation du Super Admin (`/plateforme/site-domains`). La tâche cron `ticketing-site-domains`
 (quotidienne) refait le contrôle : un échec suspend le domaine et prévient l'organisateur.
 Cinq domaines non suspendus au plus par église.
+
+## Portail d'accueil (spec 094)
+
+**Modules et stockage.** Ajouter `portal` à `ENABLED_MODULES` si la liste est renseignée. Les
+images suivent le stockage des pièces (`ACCOUNTING_S3_*`, à défaut `FILE_STORAGE_DIR`), sous le
+préfixe `portal/<churchId>/`. Les boutons de démarche (famille, rendez-vous, servir, formulaire)
+exigent les clés Turnstile et le module correspondant : sinon ils sont masqués. La migration
+`20261128120000_church_portal` est additive.
+
+**Mise en service.** Après déploiement : ouvrir « Personnes » › « Portail d'accueil » (le premier
+accès crée le brouillon et fige l'adresse `/bienvenue/<nom court>`), adapter les contenus et
+l'adresse de la chaîne WhatsApp, vérifier l'aperçu et les avertissements, publier, puis
+télécharger le QR code depuis « Diffusion ».
+
+**Retrait d'urgence.** « Retirer » sur l'écran : la page répond aussitôt « page non disponible »
+et le brouillon est conservé ; une image déjà chargée peut rester en cache cinq minutes. À
+défaut d'accès à l'écran, retirer `portal` de `ENABLED_MODULES` et redémarrer (404, données
+conservées ; un QR imprimé ne mène alors plus nulle part).
+
+**Retour arrière.** Revenir à la version précédente de l'application suffit : les deux tables
+ajoutées sont ignorées et peuvent rester en place.
 
 ## Politique de sécurité du contenu (ADR-0022)
 

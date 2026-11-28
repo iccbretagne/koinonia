@@ -73,6 +73,8 @@ export const PAGE_GATES: Readonly<Record<string, PageGate>> = {
   "/evenements/gestion": permission("events:manage"),
   "/evenements/service-accueil": permission("events:manage"),
   // Finances
+  // Portail d'accueil : sans droit, l'écran répond 404 (la garde n'avance alors aucun refus).
+  "/personnes/portail-accueil": moduleGuard("requirePortalEdit(churchId)", async (c) => (await import("@/modules/portal/auth")).requirePortalEdit(c)),
   "/finances/dons": permission("giving:manage"),
   "/finances/dons/slide": permission("giving:manage"),
   "/finances/statistiques": permission("accounting:stats"),

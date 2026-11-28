@@ -150,27 +150,62 @@ export const richTextSchema = z.array(richNodeSchema).max(60);
 const imageRef = z.object({ assetId, alt: line(200, "Texte alternatif (accessibilité), obligatoire"), caption: optionalLine(200, "Légende sous l'image") }).strict();
 const items = z.array(line(200)).max(SITE_LIMITS.listItems);
 
-/** Destination d'un bouton : page du site, lien https, courriel, téléphone, ancre de la page, ou inscription. */
-export const buttonTargetSchema = z.union([
+/** Démarches existantes de l'église (portail) : le serveur les traduit en lien ou les masque. */
+export const JOURNEYS = ["family", "families", "appointment", "serving"] as const;
+export type Journey = (typeof JOURNEYS)[number];
+export const JOURNEY_LABEL: Record<Journey, string> = {
+  family: "Rejoindre une famille",
+  families: "Trouver une Famille d'Impact",
+  appointment: "Demander un rendez-vous",
+  serving: "Servir dans un département",
+};
+/** Intention annoncée au formulaire « Rejoindre une famille » (`?intention=`). */
+export const JOURNEY_INTENTIONS = ["discover", "accompany", "family"] as const;
+export type JourneyIntention = (typeof JOURNEY_INTENTIONS)[number];
+export const JOURNEY_INTENTION_LABEL: Record<JourneyIntention, string> = {
+  discover: "Faire connaissance",
+  accompany: "Grandir, être accompagné",
+  family: "Rejoindre une famille",
+};
+
+/** Destinations communes aux usages : page, lien https, courriel, téléphone, ancre. */
+export const linkTargets = [
   z.object({ page: pageSlug }).strict(),
   z.object({ url: z.string().trim().max(500).regex(/^https:\/\/[^\s]+$/, "Lien externe en https seulement").describe("Lien externe, https seulement") }).strict(),
   z.object({ mailto: z.string().trim().max(200).regex(/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/, "Adresse email invalide").describe("Adresse email") }).strict(),
   z.object({ tel: z.string().trim().regex(/^\+?[0-9][0-9 .-]{3,24}$/, "Numéro : chiffres, espaces, +, - et . seulement").describe("Numéro de téléphone (chiffres, espaces, +, -, .)") }).strict(),
   z.object({ anchor: anchorSlug.describe("Ancre d'une bande ou d'un bloc de la même page") }).strict(),
-  z.object({ booking: z.literal(true) }).strict(),
-]);
+] as const;
+const bookingTargetSchema = z.object({ booking: z.literal(true) }).strict();
+export const formSlugSchema = z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Adresse de formulaire invalide").max(80);
+export const journeyTargetSchema = z
+  .object({
+    journey: z.union([z.enum(JOURNEYS), z.object({ form: formSlugSchema }).strict()]).describe("Démarche de l'église"),
+    intention: z.enum(JOURNEY_INTENTIONS).optional().describe("Avec journey = family seulement"),
+  })
+  .strict()
+  .refine((t) => !t.intention || t.journey === "family", { message: "L'intention ne vaut que pour « Rejoindre une famille »", path: ["intention"] });
+export type JourneyTarget = z.infer<typeof journeyTargetSchema>;
+
+/** Toute destination du moteur : sert à revérifier au rendu ; chaque usage n'en accepte qu'une partie. */
+export const buttonTargetSchema = z.union([...linkTargets, bookingTargetSchema, journeyTargetSchema]);
 export type ButtonTarget = z.infer<typeof buttonTargetSchema>;
+/** Destinations d'un site d'événement : pas de démarche. */
+const eventTargetSchema = z.union([...linkTargets, bookingTargetSchema]);
 const buttonStyle = z.enum(BUTTON_STYLES).optional().describe("filled : plein, couleur principale (défaut) ; accent : plein, couleur d'accent ; outline : contour ; subtle : discret");
 // Champs communs à tous les blocs.
 const blockFields = {
   ...anchorField,
+  hidden: z.boolean().optional().describe("Masqué : conservé dans le brouillon, non affiché au public"),
   column: z.enum(BLOCK_COLUMNS).optional().describe("Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"),
 };
 /** Bouton imbriqué (bandeau, bannière). */
-export const buttonSchema = z.object({ label: line(40, "Texte du bouton"), target: buttonTargetSchema, style: buttonStyle }).strict();
-export type SiteButton = z.infer<typeof buttonSchema>;
+const buttonOf = <T extends z.ZodType>(target: T) => z.object({ label: line(40, "Texte du bouton"), target, style: buttonStyle }).strict();
 
-export const blockSchema = z.discriminatedUnion("kind", [
+/** Blocs communs aux usages, avec les destinations que l'usage permet. */
+export const blockOptions = <T extends z.ZodType>(target: T) => {
+  const button = buttonOf(target);
+  return [
   z
     .object({
       kind: z.literal("hero"),
@@ -180,7 +215,8 @@ export const blockSchema = z.discriminatedUnion("kind", [
       showCountdown: z.boolean().default(false).describe("Afficher un compte à rebours"),
       buttonLabel: optionalLine(40, "Libellé du bouton d'inscription"),
       background: backgroundSchema.optional().describe("Fond du bandeau (couleur, dégradé ou image sous voile)"),
-      button: buttonSchema.optional().describe("Bouton du bandeau ; à défaut, le bouton d'inscription (buttonLabel)"),
+      button: button.optional().describe("Bouton du bandeau ; à défaut, sur un site d'événement, le bouton d'inscription (buttonLabel)"),
+      secondButton: button.optional().describe("Second bouton du bandeau"),
       align: z.enum(HERO_ALIGNS).optional().describe("center (défaut) ou left : contenu aligné à gauche, bandeau plus haut"),
       highlight: optionalLine(120, "Portion exacte du titre mise en évidence (couleur d'accent et soulignement)"),
       ...blockFields,
@@ -222,7 +258,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
               icon: z.enum(SITE_ICONS).optional().describe("Pictogramme de la carte"),
               image: imageRef.optional().describe("Image de la carte"),
               items: items.describe("Lignes de la carte"),
-              link: buttonTargetSchema.optional().describe("Destination : la carte entière devient cliquable (mêmes formes que la cible d'un bouton)"),
+              link: target.optional().describe("Destination : la carte entière devient cliquable (mêmes formes que la cible d'un bouton)"),
             })
             .strict()
         )
@@ -265,7 +301,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
     .object({
       kind: z.literal("button"),
       label: line(40, "Texte du bouton"),
-      target: buttonTargetSchema,
+      target,
       style: buttonStyle,
       ...blockFields,
     })
@@ -277,7 +313,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
       title: line(120, "Titre de la bannière"),
       tagline: optionalLine(240, "Phrase sous le titre"),
       secondary: optionalLine(240, "Ligne secondaire sous la phrase"),
-      button: buttonSchema.optional().describe("Bouton de la bannière"),
+      button: button.optional().describe("Bouton de la bannière"),
       layout: z.enum(BANNER_LAYOUTS).optional().describe("centered (défaut) ou horizontal : pictogramme, texte, bouton sur une ligne sur grand écran"),
       icon: z.enum(SITE_ICONS).optional().describe("Pictogramme de la bannière"),
       textColor: palette.optional().describe("Couleur du texte de la bannière ; à défaut, celle de la bande"),
@@ -299,7 +335,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
               title: line(120, "Nom du rendez-vous"),
               time: line(40, "Horaire, affiché en pastille (texte libre)"),
               description: optionalLine(200, "Précision"),
-              link: buttonTargetSchema.optional().describe("Destination de la ligne"),
+              link: target.optional().describe("Destination de la ligne"),
             })
             .strict()
         )
@@ -321,7 +357,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
               network: z.enum(SOCIAL_NETWORKS).optional().describe("Réseau ou ressource, avec son pictogramme (ou icon, pas les deux)"),
               label: line(60, "Libellé de la tuile"),
               description: optionalLine(120, "Précision sous le libellé"),
-              target: buttonTargetSchema.describe("Destination de la tuile"),
+              target: target.describe("Destination de la tuile"),
             })
             .strict()
             .refine((t) => !(t.icon && t.network), { message: "Choisissez un pictogramme (icon) ou un réseau (network), pas les deux", path: ["network"] })
@@ -332,24 +368,50 @@ export const blockSchema = z.discriminatedUnion("kind", [
       ...blockFields,
     })
     .strict(),
-]);
-export type SiteBlock = z.infer<typeof blockSchema>;
+] as const;
+};
+
+/** Adresse publique d'une chaîne WhatsApp ; une invitation de groupe (chat.whatsapp.com) est refusée. */
+export const CHANNEL_URL = /^https:\/\/whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/;
+/** Bloc « Chaîne WhatsApp » (portail). Sans adresse, il n'est pas rendu au public. */
+export const channelBlockSchema = z
+  .object({
+    kind: z.literal("channel"),
+    title: line(120, "Titre du bloc"),
+    text: optionalLine(300, "Texte sous le titre"),
+    label: line(40, "Texte du bouton"),
+    url: z.string().trim().max(200).regex(CHANNEL_URL, "Adresse d'une chaîne seulement : https://whatsapp.com/channel/… (jamais un lien de groupe)").optional(),
+    ...blockFields,
+  })
+  .strict();
+
+/** Blocs d'un site d'événement : ni chaîne WhatsApp ni démarche. */
+export const blockSchema = z.discriminatedUnion("kind", blockOptions(eventTargetSchema));
+/** Union de tous les blocs du moteur : type du rendu et de l'éditeur. */
+const engineBlockSchema = z.discriminatedUnion("kind", [...blockOptions(buttonTargetSchema), channelBlockSchema]);
+export const buttonSchema = buttonOf(buttonTargetSchema);
+export type SiteButton = z.infer<typeof buttonSchema>;
+export type SiteBlock = z.infer<typeof engineBlockSchema>;
 export type SiteBlockKind = SiteBlock["kind"];
 
 // ─── Sections, pages, thème, document ────────────────────────────────────────
 
-export const sectionSchema = z
+const sectionOf = <B extends z.ZodType>(block: B) => z
   .object({
     background: backgroundSchema.default(NONE).describe("Fond de la bande"),
     /** Couleur du texte posé sur ce fond (contrôle de lisibilité). */
     textColor: palette.default("text").describe("Couleur du texte posé sur ce fond (contrôle de lisibilité)"),
-    blocks: z.array(blockSchema).max(SITE_LIMITS.blocks),
+    blocks: z.array(block).max(SITE_LIMITS.blocks),
+    hidden: z.boolean().optional().describe("Bande masquée : non affichée au public"),
     columns: z.union([z.literal(1), z.literal(2)]).optional().describe("2 : deux colonnes sur grand écran, réparties par `column` de chaque bloc ; 1 ou absent : une colonne"),
     width: z.enum(SECTION_WIDTHS).optional().describe("normal (défaut) ou wide : bande plus large sur grand écran"),
     ...anchorField,
   })
   .strict();
-export type SiteSection = z.infer<typeof sectionSchema>;
+export const sectionSchema = sectionOf(blockSchema);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- sert au type ci-dessous
+const engineSectionSchema = sectionOf(engineBlockSchema);
+export type SiteSection = z.infer<typeof engineSectionSchema>;
 
 export const PAGE_KINDS = ["content", "tickets", "menus", "practical"] as const;
 export const PAGE_KIND_LABEL: Record<(typeof PAGE_KINDS)[number], string> = {
@@ -359,16 +421,21 @@ export const PAGE_KIND_LABEL: Record<(typeof PAGE_KINDS)[number], string> = {
   practical: "Infos pratiques (automatique)",
 };
 
-export const pageSchema = z
-  .object({
-    title: line(60, "Titre de la page"),
-    slug: pageSlug.describe("Adresse de la page (minuscules, chiffres, tirets), unique"),
-    inMenu: z.boolean().default(true).describe("Page présente dans le menu"),
-    kind: z.enum(PAGE_KINDS).describe("content : page composée de bandes et blocs ; tickets, menus, practical : pages automatiques"),
-    sections: z.array(sectionSchema).max(SITE_LIMITS.sections).default([]),
-  })
-  .strict();
-export type SitePage = z.infer<typeof pageSchema>;
+const pageOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
+  z
+    .object({
+      title: line(60, "Titre de la page"),
+      slug: pageSlug.describe("Adresse de la page (minuscules, chiffres, tirets), unique"),
+      inMenu: z.boolean().default(true).describe("Page présente dans le menu"),
+      kind,
+      sections: z.array(sectionOf(block)).max(SITE_LIMITS.sections).default([]),
+    })
+    .strict();
+const anyPageKind = z.enum(PAGE_KINDS).describe("content : page composée de bandes et blocs ; tickets, menus, practical : pages automatiques");
+export const pageSchema = pageOf(blockSchema, anyPageKind);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- sert au type ci-dessous
+const enginePageSchema = pageOf(engineBlockSchema, anyPageKind);
+export type SitePage = z.infer<typeof enginePageSchema>;
 
 export const themeSchema = z
   .object({
@@ -392,13 +459,7 @@ function linksOf(nodes: RichNode[]): string[] {
  * Document complet. La première page est l'accueil (servie à la racine du site). Contrôles
  * transverses : adresses de page uniques, liens et boutons vers des pages qui existent.
  */
-export const siteDocumentSchema = z
-  .object({
-    theme: themeSchema,
-    pages: z.array(pageSchema).min(1).max(SITE_LIMITS.pages),
-  })
-  .strict()
-  .superRefine((doc, ctx) => {
+function checkDocument(doc: SiteDocument, ctx: z.RefinementCtx) {
     const slugs = doc.pages.map((p) => p.slug);
     slugs.forEach((slug, i) => {
       if (slugs.indexOf(slug) !== i) ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: `Adresse de page en double : « ${slug} »` });
@@ -423,6 +484,7 @@ export const siteDocumentSchema = z
           if (block.kind === "links") block.items.forEach((item, i) => buttons.push({ target: item.target, path: [...path, "items", i, "target"] }));
           if (block.kind === "hero" && block.highlight && !block.title.includes(block.highlight)) ctx.addIssue({ code: "custom", path: [...path, "highlight"], message: `La mise en évidence « ${block.highlight} » doit reprendre une portion exacte du titre` });
           if ((block.kind === "hero" || block.kind === "banner") && block.button) buttons.push({ target: block.button.target, path: [...path, "button", "target"] });
+          if (block.kind === "hero" && block.secondButton) buttons.push({ target: block.secondButton.target, path: [...path, "secondButton", "target"] });
           if (block.kind === "richText") {
             for (const h of linksOf(block.content).filter((h) => h.startsWith("page:"))) if (!known.has(h.slice(5))) ctx.addIssue({ code: "custom", path, message: `Lien vers une page qui n'existe pas : « ${h.slice(5)} »` });
           }
@@ -433,13 +495,30 @@ export const siteDocumentSchema = z
         if ("anchor" in target && !anchors.has(target.anchor)) ctx.addIssue({ code: "custom", path, message: `Ancre introuvable sur cette page : « ${target.anchor} » (ancres existantes : ${[...anchors].join(", ") || "aucune"})` });
       }
     });
-  });
-export type SiteDocument = z.infer<typeof siteDocumentSchema>;
+}
+
+/** Document d'un usage : ses blocs et ses types de page, avec les contrôles transverses du moteur. */
+export const documentSchemaOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
+  z
+    .object({
+      theme: themeSchema,
+      pages: z.array(pageOf(block, kind)).min(1).max(SITE_LIMITS.pages),
+    })
+    .strict()
+    .superRefine((doc, ctx) => checkDocument(doc as unknown as SiteDocument, ctx));
+
+/** Document d'un site d'événement. */
+export const siteDocumentSchema = documentSchemaOf(blockSchema, anyPageKind);
+/** Document du moteur (tous usages). */
+export type SiteDocument = {
+  theme: SiteTheme;
+  pages: SitePage[];
+};
 
 /** Boutons d'un bloc, avec le fond sur lequel leur texte est posé. */
 function buttonsOf(block: SiteBlock, sectionBg: SiteBackground): { label: string; style: (typeof BUTTON_STYLES)[number]; on: SiteBackground }[] {
   if (block.kind === "button") return [{ label: block.label, style: block.style ?? "filled", on: sectionBg }];
-  if (block.kind === "hero" && block.button) return [{ label: block.button.label, style: block.button.style ?? "filled", on: block.background ?? sectionBg }];
+  if (block.kind === "hero") return [block.button, block.secondButton].flatMap((b) => (b ? [{ label: b.label, style: b.style ?? "filled", on: block.background ?? sectionBg }] : []));
   if (block.kind === "banner" && block.button) return [{ label: block.button.label, style: block.button.style ?? "filled", on: block.background }];
   return [];
 }
@@ -548,4 +627,82 @@ export function defaultSiteDocument(title: string): SiteDocument {
       { title: "Billetterie", slug: "billetterie", kind: "tickets" },
     ],
   });
+}
+
+// ─── Démarches et contenu visible ────────────────────────────────────────────
+
+/** Adresses des démarches disponibles, calculées par le serveur ; `null` ou absent : indisponible. */
+export interface JourneyLinks {
+  family: string | null;
+  families: string | null;
+  appointment: string | null;
+  serving: string | null;
+  /** Formulaires ouverts au public, par adresse. */
+  forms: Record<string, string>;
+}
+
+/** Adresse d'une démarche, ou `null` si elle est indisponible. */
+export function journeyHref(links: JourneyLinks | undefined, target: JourneyTarget): string | null {
+  if (!links) return null;
+  if (typeof target.journey !== "string") return Object.hasOwn(links.forms, target.journey.form) ? links.forms[target.journey.form] : null;
+  const href = links[target.journey];
+  return href && target.intention ? `${href}?intention=${target.intention}` : href;
+}
+
+/** Boutons, cartes et tuiles d'un bloc retirés quand leur destination manque ; `null` : bloc non affiché. */
+function visibleBlock(block: SiteBlock, ok: (t: ButtonTarget | undefined) => boolean): SiteBlock | null {
+  if (block.hidden) return null;
+  switch (block.kind) {
+    case "channel":
+      return block.url ? block : null;
+    case "button":
+      return ok(block.target) ? block : null;
+    case "hero":
+      return { ...block, button: ok(block.button?.target) ? block.button : undefined, secondButton: ok(block.secondButton?.target) ? block.secondButton : undefined };
+    case "banner":
+      return { ...block, button: ok(block.button?.target) ? block.button : undefined };
+    case "cards": {
+      const cards = block.cards.filter((c) => ok(c.link));
+      return cards.length || !block.cards.length ? { ...block, cards } : null;
+    }
+    case "links": {
+      const items = block.items.filter((i) => ok(i.target));
+      return items.length || !block.items.length ? { ...block, items } : null;
+    }
+    case "schedule":
+      return { ...block, rows: block.rows.map((r) => (ok(r.link) ? r : { ...r, link: undefined })) };
+    default:
+      return block;
+  }
+}
+
+/** Document sans ses bandes ni ses blocs masqués : ce qu'une image publiée peut encore montrer. */
+export function withoutHidden(doc: SiteDocument): SiteDocument {
+  return { ...doc, pages: doc.pages.map((page) => ({ ...page, sections: page.sections.filter((s) => !s.hidden).map((s) => ({ ...s, blocks: s.blocks.filter((b) => !b.hidden) })) })) };
+}
+
+/**
+ * Ce que voit le public : sans bandes ni blocs masqués, sans chaîne WhatsApp sans adresse, sans les
+ * démarches indisponibles ni les boutons vers une ancre absente du rendu. Une bande dont tous les
+ * blocs sont ainsi retirés disparaît. Un bloc ou une bande simplement vide reste tel quel.
+ */
+export function visibleDocument(doc: SiteDocument, journeys?: JourneyLinks): SiteDocument {
+  return { ...doc, pages: doc.pages.map((page) => visiblePage(page, journeys)) };
+}
+
+function visiblePage(page: SitePage, journeys?: JourneyLinks): SitePage {
+  const anchorsOf = (sections: SiteSection[]) => new Set(sections.flatMap((s) => [s.anchor, ...s.blocks.map((b) => b.anchor)]).filter((a): a is string => !!a));
+  let anchors = anchorsOf(page.sections);
+  // Retirer un bouton peut retirer un bloc, donc une ancre visée par un autre : on repasse.
+  for (;;) {
+    const ok = (t: ButtonTarget | undefined) => !t || ("journey" in t ? journeyHref(journeys, t) !== null : !("anchor" in t) || anchors.has(t.anchor));
+    const sections = page.sections.flatMap((section) => {
+      if (section.hidden) return [];
+      const blocks = section.blocks.flatMap((b) => visibleBlock(b, ok) ?? []);
+      return blocks.length || !section.blocks.length ? [{ ...section, blocks }] : [];
+    });
+    const remaining = anchorsOf(sections);
+    if (remaining.size === anchors.size) return { ...page, sections };
+    anchors = remaining;
+  }
 }

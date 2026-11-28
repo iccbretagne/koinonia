@@ -188,6 +188,19 @@ module.exports = {
       },
     },
     {
+      name: "no-portal-imports-other-modules",
+      severity: "error",
+      comment:
+        "Le module portal (spec 094, ADR-0034) ne peut importer aucun autre module, sauf storage (infrastructure partagee, ADR-0006). Les demarches sont traduites en liens par src/app.",
+      from: {
+        path: "^src/modules/portal/",
+        pathNot: "/__tests__/",
+      },
+      to: {
+        path: "^src/modules/(?!portal/|storage/)",
+      },
+    },
+    {
       name: "no-forms-imports-other-modules",
       severity: "error",
       comment:

@@ -53,10 +53,12 @@ export default function SitePreviewDialog({
             onChange={setDevice}
             options={DEVICES.map((d) => ({ value: d.key, label: d.label }))}
           />
-          <label className="flex min-h-11 items-center gap-3 text-[15px]">
-            <Checkbox checked={ended} onChange={(e) => setEnded(e.target.checked)} />
-            Événement terminé
-          </label>
+          {renderer.eventSlug && (
+            <label className="flex min-h-11 items-center gap-3 text-[15px]">
+              <Checkbox checked={ended} onChange={(e) => setEnded(e.target.checked)} />
+              Événement terminé
+            </label>
+          )}
           <p className="ml-auto hidden text-[13px] text-ink-muted md:block">Rien n&apos;est publié depuis cet aperçu.</p>
           <IconButton icon={X} aria-label="Fermer l'aperçu" onClick={onClose} className="ml-auto md:ml-0" />
         </div>

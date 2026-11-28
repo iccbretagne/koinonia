@@ -2359,6 +2359,18 @@ Spec 090, ADR-0032. Une campagne regroupe des questionnaires (définition JSON v
 - **`CampaignQualifier`** : `EXACT`, `ESTIMATE` (estimation), `TO_RESEARCH` (à rechercher),
   `NOT_APPLICABLE` (sans objet), `NSP` (ne sait pas)
 
+### Module Portail d'accueil (`portal`)
+
+Spec 094, ADR-0034. Migration additive `20261128120000_church_portal`.
+
+- **`church_portals`** : un portail par église (`churchId` unique, cascade), `slug` unique et
+  **permanent** (copié du nom court à la création), `draft` (JSON, document du moteur de pages),
+  `published` (JSON nullable : seul instantané lu par le public), `publishedAt`, `publishedById`,
+  `createdAt`, `updatedAt` (verrou optimiste du brouillon et de la publication).
+- **`church_portal_assets`** : `portalId` (cascade), `key` (fichier principal ; `pending` tant que
+  l'écriture n'est pas finie), `variants` (JSON des variantes WebP), `width`, `height`, `bytes`,
+  `name`, `alt`, `createdAt`. Fichiers sous `portal/<churchId>/`.
+
 ### Module Candidatures au service (`serving`)
 
 Spec 077. Une candidature reçue du formulaire public `/servir/<slug>` est étudiée par le Pôle Vie

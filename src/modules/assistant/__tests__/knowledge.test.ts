@@ -136,6 +136,15 @@ describe("base de connaissances fournie (spec 075)", () => {
     expect(refusable.map((e) => e.key)).toContain("D11");
   });
 
+  it("portail d'accueil : fiches selon le droit et le module (spec 094)", () => {
+    const keys = (predicates: string[], modules?: string[]) =>
+      viewerEntries(BUILTIN_ENTRIES, viewerFor("STAR", { predicates, modules })).visible.map((e) => e.key).filter((k) => k.startsWith("KB-PORTAIL"));
+    expect(keys([])).toEqual([]);
+    expect(keys(["portalEditor"])).toEqual(["KB-PORTAIL", "KB-PORTAIL-QR", "KB-PORTAIL-MASQUE"]);
+    expect(keys(["portalEditor", "portalPublisher"])).toContain("KB-PORTAIL-PUB");
+    expect(keys(["portalEditor", "portalPublisher"], ["core"])).toEqual([]);
+  });
+
   it("fusionne corrections, masquages, ajouts et formulations rattachées", async () => {
     prismaMock.assistantEntry.findMany.mockResolvedValue([
       { id: "o1", source: "OVERRIDE", builtinKey: "KB-021", title: "Absence", questions: ["je serai absent"], answer: "Nouveau texte", href: null, hrefLabel: null, roles: [], module: null, screens: [], disabled: false },

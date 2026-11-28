@@ -64,6 +64,7 @@ Le manifeste vit dans son propre fichier parce que l'index tire les services —
 | `assistant` | Assistant de prise en main (spec 075, ADR-0028) : fiches filtrées par module et audience, questions de données relisant les chargeurs des écrans, questions à traiter |
 | `mcp` | Connexion des assistants IA des membres (spec 081, ADR-0029) : serveur d'autorisation OAuth 2.1, serveur MCP, outils de lecture et actions confirmées (aperçu puis confirmation) selon les droits de l'écran |
 | `forms` | Formulaires (spec 079, ADR-0030) : construction, moteur de validation, réponses publiques ou réservées, sondages anonymes, sessions et niveaux avec liste d'attente, intervenants et présence, résultats regroupés, rattachement aux événements. N'importe aucun autre module |
+| `portal` | Portail d'accueil public (spec 094, ADR-0034) : brouillon, publication, images ; dépend de `core` seul. Le moteur de pages est partagé avec les sites d'événement (`src/lib/site-engine/`, `src/components/site/`, `src/components/site-editor/`) avec un schéma de document par usage ; les démarches sont résolues dans `src/app/bienvenue/` |
 
 **Exports du module `media` :**
 - `mediaModule` — manifeste

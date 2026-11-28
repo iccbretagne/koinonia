@@ -22,6 +22,7 @@ import { assistantModule } from "@/modules/assistant/manifest";
 import { servingModule } from "@/modules/serving/manifest";
 import { formsModule } from "@/modules/forms/manifest";
 import { campaignsModule } from "@/modules/campaigns/manifest";
+import { portalModule } from "@/modules/portal/manifest";
 import type { Role } from "@/generated/prisma/client";
 
 /**
@@ -52,6 +53,7 @@ const ALL_MODULES = [
   servingModule,
   formsModule,
   campaignsModule,
+  portalModule,
 ];
 
 /** Les 10 rôles de l'enum Prisma `Role`. */
@@ -130,6 +132,7 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "planning:department",
     "planning:edit",
     "planning:view",
+    "portal:publish",
     "reports:edit",
     "reports:view",
     "rooms:manage",
@@ -190,6 +193,7 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "planning:department",
     "planning:edit",
     "planning:view",
+    "portal:publish",
     "reports:edit",
     "reports:view",
     "rooms:manage",
@@ -234,6 +238,7 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "messages:publish",
     "planning:department",
     "planning:view",
+    "portal:publish",
     "reports:edit",
     "reports:view",
     "rooms:reserve",
@@ -342,7 +347,7 @@ function buildFullRegistry() {
 }
 
 describe("buildRolePermissions", () => {
-  it("couvre les 21 modules du registry", () => {
+  it("couvre les 22 modules du registry", () => {
     expect(ALL_MODULES.map((m) => m.name).sort()).toEqual([
       "accounting",
       "agenda",
@@ -359,6 +364,7 @@ describe("buildRolePermissions", () => {
       "media",
       "messages",
       "planning",
+      "portal",
       "rooms",
       "serving",
       "shuttle",

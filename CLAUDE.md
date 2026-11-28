@@ -74,6 +74,7 @@ koinonia/
 │   │   ├── discipleship/manifest.ts # Manifeste : discipleship:view/manage/export
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
+│   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
 │   │       ├── services/        # Depot, sequences, publication, tokens, acces
@@ -427,6 +428,7 @@ Compt = Comptable.
 | `ticketing:manage` | x | x | x | | | | | | | |
 | `forms:manage` | x | x | x | | | | | | | |
 | `campaigns:manage` | x | x | | | | | | | | |
+| `portal:publish` | x | x | x | | | | | | | |
 | `agenda:view` | x | x | x | | | | | | | |
 | `agenda:manage` | x | x | x | | | | | | | |
 | `care:qualify` | x | x | | | | | | | x | |
@@ -861,6 +863,26 @@ désactivable (`ENABLED_MODULES`) :
   (`"all" | "own" | null`) dans `@/modules/forms/auth` ; formulaire d'autrui ⇒ 404. Retirer l'accès
   suspend aussi les partages de la personne (lignes conservées). Rattachement à un événement
   borné par `events:view` / rôle d'événement de billetterie (`_events.ts`)
+
+**Spécificités du module portail** (spec 094, [ADR-0034](docs/adr/0034-moteur-de-pages-partage.md)) —
+désactivable (`ENABLED_MODULES`), dépend de `core` seul :
+- Le **portail d'accueil** public `/bienvenue/<slug>` (sans session ni cookie) se prépare sous
+  `/personnes/portail-accueil`. Droits résolus par `getPortalAccess` (`@/modules/portal/auth`) :
+  `portal:publish` (Super Admin, Admin, Secrétaire) ou responsable / adjoint d'un département
+  `INTEGRATION` → préparer **et** publier ; membre de ce département (fiche STAR liée) → préparer
+  seulement ; son Ministre n'y gagne rien. Sans droit, ou autre église : 404
+- Un brouillon et un instantané publié (`church_portals`) : le public ne lit que l'instantané.
+  L'adresse est copiée du nom court de l'église à la création et **ne change plus** (QR imprimé).
+  Jamais publié, retiré ou adresse inconnue : même « page non disponible ». Une image
+  (`church_portal_assets`) n'est servie au public que si la version publiée la montre
+- **Un schéma de document par usage** sur le moteur partagé (`src/lib/site-engine/`) : le portail
+  ajoute le bloc `channel` (adresse `https://whatsapp.com/channel/…`, jamais un lien de groupe ;
+  sans adresse, non rendu) et la destination `journey` (`family | families | appointment |
+  serving | { form }`) ; il refuse inscription billetterie, compte à rebours et pages
+  automatiques. La billetterie et son assistant IA refusent `channel` et `journey`
+- Les démarches sont résolues dans `src/app/bienvenue/_journeys.ts` (le module n'importe aucun
+  autre module) et leurs boutons **masqués** quand elles sont indisponibles. Annuaire des familles :
+  `NEXT_PUBLIC_FAMILIES_URL` / `FAMILLES_URL`, sans défaut pour le portail
 
 **Spécificités du module messages** (spec 071) :
 - `messages:publish` (Super Admin, Admin, Secrétaire) ouvre `/admin/messages` : publier, programmer,

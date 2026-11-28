@@ -119,6 +119,7 @@ export const SCREENS = {
   "integration.requests": "/personnes/integration/dossiers",
   "integration.request": "/personnes/integration/dossiers/[id]",
   "integration.stats": "/personnes/integration/stats",
+  portail: "/personnes/portail-accueil",
   jobs: "/ressources/offres",
   "jobs.offer": "/ressources/offres/[id]",
   "jobs.editOffer": "/ressources/offres/[id]/modifier",
@@ -302,6 +303,7 @@ export const SCREEN_META: Record<ScreenKey, ScreenMeta> = {
   "integration.requests": m("people", null, "Dossiers d'intégration"),
   "integration.request": m("people", "integration.requests", "Dossier d'intégration"),
   "integration.stats": m("people", null, "Statistiques intégration"),
+  portail: m("people", null, "Portail d'accueil"),
   jobs: m("resources", null, "Offres"),
   "jobs.offer": m("resources", "jobs", "Offre"),
   "jobs.editOffer": m("resources", "jobs.offer", "Modification"),
@@ -557,6 +559,7 @@ export const paths = {
     request: s1("integration.request"),
     stats: s0("integration.stats"),
   },
+  portail: s0("portail"),
   jobs: Object.assign(s0("jobs"), {
     offer: s1("jobs.offer"),
     editOffer: s1("jobs.editOffer"),
