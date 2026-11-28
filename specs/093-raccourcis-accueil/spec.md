@@ -1,7 +1,7 @@
 # Spec — Raccourcis de l'Accueil adaptés au rôle
 
 - **Numéro** : 093
-- **Statut** : Brouillon
+- **Statut** : Validée
 - **Créée le** : 2026-11-28
 - **Branche suggérée** : `feat/raccourcis-accueil`
 
@@ -101,8 +101,8 @@ Viennent ensuite, dans cet ordre et tant qu'il reste de la place :
   - **rôle d'événement de billetterie** : Billetterie ;
   - **gestionnaire de questionnaires** : Questionnaires.
 
-[À CLARIFIER : le contenu de chaque ligne est un choix par défaut à valider avec les
-responsables de chaque métier, en particulier Comptable, Référent soins pastoraux et Reporter.]
+Ce tableau est la base validée le 2026-11-28. Il pourra être ajusté en recette avec les
+responsables de chaque métier, sans repasser par une spec.
 
 ### Scénario principal — Comptable sur mobile
 
@@ -133,13 +133,11 @@ responsables de chaque métier, en particulier Comptable, Référent soins pasto
 - **Changement d'église** : les raccourcis sont recalculés selon les rôles, équipes et modules de
   l'église courante.
 - **Ordinateur et mobile** : la même liste s'affiche sur les deux. Sur ordinateur, on garde la règle
-  « pas de doublon avec la barre du bas » pour avoir une seule liste par personne.
-  [À CLARIFIER : choix par défaut à valider. L'autre possibilité est de remettre ces destinations
-  sur ordinateur, où la barre du bas n'existe pas.]
+  « pas de doublon avec la barre du bas » pour avoir une seule liste par personne, la barre
+  latérale couvrant déjà ces destinations (décision du 2026-11-28).
 - **Bloc « À traiter » vide** (rien en attente) : l'écran de cette file peut redevenir un
-  raccourci, si la personne y a accès et qu'il n'est pas dans sa barre du bas.
-  [À CLARIFIER : choix par défaut à valider. Sinon, la file reste exclue des raccourcis en
-  permanence.]
+  raccourci, si la personne y a accès et qu'il n'est pas dans sa barre du bas (décision du
+  2026-11-28).
 
 ## Critères d'acceptation
 
@@ -174,15 +172,10 @@ responsables de chaque métier, en particulier Comptable, Référent soins pasto
 - Le tableau pastoral de la vue pastorale.
 - Tout nouvel écran ou toute nouvelle action : on ne relie que ce qui existe déjà.
 
-## Questions ouvertes
+## Décisions (2026-11-28)
 
-1. [À CLARIFIER : le contenu du tableau par rôle est un choix par défaut à valider, en
-   particulier pour le Comptable, le Référent soins pastoraux et le Reporter.]
-2. [À CLARIFIER : sur ordinateur, faut-il aussi exclure les destinations de la barre du bas ? Le
-   choix par défaut est oui, avec une seule liste pour tous les écrans.]
-3. [À CLARIFIER : une file du bloc « À traiter » sans élément en attente peut-elle redevenir un
-   raccourci ? Le choix par défaut est oui.]
-4. [À CLARIFIER : faut-il retirer « Mon profil » des raccourcis ? Le choix par défaut est oui,
-   puisqu'il est dans le menu du compte.]
-5. [À CLARIFIER : est-ce que six raccourcis au plus est la bonne limite ? Le choix par défaut est
-   six, soit trois lignes de deux sur tablette.]
+1. Le tableau par rôle est la base validée ; ajustements possibles en recette.
+2. Une seule liste pour l'ordinateur et le mobile : les destinations de la barre du bas sont
+   exclues partout.
+3. L'écran d'une file du bloc « À traiter » sans élément en attente peut redevenir un raccourci.
+4. « Mon profil » n'est plus un raccourci ; au plus six raccourcis.
