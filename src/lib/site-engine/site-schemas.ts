@@ -409,6 +409,7 @@ const sectionOf = <B extends z.ZodType>(block: B) => z
   })
   .strict();
 export const sectionSchema = sectionOf(blockSchema);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- sert au type ci-dessous
 const engineSectionSchema = sectionOf(engineBlockSchema);
 export type SiteSection = z.infer<typeof engineSectionSchema>;
 
@@ -432,6 +433,7 @@ const pageOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
     .strict();
 const anyPageKind = z.enum(PAGE_KINDS).describe("content : page composée de bandes et blocs ; tickets, menus, practical : pages automatiques");
 export const pageSchema = pageOf(blockSchema, anyPageKind);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- sert au type ci-dessous
 const enginePageSchema = pageOf(engineBlockSchema, anyPageKind);
 export type SitePage = z.infer<typeof enginePageSchema>;
 
