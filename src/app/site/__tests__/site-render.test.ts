@@ -315,6 +315,17 @@ describe("variantes de mise en page (spec 094)", () => {
     expect(render(d, undefined, { ...EVENT, open: false } as PublicEvent)).not.toContain("after:absolute");
   });
 
+  it("inscription fermée : carte, ligne et tuile le disent", () => {
+    const booking = { booking: true };
+    const d = doc([{ blocks: [
+      { kind: "cards", cards: [{ title: "C", items: [], link: booking }] },
+      { kind: "schedule", rows: [{ day: "Mardi", title: "L", time: "19 h", link: booking }] },
+      { kind: "links", items: [{ label: "T", target: booking }] },
+    ] }]);
+    const html = render(d, undefined, { ...EVENT, open: false, closedReason: "Complet" } as PublicEvent);
+    expect(html.match(/>Complet</g)).toHaveLength(3);
+  });
+
   it("semaine : horaires en pastilles, lignes cliquables ; tuiles nommées par leur libellé", () => {
     const html = render(doc([{ blocks: [
       { kind: "schedule", rows: [{ day: "Mardi", title: "Prière", time: "19 h 30", link: { booking: true } }] },

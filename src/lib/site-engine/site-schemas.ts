@@ -459,14 +459,16 @@ export function backgroundsOf(doc: SiteDocument): TextOnBackground[] {
   for (const page of doc.pages) {
     page.sections.forEach((section, i) => {
       out.push({ where: `${page.title} › bande ${i + 1}`, background: section.background, text: section.textColor });
+      // Un bloc sans fond (`none` compris) est posé sur celui de la bande.
+      const under = (b: SiteBackground | undefined) => (b && b.kind !== "none" ? b : section.background);
       section.blocks.forEach((block) => {
-        if (block.kind === "hero" && block.background) out.push({ where: `${page.title} › bandeau « ${block.title} »`, background: block.background, text: section.textColor });
+        if (block.kind === "hero" && block.background) out.push({ where: `${page.title} › bandeau « ${block.title} »`, background: under(block.background), text: section.textColor });
         // Bouton « contour » ou « discret » : son texte est la couleur principale, posée sur le fond du bloc.
         for (const b of buttonsOf(block, section.background)) {
           if (b.style === "outline" || b.style === "subtle") out.push({ where: `${page.title} › bouton « ${b.label} »`, background: b.on, text: "primary" });
         }
-        if (block.kind === "banner") out.push({ where: `${page.title} › bannière « ${block.title} »`, background: block.background, text: block.textColor ?? section.textColor });
-        if (block.kind === "hero" && block.highlight) out.push({ where: `${page.title} › mise en évidence « ${block.highlight} »`, background: block.background ?? section.background, text: "accent", large: true });
+        if (block.kind === "banner") out.push({ where: `${page.title} › bannière « ${block.title} »`, background: under(block.background), text: block.textColor ?? section.textColor });
+        if (block.kind === "hero" && block.highlight) out.push({ where: `${page.title} › mise en évidence « ${block.highlight} »`, background: under(block.background), text: "accent", large: true });
         if (block.kind === "cards" && block.variant === "elevated") out.push({ where: `${page.title} › cartes en relief`, background: { kind: "color", color: "background" }, text: "text" });
         if (block.kind === "cards" && block.variant === "cover") {
           const veil = block.veil ?? COVER_VEIL_DEFAULT;

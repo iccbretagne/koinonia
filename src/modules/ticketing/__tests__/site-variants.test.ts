@@ -108,6 +108,12 @@ describe("lisibilité des variantes", () => {
     expect(out[0]).toContain("3:1");
   });
 
+  it("bloc sans fond (`none`) : comparé au fond de la bande, pas à la couleur de fond", () => {
+    const none = { kind: "none" };
+    expect(issues({ kind: "hero", title: "La famille", highlight: "famille", background: none }, violet)).toEqual([]);
+    expect(issues({ kind: "banner", title: "T", background: none }, violet)).toEqual([]);
+  });
+
   it("carte « image pleine » : voile foncé lisible, voile moyen signalé", () => {
     const block = { kind: "cards", variant: "cover", cards: [{ ...card, image: { assetId: A, alt: "x" } }] };
     expect(issues(block)).toEqual([]);

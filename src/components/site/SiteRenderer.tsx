@@ -84,10 +84,16 @@ function linkProps(ctx: Ctx, target: ButtonTarget): { href: string; target?: str
   return { href: "page" in t ? ctx.pageHref(t.page) : "mailto" in t ? `mailto:${t.mailto}` : "tel" in t ? `tel:${t.tel.replace(/[ .-]/g, "")}` : `#${t.anchor}` };
 }
 
+/** Motif à afficher quand la destination est l'inscription et qu'elle est fermée. */
+function closedNote(ctx: Ctx, target: ButtonTarget | undefined): string | null {
+  return target && "booking" in target && ctx.event && !ctx.event.open ? (ctx.event.closedReason ?? "Inscriptions fermées") : null;
+}
+
 /** Bouton vers n'importe quelle destination permise. */
 function LinkButton({ ctx, label, target, style = "filled" }: { readonly ctx: Ctx; readonly label: string; readonly target: ButtonTarget; readonly style?: SiteButton["style"] }) {
   const link = linkProps(ctx, target);
-  if (!link) return "booking" in target && ctx.event && !ctx.event.open ? <p className="font-semibold">{ctx.event.closedReason ?? "Inscriptions fermées"}</p> : null;
+  const closed = closedNote(ctx, target);
+  if (!link) return closed ? <p className="font-semibold">{closed}</p> : null;
   const look =
     style === "accent"
       ? { className: buttonClass, style: { backgroundColor: colorVar("accent"), color: readableOn(ctx.colors.accent), fontFamily: "var(--site-font-heading)" } }
@@ -149,6 +155,7 @@ function Card({ card, block, ctx }: { readonly card: CardsBlock["cards"][number]
   }[variant];
   const positioned = link && variant !== "cover" ? "relative " : "";
   const image = card.image;
+  const closed = closedNote(ctx, card.link);
   const content = (
     <>
       <div className="flex items-center gap-2">
@@ -159,6 +166,7 @@ function Card({ card, block, ctx }: { readonly card: CardsBlock["cards"][number]
         {link && <ArrowRight className="ml-auto size-5 shrink-0" aria-hidden="true" />}
       </div>
       {card.text && <p>{card.text}</p>}
+      {closed && <p className="text-sm font-semibold">{closed}</p>}
       {/* Contour et relief gardent leur liste, même vide ; l'image pleine n'en a pas besoin. */}
       {(variant !== "cover" || card.items.length > 0) && <Items items={card.items} />}
     </>
@@ -357,6 +365,7 @@ function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx })
                     <p className="text-xs font-semibold uppercase tracking-wide">{row.day}</p>
                     <h3 className="font-bold" style={{ fontFamily: "var(--site-font-heading)" }}><Stretched link={link}>{row.title}</Stretched></h3>
                     {row.description && <p className="text-sm">{row.description}</p>}
+                    {closedNote(ctx, row.link) && <p className="text-sm font-semibold">{closedNote(ctx, row.link)}</p>}
                   </div>
                   <p className="max-w-[40%] shrink-0 break-words rounded-full px-3 py-1 text-center text-sm font-semibold" style={FILLED}>{row.time}</p>
                   {link && <ArrowRight className="size-4 shrink-0" aria-hidden="true" />}
@@ -378,6 +387,7 @@ function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx })
                   {item.network ? <NetworkIcon name={item.network} className="size-7" /> : item.icon && <SiteIcon name={item.icon} className="size-7" />}
                   <p className="max-w-full font-semibold"><Stretched link={link}>{item.label}</Stretched></p>
                   {item.description && <p className="max-w-full text-sm">{item.description}</p>}
+                  {closedNote(ctx, item.target) && <p className="max-w-full text-sm font-semibold">{closedNote(ctx, item.target)}</p>}
                 </li>
               );
             })}
