@@ -2,7 +2,7 @@
 
 - **Spec associée** : `./spec.md`
 - **ADR** : `docs/adr/0034-moteur-de-pages-partage.md`
-- **Statut** : Brouillon
+- **Statut** : Validé
 - **Mis à jour le** : 2026-11-28
 
 ## Vérification de conformité (constitution)

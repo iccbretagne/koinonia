@@ -1,6 +1,6 @@
 # ADR-0034 — Un moteur de pages publiques partagé
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-11-28
 
 ## Contexte
