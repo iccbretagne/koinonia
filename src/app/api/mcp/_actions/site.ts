@@ -222,6 +222,7 @@ const bandFields = z
     textColor: z.enum(PALETTE_KEYS).optional(),
     columns: sectionSchema.shape.columns,
     width: sectionSchema.shape.width,
+    hidden: sectionSchema.shape.hidden,
   })
   .strict();
 
@@ -239,7 +240,7 @@ const blockShape = {
   block: z.number().int().min(0).optional().describe("Rang du bloc (update, move, delete)"),
   position: z.number().int().min(0).optional().describe("create : rang d'insertion, à la fin par défaut"),
   direction: direction.optional(),
-  bandFields: bandFields.optional().describe("Bande : background, textColor, columns, width"),
+  bandFields: bandFields.optional().describe("Bande : background, textColor, columns, width, hidden"),
   blockData: z.record(z.string(), z.unknown()).optional().describe("Bloc complet avec son `kind`"),
   markdown: z.string().max(20000).optional().describe("Texte riche d'un bloc richText, en Markdown restreint"),
 };

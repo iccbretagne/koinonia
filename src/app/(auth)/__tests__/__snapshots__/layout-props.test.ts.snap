@@ -140,6 +140,10 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
       "href": "/personnes/integration/parametres",
       "label": "Paramètres intégration",
     },
+    {
+      "href": "/personnes/portail-accueil",
+      "label": "Portail d'accueil",
+    },
   ],
   "isPastoral": false,
   "mediaLinks": [
@@ -325,6 +329,10 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
       "href": "/personnes/integration/parametres",
       "label": "Paramètres intégration",
     },
+    {
+      "href": "/personnes/portail-accueil",
+      "label": "Portail d'accueil",
+    },
   ],
   "isPastoral": false,
   "mediaLinks": [
@@ -505,6 +513,10 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
     {
       "href": "/personnes/integration/parametres",
       "label": "Paramètres intégration",
+    },
+    {
+      "href": "/personnes/portail-accueil",
+      "label": "Portail d'accueil",
     },
   ],
   "isPastoral": false,
@@ -1358,6 +1370,10 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
       "href": "/personnes/integration/parametres",
       "label": "Paramètres intégration",
     },
+    {
+      "href": "/personnes/portail-accueil",
+      "label": "Portail d'accueil",
+    },
   ],
   "isPastoral": false,
   "mediaLinks": [
@@ -1561,6 +1577,10 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
     {
       "href": "/personnes/integration/parametres",
       "label": "Paramètres intégration",
+    },
+    {
+      "href": "/personnes/portail-accueil",
+      "label": "Portail d'accueil",
     },
   ],
   "isPastoral": false,

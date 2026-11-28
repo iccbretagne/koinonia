@@ -488,6 +488,7 @@ hors nom/slug/superviseur), historique des modifications. `access:admins` s'ajou
 | `ticketing:manage` | x | x | x | | | | | | | |
 | `forms:manage` | x | x | x | | | | | | | |
 | `campaigns:manage` | x | x | | | | | | | | |
+| `portal:publish` | x | x | x | | | | | | | |
 
 #### Module `agenda`
 

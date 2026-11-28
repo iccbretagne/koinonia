@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
 import { Button, Checkbox, IconButton, Input, Select } from "@/components/ui";
 import {
   BANNER_LAYOUTS,
@@ -11,11 +11,16 @@ import {
   BUTTON_STYLES,
   BUTTON_STYLE_LABEL,
   CARD_VARIANTS,
+  CHANNEL_URL,
   CARD_VARIANT_LABEL,
   COVER_VEIL_DEFAULT,
   GALLERY_LAYOUTS,
   HERO_ALIGNS,
   HERO_ALIGN_LABEL,
+  JOURNEYS,
+  JOURNEY_INTENTIONS,
+  JOURNEY_INTENTION_LABEL,
+  JOURNEY_LABEL,
   PAGE_KINDS,
   PAGE_KIND_LABEL,
   SECTION_WIDTHS,
@@ -25,7 +30,10 @@ import {
   SITE_LIMITS,
   SOCIAL_NETWORKS,
   SOCIAL_NETWORK_LABEL,
+  journeyHref,
   type ButtonTarget,
+  type JourneyLinks,
+  type JourneyTarget,
   type SiteBlock,
   type SiteBlockKind,
   type SiteButton,
@@ -36,27 +44,46 @@ import {
 import { parseRichText, richTextToMarkdown } from "@/lib/site-engine/rich-text";
 import { BackgroundFields, ImageField, ParsedTextarea, linesOf, paletteOptions, type ImageTools } from "./SiteFields";
 
-/** Éditeur des pages, bandes et blocs du site (spec 084) : bornes affichées, un formulaire par type de bloc. */
+/**
+ * Éditeur des pages, bandes et blocs (spec 084, portail spec 094) : bornes affichées, un formulaire par
+ * type de bloc. `usage` dit quels blocs et destinations proposer ; le schéma de l'usage fait foi à
+ * l'enregistrement.
+ */
+
+export interface EditorUsage {
+  readonly usage: "event" | "portal";
+  /** Démarches disponibles (portail) : les autres sont signalées. */
+  readonly journeys?: JourneyLinks;
+  /** Formulaires ouverts au public, proposés comme destination. */
+  readonly forms?: readonly { slug: string; title: string }[];
+}
+const Usage = createContext<EditorUsage>({ usage: "event" });
+
+const UNAVAILABLE = "Démarche indisponible pour l'instant : rien ne s'affichera au public.";
+/** Destination proposée par défaut à l'ajout d'un bouton. */
+const defaultTarget = (usage: EditorUsage["usage"]): ButtonTarget => (usage === "portal" ? { journey: "family" } : { booking: true });
 
 type Edit = (fn: (d: SiteDocument) => void) => void;
 const ICON_OPTIONS = SITE_ICONS.map((i) => ({ value: i, label: i }));
 const BLOCK_LABEL: Record<SiteBlockKind, string> = {
   hero: "Bandeau d'accueil", richText: "Texte", image: "Image", gallery: "Galerie", palette: "Palette de couleurs", cards: "Cartes",
   doDont: "À faire / à éviter", icons: "Pictogrammes", faq: "Questions fréquentes", button: "Bouton", banner: "Bannière", separator: "Séparateur",
-  heading: "Titre de section", schedule: "Rendez-vous de la semaine", links: "Tuiles de liens",
+  heading: "Titre de section", schedule: "Rendez-vous de la semaine", links: "Tuiles de liens", channel: "Chaîne WhatsApp",
 };
-const KIND_OPTIONS = (Object.keys(BLOCK_LABEL) as SiteBlockKind[]).map((k) => ({ value: k, label: BLOCK_LABEL[k] }));
+const kindOptions = (usage: EditorUsage["usage"]) =>
+  (Object.keys(BLOCK_LABEL) as SiteBlockKind[]).filter((k) => usage === "portal" || k !== "channel").map((k) => ({ value: k, label: BLOCK_LABEL[k] }));
 
 function swap<T>(list: T[], i: number, dir: -1 | 1) {
   const j = i + dir;
   if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]];
 }
 
-function Move({ index, count, onMove, onDelete, what }: { readonly index: number; readonly count: number; readonly onMove: (dir: -1 | 1) => void; readonly onDelete: () => void; readonly what: string }) {
+function Move({ index, count, onMove, onDelete, onDuplicate, what }: { readonly index: number; readonly count: number; readonly onMove: (dir: -1 | 1) => void; readonly onDelete: () => void; readonly onDuplicate?: () => void; readonly what: string }) {
   return (
     <div className="flex gap-1">
       <IconButton size="sm" icon={ArrowUp} aria-label={`Monter ${what}`} disabled={index === 0} onClick={() => onMove(-1)} />
       <IconButton size="sm" icon={ArrowDown} aria-label={`Descendre ${what}`} disabled={index === count - 1} onClick={() => onMove(1)} />
+      {onDuplicate && <IconButton size="sm" icon={Copy} aria-label={`Dupliquer ${what}`} onClick={onDuplicate} />}
       <IconButton size="sm" icon={Trash2} aria-label={`Supprimer ${what}`} onClick={onDelete} />
     </div>
   );
@@ -71,31 +98,75 @@ function Box({ title, actions, children }: { readonly title: string; readonly ac
   );
 }
 
-const TARGET_KINDS = [
-  { value: "booking", label: "Page d'inscription" },
+const COMMON_TARGET_KINDS = [
   { value: "page", label: "Page du site" },
   { value: "url", label: "Lien externe (https)" },
   { value: "mailto", label: "Adresse email" },
   { value: "tel", label: "Téléphone" },
   { value: "anchor", label: "Ancre de cette page" },
 ];
+const TARGET_KINDS = {
+  event: [{ value: "booking", label: "Page d'inscription" }, ...COMMON_TARGET_KINDS],
+  portal: [{ value: "journey", label: "Démarche de l'église" }, ...COMMON_TARGET_KINDS],
+};
 const STYLE_OPTIONS = BUTTON_STYLES.map((v) => ({ value: v, label: BUTTON_STYLE_LABEL[v] }));
+
+/** Démarche de l'église : laquelle, avec quelle intention ou quel formulaire. */
+function JourneyFields({ target, onChange }: { readonly target: JourneyTarget; readonly onChange: (t: ButtonTarget) => void }) {
+  const { journeys, forms = [] } = useContext(Usage);
+  const current = typeof target.journey === "string" ? target.journey : "form";
+  const form = typeof target.journey === "string" ? "" : target.journey.form;
+  const unavailable = journeys && !journeyHref(journeys, target) ? UNAVAILABLE : undefined;
+  return (
+    <>
+      <Select
+        label="Démarche"
+        error={current === "form" ? undefined : unavailable}
+        value={current}
+        options={[...JOURNEYS.map((j) => ({ value: j, label: JOURNEY_LABEL[j] })), { value: "form", label: "Un formulaire de l'église" }]}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange({ journey: v === "form" ? { form: forms[0]?.slug ?? "" } : (v as (typeof JOURNEYS)[number]) });
+        }}
+      />
+      {current === "family" && (
+        <Select
+          label="Intention annoncée au formulaire"
+          value={target.intention ?? ""}
+          options={[{ value: "", label: "Aucune" }, ...JOURNEY_INTENTIONS.map((i) => ({ value: i, label: JOURNEY_INTENTION_LABEL[i] }))]}
+          onChange={(e) => onChange({ journey: "family", ...(e.target.value && { intention: e.target.value as JourneyTarget["intention"] }) })}
+        />
+      )}
+      {current === "form" && (
+        <Select
+          label="Formulaire"
+          error={unavailable}
+          value={form}
+          options={[...(forms.some((f) => f.slug === form) ? [] : [{ value: form, label: form ? `${form} (indisponible)` : "Aucun formulaire ouvert au public" }]), ...forms.map((f) => ({ value: f.slug, label: f.title }))]}
+          onChange={(e) => onChange({ journey: { form: e.target.value } })}
+        />
+      )}
+    </>
+  );
+}
 
 /** Destination d'un bouton : type puis valeur (la validation fait foi à l'enregistrement). */
 function TargetFields({ target, onChange, pages, anchors }: { readonly target: ButtonTarget; readonly onChange: (t: ButtonTarget) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
-  const kind = Object.keys(target)[0];
+  const { usage } = useContext(Usage);
+  const kind = "journey" in target ? "journey" : Object.keys(target)[0];
   const value = Object.values(target)[0] as string | boolean;
   return (
     <>
       <Select
         label="Destination"
         value={kind}
-        options={TARGET_KINDS}
+        options={TARGET_KINDS[usage]}
         onChange={(e) => {
           const k = e.target.value;
-          onChange(k === "booking" ? { booking: true } : k === "page" ? { page: pages[0]?.slug ?? "" } : k === "url" ? { url: "https://" } : k === "mailto" ? { mailto: "" } : k === "tel" ? { tel: "" } : { anchor: anchors[0] ?? "" });
+          onChange(k === "booking" ? { booking: true } : k === "journey" ? { journey: "family" } : k === "page" ? { page: pages[0]?.slug ?? "" } : k === "url" ? { url: "https://" } : k === "mailto" ? { mailto: "" } : k === "tel" ? { tel: "" } : { anchor: anchors[0] ?? "" });
         }}
       />
+      {"journey" in target && <JourneyFields target={target} onChange={onChange} />}
       {kind === "page" && <Select label="Page" value={String(value)} options={pages.map((p) => ({ value: p.slug, label: p.title }))} onChange={(e) => onChange({ page: e.target.value })} />}
       {kind === "url" && <Input label="Adresse https" value={String(value)} maxLength={500} onChange={(e) => onChange({ url: e.target.value })} />}
       {kind === "mailto" && <Input label="Adresse email" type="email" value={String(value)} maxLength={200} onChange={(e) => onChange({ mailto: e.target.value })} />}
@@ -117,9 +188,10 @@ function ButtonFields({ button, onChange, pages, anchors }: { readonly button: S
 
 /** Destination facultative d'une carte ou d'une ligne. */
 function OptionalTarget({ label, target, onChange, pages, anchors }: { readonly label: string; readonly target?: ButtonTarget; readonly onChange: (t: ButtonTarget | undefined) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
+  const { usage } = useContext(Usage);
   return (
     <>
-      <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!target} onChange={(e) => onChange(e.target.checked ? { booking: true } : undefined)} /> {label}</label>
+      <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!target} onChange={(e) => onChange(e.target.checked ? defaultTarget(usage) : undefined)} /> {label}</label>
       {target && <TargetFields target={target} pages={pages} anchors={anchors} onChange={onChange} />}
     </>
   );
@@ -130,19 +202,21 @@ const optionalIcons = [{ value: "", label: "Aucun" }, ...ICON_OPTIONS];
 const choices = <T extends string>(values: readonly T[], labels: Record<T, string>) => values.map((v) => ({ value: v, label: labels[v] }));
 
 /** Bouton facultatif d'un bandeau ou d'une bannière. */
-function OptionalButton({ button, fallbackLabel, onChange, pages, anchors }: { readonly button?: SiteButton; readonly fallbackLabel: string; readonly onChange: (b: SiteButton | undefined) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
+function OptionalButton({ label = "Bouton personnalisé", button, fallbackLabel, onChange, pages, anchors }: { readonly label?: string; readonly button?: SiteButton; readonly fallbackLabel: string; readonly onChange: (b: SiteButton | undefined) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
+  const { usage } = useContext(Usage);
   return (
     <>
-      <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!button} onChange={(e) => onChange(e.target.checked ? { label: fallbackLabel, target: { booking: true } } : undefined)} /> Bouton personnalisé</label>
+      <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!button} onChange={(e) => onChange(e.target.checked ? { label: fallbackLabel, target: defaultTarget(usage) } : undefined)} /> {label}</label>
       {button && <ButtonFields button={button} pages={pages} anchors={anchors} onChange={(fn) => { const next = structuredClone(button); fn(next); onChange(next); }} />}
     </>
   );
 }
 
-function newBlock(kind: SiteBlockKind, firstImage?: string): SiteBlock {
+function newBlock(kind: SiteBlockKind, usage: EditorUsage["usage"], firstImage?: string): SiteBlock {
   const image = { assetId: firstImage ?? "", alt: "Description de l'image" };
   switch (kind) {
-    case "hero": return { kind, title: "Titre", showDateLocation: true, showCountdown: false };
+    case "hero": return { kind, title: "Titre", showDateLocation: usage === "event", showCountdown: false };
+    case "channel": return { kind, title: "Notre chaîne WhatsApp", label: "Suivre la chaîne" };
     case "richText": return { kind, content: [{ type: "p", children: [{ text: "Votre texte" }] }] };
     case "image": return { kind, image };
     case "gallery": return { kind, images: [image] };
@@ -151,7 +225,7 @@ function newBlock(kind: SiteBlockKind, firstImage?: string): SiteBlock {
     case "doDont": return { kind, doTitle: "À faire", doItems: ["Élément"], dontTitle: "À éviter", dontItems: ["Élément"] };
     case "icons": return { kind, items: [{ icon: "star", label: "Libellé" }] };
     case "faq": return { kind, items: [{ question: "Question", answer: "Réponse" }] };
-    case "button": return { kind, label: "Je m'inscris", target: { booking: true } };
+    case "button": return { kind, label: usage === "portal" ? "En savoir plus" : "Je m'inscris", target: defaultTarget(usage) };
     case "banner": return { kind, background: { kind: "color", color: "primary" }, title: "Titre" };
     case "separator": return { kind, style: "line" };
     case "heading": return { kind, title: "Titre de section" };
@@ -176,6 +250,8 @@ function ListEditor<T>({ items, max, add, onChange, render, what }: { readonly i
 }
 
 function BlockForm({ block, update, tools, pages, anchors }: { readonly block: SiteBlock; readonly update: (fn: (b: SiteBlock) => void) => void; readonly tools: ImageTools; readonly pages: SitePage[]; readonly anchors: string[] }) {
+  const { usage } = useContext(Usage);
+  const event = usage === "event";
   const u = <K extends SiteBlockKind>(fn: (b: Extract<SiteBlock, { kind: K }>) => void) => update(fn as (b: SiteBlock) => void);
   const imageFields = (image: { assetId: string; alt: string; caption?: string }, set: (fn: (i: typeof image) => void) => void) => (
     <>
@@ -192,10 +268,15 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           <Input label="Accroche" value={block.tagline ?? ""} maxLength={240} onChange={(e) => u<"hero">((b) => void (b.tagline = e.target.value || undefined))} />
           <Select label="Alignement" value={block.align ?? "center"} options={choices(HERO_ALIGNS, HERO_ALIGN_LABEL)} onChange={(e) => u<"hero">((b) => void (b.align = e.target.value === "left" ? "left" : undefined))} />
           <Input label="Portion du titre mise en évidence" hint="Couleur d'accent et soulignement ; reprenez exactement une portion du titre." error={block.highlight && !block.title.includes(block.highlight) ? "Cette portion n'est pas dans le titre." : undefined} value={block.highlight ?? ""} maxLength={120} onChange={(e) => u<"hero">((b) => void (b.highlight = e.target.value || undefined))} />
-          <Input label="Texte du bouton" value={block.buttonLabel ?? ""} maxLength={40} onChange={(e) => u<"hero">((b) => void (b.buttonLabel = e.target.value || undefined))} />
-          <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showDateLocation} onChange={(e) => u<"hero">((b) => void (b.showDateLocation = e.target.checked))} /> Date et lieu</label>
-          <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showCountdown} onChange={(e) => u<"hero">((b) => void (b.showCountdown = e.target.checked))} /> Compte à rebours</label>
-          <OptionalButton button={block.button} fallbackLabel={block.buttonLabel || "Je m'inscris"} pages={pages} anchors={anchors} onChange={(btn) => u<"hero">((b) => void (b.button = btn))} />
+          {event && (
+            <>
+              <Input label="Texte du bouton" value={block.buttonLabel ?? ""} maxLength={40} onChange={(e) => u<"hero">((b) => void (b.buttonLabel = e.target.value || undefined))} />
+              <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showDateLocation} onChange={(e) => u<"hero">((b) => void (b.showDateLocation = e.target.checked))} /> Date et lieu</label>
+              <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showCountdown} onChange={(e) => u<"hero">((b) => void (b.showCountdown = e.target.checked))} /> Compte à rebours</label>
+            </>
+          )}
+          <OptionalButton label={event ? "Bouton personnalisé" : "Bouton"} button={block.button} fallbackLabel={event ? block.buttonLabel || "Je m'inscris" : "Gardons le lien"} pages={pages} anchors={anchors} onChange={(btn) => u<"hero">((b) => void (b.button = btn))} />
+          <OptionalButton label="Second bouton" button={block.secondButton} fallbackLabel="En savoir plus" pages={pages} anchors={anchors} onChange={(btn) => u<"hero">((b) => void (b.secondButton = btn))} />
           <BackgroundFields label="Fond du bandeau" value={block.background ?? { kind: "none" }} tools={tools} onChange={(bg) => u<"hero">((b) => void (b.background = bg.kind === "none" ? undefined : bg))} />
         </>
       );
@@ -341,24 +422,59 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           )} />
         </>
       );
+    case "channel":
+      return (
+        <>
+          <Input label="Titre" value={block.title} maxLength={120} onChange={(e) => u<"channel">((b) => void (b.title = e.target.value))} />
+          <Input label="Texte" value={block.text ?? ""} maxLength={300} onChange={(e) => u<"channel">((b) => void (b.text = e.target.value || undefined))} />
+          <Input label="Texte du bouton" value={block.label} maxLength={40} onChange={(e) => u<"channel">((b) => void (b.label = e.target.value))} />
+          <Input
+            label="Adresse de la chaîne"
+            hint="https://whatsapp.com/channel/… Sans adresse, le bloc n'est pas montré au public. Jamais un lien d'invitation de groupe."
+            error={block.url && !CHANNEL_URL.test(block.url) ? "Adresse d'une chaîne seulement : https://whatsapp.com/channel/…" : undefined}
+            value={block.url ?? ""}
+            maxLength={200}
+            onChange={(e) => u<"channel">((b) => void (b.url = e.target.value.trim() || undefined))}
+          />
+        </>
+      );
     case "separator":
       return <Select label="Style" value={block.style} options={SEPARATOR_STYLES.map((s) => ({ value: s, label: { line: "Ligne", goldDiamond: "Losange", wave: "Vague" }[s] }))} onChange={(e) => u<"separator">((b) => void (b.style = e.target.value as typeof b.style))} />;
   }
 }
 
+/** Copie sans ancre : une ancre est unique sur sa page. */
+function copyBlock(block: SiteBlock): SiteBlock {
+  const copy = structuredClone(block);
+  delete copy.anchor;
+  return copy;
+}
+function copySection(section: SiteSection): SiteSection {
+  const copy = { ...structuredClone(section), blocks: section.blocks.map(copyBlock) };
+  delete copy.anchor;
+  return copy;
+}
+
+function HiddenToggle({ label, hidden, onChange }: { readonly label: string; readonly hidden?: boolean; readonly onChange: (hidden: true | undefined) => void }) {
+  return <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!hidden} onChange={(e) => onChange(e.target.checked || undefined)} /> {label}</label>;
+}
+
 function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly section: SiteSection; readonly p: number; readonly s: number; readonly count: number; readonly edit: Edit; readonly tools: ImageTools; readonly pages: SitePage[] }) {
+  const { usage } = useContext(Usage);
   const [kind, setKind] = useState<SiteBlockKind>("richText");
   const sec = (d: SiteDocument) => d.pages[p].sections[s];
   const anchors = pages[p].sections.flatMap((x) => [x.anchor, ...x.blocks.map((b) => b.anchor)]).filter((a): a is string => !!a);
   return (
-    <Box title={`Bande ${s + 1}`} actions={<Move index={s} count={count} what={`la bande ${s + 1}`} onMove={(dir) => edit((d) => swap(d.pages[p].sections, s, dir))} onDelete={() => edit((d) => void d.pages[p].sections.splice(s, 1))} />}>
+    <Box title={`Bande ${s + 1}${section.hidden ? " (masquée)" : ""}`} actions={<Move index={s} count={count} what={`la bande ${s + 1}`} onMove={(dir) => edit((d) => swap(d.pages[p].sections, s, dir))} onDelete={() => edit((d) => void d.pages[p].sections.splice(s, 1))} onDuplicate={count < SITE_LIMITS.sections ? () => edit((d) => void d.pages[p].sections.splice(s + 1, 0, copySection(sec(d)))) : undefined} />}>
+      <HiddenToggle label="Masquer la bande" hidden={section.hidden} onChange={(h) => edit((d) => void (sec(d).hidden = h))} />
       <BackgroundFields label="Fond de la bande" value={section.background} tools={tools} onChange={(bg) => edit((d) => void (sec(d).background = bg))} />
       <Input label="Ancre de la bande (facultatif)" hint="Identifiant court (minuscules, chiffres, tirets) pour qu'un bouton y mène." value={section.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).anchor = e.target.value || undefined))} />
       <Select label="Couleur du texte" value={section.textColor} options={paletteOptions} onChange={(e) => edit((d) => void (sec(d).textColor = e.target.value as SiteSection["textColor"]))} />
       <Select label="Largeur" value={section.width ?? "normal"} options={choices(SECTION_WIDTHS, SECTION_WIDTH_LABEL)} onChange={(e) => edit((d) => void (sec(d).width = e.target.value === "wide" ? "wide" : undefined))} />
       <Select label="Colonnes" value={String(section.columns ?? 1)} options={[{ value: "1", label: "Une colonne" }, { value: "2", label: "Deux colonnes (grand écran)" }]} onChange={(e) => edit((d) => void (sec(d).columns = e.target.value === "2" ? 2 : undefined))} />
       {section.blocks.map((block, b) => (
-        <Box key={b} title={`${BLOCK_LABEL[block.kind]} (bloc ${b + 1})`} actions={<Move index={b} count={section.blocks.length} what={`le bloc ${b + 1}`} onMove={(dir) => edit((d) => swap(sec(d).blocks, b, dir))} onDelete={() => edit((d) => void sec(d).blocks.splice(b, 1))} />}>
+        <Box key={b} title={`${BLOCK_LABEL[block.kind]} (bloc ${b + 1})${block.hidden ? " (masqué)" : ""}`} actions={<Move index={b} count={section.blocks.length} what={`le bloc ${b + 1}`} onMove={(dir) => edit((d) => swap(sec(d).blocks, b, dir))} onDelete={() => edit((d) => void sec(d).blocks.splice(b, 1))} onDuplicate={section.blocks.length < SITE_LIMITS.blocks ? () => edit((d) => void sec(d).blocks.splice(b + 1, 0, copyBlock(sec(d).blocks[b]))) : undefined} />}>
+          <HiddenToggle label="Masquer le bloc" hidden={block.hidden} onChange={(h) => edit((d) => void (sec(d).blocks[b].hidden = h))} />
           {section.columns === 2 && <Select label="Placement" value={block.column ?? ""} options={[{ value: "", label: "Pleine largeur" }, ...choices(BLOCK_COLUMNS, BLOCK_COLUMN_LABEL)]} onChange={(e) => edit((d) => void (sec(d).blocks[b].column = (e.target.value || undefined) as SiteBlock["column"]))} />}
           <BlockForm block={block} tools={tools} pages={pages} anchors={anchors} update={(fn) => edit((d) => fn(sec(d).blocks[b]))} />
           <Input label="Ancre du bloc (facultatif)" value={block.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).blocks[b].anchor = e.target.value || undefined))} />
@@ -366,24 +482,26 @@ function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly 
       ))}
       {section.blocks.length < SITE_LIMITS.blocks && (
         <div className="flex items-end gap-2">
-          <Select label={`Ajouter un bloc (${section.blocks.length}/${SITE_LIMITS.blocks})`} value={kind} options={KIND_OPTIONS} onChange={(e) => setKind(e.target.value as SiteBlockKind)} />
-          <Button type="button" variant="secondary" onClick={() => edit((d) => void sec(d).blocks.push(newBlock(kind, tools.pool[0])))}><Plus className="size-4" aria-hidden="true" /> Ajouter le bloc</Button>
+          <Select label={`Ajouter un bloc (${section.blocks.length}/${SITE_LIMITS.blocks})`} value={kind} options={kindOptions(usage)} onChange={(e) => setKind(e.target.value as SiteBlockKind)} />
+          <Button type="button" variant="secondary" onClick={() => edit((d) => void sec(d).blocks.push(newBlock(kind, usage, tools.pool[0])))}><Plus className="size-4" aria-hidden="true" /> Ajouter le bloc</Button>
         </div>
       )}
     </Box>
   );
 }
 
-export default function SitePagesEditor({ doc, edit, tools }: { readonly doc: SiteDocument; readonly edit: Edit; readonly tools: ImageTools }) {
+export default function SitePagesEditor({ doc, edit, tools, options = { usage: "event" } }: { readonly doc: SiteDocument; readonly edit: Edit; readonly tools: ImageTools; readonly options?: EditorUsage }) {
+  const portal = options.usage === "portal";
   return (
+    <Usage.Provider value={options}>
     <section className="space-y-3">
       <h2 className="font-semibold text-ink">Pages ({doc.pages.length}/{SITE_LIMITS.pages})</h2>
-      <p className="text-[13px] text-ink-muted">La première page est l&apos;accueil. Les pages automatiques se mettent à jour avec l&apos;événement.</p>
+      <p className="text-[13px] text-ink-muted">La première page est l&apos;accueil.{!portal && " Les pages automatiques se mettent à jour avec l'événement."}</p>
       {doc.pages.map((page, p) => (
         <Box key={p} title={page.title || `Page ${p + 1}`} actions={doc.pages.length > 1 ? <Move index={p} count={doc.pages.length} what={`la page ${page.title}`} onMove={(dir) => edit((d) => swap(d.pages, p, dir))} onDelete={() => edit((d) => void d.pages.splice(p, 1))} /> : undefined}>
           <Input label="Titre" value={page.title} maxLength={60} onChange={(e) => edit((d) => void (d.pages[p].title = e.target.value))} />
           <Input label="Adresse de la page" value={page.slug} maxLength={40} onChange={(e) => edit((d) => void (d.pages[p].slug = e.target.value))} />
-          <Select label="Type" value={page.kind} options={PAGE_KINDS.map((k) => ({ value: k, label: PAGE_KIND_LABEL[k] }))} onChange={(e) => edit((d) => void (d.pages[p].kind = e.target.value as SitePage["kind"]))} />
+          {!portal && <Select label="Type" value={page.kind} options={PAGE_KINDS.map((k) => ({ value: k, label: PAGE_KIND_LABEL[k] }))} onChange={(e) => edit((d) => void (d.pages[p].kind = e.target.value as SitePage["kind"]))} />}
           <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={page.inMenu} onChange={(e) => edit((d) => void (d.pages[p].inMenu = e.target.checked))} /> Dans le menu</label>
           {page.kind === "content" && (
             <>
@@ -405,5 +523,6 @@ export default function SitePagesEditor({ doc, edit, tools }: { readonly doc: Si
         })}>Ajouter une page</Button>
       )}
     </section>
+    </Usage.Provider>
   );
 }

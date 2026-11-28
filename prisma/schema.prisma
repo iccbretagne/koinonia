@@ -87,6 +87,7 @@ model Church {
   mcpGrants                      McpGrant[]
   mcpSettings                    McpChurchSettings?
   ticketingSiteSettings          TicketingSiteSettings?
+  churchPortal                   ChurchPortal?
   // Module agenda
   pastoralProfiles               PastoralProfile[]               @relation("ChurchPastoralProfiles")
   appointmentRequests            AppointmentRequest[]
@@ -4892,4 +4893,48 @@ model CampaignFile {
   @@index([assignmentId, requestCode])
   @@index([campaignId])
   @@map("campaign_files")
+}
+
+// ─── Module portail d'accueil (spec 094) ────────────────────────────────────
+
+model ChurchPortal {
+  id            String    @id @default(cuid())
+  churchId      String    @unique
+  /// Adresse publique, copiée du slug de l'église à la création puis jamais modifiée.
+  slug          String    @unique @db.VarChar(63)
+  /// Document en cours d'édition (validé par le schéma du module).
+  draft         Json
+  /// Instantané publié, servi au public.
+  published     Json?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  church Church              @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  assets ChurchPortalAsset[]
+
+  @@map("church_portals")
+}
+
+/// Image téléversée pour un portail (vérifiée, convertie en WebP, sans métadonnées).
+model ChurchPortalAsset {
+  id        String   @id @default(cuid())
+  portalId  String
+  /// Clé de la plus grande variante ; `pending` tant que l'image n'est pas confirmée.
+  key       String   @db.VarChar(255)
+  width     Int
+  height    Int
+  bytes     Int
+  name      String   @default("") @db.VarChar(120)
+  /// Texte alternatif (accessibilité), obligatoire.
+  alt       String   @default("") @db.VarChar(200)
+  /// Variantes WebP générées : [{ w, key, bytes }].
+  variants  Json?
+  createdAt DateTime @default(now())
+
+  portal ChurchPortal @relation(fields: [portalId], references: [id], onDelete: Cascade)
+
+  @@index([portalId])
+  @@map("church_portal_assets")
 }
