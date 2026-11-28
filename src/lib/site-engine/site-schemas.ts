@@ -30,10 +30,30 @@ export const SITE_FONT_LABEL: Record<SiteFont, string> = {
 };
 
 export const GRADIENT_DIRECTIONS = ["vertical", "horizontal", "diagonal", "radial"] as const;
-export const BUTTON_STYLES = ["filled", "outline", "subtle"] as const;
-export const BUTTON_STYLE_LABEL: Record<(typeof BUTTON_STYLES)[number], string> = { filled: "Plein", outline: "Contour", subtle: "Discret" };
+export const BUTTON_STYLES = ["filled", "accent", "outline", "subtle"] as const;
+export const BUTTON_STYLE_LABEL: Record<(typeof BUTTON_STYLES)[number], string> = { filled: "Plein", accent: "Plein, couleur d'accent", outline: "Contour", subtle: "Discret" };
 export const GALLERY_LAYOUTS = ["grid", "round"] as const;
 export const SEPARATOR_STYLES = ["line", "goldDiamond", "wave"] as const;
+
+// Variantes de mise en page (spec 094) : listes fermées, toutes facultatives.
+export const HERO_ALIGNS = ["center", "left"] as const;
+export const HERO_ALIGN_LABEL: Record<(typeof HERO_ALIGNS)[number], string> = { center: "Centré", left: "Aligné à gauche" };
+export const CARD_VARIANTS = ["outline", "elevated", "cover"] as const;
+export const CARD_VARIANT_LABEL: Record<(typeof CARD_VARIANTS)[number], string> = { outline: "Contour", elevated: "En relief", cover: "Image pleine sous voile" };
+/** Voile d'une carte « image pleine » : opacité fixe ; le texte est noir ou blanc, au plus lisible sur le voile. */
+export const COVER_VEIL_OPACITY = 0.75;
+export const COVER_VEIL_DEFAULT = "secondary" as const;
+export const BANNER_LAYOUTS = ["centered", "horizontal"] as const;
+export const BANNER_LAYOUT_LABEL: Record<(typeof BANNER_LAYOUTS)[number], string> = { centered: "Centrée", horizontal: "Horizontale" };
+export const BLOCK_COLUMNS = ["left", "right"] as const;
+export const BLOCK_COLUMN_LABEL: Record<(typeof BLOCK_COLUMNS)[number], string> = { left: "Colonne de gauche", right: "Colonne de droite" };
+export const SECTION_WIDTHS = ["normal", "wide"] as const;
+export const SECTION_WIDTH_LABEL: Record<(typeof SECTION_WIDTHS)[number], string> = { normal: "Normale", wide: "Large" };
+/** Réseaux et ressources d'un bloc `links` : pictogrammes génériques, jamais un logo de marque. */
+export const SOCIAL_NETWORKS = ["instagram", "youtube", "facebook", "tiktok", "whatsapp", "x", "web", "application"] as const;
+export const SOCIAL_NETWORK_LABEL: Record<(typeof SOCIAL_NETWORKS)[number], string> = {
+  instagram: "Instagram", youtube: "YouTube", facebook: "Facebook", tiktok: "TikTok", whatsapp: "WhatsApp", x: "X", web: "Site web", application: "Application",
+};
 
 /** Pictogrammes proposés (bibliothèque fermée, noms lucide). */
 export const SITE_ICONS = [
@@ -140,7 +160,12 @@ export const buttonTargetSchema = z.union([
   z.object({ booking: z.literal(true) }).strict(),
 ]);
 export type ButtonTarget = z.infer<typeof buttonTargetSchema>;
-const buttonStyle = z.enum(BUTTON_STYLES).optional().describe("Plein (défaut), contour ou discret");
+const buttonStyle = z.enum(BUTTON_STYLES).optional().describe("filled : plein, couleur principale (défaut) ; accent : plein, couleur d'accent ; outline : contour ; subtle : discret");
+// Champs communs à tous les blocs.
+const blockFields = {
+  ...anchorField,
+  column: z.enum(BLOCK_COLUMNS).optional().describe("Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"),
+};
 /** Bouton imbriqué (bandeau, bannière). */
 export const buttonSchema = z.object({ label: line(40, "Texte du bouton"), target: buttonTargetSchema, style: buttonStyle }).strict();
 export type SiteButton = z.infer<typeof buttonSchema>;
@@ -156,18 +181,20 @@ export const blockSchema = z.discriminatedUnion("kind", [
       buttonLabel: optionalLine(40, "Libellé du bouton d'inscription"),
       background: backgroundSchema.optional().describe("Fond du bandeau (couleur, dégradé ou image sous voile)"),
       button: buttonSchema.optional().describe("Bouton du bandeau ; à défaut, le bouton d'inscription (buttonLabel)"),
-      ...anchorField,
+      align: z.enum(HERO_ALIGNS).optional().describe("center (défaut) ou left : contenu aligné à gauche, bandeau plus haut"),
+      highlight: optionalLine(120, "Portion exacte du titre mise en évidence (couleur d'accent et soulignement)"),
+      ...blockFields,
     })
     .strict(),
-  z.object({ kind: z.literal("richText"), content: richTextSchema.describe("Arbre de texte (outil MCP : fournir `markdown`)"), ...anchorField }).strict(),
-  z.object({ kind: z.literal("image"), image: imageRef, ...anchorField }).strict(),
+  z.object({ kind: z.literal("richText"), content: richTextSchema.describe("Arbre de texte (outil MCP : fournir `markdown`)"), ...blockFields }).strict(),
+  z.object({ kind: z.literal("image"), image: imageRef, ...blockFields }).strict(),
   z
     .object({
       kind: z.literal("gallery"),
       title: optionalLine(120, "Titre de la galerie"),
       layout: z.enum(GALLERY_LAYOUTS).optional().describe("grid (défaut) : grille carrée ; round : vignettes rondes"),
       images: z.array(imageRef).min(1).max(SITE_LIMITS.gallery),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -176,7 +203,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
       title: optionalLine(120, "Titre du bloc"),
       // Seule couleur libre : affichée en pastille, jamais appliquée au texte ni à un fond.
       swatches: z.array(z.object({ label: line(60, "Nom de la couleur"), color: hex }).strict()).describe("Pastilles de couleur").min(1).max(SITE_LIMITS.swatches),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -184,6 +211,8 @@ export const blockSchema = z.discriminatedUnion("kind", [
       kind: z.literal("cards"),
       title: optionalLine(120, "Titre de la section de cartes"),
       columns: z.number().int().min(2).max(4).optional().describe("Nombre de colonnes sur grand écran : 2 (défaut), 3 ou 4"),
+      variant: z.enum(CARD_VARIANTS).optional().describe("outline (défaut) : bordure ; elevated : relief, fond et texte du thème ; cover : image en fond sous voile, texte par-dessus"),
+      veil: palette.optional().describe("Variante cover : couleur du voile (secondary par défaut) ; le texte est noir ou blanc, au plus lisible"),
       cards: z
         .array(
           z
@@ -193,13 +222,14 @@ export const blockSchema = z.discriminatedUnion("kind", [
               icon: z.enum(SITE_ICONS).optional().describe("Pictogramme de la carte"),
               image: imageRef.optional().describe("Image de la carte"),
               items: items.describe("Lignes de la carte"),
+              link: buttonTargetSchema.optional().describe("Destination : la carte entière devient cliquable (mêmes formes que la cible d'un bouton)"),
             })
             .strict()
         )
         .min(1)
         .max(SITE_LIMITS.cards)
         .describe("Cartes côte à côte"),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -209,7 +239,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
       doItems: items.describe("Éléments à faire"),
       dontTitle: line(80, "Titre de la colonne « à éviter »"),
       dontItems: items.describe("Éléments à éviter"),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -220,7 +250,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
         .array(z.object({ icon: z.enum(SITE_ICONS).describe("Pictogramme"), label: line(120, "Libellé"), description: optionalLine(200, "Précision sous le libellé") }).strict())
         .min(1)
         .max(SITE_LIMITS.listItems),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -228,7 +258,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
       kind: z.literal("faq"),
       title: optionalLine(120, "Titre de la section de questions"),
       items: z.array(z.object({ question: line(200, "Question"), answer: z.string().trim().min(1).max(2000).describe("Réponse (texte simple)") }).strict()).min(1).max(SITE_LIMITS.faq),
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -237,7 +267,7 @@ export const blockSchema = z.discriminatedUnion("kind", [
       label: line(40, "Texte du bouton"),
       target: buttonTargetSchema,
       style: buttonStyle,
-      ...anchorField,
+      ...blockFields,
     })
     .strict(),
   z
@@ -248,10 +278,60 @@ export const blockSchema = z.discriminatedUnion("kind", [
       tagline: optionalLine(240, "Phrase sous le titre"),
       secondary: optionalLine(240, "Ligne secondaire sous la phrase"),
       button: buttonSchema.optional().describe("Bouton de la bannière"),
-      ...anchorField,
+      layout: z.enum(BANNER_LAYOUTS).optional().describe("centered (défaut) ou horizontal : pictogramme, texte, bouton sur une ligne sur grand écran"),
+      icon: z.enum(SITE_ICONS).optional().describe("Pictogramme de la bannière"),
+      textColor: palette.optional().describe("Couleur du texte de la bannière ; à défaut, celle de la bande"),
+      ...blockFields,
     })
     .strict(),
-  z.object({ kind: z.literal("separator"), style: z.enum(SEPARATOR_STYLES).describe("Style du séparateur"), ...anchorField }).strict(),
+  z.object({ kind: z.literal("separator"), style: z.enum(SEPARATOR_STYLES).describe("Style du séparateur"), ...blockFields }).strict(),
+  z.object({ kind: z.literal("heading"), title: line(120, "Titre de section, centré entre deux filets"), subtitle: optionalLine(240, "Sous-titre"), ...blockFields }).strict(),
+  z
+    .object({
+      kind: z.literal("schedule"),
+      title: optionalLine(120, "Titre du bloc"),
+      rows: z
+        .array(
+          z
+            .object({
+              icon: z.enum(SITE_ICONS).optional().describe("Pictogramme de la ligne"),
+              day: line(40, "Jour (texte libre)"),
+              title: line(120, "Nom du rendez-vous"),
+              time: line(40, "Horaire, affiché en pastille (texte libre)"),
+              description: optionalLine(200, "Précision"),
+              link: buttonTargetSchema.optional().describe("Destination de la ligne"),
+            })
+            .strict()
+        )
+        .min(1)
+        .max(SITE_LIMITS.listItems)
+        .describe("Rendez-vous habituels : contenu éditorial, ni calendrier ni calcul de date"),
+      ...blockFields,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("links"),
+      title: optionalLine(120, "Titre du bloc"),
+      items: z
+        .array(
+          z
+            .object({
+              icon: z.enum(SITE_ICONS).optional().describe("Pictogramme (ou network, pas les deux)"),
+              network: z.enum(SOCIAL_NETWORKS).optional().describe("Réseau ou ressource, avec son pictogramme (ou icon, pas les deux)"),
+              label: line(60, "Libellé de la tuile"),
+              description: optionalLine(120, "Précision sous le libellé"),
+              target: buttonTargetSchema.describe("Destination de la tuile"),
+            })
+            .strict()
+            .refine((t) => !(t.icon && t.network), { message: "Choisissez un pictogramme (icon) ou un réseau (network), pas les deux", path: ["network"] })
+        )
+        .min(1)
+        .max(SITE_LIMITS.listItems)
+        .describe("Tuiles cliquables"),
+      ...blockFields,
+    })
+    .strict(),
 ]);
 export type SiteBlock = z.infer<typeof blockSchema>;
 export type SiteBlockKind = SiteBlock["kind"];
@@ -264,6 +344,8 @@ export const sectionSchema = z
     /** Couleur du texte posé sur ce fond (contrôle de lisibilité). */
     textColor: palette.default("text").describe("Couleur du texte posé sur ce fond (contrôle de lisibilité)"),
     blocks: z.array(blockSchema).max(SITE_LIMITS.blocks),
+    columns: z.union([z.literal(1), z.literal(2)]).optional().describe("2 : deux colonnes sur grand écran, réparties par `column` de chaque bloc ; 1 ou absent : une colonne"),
+    width: z.enum(SECTION_WIDTHS).optional().describe("normal (défaut) ou wide : bande plus large sur grand écran"),
     ...anchorField,
   })
   .strict();
@@ -295,6 +377,7 @@ export const themeSchema = z
     logoAssetId: assetId.optional().describe("Logo (image du site)"),
     headerAssetId: assetId.optional().describe("Image d'en-tête (image du site)"),
     background: backgroundSchema.default(NONE).describe("Fond de page"),
+    animations: z.boolean().optional().describe("Apparition légère des bandes (coupée si la personne demande moins d'animations)"),
   })
   .strict();
 export type SiteTheme = z.infer<typeof themeSchema>;
@@ -335,6 +418,10 @@ export const siteDocumentSchema = z
           const path = ["pages", p, "sections", s, "blocks", b];
           declare(block.anchor, path);
           if (block.kind === "button") buttons.push({ target: block.target, path: [...path, "target"] });
+          if (block.kind === "cards") block.cards.forEach((card, i) => card.link && buttons.push({ target: card.link, path: [...path, "cards", i, "link"] }));
+          if (block.kind === "schedule") block.rows.forEach((row, i) => row.link && buttons.push({ target: row.link, path: [...path, "rows", i, "link"] }));
+          if (block.kind === "links") block.items.forEach((item, i) => buttons.push({ target: item.target, path: [...path, "items", i, "target"] }));
+          if (block.kind === "hero" && block.highlight && !block.title.includes(block.highlight)) ctx.addIssue({ code: "custom", path: [...path, "highlight"], message: `La mise en évidence « ${block.highlight} » doit reprendre une portion exacte du titre` });
           if ((block.kind === "hero" || block.kind === "banner") && block.button) buttons.push({ target: block.button.target, path: [...path, "button", "target"] });
           if (block.kind === "richText") {
             for (const h of linksOf(block.content).filter((h) => h.startsWith("page:"))) if (!known.has(h.slice(5))) ctx.addIssue({ code: "custom", path, message: `Lien vers une page qui n'existe pas : « ${h.slice(5)} »` });
@@ -349,7 +436,6 @@ export const siteDocumentSchema = z
   });
 export type SiteDocument = z.infer<typeof siteDocumentSchema>;
 
-/** Fonds du document, avec leur emplacement et la couleur de texte posée dessus. */
 /** Boutons d'un bloc, avec le fond sur lequel leur texte est posé. */
 function buttonsOf(block: SiteBlock, sectionBg: SiteBackground): { label: string; style: (typeof BUTTON_STYLES)[number]; on: SiteBackground }[] {
   if (block.kind === "button") return [{ label: block.label, style: block.style ?? "filled", on: sectionBg }];
@@ -358,18 +444,39 @@ function buttonsOf(block: SiteBlock, sectionBg: SiteBackground): { label: string
   return [];
 }
 
-export function backgroundsOf(doc: SiteDocument): { where: string; background: SiteBackground; text: PaletteKey }[] {
-  const out: { where: string; background: SiteBackground; text: PaletteKey }[] = [{ where: "Fond de page", background: doc.theme.background, text: "text" }];
+export interface TextOnBackground {
+  where: string;
+  background: SiteBackground;
+  /** Clé de palette, ou `auto` : noir ou blanc choisi sur la couleur du fond (carte « image pleine »). */
+  text: PaletteKey | "auto";
+  /** Texte de grande taille : seuil WCAG abaissé. */
+  large?: boolean;
+}
+
+/** Fonds du document, avec leur emplacement et la couleur de texte posée dessus. */
+export function backgroundsOf(doc: SiteDocument): TextOnBackground[] {
+  const out: TextOnBackground[] = [{ where: "Fond de page", background: doc.theme.background, text: "text" }];
   for (const page of doc.pages) {
     page.sections.forEach((section, i) => {
       out.push({ where: `${page.title} › bande ${i + 1}`, background: section.background, text: section.textColor });
+      // Un bloc sans fond (`none` compris) est posé sur celui de la bande.
+      const under = (b: SiteBackground | undefined) => (b && b.kind !== "none" ? b : section.background);
       section.blocks.forEach((block) => {
-        if (block.kind === "hero" && block.background) out.push({ where: `${page.title} › bandeau « ${block.title} »`, background: block.background, text: section.textColor });
+        if (block.kind === "hero" && block.background) out.push({ where: `${page.title} › bandeau « ${block.title} »`, background: under(block.background), text: section.textColor });
         // Bouton « contour » ou « discret » : son texte est la couleur principale, posée sur le fond du bloc.
         for (const b of buttonsOf(block, section.background)) {
-          if (b.style !== "filled") out.push({ where: `${page.title} › bouton « ${b.label} »`, background: b.on, text: "primary" });
+          if (b.style === "outline" || b.style === "subtle") out.push({ where: `${page.title} › bouton « ${b.label} »`, background: b.on, text: "primary" });
         }
-        if (block.kind === "banner") out.push({ where: `${page.title} › bannière « ${block.title} »`, background: block.background, text: section.textColor });
+        if (block.kind === "banner") out.push({ where: `${page.title} › bannière « ${block.title} »`, background: under(block.background), text: block.textColor ?? section.textColor });
+        if (block.kind === "hero" && block.highlight) out.push({ where: `${page.title} › mise en évidence « ${block.highlight} »`, background: under(block.background), text: "accent", large: true });
+        if (block.kind === "cards" && block.variant === "elevated") out.push({ where: `${page.title} › cartes en relief`, background: { kind: "color", color: "background" }, text: "text" });
+        if (block.kind === "cards" && block.variant === "cover") {
+          const veil = block.veil ?? COVER_VEIL_DEFAULT;
+          for (const card of block.cards) {
+            const background: SiteBackground = card.image ? { kind: "image", assetId: card.image.assetId, veil, opacity: COVER_VEIL_OPACITY, fixed: false } : { kind: "color", color: veil };
+            out.push({ where: `${page.title} › carte « ${card.title} »`, background, text: "auto" });
+          }
+        }
       });
     });
   }

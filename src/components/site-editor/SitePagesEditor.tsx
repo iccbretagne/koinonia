@@ -4,14 +4,27 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button, Checkbox, IconButton, Input, Select } from "@/components/ui";
 import {
+  BANNER_LAYOUTS,
+  BANNER_LAYOUT_LABEL,
+  BLOCK_COLUMNS,
+  BLOCK_COLUMN_LABEL,
   BUTTON_STYLES,
   BUTTON_STYLE_LABEL,
+  CARD_VARIANTS,
+  CARD_VARIANT_LABEL,
+  COVER_VEIL_DEFAULT,
   GALLERY_LAYOUTS,
+  HERO_ALIGNS,
+  HERO_ALIGN_LABEL,
   PAGE_KINDS,
   PAGE_KIND_LABEL,
+  SECTION_WIDTHS,
+  SECTION_WIDTH_LABEL,
   SEPARATOR_STYLES,
   SITE_ICONS,
   SITE_LIMITS,
+  SOCIAL_NETWORKS,
+  SOCIAL_NETWORK_LABEL,
   type ButtonTarget,
   type SiteBlock,
   type SiteBlockKind,
@@ -30,6 +43,7 @@ const ICON_OPTIONS = SITE_ICONS.map((i) => ({ value: i, label: i }));
 const BLOCK_LABEL: Record<SiteBlockKind, string> = {
   hero: "Bandeau d'accueil", richText: "Texte", image: "Image", gallery: "Galerie", palette: "Palette de couleurs", cards: "Cartes",
   doDont: "À faire / à éviter", icons: "Pictogrammes", faq: "Questions fréquentes", button: "Bouton", banner: "Bannière", separator: "Séparateur",
+  heading: "Titre de section", schedule: "Rendez-vous de la semaine", links: "Tuiles de liens",
 };
 const KIND_OPTIONS = (Object.keys(BLOCK_LABEL) as SiteBlockKind[]).map((k) => ({ value: k, label: BLOCK_LABEL[k] }));
 
@@ -101,6 +115,20 @@ function ButtonFields({ button, onChange, pages, anchors }: { readonly button: S
   );
 }
 
+/** Destination facultative d'une carte ou d'une ligne. */
+function OptionalTarget({ label, target, onChange, pages, anchors }: { readonly label: string; readonly target?: ButtonTarget; readonly onChange: (t: ButtonTarget | undefined) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
+  return (
+    <>
+      <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={!!target} onChange={(e) => onChange(e.target.checked ? { booking: true } : undefined)} /> {label}</label>
+      {target && <TargetFields target={target} pages={pages} anchors={anchors} onChange={onChange} />}
+    </>
+  );
+}
+
+const optionalIcons = [{ value: "", label: "Aucun" }, ...ICON_OPTIONS];
+/** Options d'une liste fermée. */
+const choices = <T extends string>(values: readonly T[], labels: Record<T, string>) => values.map((v) => ({ value: v, label: labels[v] }));
+
 /** Bouton facultatif d'un bandeau ou d'une bannière. */
 function OptionalButton({ button, fallbackLabel, onChange, pages, anchors }: { readonly button?: SiteButton; readonly fallbackLabel: string; readonly onChange: (b: SiteButton | undefined) => void; readonly pages: SitePage[]; readonly anchors: string[] }) {
   return (
@@ -126,6 +154,9 @@ function newBlock(kind: SiteBlockKind, firstImage?: string): SiteBlock {
     case "button": return { kind, label: "Je m'inscris", target: { booking: true } };
     case "banner": return { kind, background: { kind: "color", color: "primary" }, title: "Titre" };
     case "separator": return { kind, style: "line" };
+    case "heading": return { kind, title: "Titre de section" };
+    case "schedule": return { kind, rows: [{ icon: "calendar", day: "Dimanche", title: "Culte", time: "10 h" }] };
+    case "links": return { kind, items: [{ network: "web", label: "Libellé", target: { url: "https://exemple.org" } }] };
   }
 }
 
@@ -159,6 +190,8 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
         <>
           <Input label="Titre" value={block.title} maxLength={120} onChange={(e) => u<"hero">((b) => void (b.title = e.target.value))} />
           <Input label="Accroche" value={block.tagline ?? ""} maxLength={240} onChange={(e) => u<"hero">((b) => void (b.tagline = e.target.value || undefined))} />
+          <Select label="Alignement" value={block.align ?? "center"} options={choices(HERO_ALIGNS, HERO_ALIGN_LABEL)} onChange={(e) => u<"hero">((b) => void (b.align = e.target.value === "left" ? "left" : undefined))} />
+          <Input label="Portion du titre mise en évidence" hint="Couleur d'accent et soulignement ; reprenez exactement une portion du titre." error={block.highlight && !block.title.includes(block.highlight) ? "Cette portion n'est pas dans le titre." : undefined} value={block.highlight ?? ""} maxLength={120} onChange={(e) => u<"hero">((b) => void (b.highlight = e.target.value || undefined))} />
           <Input label="Texte du bouton" value={block.buttonLabel ?? ""} maxLength={40} onChange={(e) => u<"hero">((b) => void (b.buttonLabel = e.target.value || undefined))} />
           <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showDateLocation} onChange={(e) => u<"hero">((b) => void (b.showDateLocation = e.target.checked))} /> Date et lieu</label>
           <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={block.showCountdown} onChange={(e) => u<"hero">((b) => void (b.showCountdown = e.target.checked))} /> Compte à rebours</label>
@@ -205,11 +238,16 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
         <>
         <Input label="Titre de la section" value={block.title ?? ""} maxLength={120} onChange={(e) => u<"cards">((b) => void (b.title = e.target.value || undefined))} />
         <Select label="Colonnes" value={String(block.columns ?? 2)} options={[2, 3, 4].map((n) => ({ value: String(n), label: `${n} colonnes` }))} onChange={(e) => u<"cards">((b) => void (b.columns = Number(e.target.value) === 2 ? undefined : Number(e.target.value)))} />
+        <Select label="Présentation des cartes" value={block.variant ?? "outline"} options={choices(CARD_VARIANTS, CARD_VARIANT_LABEL)} onChange={(e) => u<"cards">((b) => void (b.variant = e.target.value === "outline" ? undefined : (e.target.value as typeof b.variant)))} />
+        {block.variant === "cover" && <Select label="Couleur du voile" value={block.veil ?? COVER_VEIL_DEFAULT} options={paletteOptions} onChange={(e) => u<"cards">((b) => void (b.veil = e.target.value as typeof b.veil))} />}
         <ListEditor<Extract<SiteBlock, { kind: "cards" }>["cards"][number]> what="une carte" max={SITE_LIMITS.cards} items={block.cards} add={() => ({ title: "Titre", items: ["Élément"] })} onChange={(cards) => u<"cards">((b) => void (b.cards = cards))} render={(c, set) => (
           <>
             <Input label="Titre" value={c.title} maxLength={120} onChange={(e) => set((x) => void (x.title = e.target.value))} />
             <Input label="Texte court" value={c.text ?? ""} maxLength={300} onChange={(e) => set((x) => void (x.text = e.target.value || undefined))} />
-            <Select label="Pictogramme" value={c.icon ?? ""} options={[{ value: "", label: "Aucun" }, ...ICON_OPTIONS]} onChange={(e) => set((x) => void (x.icon = (e.target.value || undefined) as typeof x.icon))} />
+            <Select label="Pictogramme" value={c.icon ?? ""} options={optionalIcons} onChange={(e) => set((x) => void (x.icon = (e.target.value || undefined) as typeof x.icon))} />
+            <ImageField label="Image de la carte" current={c.image?.assetId || undefined} tools={tools} onPick={(id) => set((x) => void (x.image = { alt: c.title, ...x.image, assetId: id }))} onClear={() => set((x) => void delete x.image)} />
+            {c.image && <Input label="Texte alternatif de l'image" value={c.image.alt} maxLength={200} onChange={(e) => set((x) => void (x.image && (x.image.alt = e.target.value)))} />}
+            <OptionalTarget label="Carte cliquable" target={c.link} pages={pages} anchors={anchors} onChange={(t) => set((x) => void (x.link = t))} />
             <ParsedTextarea label={`Éléments (un par ligne, ${SITE_LIMITS.listItems} au plus)`} value={c.items} format={(v) => v.join("\n")} parse={linesOf} onChange={(items) => set((x) => void (x.items = items))} />
           </>
         )} />
@@ -257,8 +295,50 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           <Input label="Titre" value={block.title} maxLength={120} onChange={(e) => u<"banner">((b) => void (b.title = e.target.value))} />
           <Input label="Accroche" value={block.tagline ?? ""} maxLength={240} onChange={(e) => u<"banner">((b) => void (b.tagline = e.target.value || undefined))} />
           <Input label="Ligne secondaire" value={block.secondary ?? ""} maxLength={240} onChange={(e) => u<"banner">((b) => void (b.secondary = e.target.value || undefined))} />
+          <Select label="Disposition" value={block.layout ?? "centered"} options={choices(BANNER_LAYOUTS, BANNER_LAYOUT_LABEL)} onChange={(e) => u<"banner">((b) => void (b.layout = e.target.value === "horizontal" ? "horizontal" : undefined))} />
+          <Select label="Pictogramme" value={block.icon ?? ""} options={optionalIcons} onChange={(e) => u<"banner">((b) => void (b.icon = (e.target.value || undefined) as typeof b.icon))} />
+          <Select label="Couleur du texte de la bannière" value={block.textColor ?? ""} options={[{ value: "", label: "Celle de la bande" }, ...paletteOptions]} onChange={(e) => u<"banner">((b) => void (b.textColor = (e.target.value || undefined) as typeof b.textColor))} />
           <OptionalButton button={block.button} fallbackLabel="En savoir plus" pages={pages} anchors={anchors} onChange={(btn) => u<"banner">((b) => void (b.button = btn))} />
           <BackgroundFields label="Fond de la bannière" value={block.background} tools={tools} onChange={(bg) => u<"banner">((b) => void (b.background = bg))} />
+        </>
+      );
+    case "heading":
+      return (
+        <>
+          <Input label="Titre" value={block.title} maxLength={120} onChange={(e) => u<"heading">((b) => void (b.title = e.target.value))} />
+          <Input label="Sous-titre" value={block.subtitle ?? ""} maxLength={240} onChange={(e) => u<"heading">((b) => void (b.subtitle = e.target.value || undefined))} />
+        </>
+      );
+    case "schedule":
+      return (
+        <>
+          <Input label="Titre" value={block.title ?? ""} maxLength={120} onChange={(e) => u<"schedule">((b) => void (b.title = e.target.value || undefined))} />
+          <ListEditor<Extract<SiteBlock, { kind: "schedule" }>["rows"][number]> what="un rendez-vous" max={SITE_LIMITS.listItems} items={block.rows} add={() => ({ day: "Jour", title: "Rendez-vous", time: "Horaire" })} onChange={(rows) => u<"schedule">((b) => void (b.rows = rows))} render={(r, set) => (
+            <>
+              <Input label="Jour" value={r.day} maxLength={40} onChange={(e) => set((x) => void (x.day = e.target.value))} />
+              <Input label="Nom" value={r.title} maxLength={120} onChange={(e) => set((x) => void (x.title = e.target.value))} />
+              <Input label="Horaire" value={r.time} maxLength={40} onChange={(e) => set((x) => void (x.time = e.target.value))} />
+              <Input label="Description" value={r.description ?? ""} maxLength={200} onChange={(e) => set((x) => void (x.description = e.target.value || undefined))} />
+              <Select label="Pictogramme" value={r.icon ?? ""} options={optionalIcons} onChange={(e) => set((x) => void (x.icon = (e.target.value || undefined) as typeof x.icon))} />
+              <OptionalTarget label="Ligne cliquable" target={r.link} pages={pages} anchors={anchors} onChange={(t) => set((x) => void (x.link = t))} />
+            </>
+          )} />
+        </>
+      );
+    case "links":
+      return (
+        <>
+          <Input label="Titre" value={block.title ?? ""} maxLength={120} onChange={(e) => u<"links">((b) => void (b.title = e.target.value || undefined))} />
+          <ListEditor<Extract<SiteBlock, { kind: "links" }>["items"][number]> what="une tuile" max={SITE_LIMITS.listItems} items={block.items} add={() => ({ network: "web" as const, label: "Libellé", target: { url: "https://exemple.org" } })} onChange={(items) => u<"links">((b) => void (b.items = items))} render={(it, set) => (
+            <>
+              <Input label="Libellé" value={it.label} maxLength={60} onChange={(e) => set((x) => void (x.label = e.target.value))} />
+              <Input label="Précision" value={it.description ?? ""} maxLength={120} onChange={(e) => set((x) => void (x.description = e.target.value || undefined))} />
+              {/* Un seul des deux : choisir l'un retire l'autre. */}
+              <Select label="Réseau" value={it.network ?? ""} options={[{ value: "", label: "Aucun" }, ...choices(SOCIAL_NETWORKS, SOCIAL_NETWORK_LABEL)]} onChange={(e) => set((x) => { x.network = (e.target.value || undefined) as typeof x.network; if (x.network) delete x.icon; })} />
+              <Select label="Pictogramme" value={it.icon ?? ""} options={optionalIcons} onChange={(e) => set((x) => { x.icon = (e.target.value || undefined) as typeof x.icon; if (x.icon) delete x.network; })} />
+              <TargetFields target={it.target} pages={pages} anchors={anchors} onChange={(t) => set((x) => void (x.target = t))} />
+            </>
+          )} />
         </>
       );
     case "separator":
@@ -275,8 +355,11 @@ function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly 
       <BackgroundFields label="Fond de la bande" value={section.background} tools={tools} onChange={(bg) => edit((d) => void (sec(d).background = bg))} />
       <Input label="Ancre de la bande (facultatif)" hint="Identifiant court (minuscules, chiffres, tirets) pour qu'un bouton y mène." value={section.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).anchor = e.target.value || undefined))} />
       <Select label="Couleur du texte" value={section.textColor} options={paletteOptions} onChange={(e) => edit((d) => void (sec(d).textColor = e.target.value as SiteSection["textColor"]))} />
+      <Select label="Largeur" value={section.width ?? "normal"} options={choices(SECTION_WIDTHS, SECTION_WIDTH_LABEL)} onChange={(e) => edit((d) => void (sec(d).width = e.target.value === "wide" ? "wide" : undefined))} />
+      <Select label="Colonnes" value={String(section.columns ?? 1)} options={[{ value: "1", label: "Une colonne" }, { value: "2", label: "Deux colonnes (grand écran)" }]} onChange={(e) => edit((d) => void (sec(d).columns = e.target.value === "2" ? 2 : undefined))} />
       {section.blocks.map((block, b) => (
         <Box key={b} title={`${BLOCK_LABEL[block.kind]} (bloc ${b + 1})`} actions={<Move index={b} count={section.blocks.length} what={`le bloc ${b + 1}`} onMove={(dir) => edit((d) => swap(sec(d).blocks, b, dir))} onDelete={() => edit((d) => void sec(d).blocks.splice(b, 1))} />}>
+          {section.columns === 2 && <Select label="Placement" value={block.column ?? ""} options={[{ value: "", label: "Pleine largeur" }, ...choices(BLOCK_COLUMNS, BLOCK_COLUMN_LABEL)]} onChange={(e) => edit((d) => void (sec(d).blocks[b].column = (e.target.value || undefined) as SiteBlock["column"]))} />}
           <BlockForm block={block} tools={tools} pages={pages} anchors={anchors} update={(fn) => edit((d) => fn(sec(d).blocks[b]))} />
           <Input label="Ancre du bloc (facultatif)" value={block.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).blocks[b].anchor = e.target.value || undefined))} />
         </Box>

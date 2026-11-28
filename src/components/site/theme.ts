@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { contrastRatio, hexToRgb } from "@/lib/site-engine/contrast";
+import { readableOn } from "@/lib/site-engine/contrast";
 import type { PaletteKey, SiteBackground, SiteTheme } from "@/lib/site-engine/site-schemas";
 import { fontFamily } from "./fonts";
 
@@ -10,12 +10,6 @@ import { fontFamily } from "./fonts";
  */
 
 export const colorVar = (key: PaletteKey) => `var(--site-${key})`;
-
-/** Noir ou blanc, le plus lisible sur cette couleur (texte des boutons). */
-function readableOn(hex: string): string {
-  const color = hexToRgb(hex);
-  return contrastRatio(color, hexToRgb("#000000")) >= contrastRatio(color, hexToRgb("#ffffff")) ? "#000000" : "#ffffff";
-}
 
 export function themeStyle(theme: SiteTheme): CSSProperties {
   const { colors, fonts } = theme;
