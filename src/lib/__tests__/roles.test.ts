@@ -14,6 +14,7 @@ import {
   PRIVILEGED_ROLES,
   canGrantRole,
   primaryRole,
+  rolesByPriority,
   PRIMARY_ROLE_ORDER,
 } from "@/lib/roles";
 import type { Role } from "@/generated/prisma/client";
@@ -130,3 +131,21 @@ describe("primaryRole (spec 092) — rôle principal déterministe", () => {
   });
 });
 
+describe("rolesByPriority (spec 093) — rôles de l'église dans l'ordre de priorité", () => {
+  const C = "church-1";
+  it("ordre de PRIMARY_ROLE_ORDER, sans doublon, rôles d'une autre église ignorés", () => {
+    const rows: { churchId: string; role: Role }[] = [
+      { churchId: C, role: "STAR" },
+      { churchId: C, role: "DISCIPLE_MAKER" },
+      { churchId: "other", role: "ADMIN" },
+      { churchId: C, role: "MINISTER" },
+      { churchId: C, role: "STAR" },
+    ];
+    expect(rolesByPriority(rows, C, false)).toEqual(["MINISTER", "DISCIPLE_MAKER", "STAR"]);
+  });
+
+  it("Super Admin en tête ; le premier est toujours le rôle principal", () => {
+    expect(rolesByPriority([{ churchId: C, role: "ACCOUNTANT" }], C, true)).toEqual(["SUPER_ADMIN", "ACCOUNTANT"]);
+    expect(rolesByPriority([], C, false)).toEqual([]);
+  });
+});
