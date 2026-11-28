@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { linkSchema, type RichInline, type RichNode } from "@/modules/ticketing/schemas";
+import { linkSchema, type RichInline, type RichNode } from "@/lib/site-engine/site-schemas";
 
 /**
  * Rendu du texte riche (arbre validé) : des éléments React, jamais de HTML brut. Les liens sont

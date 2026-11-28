@@ -4,7 +4,7 @@ import { useState, type ComponentProps } from "react";
 import { X } from "lucide-react";
 import { Checkbox, IconButton, SegmentedControl } from "@/components/ui";
 import { useModalDialog } from "@/components/ui/use-modal-dialog";
-import SiteRenderer from "@/app/site/_components/SiteRenderer";
+import SiteRenderer from "@/components/site/SiteRenderer";
 
 const DEVICES = [
   { key: "mobile", label: "Mobile", width: 390 },

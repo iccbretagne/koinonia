@@ -3,7 +3,7 @@ import {
   MapPin, Moon, Music, ParkingCircle, Phone, Shirt, Sparkles, Star, Sun, Ticket, Users, Utensils, X,
   type LucideIcon,
 } from "lucide-react";
-import type { SITE_ICONS } from "@/modules/ticketing/schemas";
+import type { SITE_ICONS } from "@/lib/site-engine/site-schemas";
 
 /** Bibliothèque fermée de pictogrammes (`SITE_ICONS`) : jamais un nom d'icône libre. */
 const ICONS: Record<(typeof SITE_ICONS)[number], LucideIcon> = {

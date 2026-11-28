@@ -7,8 +7,8 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { assetIdsOf, assetUsagesOf, contrastIssues, siteDocumentSchema, defaultSiteDocument, SITE_ICONS, type PublicEvent, type SiteDocument } from "@/modules/ticketing/schemas";
 
-vi.mock("../_components/fonts", () => ({ fontClasses: () => "", fontFamily: () => "sans-serif" }));
-const { default: SiteRenderer } = await import("../_components/SiteRenderer");
+vi.mock("@/components/site/fonts", () => ({ fontClasses: () => "", fontFamily: () => "sans-serif" }));
+const { default: SiteRenderer } = await import("@/components/site/SiteRenderer");
 
 const A = "a".repeat(25);
 const B = "b".repeat(25);

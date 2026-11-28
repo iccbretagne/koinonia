@@ -1,5 +1,5 @@
 import { Cinzel, Cormorant_Garamond, Inter, Lora, Montserrat, Playfair_Display, Source_Sans_3 } from "next/font/google";
-import type { SiteFont } from "@/modules/ticketing/schemas";
+import type { SiteFont } from "@/lib/site-engine/site-schemas";
 
 /**
  * Polices proposées aux sites d'événement (liste fermée, spec 084). `next/font` exige une

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Checkbox, Input, Select, Textarea, fieldLabelClasses } from "@/components/ui";
 import FileInput from "@/components/ui/FileInput";
-import { GRADIENT_DIRECTIONS, PALETTE_KEYS, PALETTE_LABEL, type PaletteKey, type SiteBackground } from "@/modules/ticketing/schemas";
+import { GRADIENT_DIRECTIONS, PALETTE_KEYS, PALETTE_LABEL, type PaletteKey, type SiteBackground } from "@/lib/site-engine/site-schemas";
 
 /** Champs partagés de l'éditeur du site (spec 084) : image, fond, texte analysé. */
 
