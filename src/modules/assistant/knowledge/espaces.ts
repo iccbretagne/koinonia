@@ -52,7 +52,7 @@ export const ESPACES: readonly KnowledgeEntry[] = [
     title: "Demandes d'intégration des familles",
     questions: ["Nouvelle famille", "demande d'intégration", "assigner un berger", "recontacter plus tard"],
     answer:
-      "Dans l'espace « Personnes », « Intégration » suit les demandes : assignez un berger, faites avancer le statut, mettez « À recontacter plus tard » ou transmettez au département mission. Les demandes à relancer apparaissent dans le bandeau « À relancer ».",
+      "Dans l'espace « Personnes », « Intégration » suit les demandes : assignez un berger, faites avancer le statut, mettez « À recontacter plus tard » ou transmettez au département mission. Les demandes à relancer apparaissent dans le bandeau « À relancer ». Quand l'église propose le choix de l'intention, une personne qui veut seulement découvrir l'église ou être accompagnée n'a pas de famille : prenez contact, puis cliquez « Terminer l'accompagnement » (statut « Accompagnement terminé », jamais relancé).",
     href: paths.integration.requests(),
     hrefLabel: "Intégration",
     audience: { permissions: ["integration:manage"], predicates: ["integrationTeam"] },

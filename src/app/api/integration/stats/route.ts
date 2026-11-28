@@ -27,8 +27,18 @@ export async function GET(request: Request) {
     const total = byStatus.reduce((s, r) => s + r._count, 0);
     const integrated = statusMap["INTEGRATED"] ?? 0;
     const abandoned = statusMap["ABANDONED"] ?? 0;
-    const pending = total - integrated - abandoned;
-    const conversionRate = total > 0 ? Math.round((integrated / total) * 100) : null;
+    const accompanied = statusMap["ACCOMPANIED"] ?? 0; // accompagnements sans famille terminés (spec 094) : comptés à part
+    const pending = total - integrated - abandoned - accompanied;
+    // Taux de conversion famille : exclut les intentions sans famille (DISCOVER/ACCOMPANY, spec 094).
+    const familyWhere = {
+      ...baseWhere,
+      OR: [{ intention: null }, { intention: { notIn: ["DISCOVER", "ACCOMPANY"] as ("DISCOVER" | "ACCOMPANY")[] } }],
+    };
+    const [familyTotal, familyIntegrated] = await Promise.all([
+      prisma.familyIntegrationRequest.count({ where: familyWhere }),
+      prisma.familyIntegrationRequest.count({ where: { ...familyWhere, status: "INTEGRATED" } }),
+    ]);
+    const conversionRate = familyTotal > 0 ? Math.round((familyIntegrated / familyTotal) * 100) : null;
 
     // ── Délai moyen jusqu'à intégration ──────────────────────────────────────
     const completedRequests = await prisma.familyIntegrationRequest.findMany({
@@ -116,6 +126,7 @@ export async function GET(request: Request) {
       pending,
       integrated,
       abandoned,
+      accompanied,
       conversionRate,
       avgDaysToIntegration,
       byStatus: byStatus.map((r) => ({ status: r.status, count: r._count })),

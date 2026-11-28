@@ -84,6 +84,12 @@ interface Props {
   readonly showPastoralCare: boolean;
   /** Clé publique Turnstile lue côté serveur (spec 030). */
   readonly turnstileSiteKey: string;
+  /** Information sur les données : texte simple, affiché tel quel (jamais interprété, spec 094). */
+  readonly privacyNotice: string;
+  /** Choix de l'intention activé par l'église (spec 094) ; coupé = formulaire historique. */
+  readonly intentionChoiceEnabled: boolean;
+  /** Intention préremplie par le portail (`?intention=`), ignorée si le choix est coupé. */
+  readonly initialIntention: "DISCOVER" | "ACCOMPANY" | "JOIN_FAMILY" | null;
 }
 
 type FieldErrors = Partial<Record<string, string>>;
@@ -116,7 +122,15 @@ interface SuccessData {
   suggestedFamilyName?: string | null;
   pastoralCare: boolean;
   contactLater: boolean;
+  /** Demande sans famille (découvrir, être accompagné) : messages neutres. */
+  neutral: boolean;
 }
+
+const INTENTION_OPTIONS = [
+  { value: "DISCOVER", label: "Découvrir l'église" },
+  { value: "ACCOMPANY", label: "Être accompagné·e" },
+  { value: "JOIN_FAMILY", label: "Rejoindre une Famille" },
+];
 
 // Pas d'option « aucun contact » : une personne qui ne souhaite pas être contactée ne
 // remplit simplement pas le formulaire (spec 051).
@@ -125,7 +139,15 @@ const CONTACT_CONSENT_OPTIONS = [
   { value: "LATER", label: "Être recontacté·e plus tard" },
 ];
 
-export default function JoinForm({ churchId, churchName, showPastoralCare, turnstileSiteKey }: Props) {
+export default function JoinForm({
+  churchId,
+  churchName,
+  showPastoralCare,
+  turnstileSiteKey,
+  privacyNotice,
+  intentionChoiceEnabled,
+  initialIntention,
+}: Props) {
   const uid = useId();
   const [form, setForm] = useState({
     firstName: "",
@@ -139,6 +161,8 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
     pastoralCareRequested: false,
     pastoralMessage: "",
     salvationCall: false,
+    intention: intentionChoiceEnabled ? (initialIntention ?? "") : "",
+    dataConsent: false,
   });
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState<SuccessData | null>(null);
@@ -146,7 +170,12 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
-  const { suggestions: addressSuggestions, clear: clearSuggestions } = useAddressSuggestions(form.address);
+  // Sans famille (découvrir, être accompagné) : aucune adresse n'est saisie, donc rien n'est
+  // envoyé à un service externe (autocomplétion, géocodage, suggestion de famille).
+  const familyless = form.intention === "DISCOVER" || form.intention === "ACCOMPANY";
+  // Adresse (et autocomplétion externe) seulement pour « rejoindre une Famille », ou sans choix d'intention.
+  const showAddress = !intentionChoiceEnabled || form.intention === "JOIN_FAMILY";
+  const { suggestions: addressSuggestions, clear: clearSuggestions } = useAddressSuggestions(showAddress ? form.address : "");
   const familySuggestion = useFamilySuggestion(churchId);
 
   function set(field: string, value: string | boolean) {
@@ -156,6 +185,15 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
+    if (intentionChoiceEnabled && !form.intention) {
+      setFieldErrors({ intention: "Choisis ce que tu souhaites faire." });
+      setGlobalError("Choisis ce que tu souhaites faire avant d'envoyer ta demande.");
+      return;
+    }
+    if (!form.dataConsent) {
+      setFieldErrors({ dataConsent: "Ton consentement est nécessaire pour envoyer le formulaire." });
+      return;
+    }
     if (!turnstileToken) {
       setGlobalError("Merci de compléter la vérification anti-robots ci-dessus.");
       return;
@@ -170,8 +208,9 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          intention: form.intention || undefined,
           email: form.email || undefined,
-          address: form.address || undefined,
+          address: showAddress ? form.address || undefined : undefined,
           pastoralMessage: form.pastoralMessage || undefined,
           churchId,
           turnstileToken,
@@ -198,6 +237,7 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
           suggestedFamilyName: json.suggestedFamilyName ?? null,
           pastoralCare: form.pastoralCareRequested,
           contactLater: form.contactConsent === "LATER",
+          neutral: familyless,
         });
       }
     } catch {
@@ -215,12 +255,13 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
         </div>
         <h2 className="font-display text-[22px] font-bold leading-7 text-ink">Demande envoyée</h2>
         <p className="text-sm text-ink-muted">
-          Ta demande pour rejoindre une famille à <strong>{churchName}</strong> a bien été reçue.{" "}
+          {success.neutral ? "Ta demande de contact auprès de " : "Ta demande pour rejoindre une famille à "}
+          <strong>{churchName}</strong> a bien été reçue.{" "}
           {success.contactLater
             ? "Comme tu l'as souhaité, notre équipe conserve tes coordonnées et te recontactera plus tard."
             : "Notre équipe va prendre contact avec toi très prochainement."}
         </p>
-        {success.suggestedFamilyName && (
+        {!success.neutral && success.suggestedFamilyName && (
           <div className="bg-brand-soft border border-brand/30 rounded-control px-4 py-3 text-sm text-left">
             <p className="font-medium text-brand-text mb-0.5">Famille suggérée</p>
             <p className="text-ink-muted">{success.suggestedFamilyName}</p>
@@ -246,6 +287,26 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Intention : seulement si l'église a activé le choix (spec 094) */}
+      {intentionChoiceEnabled && (
+        <RadioGroup
+          legend={<>Que souhaites-tu&nbsp;? <span className="text-danger">*</span></>}
+          variant="chips"
+          name="intention"
+          options={INTENTION_OPTIONS}
+          value={form.intention}
+          onChange={(v) => {
+            set("intention", v);
+            if (v === "DISCOVER" || v === "ACCOMPANY") {
+              // Aucune adresse conservée ni suggestion de famille pour ces demandes.
+              set("address", "");
+              familySuggestion.clear();
+            }
+          }}
+          error={fieldErrors.intention}
+        />
+      )}
+
       {/* Identité */}
       <div className="space-y-4">
         <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Qui es-tu ?</h2>
@@ -313,7 +374,8 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
         </div>
       </div>
 
-      {/* Trouve ta famille */}
+      {/* Trouve ta famille — absent pour « découvrir » et « être accompagné » (aucune adresse) */}
+      {showAddress && (
       <div className={`rounded-card border-2 p-4 sm:p-6 space-y-4 transition-colors ${familySuggestion.familyName ? "border-brand/30 bg-brand-soft" : "border-line bg-surface"}`}>
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
@@ -419,6 +481,8 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
           </div>
         )}
       </div>
+
+      )}
 
       {/* Profil */}
       <div className="space-y-4">
@@ -543,6 +607,44 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
       </div>
       )}
 
+      {/* Information sur les données et consentement explicite (spec 094, RGPD art. 9) */}
+      <section aria-labelledby={`${uid}-privacy-title`} className="space-y-3 rounded-card border border-line bg-surface-sunken p-4">
+        <h2 id={`${uid}-privacy-title`} className="font-display text-[17px] font-semibold leading-6 text-ink">
+          Tes données
+        </h2>
+        {/* Texte simple : React l'échappe, les retours à la ligne sont conservés. */}
+        <p className="whitespace-pre-line break-words text-sm text-ink-muted">{privacyNotice}</p>
+        <label className="flex items-start gap-3 cursor-pointer group">
+          <div className="mt-0.5">
+            <input
+              type="checkbox"
+              required
+              checked={form.dataConsent}
+              onChange={(e) => set("dataConsent", e.target.checked)}
+              aria-describedby={fieldErrors.dataConsent ? `${uid}-consent-error` : undefined}
+              className="sr-only peer"
+            />
+            <div
+              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                form.dataConsent ? "bg-brand border-brand" : "border-control-line group-hover:border-brand"
+              }`}
+            >
+              {form.dataConsent && (
+                <svg aria-hidden="true" className="w-3 h-3 text-on-brand" viewBox="0 0 12 12" fill="none">
+                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </div>
+          </div>
+          <span className="text-sm text-ink">
+            J&apos;ai lu cette information et j&apos;accepte que {churchName} traite mes données pour me contacter. <span className="text-danger">*</span>
+          </span>
+        </label>
+        {fieldErrors.dataConsent && (
+          <p id={`${uid}-consent-error`} className="text-xs text-danger">{fieldErrors.dataConsent}</p>
+        )}
+      </section>
+
       <div>
         <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} resetSignal={turnstileReset} />
         {!turnstileToken && <p className="text-xs text-ink-subtle mt-1">Vérification anti-robots requise.</p>}
@@ -556,15 +658,14 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
 
       <button
         type="submit"
-        disabled={submitting || !turnstileToken}
+        disabled={submitting || !turnstileToken || !form.dataConsent}
         className={`${buttonClasses("primary")} w-full`}
       >
         {submitting ? "Envoi en cours…" : "Envoyer ma demande"}
       </button>
 
       <p className="text-xs text-ink-subtle text-center">
-        * Champs obligatoires. Tes informations sont utilisées uniquement dans le cadre de ton
-        intégration.
+        * Champs obligatoires.
       </p>
     </form>
   );

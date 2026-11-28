@@ -688,6 +688,12 @@ seule (`ENABLED_MODULES`) :
 - Journal sans contenu (`mcp_calls`), 60 appels/min/compte ; révocation par la personne
   (`/profile/assistants`) ou l'Admin d'église ; purge quotidienne (`mcp-maintenance`)
 
+**Prise de contact d'accueil** (spec 094, `/rejoindre/<église>`) : information sur les données (texte simple de
+l'église ou texte par défaut, 24 mois) et **consentement obligatoire** daté (`dataConsentAt`). Si l'Admin active le
+choix de l'intention (`IntegrationSettings.intentionChoiceEnabled`, coupé par défaut), `DISCOVER`/`ACCOMPANY` ne
+collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demandes passent `SUBMITTED` → `CONTACTED`
+(équipe) → `ACCOMPANIED` (`complete`), jamais relancées ; `null`/`JOIN_FAMILY` : machine à états inchangée.
+
 **Spécificités du module billetterie** (spec 074) — désactivable (`ENABLED_MODULES`) :
 - `ticketing:manage` (Super Admin, Admin, Secrétaire) ouvre `/evenements/billetterie` et la création
   d'événements ; son détenteur est **organisateur implicite** de tous les événements de son

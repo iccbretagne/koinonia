@@ -29,6 +29,7 @@ export {
   runInactivityNotifications,
   DEFAULT_INTEGRATION_SETTINGS,
   getIntegrationSettings,
+  getPublicIntakeSettings,
   updateIntegrationSettings,
   relanceDueAt,
   isRelanceDue,
@@ -36,7 +37,8 @@ export {
   buildRelanceEmail,
   runWaitingRelanceNotifications,
 } from "./services/family-service";
-export type { IntegrationDelays } from "./services/family-service";
+export type { IntegrationDelays, IntegrationSettingsData } from "./services/family-service";
+export { buildDefaultPrivacyNotice } from "./services/privacy";
 export {
   familyPatchSchema,
   ABANDON_REASON_CODES,
@@ -50,6 +52,13 @@ export {
   contactConsentSchema,
   initialRequestStatusData,
 } from "./services/family-state";
+export {
+  INTENTION_VALUES,
+  PRIVACY_NOTICE_MAX,
+  intentionSchema,
+  isFamilylessIntention,
+} from "./schemas";
+export type { ContactIntention } from "./schemas";
 export type { FamilyPatchBody, FamilyRequestState, FamilyActor } from "./services/family-state";
 export { recordStatusChange, getRequestHistory, getRequestAccessInfo } from "./services/family-history";
 export type { RequestHistoryEntry } from "./services/family-history";

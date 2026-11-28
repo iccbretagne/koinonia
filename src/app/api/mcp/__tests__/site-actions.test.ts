@@ -70,6 +70,11 @@ const s = await import("../_actions/site");
 const A = (name: string) => s.SITE_ACTIONS.find((a) => a.name === name)!;
 const ctx = { session: { user: { id: "user-1" } } as never, churchId: "c1", viewer: viewerFor("STAR", { predicates: ["ticketing", "ticketingSites"] }), grantId: "g1" };
 const preview = (action: string, input: unknown) => A(`${action}_preview`).run(input as never, ctx);
+// Comme le serveur MCP : l'entrée passe d'abord par le schéma de l'outil (valeurs par défaut comprises).
+const parsedPreview = (action: string, input: unknown) => {
+  const def = A(`${action}_preview`);
+  return def.run((def.input as { parse: (v: unknown) => unknown }).parse(input) as never, ctx);
+};
 const confirm = (action: string, token = lastToken) => A(`${action}_confirm`).run({ confirmation: token } as never, ctx);
 
 beforeEach(() => {
@@ -230,22 +235,46 @@ describe("mise à jour partielle", () => {
   it("changer les colonnes d'une bande ne réinitialise ni son fond ni sa couleur de texte", async () => {
     draft.pages[0].sections[0].background = { kind: "color", color: "background" };
     draft.pages[0].sections[0].textColor = "secondary";
-    await preview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { columns: 2, width: "wide" } });
+    await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { columns: 2, width: "wide" } });
     expect((await confirm("edit_ticketing_site_block")).structured.done).toBe(true);
     expect(draft.pages[0].sections[0]).toMatchObject({ columns: 2, width: "wide", textColor: "secondary", background: { kind: "color", color: "background" } });
   });
 
+  it("changer la couleur du texte d'une bande ne réinitialise pas son fond, et inversement", async () => {
+    draft.pages[0].sections[0].background = { kind: "color", color: "background" };
+    draft.pages[0].sections[0].textColor = "secondary";
+    await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { textColor: "text" } });
+    expect((await confirm("edit_ticketing_site_block")).structured.done).toBe(true);
+    expect(draft.pages[0].sections[0]).toMatchObject({ textColor: "text", background: { kind: "color", color: "background" } });
+    await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { background: { kind: "color", color: "accent" } } });
+    expect((await confirm("edit_ticketing_site_block")).structured.done).toBe(true);
+    expect(draft.pages[0].sections[0]).toMatchObject({ textColor: "text", background: { kind: "color", color: "accent" } });
+  });
+
   it("renommer une page hors menu ne la remet pas dans le menu", async () => {
     draft.pages[0].inMenu = false;
-    await preview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: { title: "Bienvenue" } });
+    await parsedPreview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: { title: "Bienvenue" } });
     expect((await confirm("edit_ticketing_site_page")).structured.done).toBe(true);
     expect(draft.pages[0]).toMatchObject({ title: "Bienvenue", inMenu: false });
   });
 
   it("active l'apparition des bandes par le thème", async () => {
-    await preview("edit_ticketing_site_theme", { event: "tk-1", theme: { animations: true } });
+    await parsedPreview("edit_ticketing_site_theme", { event: "tk-1", theme: { animations: true } });
     expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
     expect(draft.theme.animations).toBe(true);
+  });
+
+  it("un patch vide de page ou de bande est refusé", async () => {
+    expect((await parsedPreview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: {} })).text).toContain("Indiquez les champs");
+    expect((await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: {} })).text).toContain("Indiquez les champs");
+    expect(mcp.createConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("le thème ne change que les clés fournies", async () => {
+    const before = structuredClone(draft.theme);
+    await parsedPreview("edit_ticketing_site_theme", { event: "tk-1", theme: { colors: { accent: "#8b0000" } } });
+    expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
+    expect(draft.theme).toEqual({ ...before, colors: { ...before.colors, accent: "#8b0000" } });
   });
 });
 

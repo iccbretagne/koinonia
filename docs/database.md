@@ -1641,6 +1641,9 @@ Demande d'intégration dans une famille d'impact, issue du formulaire public d'a
 | `lastRelanceAt` | DateTime? | Dernière relance |
 | `notes` | String? (Text) | Notes internes de l'équipe intégration |
 | `archivedAt` | DateTime? | Archivage doux |
+| `dataConsentAt` | DateTime? | Date du consentement explicite à la collecte (spec 094) ; nul pour les demandes antérieures |
+| `intention` | `IntegrationContactIntention`? | Intention déclarée ; nul = comportement historique (spec 094) |
+| `accompaniedAt` | DateTime? | Fin d'accompagnement (statut `ACCOMPANIED`) |
 | `createdAt` / `updatedAt` | DateTime | Horodatages |
 
 Index : `[churchId, status]`, `[churchId, assignedFamilyId]`, `[churchId, submittedAt]`, `[assignedBergerId]`, `[memberId]`, `[eventId]`
@@ -1673,6 +1676,8 @@ Délais de relance du module intégration (spec 051, `/personnes/integration/par
 | `churchId` | String | Ref vers `churches` (unique) |
 | `recontactDelayDays` | Int | Attente de recontact, en jours (défaut 60) |
 | `missionDelayDays` | Int | Attente de décision du département mission, en jours (défaut 30) |
+| `privacyNotice` | String? (Text) | Information sur les données du formulaire public (texte simple, 4000 car. max) ; nul = texte par défaut (spec 094) |
+| `intentionChoiceEnabled` | Boolean | Propose le choix de l'intention sur le formulaire public (défaut faux, spec 094) |
 | `createdAt` / `updatedAt` | DateTime | Horodatages |
 
 Unicité : `[churchId]`
@@ -1719,6 +1724,11 @@ Relations : `appointment_requests`, `msdp_follow_ups`.
 | `WHATSAPP_ADDED` | Ajouté au groupe WhatsApp |
 | `INTEGRATED` | Intégration terminée (clôturé) |
 | `ABANDONED` | Abandonné |
+| `ACCOMPANIED` | Accompagnement terminé (spec 094, intentions sans famille ; jamais relancé, compté à part) |
+
+#### `IntegrationContactIntention`
+
+`DISCOVER` (découvrir l'église), `ACCOMPANY` (être accompagné·e), `JOIN_FAMILY` (rejoindre une Famille). Renseignée seulement si l'église a activé le choix ; `DISCOVER`/`ACCOMPANY` = ni adresse, ni géocodage, ni famille suggérée.
 
 #### `IntegrationAbandonReason`
 

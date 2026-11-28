@@ -1,6 +1,11 @@
 import { PageHeader } from "@/components/ui";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { requireIntegrationSettingsAccess, getIntegrationSettings } from "@/modules/integration";
+import { prisma } from "@/lib/prisma";
+import {
+  requireIntegrationSettingsAccess,
+  getIntegrationSettings,
+  buildDefaultPrivacyNotice,
+} from "@/modules/integration";
 import IntegrationSettingsClient from "./IntegrationSettingsClient";
 
 export default async function IntegrationSettingsPage() {
@@ -9,7 +14,11 @@ export default async function IntegrationSettingsPage() {
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
   await requireIntegrationSettingsAccess(churchId);
 
-  const settings = await getIntegrationSettings(churchId);
+  const [settings, church] = await Promise.all([
+    getIntegrationSettings(churchId),
+    prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
+  ]);
+  const defaultNotice = buildDefaultPrivacyNotice(church?.name ?? "L'église");
 
   return (
     <div className="max-w-xl">
@@ -17,9 +26,9 @@ export default async function IntegrationSettingsPage() {
         className="mb-6"
         eyebrow="Intégration"
         title="Paramètres"
-        description="Délais au-delà desquels une demande en attente est signalée à toute l'équipe intégration comme à relancer. Consigner une relance remet le décompte à zéro."
+        description="Délais de relance des demandes en attente, formulaire public d'accueil (information sur les données, choix de l'intention)."
       />
-      <IntegrationSettingsClient churchId={churchId} settings={settings} />
+      <IntegrationSettingsClient churchId={churchId} settings={settings} defaultNotice={defaultNotice} />
     </div>
   );
 }

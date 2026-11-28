@@ -4,11 +4,20 @@ import { getFunctionDepartmentIds } from "@/lib/function-departments";
 import { createNotification, notifyUsers } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
 import { currentHref, legacyAndCurrent } from "@/lib/legacy-paths";
+import { buildDefaultPrivacyNotice } from "./privacy";
+import { isFamilylessIntention } from "../schemas";
 
 /** Rattachement des notifications à la demande, pour les effacer avec elle (spec 057, ADR-0019). */
 const REQUEST_ENTITY = "FamilyIntegrationRequest";
 
 // ─── Emails ──────────────────────────────────────────────────────────────────
+
+function confirmationText(contactLater: boolean, neutral: boolean): string {
+  const subject = neutral ? "ta demande de contact" : "ta demande pour rejoindre une famille";
+  return contactLater
+    ? `Nous avons bien reçu ${subject}. Comme tu l'as souhaité, notre équipe conserve tes coordonnées et te recontactera plus tard.`
+    : `Nous avons bien reçu ${subject}. Notre équipe va prendre en charge ton dossier et te contacter très prochainement.`;
+}
 
 export function buildConfirmationEmail(params: {
   firstName: string;
@@ -17,8 +26,10 @@ export function buildConfirmationEmail(params: {
   pastoralCare: boolean;
   /** La personne a demandé à être recontactée plus tard (spec 051). */
   contactLater?: boolean;
+  /** Demande sans famille (DISCOVER/ACCOMPANY, spec 094) : texte neutre, jamais de famille. */
+  neutral?: boolean;
 }): string {
-  const { firstName, churchName, suggestedFamilyName, pastoralCare, contactLater = false } = params;
+  const { firstName, churchName, suggestedFamilyName, pastoralCare, contactLater = false, neutral = false } = params;
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -31,9 +42,7 @@ export function buildConfirmationEmail(params: {
     <div style="padding:32px">
       <p style="margin:0 0 16px;color:#111827;font-size:15px">Bonjour ${firstName},</p>
       <p style="margin:0 0 16px;color:#374151;font-size:14px;line-height:1.6">
-        ${contactLater
-          ? "Nous avons bien reçu ta demande pour rejoindre une famille. Comme tu l'as souhaité, notre équipe conserve tes coordonnées et te recontactera plus tard."
-          : "Nous avons bien reçu ta demande pour rejoindre une famille. Notre équipe va prendre en charge ton dossier et te contacter très prochainement."}
+        ${confirmationText(contactLater, neutral)}
       </p>
       ${suggestedFamilyName ? `
       <div style="background:#f5f3ff;border-left:4px solid #5E17EB;padding:12px 16px;border-radius:0 8px 8px 0;margin:0 0 16px">
@@ -103,14 +112,21 @@ export function buildInactivityEmail(params: {
   daysSince: number;
   link: string;
   appUrl: string;
+  /** Intention sans famille (découvrir, être accompagné·e) : libellés adaptés (spec 094). */
+  familyless?: boolean;
 }): string {
-  const { churchName, personName, status, daysSince, link, appUrl } = params;
+  const { churchName, personName, status, daysSince, link, appUrl, familyless } = params;
   const contextMap: Record<string, string> = {
-    SUBMITTED: "La demande n'a pas encore été affectée à une famille.",
+    SUBMITTED: familyless
+      ? "La demande n'a pas encore été contactée."
+      : "La demande n'a pas encore été affectée à une famille.",
     ASSIGNED: "La demande a été affectée mais le contact n'a pas encore été établi.",
     CONTACTED: "Le contact a été établi mais aucune progression n'a été enregistrée.",
   };
-  const context = contextMap[status] ?? "Aucune mise à jour récente.";
+  const context =
+    familyless && status === "CONTACTED"
+      ? "Le contact a été établi, mais la demande n'est pas encore affectée à une famille et aucune clôture d'accompagnement n'a été enregistrée."
+      : (contextMap[status] ?? "Aucune mise à jour récente.");
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -274,11 +290,13 @@ export async function runInactivityNotifications(appUrl: string): Promise<{ noti
     const title = titleMap[req.status] ?? "Demande inactive";
     const message = `${personName} — aucune mise à jour depuis ${daysSince} jours.`;
 
-    if (req.status === "SUBMITTED") {
+    const familyless = isFamilylessIntention(req.intention);
+    // Une demande sans famille contactée n'a pas de berger : c'est l'équipe intégration qui est prévenue.
+    if (req.status === "SUBMITTED" || (familyless && !req.assignedBerger)) {
       const managers = await getManagers(req.churchId);
       if (managers.length > 0) {
         const managerIds = managers.map((m) => m.id);
-        const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl });
+        const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl, familyless });
         await notifyUsers(
           managerIds,
           { domain: "integration", type: INACTIVITY_NOTIF_TYPE, title, message, link, entityType: REQUEST_ENTITY, entityId: req.id },
@@ -287,7 +305,7 @@ export async function runInactivityNotifications(appUrl: string): Promise<{ noti
         notified += managers.length;
       }
     } else if (req.assignedBerger) {
-      const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl });
+      const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl, familyless });
       await createNotification(
         { userId: req.assignedBerger.id, domain: "integration", type: INACTIVITY_NOTIF_TYPE, title, message, link, entityType: REQUEST_ENTITY, entityId: req.id },
         req.assignedBerger.email ? { email: { subject: `${req.church.name} — ${title}`, html } } : undefined
@@ -323,32 +341,66 @@ export async function notifyBergerUnassigned(params: {
 
 // ─── Réglages (spec 051) ──────────────────────────────────────────────────────
 
-export const DEFAULT_INTEGRATION_SETTINGS = { recontactDelayDays: 60, missionDelayDays: 30 };
+export const DEFAULT_INTEGRATION_SETTINGS = {
+  recontactDelayDays: 60,
+  missionDelayDays: 30,
+  privacyNotice: null as string | null,
+  intentionChoiceEnabled: false,
+};
 
 export interface IntegrationDelays {
   recontactDelayDays: number;
   missionDelayDays: number;
 }
 
+/** Réglages complets du module (spec 051 : délais ; spec 094 : prise de contact). */
+export interface IntegrationSettingsData extends IntegrationDelays {
+  privacyNotice: string | null;
+  intentionChoiceEnabled: boolean;
+}
+
+const SETTINGS_SELECT = {
+  recontactDelayDays: true,
+  missionDelayDays: true,
+  privacyNotice: true,
+  intentionChoiceEnabled: true,
+} as const;
+
 /** Réglages de l'église, avec valeurs par défaut tant qu'aucune ligne n'a été enregistrée. */
-export async function getIntegrationSettings(churchId: string): Promise<IntegrationDelays> {
+export async function getIntegrationSettings(churchId: string): Promise<IntegrationSettingsData> {
   const settings = await prisma.integrationSettings.findUnique({
     where: { churchId },
-    select: { recontactDelayDays: true, missionDelayDays: true },
+    select: SETTINGS_SELECT,
   });
   return settings ?? { ...DEFAULT_INTEGRATION_SETTINGS };
 }
 
 export async function updateIntegrationSettings(
   churchId: string,
-  data: IntegrationDelays
-): Promise<IntegrationDelays> {
+  data: Partial<IntegrationSettingsData>
+): Promise<IntegrationSettingsData> {
   return prisma.integrationSettings.upsert({
     where: { churchId },
     create: { churchId, ...data },
     update: data,
-    select: { recontactDelayDays: true, missionDelayDays: true },
+    select: SETTINGS_SELECT,
   });
+}
+
+/**
+ * Ce que le formulaire public lit des réglages : texte d'information (celui de l'église ou le
+ * texte par défaut) et choix de l'intention. Jamais d'autre réglage.
+ */
+export async function getPublicIntakeSettings(church: {
+  id: string;
+  name: string;
+}): Promise<{ privacyNotice: string; intentionChoiceEnabled: boolean }> {
+  const settings = await getIntegrationSettings(church.id);
+  const notice = settings.privacyNotice?.trim();
+  return {
+    privacyNotice: notice || buildDefaultPrivacyNotice(church.name),
+    intentionChoiceEnabled: settings.intentionChoiceEnabled,
+  };
 }
 
 // ─── Relances des demandes en attente (spec 051) ──────────────────────────────

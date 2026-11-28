@@ -85,6 +85,7 @@ export async function PATCH(
         contactedAt: true,
         whatsappAddedAt: true,
         waitingFrom: true,
+        intention: true,
       },
     });
     if (!req) throw new ApiError(404, "Demande introuvable");

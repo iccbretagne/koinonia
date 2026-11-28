@@ -273,7 +273,7 @@ personne.
 **À faire relire par l'église avant la mise en production.** Cette spec ne tranche pas le droit.
 
 Conservation : la durée de 24 mois sans activité est **annoncée** dans le texte d'information, sans
-suppression automatique dans ce MVP. L'église désigne qui efface les demandes à l'échéance.
+suppression automatique dans ce MVP : le texte par défaut ne prétend pas à une suppression automatique et dit que la suppression se demande. L'église désigne qui efface les demandes à l'échéance. Le texte par défaut ne publie **aucune adresse email** (le champ du secrétariat est interne) : « contactez le secrétariat de l'église » ; l'église ajoute un contact dans son propre texte. Il énumère les données (dont appel au salut et message de soin pastoral) et mentionne le service public d'adresses (api-adresse.data.gouv.fr) et la vérification anti-robots Cloudflare.
 
 ## Critères d'acceptation
 

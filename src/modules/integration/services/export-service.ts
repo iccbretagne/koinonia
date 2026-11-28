@@ -51,6 +51,7 @@ const REQUEST_STATUS_LABELS: Record<string, string> = {
   CONTACTED: "Contacté",
   WHATSAPP_ADDED: "WhatsApp ajouté",
   INTEGRATED: "Intégré",
+  ACCOMPANIED: "Accompagnement terminé",
   ABANDONED: "Abandonné",
 };
 

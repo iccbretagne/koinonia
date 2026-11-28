@@ -38,6 +38,8 @@ vi.mock("@/modules/integration", async () => {
     initialRequestStatusData: () => ({ status: "SUBMITTED", waitingFrom: null, waitingSince: null }),
     integrationBus: { emit: (...args: unknown[]) => mockBusEmit(...args) },
     notifyIntegrationTeamNewRequest: (...args: unknown[]) => mockNotifyTeam(...args),
+    getIntegrationSettings: async () => ({ intentionChoiceEnabled: false }),
+    isFamilylessIntention: (i: unknown) => i === "DISCOVER" || i === "ACCOMPANY",
   };
 });
 
@@ -56,6 +58,7 @@ const validBody = {
   pastoralCareRequested: false,
   salvationCall: false,
   contactConsent: "NOW",
+  dataConsent: true,
   churchId: "church-1",
   turnstileToken: "tok-valide",
 };
