@@ -13,6 +13,7 @@ const READS = [
   "les événements à venir et ceux de vos équipes",
   "vos demandes et, si vous en traitez, les demandes à traiter",
   "les comptes rendus, la bibliothèque audio et le guide, selon votre rôle",
+  "le portail d'accueil et le guide du conseiller, si vous les rédigez (seulement avec la case des actions)",
 ];
 
 /**
@@ -118,7 +119,8 @@ export default async function AuthorizeAssistantPage({
               dans l&apos;assistant, selon vos droits dans Koinonia : déclarer une absence et répondre à une
               demande de disponibilité pour vous ; et, si vous êtes responsable, remplir ou recopier un planning, attribuer les tâches du département,
               relancer les sans-réponse, publier des consignes, saisir une absence ou une réponse pour un STAR de
-              votre périmètre, remplir un compte rendu, créer des événements, réserver une salle.
+              votre périmètre, remplir un compte rendu, créer des événements, réserver une salle ; préparer et, selon votre droit, publier le
+              portail d&apos;accueil ou le guide du conseiller (jamais un dossier d&apos;intégration).
               <span className="block text-xs text-ink-subtle mt-1">
                 Sans cette case, l&apos;assistant ne peut rien modifier. Chaque action est journalisée
                 « via l&apos;assistant IA ».

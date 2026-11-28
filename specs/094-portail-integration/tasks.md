@@ -41,9 +41,9 @@
 
 ## PR 5 — Assistant IA (`feat/portail-mcp`)
 
-- [ ] **T20** — Opérations de document partagées.
-- [ ] **T21** — Outils du portail et du guide, prédicats, libellés, instructions.
-- [ ] **T22** — Fiches, documentation, tests, revue de sécurité.
+- [x] **T20** — Opérations de document partagées.
+- [x] **T21** — Outils du portail et du guide, prédicats, libellés, instructions.
+- [x] **T22** — Fiches, documentation, tests, revue de sécurité.
 
 ## Vérification finale
 

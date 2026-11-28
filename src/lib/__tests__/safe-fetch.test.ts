@@ -1,7 +1,7 @@
 /** Tests — garde SSRF du téléchargement d'images : adresses, schéma, redirections, taille, épinglage. Aucun réseau réel. */
 import { describe, it, expect, vi } from "vitest";
 import { EventEmitter } from "node:events";
-import { isPublicIp, safeFetchImage, type FetchDeps } from "../safe-fetch";
+import { isPublicIp, safeFetchImage, safeFetchPdf, type FetchDeps } from "../safe-fetch";
 
 describe("isPublicIp", () => {
   it.each([
@@ -99,5 +99,22 @@ describe("safeFetchImage", () => {
 
   it("délai total dépassé : abandon", async () => {
     await expect(safeFetchImage("https://exemple.org/a.png", deps(PUBLIC, { hang: true }), limits)).rejects.toThrow(/trop long/);
+  });
+});
+
+describe("safeFetchPdf : même garde que pour une image", () => {
+  const url = "https://exemple.org/fiche.pdf";
+  const pdf = { "content-type": "application/pdf" };
+
+  it("refuse http, une adresse privée et les redirections", async () => {
+    await expect(safeFetchPdf("http://exemple.org/fiche.pdf", deps(PUBLIC), limits)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(safeFetchPdf(url, deps([{ address: "10.0.0.1", family: 4 }]), limits)).rejects.toThrow(/réseau privé/);
+    await expect(safeFetchPdf(url, deps(PUBLIC, { status: 302, headers: { location: "https://127.0.0.1/" } }), limits)).rejects.toThrow(/redirections/);
+  });
+
+  it("n'accepte qu'un type PDF, sous la taille permise", async () => {
+    await expect(safeFetchPdf(url, deps(PUBLIC, { headers: pdf }), limits)).resolves.toBeInstanceOf(Buffer);
+    await expect(safeFetchPdf(url, deps(PUBLIC), limits)).rejects.toThrow(/document PDF/);
+    await expect(safeFetchPdf(url, deps(PUBLIC, { headers: { ...pdf, "content-length": "2048" } }), limits)).rejects.toThrow(/Document trop lourd/);
   });
 });

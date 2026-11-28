@@ -15,7 +15,7 @@ export default async function ConnectedAssistantsPage() {
       <PageHeader
         eyebrow="Mon profil"
         title="Assistants connectés"
-        description="Connectez votre assistant IA (Claude, ChatGPT…) : il pourra lire ce que vous voyez déjà dans Koinonia et, si vous l'autorisez, déclarer une absence, répondre à une demande de disponibilité ou, selon votre rôle, conduire un événement de billetterie (création, paramétrage, équipe, paiements, réservations, restauration), toujours après votre confirmation."
+        description="Connectez votre assistant IA (Claude, ChatGPT…) : il pourra lire ce que vous voyez déjà dans Koinonia et, si vous l'autorisez, déclarer une absence, répondre à une demande de disponibilité ou, selon votre rôle, conduire un événement de billetterie (création, paramétrage, équipe, paiements, réservations, restauration) ou préparer le portail d'accueil et le guide du conseiller, toujours après votre confirmation."
       />
       <AssistantsClient serverUrl={resourceUrl()} initial={connections} />
     </div>
