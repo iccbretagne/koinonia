@@ -209,12 +209,12 @@ export default function PortalScreen({
                 </Card>
               )}
             </div>
-            <div className="min-w-0 space-y-2">
+            <div className="min-w-0 space-y-2 lg:sticky lg:top-[calc(var(--k-sticky-top,56px)+3.5rem)] lg:self-start">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-semibold text-ink">Aperçu du brouillon</h2>
                 <Button type="button" size="sm" variant="secondary" onClick={() => setFullPreview(true)}>Voir en plein écran</Button>
               </div>
-              <div className="max-h-[80vh] overflow-auto rounded-card border border-line">
+              <div className="max-h-[70vh] overflow-auto rounded-card border border-line">
                 <SiteRenderer {...renderer} pageSlug={previewPage} onNavigate={setPreviewPage} />
               </div>
               <SitePreviewDialog open={fullPreview} onClose={() => setFullPreview(false)} renderer={renderer} />

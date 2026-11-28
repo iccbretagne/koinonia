@@ -304,12 +304,12 @@ export default function GuideEditor({ initial }: { readonly initial: GuideDraftV
                   </>
                 )}
               </div>
-              <div className="min-w-0 space-y-2">
+              <div className="min-w-0 space-y-2 lg:sticky lg:top-[calc(var(--k-sticky-top,56px)+3.5rem)] lg:self-start">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-semibold text-ink">Aperçu du chapitre</h2>
                   <Button type="button" size="sm" variant="secondary" onClick={() => setReaderChapter(page.slug)}><Eye className="size-4" aria-hidden="true" /> Voir comme un lecteur</Button>
                 </div>
-                <div className="max-h-[80vh] overflow-auto rounded-card border border-line">
+                <div className="max-h-[70vh] overflow-auto rounded-card border border-line">
                   <SiteRenderer document={doc} pageSlug={page.slug} title="Guide du conseiller" chrome={false} assetUrl={guideAssetUrl} pageHref={() => "#"} screenHref={guideScreenHref} onNavigate={() => undefined} />
                 </div>
               </div>

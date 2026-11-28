@@ -225,7 +225,7 @@ function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx })
             {block.items.map((item, i) => (
               <li key={i}>
                 <label className="flex min-h-11 items-center gap-3">
-                  <input type="checkbox" className="size-5 shrink-0" style={{ accentColor: colorVar("primary") }} />
+                  <input type="checkbox" className="size-5 shrink-0" style={{ accentColor: colorVar("primary"), colorScheme: "light" }} />
                   <span>{item}</span>
                 </label>
               </li>
@@ -610,8 +610,8 @@ export default function SiteRenderer(props: SiteRenderProps) {
   const page = doc.pages.find((p) => p.slug === (pageSlug ?? doc.pages[0].slug)) ?? doc.pages[0];
   const { theme } = doc;
   const menu = doc.pages.filter((p) => p.inMenu);
-  // Sans habillage, la page s'insère dans l'application, qui porte déjà son `main`.
-  const Main = props.chrome === false ? "div" : "main";
+  // Sans habillage ou en aperçu, la page s'insère dans l'application, qui porte déjà son `main`.
+  const Main = props.chrome === false || onNavigate ? "div" : "main";
 
   return (
     <div

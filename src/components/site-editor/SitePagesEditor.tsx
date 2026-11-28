@@ -294,7 +294,7 @@ function DocumentFields({ block, update }: { readonly block: Extract<SiteBlock, 
   );
 }
 
-function BlockForm({ block, update, tools, pages, anchors }: { readonly block: SiteBlock; readonly update: (fn: (b: SiteBlock) => void) => void; readonly tools: ImageTools; readonly pages: SitePage[]; readonly anchors: string[] }) {
+function BlockForm({ block, update, tools, pages, anchors, textColor }: { readonly block: SiteBlock; readonly update: (fn: (b: SiteBlock) => void) => void; readonly tools: ImageTools; readonly pages: SitePage[]; readonly anchors: string[]; readonly textColor: SiteSection["textColor"] }) {
   const { usage } = useContext(Usage);
   const event = usage === "event";
   const u = <K extends SiteBlockKind>(fn: (b: Extract<SiteBlock, { kind: K }>) => void) => update(fn as (b: SiteBlock) => void);
@@ -322,7 +322,7 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           )}
           <OptionalButton label={event ? "Bouton personnalisé" : "Bouton"} button={block.button} fallbackLabel={event ? block.buttonLabel || "Je m'inscris" : "Gardons le lien"} pages={pages} anchors={anchors} onChange={(btn) => u<"hero">((b) => void (b.button = btn))} />
           <OptionalButton label="Second bouton" button={block.secondButton} fallbackLabel="En savoir plus" pages={pages} anchors={anchors} onChange={(btn) => u<"hero">((b) => void (b.secondButton = btn))} />
-          <BackgroundFields label="Fond du bandeau" value={block.background ?? { kind: "none" }} tools={tools} onChange={(bg) => u<"hero">((b) => void (b.background = bg.kind === "none" ? undefined : bg))} />
+          <BackgroundFields label="Fond du bandeau" textColor={textColor} value={block.background ?? { kind: "none" }} tools={tools} onChange={(bg) => u<"hero">((b) => void (b.background = bg.kind === "none" ? undefined : bg))} />
         </>
       );
     case "richText":
@@ -425,7 +425,7 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           <Select label="Pictogramme" value={block.icon ?? ""} options={optionalIcons} onChange={(e) => u<"banner">((b) => void (b.icon = (e.target.value || undefined) as typeof b.icon))} />
           <Select label="Couleur du texte de la bannière" value={block.textColor ?? ""} options={[{ value: "", label: "Celle de la bande" }, ...paletteOptions]} onChange={(e) => u<"banner">((b) => void (b.textColor = (e.target.value || undefined) as typeof b.textColor))} />
           <OptionalButton button={block.button} fallbackLabel="En savoir plus" pages={pages} anchors={anchors} onChange={(btn) => u<"banner">((b) => void (b.button = btn))} />
-          <BackgroundFields label="Fond de la bannière" value={block.background} tools={tools} onChange={(bg) => u<"banner">((b) => void (b.background = bg))} />
+          <BackgroundFields label="Fond de la bannière" textColor={block.textColor ?? textColor} value={block.background} tools={tools} onChange={(bg) => u<"banner">((b) => void (b.background = bg))} />
         </>
       );
     case "heading":
@@ -535,7 +535,7 @@ function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly 
   return (
     <Box title={`Bande ${s + 1}${section.hidden ? " (masquée)" : ""}`} actions={<Move index={s} count={count} what={`la bande ${s + 1}`} onMove={(dir) => edit((d) => swap(d.pages[p].sections, s, dir))} onDelete={() => edit((d) => void d.pages[p].sections.splice(s, 1))} onDuplicate={count < SITE_LIMITS.sections ? () => edit((d) => void d.pages[p].sections.splice(s + 1, 0, copySection(sec(d)))) : undefined} />}>
       <HiddenToggle label="Masquer la bande" hidden={section.hidden} onChange={(h) => edit((d) => void (sec(d).hidden = h))} />
-      <BackgroundFields label="Fond de la bande" value={section.background} tools={tools} onChange={(bg) => edit((d) => void (sec(d).background = bg))} />
+      <BackgroundFields label="Fond de la bande" textColor={section.textColor} value={section.background} tools={tools} onChange={(bg) => edit((d) => void (sec(d).background = bg))} />
       <Input label="Ancre de la bande (facultatif)" hint="Identifiant court (minuscules, chiffres, tirets) pour qu'un bouton y mène." value={section.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).anchor = e.target.value || undefined))} />
       <Select label="Couleur du texte" value={section.textColor} options={paletteOptions} onChange={(e) => edit((d) => void (sec(d).textColor = e.target.value as SiteSection["textColor"]))} />
       <Select label="Largeur" value={section.width ?? "normal"} options={choices(SECTION_WIDTHS, SECTION_WIDTH_LABEL)} onChange={(e) => edit((d) => void (sec(d).width = e.target.value === "wide" ? "wide" : undefined))} />
@@ -544,7 +544,7 @@ function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly 
         <Box key={b} title={`${BLOCK_LABEL[block.kind]} (bloc ${b + 1})${block.hidden ? " (masqué)" : ""}`} actions={<Move index={b} count={section.blocks.length} what={`le bloc ${b + 1}`} onMove={(dir) => edit((d) => swap(sec(d).blocks, b, dir))} onDelete={() => edit((d) => void sec(d).blocks.splice(b, 1))} onDuplicate={section.blocks.length < SITE_LIMITS.blocks ? () => edit((d) => void sec(d).blocks.splice(b + 1, 0, copyBlock(sec(d).blocks[b]))) : undefined} />}>
           <HiddenToggle label="Masquer le bloc" hidden={block.hidden} onChange={(h) => edit((d) => void (sec(d).blocks[b].hidden = h))} />
           {section.columns === 2 && <Select label="Placement" value={block.column ?? ""} options={[{ value: "", label: "Pleine largeur" }, ...choices(BLOCK_COLUMNS, BLOCK_COLUMN_LABEL)]} onChange={(e) => edit((d) => void (sec(d).blocks[b].column = (e.target.value || undefined) as SiteBlock["column"]))} />}
-          <BlockForm block={block} tools={tools} pages={pages} anchors={anchors} update={(fn) => edit((d) => fn(sec(d).blocks[b]))} />
+          <BlockForm block={block} textColor={section.textColor} tools={tools} pages={pages} anchors={anchors} update={(fn) => edit((d) => fn(sec(d).blocks[b]))} />
           <Input label="Ancre du bloc (facultatif)" value={block.anchor ?? ""} maxLength={40} onChange={(e) => edit((d) => void (sec(d).blocks[b].anchor = e.target.value || undefined))} />
         </Box>
       ))}

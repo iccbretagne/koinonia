@@ -87,6 +87,16 @@ describe("document du portail (spec 094)", () => {
     expect(shown).toContain("vers-visible");
   });
 
+  it("une carte retirée ne laisse pas de colonne vide", () => {
+    const card = (title: string, link?: unknown) => ({ title, link });
+    const source = doc();
+    const cards = [card("a"), card("b"), card("c"), card("d", { journey: "families" })];
+    source.pages[0].sections = [{ blocks: [{ kind: "cards", columns: 4, cards }, { kind: "cards", columns: 4, cards: cards.slice(0, 2) }] }] as unknown as Sections;
+    const [filtered, untouched] = visibleDocument(source, NO_JOURNEY).pages[0].sections[0].blocks;
+    expect(filtered).toMatchObject({ columns: 3 });
+    expect(untouched).toMatchObject({ columns: 4 });
+  });
+
   it("masque les démarches indisponibles et la chaîne sans adresse, et le signale à l'écran", () => {
     const source = portalDocumentSchema.parse(withBlock({ kind: "channel", title: "CHAINE-SANS-ADRESSE", label: "Suivre" })) as unknown as SiteDocument;
     const shown = JSON.stringify(visibleDocument(source, NO_JOURNEY));

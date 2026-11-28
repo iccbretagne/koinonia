@@ -40,13 +40,13 @@ export default async function RejoindrePublicPage({
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="bg-brand px-4 py-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-xs font-semibold text-on-brand/60 uppercase tracking-widest mb-1">
+          <p className="text-xs font-semibold text-on-brand uppercase tracking-widest mb-1">
             {church.name}
           </p>
           <h1 className="font-display text-[22px] font-bold leading-7 text-on-brand">
             {intentionChoiceEnabled ? "Prendre contact" : "Rejoindre une famille"}
           </h1>
-          <p className="text-sm text-on-brand/70 mt-1">
+          <p className="text-sm text-on-brand mt-1">
             {intentionChoiceEnabled
               ? "Remplis ce formulaire : l'équipe d'accueil te recontactera."
               : "Remplis ce formulaire pour rejoindre une famille près de chez toi."}
