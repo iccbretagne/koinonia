@@ -714,7 +714,9 @@ function visibleBlock(block: SiteBlock, ok: (t: ButtonTarget | undefined) => boo
       return { ...block, button: ok(block.button?.target) ? block.button : undefined };
     case "cards": {
       const cards = block.cards.filter((c) => ok(c.link));
-      return cards.length || !block.cards.length ? { ...block, cards } : null;
+      // Carte retirée : pas de colonne vide sur grand écran.
+      const columns = cards.length < block.cards.length && block.columns && block.columns > cards.length ? Math.max(2, cards.length) : block.columns;
+      return cards.length || !block.cards.length ? { ...block, cards, ...(columns ? { columns } : {}) } : null;
     }
     case "links": {
       const items = block.items.filter((i) => ok(i.target));

@@ -58,8 +58,10 @@ export function ImageField({ label, current, tools, onPick, onClear }: { readonl
 }
 
 /** Fond d'une page, d'une bande ou d'une bannière : aucun, couleur, dégradé ou image sous voile. */
-export function BackgroundFields({ label, value, onChange, tools }: { readonly label: string; readonly value: SiteBackground; readonly onChange: (b: SiteBackground) => void; readonly tools: ImageTools }) {
+export function BackgroundFields({ label, value, onChange, tools, textColor }: { readonly label: string; readonly value: SiteBackground; readonly onChange: (b: SiteBackground) => void; readonly tools: ImageTools; /** Couleur du texte posé sur ce fond. */ readonly textColor?: PaletteKey }) {
   const bg = value;
+  // Voile par défaut d'une image : jamais la couleur du texte, qui serait illisible.
+  const defaultVeil: PaletteKey = textColor === "background" ? "secondary" : "background";
   return (
     <div className="space-y-3">
       <Select
@@ -71,7 +73,7 @@ export function BackgroundFields({ label, value, onChange, tools }: { readonly l
           if (kind === "none") onChange({ kind: "none" });
           else if (kind === "color") onChange({ kind: "color", color: "background" });
           else if (kind === "gradient") onChange({ kind: "gradient", stops: ["background", "secondary"], direction: "vertical" });
-          else if (bg.kind !== "image" && tools.pool[0]) onChange({ kind: "image", assetId: tools.pool[0], veil: "background", opacity: 0.7, fixed: false });
+          else if (bg.kind !== "image" && tools.pool[0]) onChange({ kind: "image", assetId: tools.pool[0], veil: defaultVeil, opacity: 0.7, fixed: false });
         }}
       />
       {bg.kind === "color" && <Select label="Couleur" value={bg.color} options={paletteOptions} onChange={(e) => onChange({ ...bg, color: e.target.value as PaletteKey })} />}
@@ -87,7 +89,7 @@ export function BackgroundFields({ label, value, onChange, tools }: { readonly l
           label="Image de fond"
           current={bg.kind === "image" ? bg.assetId : undefined}
           tools={tools}
-          onPick={(id) => onChange({ kind: "image", assetId: id, veil: bg.kind === "image" ? bg.veil : "background", opacity: bg.kind === "image" ? bg.opacity : 0.7, fixed: bg.kind === "image" ? bg.fixed : false })}
+          onPick={(id) => onChange({ kind: "image", assetId: id, veil: bg.kind === "image" ? bg.veil : defaultVeil, opacity: bg.kind === "image" ? bg.opacity : 0.7, fixed: bg.kind === "image" ? bg.fixed : false })}
           onClear={() => onChange({ kind: "none" })}
         />
       )}
