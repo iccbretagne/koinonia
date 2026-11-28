@@ -12,8 +12,6 @@ import {
   SEPARATOR_STYLES,
   SITE_ICONS,
   SITE_LIMITS,
-  parseRichText,
-  richTextToMarkdown,
   type ButtonTarget,
   type SiteBlock,
   type SiteBlockKind,
@@ -21,7 +19,8 @@ import {
   type SiteDocument,
   type SitePage,
   type SiteSection,
-} from "@/modules/ticketing/schemas";
+} from "@/lib/site-engine/site-schemas";
+import { parseRichText, richTextToMarkdown } from "@/lib/site-engine/rich-text";
 import { BackgroundFields, ImageField, ParsedTextarea, linesOf, paletteOptions, type ImageTools } from "./SiteFields";
 
 /** Éditeur des pages, bandes et blocs du site (spec 084) : bornes affichées, un formulaire par type de bloc. */

@@ -1,5 +1,6 @@
 import { Prisma, type TicketingEvent, type TicketingEventStatus, type TicketingOptionScope, type TicketingRole } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
+import { sniffImage } from "@/lib/site-engine/images";
 import {
   enabledMethods,
   readPaymentMethods,
@@ -472,12 +473,6 @@ export async function getPublicEvent(churchSlug: string, eventSlug: string, anyS
 
 const POSTER_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-export function sniffImage(buffer: Buffer): string | null {
-  if (buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
-  if (buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
-  if (buffer.length > 12 && buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP") return "image/webp";
-  return null;
-}
 
 /** Dépôt de l'affiche (JPEG, PNG, WebP ≤ 3 Mo, type vérifié sur le contenu). */
 export async function setPoster(eventId: string, userId: string, buffer: Buffer) {

@@ -14,7 +14,7 @@ const getSitesEnabled = vi.fn();
 vi.mock("../services/site-settings", () => ({ getSitesEnabled: (...a: unknown[]) => getSitesEnabled(...a) }));
 
 const { missingAssetFiles, sniffSvg, copyAssets, exportAssets, discardSiteAssets, uploadAsset, stageAsset, confirmAsset, purgePendingAssets, deleteAsset, listAssets, decodeBase64Image, readAsset } = await import("../services/site-assets");
-const { defaultSiteDocument, remapAssetIds, assetIdsOf } = await import("../site-schemas");
+const { defaultSiteDocument, remapAssetIds, assetIdsOf } = await import("@/lib/site-engine/site-schemas");
 
 beforeEach(() => {
   vi.clearAllMocks();

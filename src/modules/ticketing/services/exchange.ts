@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/errors";
 import { readPaymentMethods, type EventExport, type PaymentMethodsConfig } from "../schemas";
-import { assetIdsOf, siteDocumentSchema, remapAssetIds } from "../site-schemas";
+import { assetIdsOf, siteDocumentSchema, remapAssetIds } from "@/lib/site-engine/site-schemas";
 import { createEvent, getEventDetail, updateEvent, createOption } from "./events";
 import { addVariant } from "./menu";
 import { createPost } from "./team";

@@ -9,11 +9,11 @@
 
 ## PR 1 — Extraction du moteur de pages (`feat/portail-moteur`)
 
-- [ ] **T1** — `site-schemas`, `rich-text`, `contrast` vers `src/lib/site-engine/` ; réexports inchangés par `@/modules/ticketing/schemas`.
-- [ ] **T2** — Traitement d'image (`processImage`, `sniffSvg`, `assertSafeSvg`, `decodeBase64Image`, limites) vers `src/lib/site-engine/images.ts`.
-- [ ] **T3** — Rendu `app/site/_components/` vers `src/components/site/`.
-- [ ] **T4** — `SiteFields`, `SitePagesEditor`, `SitePreviewDialog`, champs de thème vers `src/components/site-editor/`.
-- [ ] **T5** — Tests existants verts sans changement de fond ; aucun changement visible.
+- [x] **T1** — `site-schemas`, `rich-text`, `contrast` vers `src/lib/site-engine/` ; réexports inchangés par `@/modules/ticketing/schemas`.
+- [x] **T2** — Traitement d'image (`processImage`, `sniffSvg`, `assertSafeSvg`, `decodeBase64Image`, limites) vers `src/lib/site-engine/images.ts`.
+- [x] **T3** — Rendu `app/site/_components/` vers `src/components/site/`.
+- [x] **T4** — `SiteFields`, `SitePagesEditor`, `SitePreviewDialog`, champs de thème vers `src/components/site-editor/`.
+- [x] **T5** — Tests existants verts sans changement de fond ; aucun changement visible.
 
 ## PR 2 — Portail (`feat/portail-accueil`)
 

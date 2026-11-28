@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { contrastRatio, hexToRgb } from "@/modules/ticketing/schemas";
-import type { PaletteKey, SiteBackground, SiteTheme } from "@/modules/ticketing/schemas";
+import { contrastRatio, hexToRgb } from "@/lib/site-engine/contrast";
+import type { PaletteKey, SiteBackground, SiteTheme } from "@/lib/site-engine/site-schemas";
 import { fontFamily } from "./fonts";
 
 /**

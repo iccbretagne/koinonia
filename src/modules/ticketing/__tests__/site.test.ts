@@ -12,7 +12,7 @@ vi.mock("../services/events", async (orig) => ({ ...(await orig<typeof import(".
 // Drapeau d'instance des sites : actif pour ces tests (coupé par défaut).
 process.env.TICKETING_SITES_ENABLED = "true";
 const { getSite, saveDraft, publicSiteView, siteSlugBase, resolveSiteByHost } = await import("../services/site");
-const { defaultSiteDocument } = await import("../site-schemas");
+const { defaultSiteDocument } = await import("@/lib/site-engine/site-schemas");
 
 const DAY = 24 * 3600 * 1000;
 const ASSET = "c".repeat(25);

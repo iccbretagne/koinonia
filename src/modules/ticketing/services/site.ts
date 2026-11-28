@@ -1,8 +1,8 @@
 import { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import { RESERVED_SITE_SLUGS, normalizeHost, siteSlugFromHost } from "@/lib/site-host";
-import { contrastIssues } from "../contrast";
-import { assetIdsOf, defaultSiteDocument, siteDocumentSchema, type SiteDocument, type SiteTheme } from "../site-schemas";
+import { contrastIssues } from "@/lib/site-engine/contrast";
+import { assetIdsOf, defaultSiteDocument, siteDocumentSchema, type SiteDocument, type SiteTheme } from "@/lib/site-engine/site-schemas";
 import type { PublicEvent } from "../schemas";
 import { getPublicEvent, slugify } from "./events";
 import { getSitesEnabled } from "./site-settings";

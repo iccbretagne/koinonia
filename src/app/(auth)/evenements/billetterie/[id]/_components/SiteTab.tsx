@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { Images } from "lucide-react";
-import { Alert, Button, Checkbox, ConfirmModal, Input, Select, StatusChip, buttonClasses, useToast } from "@/components/ui";
-import SitePagesEditor from "./SitePagesEditor";
-import { BackgroundFields, ImageField } from "./SiteFields";
-import SiteRenderer from "@/app/site/_components/SiteRenderer";
-import SitePreviewDialog from "./SitePreviewDialog";
+import { useEffect, useState } from "react";
+import { Alert, Button, Checkbox, ConfirmModal, Input, StatusChip, useToast } from "@/components/ui";
+import SitePagesEditor from "@/components/site-editor/SitePagesEditor";
+import ThemeFields, { Card } from "@/components/site-editor/ThemeFields";
+import SiteRenderer from "@/components/site/SiteRenderer";
+import SitePreviewDialog from "@/components/site-editor/SitePreviewDialog";
 import {
-  PALETTE_KEYS,
-  PALETTE_LABEL,
-  SITE_FONTS,
-  SITE_FONT_LABEL,
   assetIdsOf,
   contrastIssues,
   type PublicEvent,
@@ -23,15 +17,6 @@ import { useApi } from "../../use-api";
 import DomainCard from "./DomainCard";
 import type { DomainView } from "@/modules/ticketing";
 import { paths } from "@/lib/paths";
-
-function Card({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h2 className="font-semibold text-ink">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 /** Téléverse une image du site ; renvoie son identifiant. */
 async function uploadImage(eventId: string, file: File, alt: string): Promise<string> {
@@ -175,29 +160,7 @@ export default function SiteTab({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <div className="space-y-4">
-          <Card title="Couleurs">
-            <div className="grid grid-cols-2 gap-3">
-              {PALETTE_KEYS.map((key) => (
-                <label key={key} className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
-                  <input type="color" value={doc.theme.colors[key]} onChange={(e) => edit((d) => void (d.theme.colors[key] = e.target.value.toLowerCase()))} className="size-11 shrink-0 cursor-pointer rounded-control border border-control-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" />
-                  {PALETTE_LABEL[key]}
-                </label>
-              ))}
-            </div>
-          </Card>
-          <Card title="Polices">
-            <Select label="Titres" value={doc.theme.fonts.heading} options={SITE_FONTS.map((f) => ({ value: f, label: SITE_FONT_LABEL[f] }))} onChange={(e) => edit((d) => void (d.theme.fonts.heading = e.target.value as (typeof SITE_FONTS)[number]))} />
-            <Select label="Texte" value={doc.theme.fonts.body} options={SITE_FONTS.map((f) => ({ value: f, label: SITE_FONT_LABEL[f] }))} onChange={(e) => edit((d) => void (d.theme.fonts.body = e.target.value as (typeof SITE_FONTS)[number]))} />
-          </Card>
-          <Card title="Images et fond">
-            <Link href={paths.billetterie.images(eventId)} className={`${buttonClasses("secondary")} self-start`}>
-              <Images aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Déposer plusieurs images
-            </Link>
-            <ImageField label="Logo" current={doc.theme.logoAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.logoAssetId = id))} onClear={() => edit((d) => void delete d.theme.logoAssetId)} />
-            <ImageField label="Image d'en-tête" current={doc.theme.headerAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.headerAssetId = id))} onClear={() => edit((d) => void delete d.theme.headerAssetId)} />
-            <BackgroundFields label="Fond de page" value={doc.theme.background} tools={tools} onChange={(bg) => edit((d) => void (d.theme.background = bg))} />
-          </Card>
+          <ThemeFields doc={doc} edit={edit} tools={tools} bulkImagesHref={paths.billetterie.images(eventId)} />
           <Card title="Accueil">
             {hero ? (
               <>

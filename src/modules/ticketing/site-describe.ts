@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { backgroundSchema, blockSchema, pageSchema, sectionSchema, siteDocumentSchema, themeSchema } from "./site-schemas";
+import { backgroundSchema, blockSchema, pageSchema, sectionSchema, siteDocumentSchema, themeSchema } from "@/lib/site-engine/site-schemas";
 
 /**
  * Description des schémas du site d'événement (spec 084) **générée à partir des schémas Zod**
