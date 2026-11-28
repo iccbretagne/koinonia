@@ -7,7 +7,8 @@
 
 La spec 084 a créé, dans la billetterie, un moteur de pages : document JSON validé, blocs typés,
 brouillon et version publiée, images réencodées, contrôle de contraste, aperçu, sans HTML libre.
-La spec 094 (portail d'accueil) a le même besoin, et un guide numérique pourra l'avoir ensuite. Un
+La spec 094 a le même besoin pour le portail d'accueil (public) et pour le guide du conseiller
+(interne, réservé aux personnes habilitées). Un
 module ne peut pas importer un autre module.
 
 ## Décision
@@ -19,6 +20,9 @@ d'image dans `src/lib/site-engine/`, rendu dans `src/components/site/`, éditeur
 Chaque usage garde dans **son module** ses données (tables, images), ses droits, ses routes et son
 **schéma de document**, qui restreint les blocs et destinations permis. Le moteur ne lit pas la
 base et ne connaît aucun module.
+
+Le moteur sert donc des usages **publics et privés** : il ne porte aucun droit. La mutualisation
+du code n'entraîne jamais celle des données, du stockage, des routes ni des accès.
 
 ## Alternatives considérées
 
