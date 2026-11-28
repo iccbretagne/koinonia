@@ -47,7 +47,7 @@
 
 ## Vérification finale
 
-- [ ] typecheck, lint, lint:boundaries, tests (CI)
-- [ ] Critères d'acceptation de `spec.md`
-- [ ] Playwright : portail, guide, formulaire (390 px, accessibilité)
-- [ ] Déploiement en recette depuis `feat/portail-integration`
+- [x] typecheck, lint, lint:boundaries, tests (CI)
+- [x] Critères d'acceptation de `spec.md`
+- [x] Playwright : portail, guide, formulaire (390 px, accessibilité)
+- [x] Déploiement en recette depuis `feat/portail-integration`
