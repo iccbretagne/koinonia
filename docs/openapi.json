@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.46.0",
+    "version": "1.48.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -34000,6 +34000,10 @@
                           "kind": "none"
                         },
                         "description": "Fond de page"
+                      },
+                      "animations": {
+                        "type": "boolean",
+                        "description": "Apparition légère des bandes (coupée si la personne demande moins d'animations)"
                       }
                     },
                     "required": [
@@ -34476,10 +34480,11 @@
                                               "type": "string",
                                               "enum": [
                                                 "filled",
+                                                "accent",
                                                 "outline",
                                                 "subtle"
                                               ],
-                                              "description": "Plein (défaut), contour ou discret"
+                                              "description": "filled : plein, couleur principale (défaut) ; accent : plein, couleur d'accent ; outline : contour ; subtle : discret"
                                             }
                                           },
                                           "required": [
@@ -34489,11 +34494,32 @@
                                           "additionalProperties": false,
                                           "description": "Bouton du bandeau ; à défaut, le bouton d'inscription (buttonLabel)"
                                         },
+                                        "align": {
+                                          "type": "string",
+                                          "enum": [
+                                            "center",
+                                            "left"
+                                          ],
+                                          "description": "center (défaut) ou left : contenu aligné à gauche, bandeau plus haut"
+                                        },
+                                        "highlight": {
+                                          "type": "string",
+                                          "maxLength": 120,
+                                          "description": "Portion exacte du titre mise en évidence (couleur d'accent et soulignement)"
+                                        },
                                         "anchor": {
                                           "type": "string",
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34619,6 +34645,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34667,6 +34701,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34733,6 +34775,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34787,6 +34837,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34814,6 +34872,26 @@
                                           "minimum": 2,
                                           "maximum": 4,
                                           "description": "Nombre de colonnes sur grand écran : 2 (défaut), 3 ou 4"
+                                        },
+                                        "variant": {
+                                          "type": "string",
+                                          "enum": [
+                                            "outline",
+                                            "elevated",
+                                            "cover"
+                                          ],
+                                          "description": "outline (défaut) : bordure ; elevated : relief, fond et texte du thème ; cover : image en fond sous voile, texte par-dessus"
+                                        },
+                                        "veil": {
+                                          "type": "string",
+                                          "enum": [
+                                            "primary",
+                                            "secondary",
+                                            "accent",
+                                            "background",
+                                            "text"
+                                          ],
+                                          "description": "Variante cover : couleur du voile (secondary par défaut) ; le texte est noir ou blanc, au plus lisible"
                                         },
                                         "cards": {
                                           "type": "array",
@@ -34903,6 +34981,99 @@
                                                 },
                                                 "maxItems": 12,
                                                 "description": "Lignes de la carte"
+                                              },
+                                              "link": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "page": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "page"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "url": {
+                                                        "type": "string",
+                                                        "maxLength": 500,
+                                                        "pattern": "^https:\\/\\/[^\\s]+$",
+                                                        "description": "Lien externe, https seulement"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "url"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "mailto": {
+                                                        "type": "string",
+                                                        "maxLength": 200,
+                                                        "pattern": "^[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+$",
+                                                        "description": "Adresse email"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "mailto"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "tel": {
+                                                        "type": "string",
+                                                        "pattern": "^\\+?[0-9][0-9 .-]{3,24}$",
+                                                        "description": "Numéro de téléphone (chiffres, espaces, +, -, .)"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "tel"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "anchor": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                                        "description": "Ancre d'une bande ou d'un bloc de la même page"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "anchor"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "booking": {
+                                                        "type": "boolean",
+                                                        "enum": [
+                                                          true
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "booking"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ],
+                                                "description": "Destination : la carte entière devient cliquable (mêmes formes que la cible d'un bouton)"
                                               }
                                             },
                                             "required": [
@@ -34920,6 +35091,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -34974,6 +35153,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35066,6 +35253,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35120,6 +35315,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35239,16 +35442,25 @@
                                           "type": "string",
                                           "enum": [
                                             "filled",
+                                            "accent",
                                             "outline",
                                             "subtle"
                                           ],
-                                          "description": "Plein (défaut), contour ou discret"
+                                          "description": "filled : plein, couleur principale (défaut) ; accent : plein, couleur d'accent ; outline : contour ; subtle : discret"
                                         },
                                         "anchor": {
                                           "type": "string",
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35523,10 +35735,11 @@
                                               "type": "string",
                                               "enum": [
                                                 "filled",
+                                                "accent",
                                                 "outline",
                                                 "subtle"
                                               ],
-                                              "description": "Plein (défaut), contour ou discret"
+                                              "description": "filled : plein, couleur principale (défaut) ; accent : plein, couleur d'accent ; outline : contour ; subtle : discret"
                                             }
                                           },
                                           "required": [
@@ -35536,11 +35749,74 @@
                                           "additionalProperties": false,
                                           "description": "Bouton de la bannière"
                                         },
+                                        "layout": {
+                                          "type": "string",
+                                          "enum": [
+                                            "centered",
+                                            "horizontal"
+                                          ],
+                                          "description": "centered (défaut) ou horizontal : pictogramme, texte, bouton sur une ligne sur grand écran"
+                                        },
+                                        "icon": {
+                                          "type": "string",
+                                          "enum": [
+                                            "shirt",
+                                            "gem",
+                                            "users",
+                                            "camera",
+                                            "check",
+                                            "x",
+                                            "star",
+                                            "heart",
+                                            "music",
+                                            "utensils",
+                                            "coffee",
+                                            "cake",
+                                            "gift",
+                                            "calendar",
+                                            "clock",
+                                            "map-pin",
+                                            "car",
+                                            "bus",
+                                            "parking-circle",
+                                            "accessibility",
+                                            "baby",
+                                            "ticket",
+                                            "phone",
+                                            "mail",
+                                            "info",
+                                            "sparkles",
+                                            "sun",
+                                            "moon",
+                                            "flame",
+                                            "crown"
+                                          ],
+                                          "description": "Pictogramme de la bannière"
+                                        },
+                                        "textColor": {
+                                          "type": "string",
+                                          "enum": [
+                                            "primary",
+                                            "secondary",
+                                            "accent",
+                                            "background",
+                                            "text"
+                                          ],
+                                          "description": "Couleur du texte de la bannière ; à défaut, celle de la bande"
+                                        },
                                         "anchor": {
                                           "type": "string",
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35573,6 +35849,14 @@
                                           "maxLength": 40,
                                           "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                           "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
                                         }
                                       },
                                       "required": [
@@ -35580,10 +35864,485 @@
                                         "style"
                                       ],
                                       "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "heading"
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 120,
+                                          "description": "Titre de section, centré entre deux filets"
+                                        },
+                                        "subtitle": {
+                                          "type": "string",
+                                          "maxLength": 240,
+                                          "description": "Sous-titre"
+                                        },
+                                        "anchor": {
+                                          "type": "string",
+                                          "maxLength": 40,
+                                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                          "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "title"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "schedule"
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 120,
+                                          "description": "Titre du bloc"
+                                        },
+                                        "rows": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "icon": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "shirt",
+                                                  "gem",
+                                                  "users",
+                                                  "camera",
+                                                  "check",
+                                                  "x",
+                                                  "star",
+                                                  "heart",
+                                                  "music",
+                                                  "utensils",
+                                                  "coffee",
+                                                  "cake",
+                                                  "gift",
+                                                  "calendar",
+                                                  "clock",
+                                                  "map-pin",
+                                                  "car",
+                                                  "bus",
+                                                  "parking-circle",
+                                                  "accessibility",
+                                                  "baby",
+                                                  "ticket",
+                                                  "phone",
+                                                  "mail",
+                                                  "info",
+                                                  "sparkles",
+                                                  "sun",
+                                                  "moon",
+                                                  "flame",
+                                                  "crown"
+                                                ],
+                                                "description": "Pictogramme de la ligne"
+                                              },
+                                              "day": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 40,
+                                                "description": "Jour (texte libre)"
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 120,
+                                                "description": "Nom du rendez-vous"
+                                              },
+                                              "time": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 40,
+                                                "description": "Horaire, affiché en pastille (texte libre)"
+                                              },
+                                              "description": {
+                                                "type": "string",
+                                                "maxLength": 200,
+                                                "description": "Précision"
+                                              },
+                                              "link": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "page": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "page"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "url": {
+                                                        "type": "string",
+                                                        "maxLength": 500,
+                                                        "pattern": "^https:\\/\\/[^\\s]+$",
+                                                        "description": "Lien externe, https seulement"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "url"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "mailto": {
+                                                        "type": "string",
+                                                        "maxLength": 200,
+                                                        "pattern": "^[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+$",
+                                                        "description": "Adresse email"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "mailto"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "tel": {
+                                                        "type": "string",
+                                                        "pattern": "^\\+?[0-9][0-9 .-]{3,24}$",
+                                                        "description": "Numéro de téléphone (chiffres, espaces, +, -, .)"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "tel"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "anchor": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                                        "description": "Ancre d'une bande ou d'un bloc de la même page"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "anchor"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "booking": {
+                                                        "type": "boolean",
+                                                        "enum": [
+                                                          true
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "booking"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ],
+                                                "description": "Destination de la ligne"
+                                              }
+                                            },
+                                            "required": [
+                                              "day",
+                                              "title",
+                                              "time"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 12,
+                                          "description": "Rendez-vous habituels : contenu éditorial, ni calendrier ni calcul de date"
+                                        },
+                                        "anchor": {
+                                          "type": "string",
+                                          "maxLength": 40,
+                                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                          "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "rows"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": [
+                                            "links"
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "maxLength": 120,
+                                          "description": "Titre du bloc"
+                                        },
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "icon": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "shirt",
+                                                  "gem",
+                                                  "users",
+                                                  "camera",
+                                                  "check",
+                                                  "x",
+                                                  "star",
+                                                  "heart",
+                                                  "music",
+                                                  "utensils",
+                                                  "coffee",
+                                                  "cake",
+                                                  "gift",
+                                                  "calendar",
+                                                  "clock",
+                                                  "map-pin",
+                                                  "car",
+                                                  "bus",
+                                                  "parking-circle",
+                                                  "accessibility",
+                                                  "baby",
+                                                  "ticket",
+                                                  "phone",
+                                                  "mail",
+                                                  "info",
+                                                  "sparkles",
+                                                  "sun",
+                                                  "moon",
+                                                  "flame",
+                                                  "crown"
+                                                ],
+                                                "description": "Pictogramme (ou network, pas les deux)"
+                                              },
+                                              "network": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "instagram",
+                                                  "youtube",
+                                                  "facebook",
+                                                  "tiktok",
+                                                  "whatsapp",
+                                                  "x",
+                                                  "web",
+                                                  "application"
+                                                ],
+                                                "description": "Réseau ou ressource, avec son pictogramme (ou icon, pas les deux)"
+                                              },
+                                              "label": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 60,
+                                                "description": "Libellé de la tuile"
+                                              },
+                                              "description": {
+                                                "type": "string",
+                                                "maxLength": 120,
+                                                "description": "Précision sous le libellé"
+                                              },
+                                              "target": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "page": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "page"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "url": {
+                                                        "type": "string",
+                                                        "maxLength": 500,
+                                                        "pattern": "^https:\\/\\/[^\\s]+$",
+                                                        "description": "Lien externe, https seulement"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "url"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "mailto": {
+                                                        "type": "string",
+                                                        "maxLength": 200,
+                                                        "pattern": "^[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+$",
+                                                        "description": "Adresse email"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "mailto"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "tel": {
+                                                        "type": "string",
+                                                        "pattern": "^\\+?[0-9][0-9 .-]{3,24}$",
+                                                        "description": "Numéro de téléphone (chiffres, espaces, +, -, .)"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "tel"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "anchor": {
+                                                        "type": "string",
+                                                        "maxLength": 40,
+                                                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                                        "description": "Ancre d'une bande ou d'un bloc de la même page"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "anchor"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "booking": {
+                                                        "type": "boolean",
+                                                        "enum": [
+                                                          true
+                                                        ]
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "booking"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ],
+                                                "description": "Destination de la tuile"
+                                              }
+                                            },
+                                            "required": [
+                                              "label",
+                                              "target"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "minItems": 1,
+                                          "maxItems": 12,
+                                          "description": "Tuiles cliquables"
+                                        },
+                                        "anchor": {
+                                          "type": "string",
+                                          "maxLength": 40,
+                                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                          "description": "Ancre (identifiant court, unique sur la page) pour qu'un bouton y mène"
+                                        },
+                                        "column": {
+                                          "type": "string",
+                                          "enum": [
+                                            "left",
+                                            "right"
+                                          ],
+                                          "description": "Bande à 2 colonnes : colonne du bloc (left, right) ; absent = pleine largeur. Sans effet sur une bande à une colonne"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "items"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   ]
                                 },
                                 "maxItems": 20
+                              },
+                              "columns": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      1
+                                    ]
+                                  },
+                                  {
+                                    "type": "number",
+                                    "enum": [
+                                      2
+                                    ]
+                                  }
+                                ],
+                                "description": "2 : deux colonnes sur grand écran, réparties par `column` de chaque bloc ; 1 ou absent : une colonne"
+                              },
+                              "width": {
+                                "type": "string",
+                                "enum": [
+                                  "normal",
+                                  "wide"
+                                ],
+                                "description": "normal (défaut) ou wide : bande plus large sur grand écran"
                               },
                               "anchor": {
                                 "type": "string",

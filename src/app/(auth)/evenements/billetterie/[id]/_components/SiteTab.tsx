@@ -164,7 +164,7 @@ export default function SiteTab({
           <Card title="Accueil">
             {hero ? (
               <>
-                <Input label="Titre" value={hero.title} maxLength={120} onChange={(e) => edit((d) => void (heroOf(d).title = e.target.value))} />
+                <Input label="Titre" value={hero.title} maxLength={120} error={hero.highlight && !hero.title.includes(hero.highlight) ? `La mise en évidence « ${hero.highlight} » n'est plus dans le titre : corrigez-la ou videz-la dans le bloc « Bandeau d'accueil » des pages, sinon le brouillon sera refusé.` : undefined} onChange={(e) => edit((d) => void (heroOf(d).title = e.target.value))} />
                 <Input label="Accroche" value={hero.tagline ?? ""} maxLength={240} onChange={(e) => edit((d) => void (heroOf(d).tagline = e.target.value || undefined))} />
                 <Input label="Texte du bouton" value={hero.buttonLabel ?? ""} maxLength={40} placeholder="Je m'inscris" onChange={(e) => edit((d) => void (heroOf(d).buttonLabel = e.target.value || undefined))} />
                 <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={hero.showDateLocation} onChange={(e) => edit((d) => void (heroOf(d).showDateLocation = e.target.checked))} /> Date et lieu</label>

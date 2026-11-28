@@ -226,6 +226,29 @@ describe("jetons indépendants", () => {
   });
 });
 
+describe("mise à jour partielle", () => {
+  it("changer les colonnes d'une bande ne réinitialise ni son fond ni sa couleur de texte", async () => {
+    draft.pages[0].sections[0].background = { kind: "color", color: "background" };
+    draft.pages[0].sections[0].textColor = "secondary";
+    await preview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { columns: 2, width: "wide" } });
+    expect((await confirm("edit_ticketing_site_block")).structured.done).toBe(true);
+    expect(draft.pages[0].sections[0]).toMatchObject({ columns: 2, width: "wide", textColor: "secondary", background: { kind: "color", color: "background" } });
+  });
+
+  it("renommer une page hors menu ne la remet pas dans le menu", async () => {
+    draft.pages[0].inMenu = false;
+    await preview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: { title: "Bienvenue" } });
+    expect((await confirm("edit_ticketing_site_page")).structured.done).toBe(true);
+    expect(draft.pages[0]).toMatchObject({ title: "Bienvenue", inMenu: false });
+  });
+
+  it("active l'apparition des bandes par le thème", async () => {
+    await preview("edit_ticketing_site_theme", { event: "tk-1", theme: { animations: true } });
+    expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
+    expect(draft.theme.animations).toBe(true);
+  });
+});
+
 describe("schémas documentés", () => {
   it("describe_site_blocks : disponible comme les lectures du site, un kind ou tout", async () => {
     expect(A("describe_site_blocks").available(ctx.viewer)).toBe(true);

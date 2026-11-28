@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /** Compte à rebours jusqu'au début de l'événement ; rien tant que la page n'est pas montée. */
-export default function Countdown({ target }: { readonly target: string }) {
+export default function Countdown({ target, align }: { readonly target: string; readonly align?: "left" | "center" }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -21,7 +21,7 @@ export default function Countdown({ target }: { readonly target: string }) {
     [Math.floor(left / 1000) % 60, "secondes"],
   ];
   return (
-    <dl className="flex justify-center gap-4" aria-label="Compte à rebours">
+    <dl className={align === "left" ? "flex justify-start gap-4" : "flex justify-center gap-4"} aria-label="Compte à rebours">
       {units.map(([value, label]) => (
         <div key={label} className="min-w-14 text-center">
           <dt className="sr-only">{label}</dt>

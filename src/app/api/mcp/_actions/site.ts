@@ -9,6 +9,7 @@ import {
   describeSiteText,
   explainIssues,
   SITE_SUBJECTS,
+  PALETTE_KEYS,
   pageSchema,
   parseRichText,
   richTextToMarkdown,
@@ -68,6 +69,8 @@ async function readSite(input: z.infer<typeof eventInput>, ctx: ActionContext): 
       band,
       background: s.background,
       textColor: s.textColor,
+      columns: s.columns,
+      width: s.width,
       blocks: s.blocks.map((b, block) => ({ block, ...b, ...(b.kind === "richText" ? { markdown: richTextToMarkdown(b.content) } : {}) })),
     })),
   }));
@@ -79,7 +82,7 @@ async function readSite(input: z.infer<typeof eventInput>, ctx: ActionContext): 
     ...pages.flatMap((p) => [
       `Page « ${p.title} » [${p.slug}] (${p.kind}${p.inMenu ? "" : ", hors menu"}) : ${p.sections.map((s) => `bande ${s.band} (${s.blocks.map((b) => b.kind).join(", ") || "vide"})`).join(" ; ") || "—"}`,
       ...p.sections.flatMap((s) => [
-        `  Bande ${s.band} : fond ${JSON.stringify(s.background)}, texte ${s.textColor}`,
+        `  Bande ${s.band} : fond ${JSON.stringify(s.background)}, texte ${s.textColor}${s.columns === 2 ? ", 2 colonnes" : ""}${s.width === "wide" ? ", large" : ""}`,
         ...s.blocks.map((b) => `    Bloc ${b.block} : ${blockText(b)}`),
       ]),
     ]),
@@ -160,7 +163,7 @@ export const SITE_READS: McpActionDef[] = [
     action: "describe_site_blocks",
     kind: "read",
     description:
-      "Description des éléments du site d'événement, générée depuis les schémas de validation : pour chaque kind de bloc (hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator) et pour theme, band, page, background : champs, types, obligatoire ou non, bornes, valeurs permises (icônes, polices, clés de palette, directions de dégradé…). À lire avant de composer un `blockData`.",
+      "Description des éléments du site d'événement, générée depuis les schémas de validation : pour chaque kind de bloc (hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator, heading, schedule, links) et pour theme, band, page, background : champs, types, obligatoire ou non, bornes, valeurs permises (icônes, polices, clés de palette, directions de dégradé…). À lire avant de composer un `blockData`.",
     input: describeInput,
     available: readAvailable,
     run: describeBlocks as McpActionDef["run"],
@@ -202,13 +205,25 @@ const themePatch = z
     colors: themeSchema.shape.colors.partial().optional(),
     fonts: themeSchema.shape.fonts.partial().optional(),
     background: backgroundSchema.optional(),
+    animations: z.boolean().optional().describe("Apparition légère des bandes"),
     logoAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer le logo"),
     headerAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
   })
   .strict();
 
-const pageFields = pageSchema.pick({ title: true, slug: true, inMenu: true, kind: true }).partial();
-const bandFields = sectionSchema.pick({ background: true, textColor: true }).partial();
+// Sans valeur par défaut : modifier un seul champ d'une page ou d'une bande ne doit pas réinitialiser les autres.
+const pageFields = pageSchema
+  .pick({ title: true, slug: true, inMenu: true, kind: true })
+  .partial()
+  .extend({ inMenu: z.boolean().optional().describe("Page présente dans le menu") });
+const bandFields = z
+  .object({
+    background: backgroundSchema.optional(),
+    textColor: z.enum(PALETTE_KEYS).optional(),
+    columns: sectionSchema.shape.columns,
+    width: sectionSchema.shape.width,
+  })
+  .strict();
 
 const pageShape = {
   op: z.enum(["create", "update", "move", "delete"]),
@@ -224,7 +239,7 @@ const blockShape = {
   block: z.number().int().min(0).optional().describe("Rang du bloc (update, move, delete)"),
   position: z.number().int().min(0).optional().describe("create : rang d'insertion, à la fin par défaut"),
   direction: direction.optional(),
-  bandFields: bandFields.optional().describe("Bande : background, textColor"),
+  bandFields: bandFields.optional().describe("Bande : background, textColor, columns, width"),
   blockData: z.record(z.string(), z.unknown()).optional().describe("Bloc complet avec son `kind`"),
   markdown: z.string().max(20000).optional().describe("Texte riche d'un bloc richText, en Markdown restreint"),
 };
@@ -245,6 +260,7 @@ function applyTheme(doc: SiteDocument, patch: z.infer<typeof themePatch>): SiteD
   if (patch.colors) Object.assign(next.theme.colors, patch.colors);
   if (patch.fonts) Object.assign(next.theme.fonts, patch.fonts);
   if (patch.background) next.theme.background = patch.background;
+  if (patch.animations !== undefined) next.theme.animations = patch.animations;
   for (const key of ["logoAssetId", "headerAssetId"] as const) {
     if (patch[key] === null) delete next.theme[key];
     else if (patch[key]) next.theme[key] = patch[key];
@@ -443,7 +459,7 @@ const blockAction = eventAction({
   action: "edit_ticketing_site_block",
   role: "site",
   description: previewDesc(
-    "créer, modifier, déplacer ou supprimer une bande (target band : fond, couleur du texte) ou un bloc (target block) d'une page composée. blockData : un bloc complet (kind hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator) ; pour un texte, `markdown` (Markdown restreint : ## titre, ### sous-titre, listes, **gras**, *italique*, liens https/mailto/page:adresse, aucun HTML). Rangs à partir de 0, voir ticketing_site. Champs et valeurs permises de chaque bloc : describe_site_blocks ; images du site : ticketing_site_assets, upload_ticketing_site_asset"
+    "créer, modifier, déplacer ou supprimer une bande (target band : fond, couleur du texte, columns 1 ou 2, width normal ou wide) ou un bloc (target block) d'une page composée. blockData : un bloc complet (kind hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator, heading, schedule, links) ; pour un texte, `markdown` (Markdown restreint : ## titre, ### sous-titre, listes, **gras**, *italique*, liens https/mailto/page:adresse, aucun HTML). Rangs à partir de 0, voir ticketing_site. Champs et valeurs permises de chaque bloc : describe_site_blocks ; images du site : ticketing_site_assets, upload_ticketing_site_asset"
   ),
   confirmDescription: confirmDesc("enregistrer les bandes et blocs du brouillon du site"),
   input: z.object({ event: eventRef, ...blockShape }),

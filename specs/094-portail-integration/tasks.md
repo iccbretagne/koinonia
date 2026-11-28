@@ -17,16 +17,16 @@
 
 ## PR 2 — Variantes de mise en page (`feat/portail-variantes`)
 
-- [ ] **T6** — Bandeau aligné et mot mis en évidence, bloc `heading`, bandeau horizontal.
-- [ ] **T7** — Cartes cliquables et variantes, blocs `schedule` et `links`.
-- [ ] **T8** — Sections à deux colonnes et page large, animations, limites par usage, éditeur.
-- [ ] **T9** — Documents existants inchangés ; tests et contraste.
+- [x] **T6** — Bandeau aligné et mot mis en évidence, bloc `heading`, bandeau horizontal.
+- [x] **T7** — Cartes cliquables et variantes, blocs `schedule` et `links`.
+- [x] **T8** — Sections à deux colonnes et page large, animations, éditeur (limites par usage reportées avec T11 : rien ne les demande avant le portail).
+- [x] **T9** — Documents existants inchangés ; tests et contraste.
 
 ## PR 3 — Portail et prise de contact (`feat/portail-accueil`)
 
 - [ ] **T10** — Migration additive : `ChurchPortal`, `ChurchPortalAsset`, consentement, texte
       d'information, intention, réglage, statut `ACCOMPANIED`.
-- [ ] **T11** — Moteur : `channel`, destination `journey`, `hidden`, second bouton, duplication.
+- [ ] **T11** — Moteur : `channel`, destination `journey`, `hidden`, second bouton, duplication, limites par usage.
 - [ ] **T12** — Module `portal` : manifeste, `portal:publish`, gardes, schémas, services, API.
 - [ ] **T13** — `/bienvenue/[slug]`, écran d'administration, QR code, navigation.
 - [ ] **T14** — `/rejoindre` : consentement, information, intentions ; machine à états et écrans.
