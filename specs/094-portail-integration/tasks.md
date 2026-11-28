@@ -34,10 +34,10 @@
 
 ## PR 4 — Guide du conseiller (`feat/portail-guide`)
 
-- [ ] **T16** — Migration, schéma de document, blocs `checklist`, `verse`, `snippet`, `document`.
-- [ ] **T17** — Gardes, API, dépôt PDF.
-- [ ] **T18** — Lecture (sommaire, recherche) et édition ; structure initiale.
-- [ ] **T19** — Fiches, documentation, tests d'étanchéité, revue de sécurité.
+- [x] **T16** — Migration, schéma de document, blocs `checklist`, `verse`, `snippet`, `document`.
+- [x] **T17** — Gardes, API, dépôt PDF.
+- [x] **T18** — Lecture (sommaire, recherche) et édition ; structure initiale.
+- [x] **T19** — Fiches, documentation, tests d'étanchéité, revue de sécurité.
 
 ## PR 5 — Assistant IA (`feat/portail-mcp`)
 

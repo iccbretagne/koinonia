@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, UserRound } from "lucide-react";
+import { ArrowRight, FileText, UserRound } from "lucide-react";
 import { dateAndPlace, formatDateTime } from "@/components/ticketing/format";
 import { AGE_GROUP_LABEL, PAYMENT_METHOD_LABEL, formatEuros } from "@/modules/ticketing/schemas";
-import { CHANNEL_URL, COVER_VEIL_DEFAULT, COVER_VEIL_OPACITY, buttonTargetSchema, journeyHref, visibleDocument, type ButtonTarget, type JourneyLinks, type SiteButton } from "@/lib/site-engine/site-schemas";
+import { CHANNEL_URL, COVER_VEIL_DEFAULT, COVER_VEIL_OPACITY, buttonTargetSchema, journeyHref, visibleDocument, type ButtonTarget, type JourneyLinks, type ScreenTarget, type SiteButton } from "@/lib/site-engine/site-schemas";
 import { readableOn } from "@/lib/site-engine/contrast";
 import type { PublicEvent } from "@/modules/ticketing/schemas";
 import type { SiteBlock, SiteDocument, SiteSection, SiteTheme } from "@/lib/site-engine/site-schemas";
+import CopySnippet from "./CopySnippet";
 import Countdown from "./Countdown";
 import SiteIcon, { NetworkIcon } from "./SiteIcon";
 import RichText from "./RichText";
@@ -39,9 +40,13 @@ export interface SiteRenderProps {
   /** Aperçu de l'éditeur : navigation sans changer d'adresse. */
   readonly onNavigate?: (slug: string) => void;
   readonly fullHeight?: boolean;
+  /** Adresses des écrans de Koinonia (guide) ; un lien sans adresse n'est pas affiché. */
+  readonly screenHref?: (screen: ScreenTarget) => string;
+  /** `false` : sans en-tête ni pied (le guide a sa propre navigation). */
+  readonly chrome?: boolean;
 }
 
-type Ctx = Pick<SiteRenderProps, "event" | "title" | "churchSlug" | "eventSlug" | "assetUrl" | "pageHref" | "journeys"> & { readonly colors: SiteTheme["colors"]; readonly preview: boolean };
+type Ctx = Pick<SiteRenderProps, "event" | "title" | "churchSlug" | "eventSlug" | "assetUrl" | "pageHref" | "journeys" | "screenHref"> & { readonly colors: SiteTheme["colors"]; readonly preview: boolean };
 
 /** Image du site avec ses variantes (`srcset`) ; les anciennes images sans variantes retombent sur l'original côté serveur. */
 function SiteImage({ id, alt, assetUrl, sizes = "(min-width: 48rem) 48rem, 100vw", eager = false, className }: { readonly id: string; readonly alt: string; readonly assetUrl: AssetUrl; readonly sizes?: string; readonly eager?: boolean; readonly className?: string }) {
@@ -90,6 +95,11 @@ function linkProps(ctx: Ctx, target: ButtonTarget): { href: string; target?: str
     return ctx.preview || href.startsWith("https://") ? { href, target: "_blank", rel: "noopener noreferrer" } : { href };
   }
   if ("booking" in t) return ctx.event && !ctx.event.open ? null : { href: bookingHref(ctx) };
+  if ("screen" in t) {
+    const href = ctx.screenHref?.(t.screen);
+    if (!href) return null;
+    return ctx.preview ? { href, target: "_blank", rel: "noopener noreferrer" } : { href };
+  }
   if ("url" in t) return { href: t.url, target: "_blank", rel: "noopener noreferrer" };
   return { href: "page" in t ? ctx.pageHref(t.page) : "mailto" in t ? `mailto:${t.mailto}` : "tel" in t ? `tel:${t.tel.replace(/[ .-]/g, "")}` : `#${t.anchor}` };
 }
@@ -206,6 +216,43 @@ function Card({ card, block, ctx }: { readonly card: CardsBlock["cards"][number]
 
 function Block({ block, ctx }: { readonly block: SiteBlock; readonly ctx: Ctx }) {
   switch (block.kind) {
+    case "checklist":
+      return (
+        <div className="space-y-2">
+          {block.title && <Heading>{block.title}</Heading>}
+          {/* Cases libres : rien n'est enregistré. */}
+          <ul className="space-y-1">
+            {block.items.map((item, i) => (
+              <li key={i}>
+                <label className="flex min-h-11 items-center gap-3">
+                  <input type="checkbox" className="size-5 shrink-0" style={{ accentColor: colorVar("primary") }} />
+                  <span>{item}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    case "verse":
+      return (
+        <figure className="border-l-4 pl-4" style={{ borderColor: colorVar("accent") }}>
+          <blockquote className="whitespace-pre-line text-lg italic">{block.text}</blockquote>
+          <figcaption className="mt-1 text-sm font-semibold">{block.reference}</figcaption>
+        </figure>
+      );
+    case "snippet":
+      return <CopySnippet title={block.title} text={block.text} />;
+    case "document":
+      return (
+        <a href={ctx.assetUrl(block.assetId)} download className="flex items-center gap-3 rounded-lg border border-current p-4 no-underline">
+          <FileText className="size-6 shrink-0" aria-hidden="true" />
+          <span>
+            <span className="block font-semibold">{block.title}</span>
+            {block.description && <span className="block text-sm">{block.description}</span>}
+            <span className="block text-sm">Télécharger le PDF</span>
+          </span>
+        </a>
+      );
     case "hero": {
       const left = block.align === "left";
       const content = (
@@ -563,6 +610,8 @@ export default function SiteRenderer(props: SiteRenderProps) {
   const page = doc.pages.find((p) => p.slug === (pageSlug ?? doc.pages[0].slug)) ?? doc.pages[0];
   const { theme } = doc;
   const menu = doc.pages.filter((p) => p.inMenu);
+  // Sans habillage, la page s'insère dans l'application, qui porte déjà son `main`.
+  const Main = props.chrome === false ? "div" : "main";
 
   return (
     <div
@@ -570,7 +619,7 @@ export default function SiteRenderer(props: SiteRenderProps) {
       style={themeStyle(theme)}
     >
       <Backdrop background={theme.background} assetUrl={props.assetUrl} />
-      <header className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      {props.chrome !== false && <header className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <a href={props.pageHref(doc.pages[0].slug)} onClick={onNavigate && ((e) => { e.preventDefault(); onNavigate(doc.pages[0].slug); })} className="flex items-center gap-2 font-bold no-underline" style={{ fontFamily: "var(--site-font-heading)" }}>
           {theme.logoAssetId && <SiteImage id={theme.logoAssetId} alt="" assetUrl={props.assetUrl} sizes="9rem" eager className="h-9 w-auto" />}
           {props.title}
@@ -585,8 +634,8 @@ export default function SiteRenderer(props: SiteRenderProps) {
             {props.eventSlug && <a href={bookingHref(ctx)} aria-label="Retrouver ma réservation" title="Retrouver ma réservation"><UserRound className="size-5" aria-hidden="true" /></a>}
           </nav>
         )}
-      </header>
-      <main className="relative flex-1">
+      </header>}
+      <Main className="relative flex-1">
         {ended ? (
           <Plain>
             <div className="py-10 text-center">
@@ -605,8 +654,8 @@ export default function SiteRenderer(props: SiteRenderProps) {
             {page.kind === "practical" && <PracticalPage ctx={ctx} />}
           </>
         )}
-      </main>
-      <footer className="relative px-4 py-4 text-center text-xs opacity-70">Propulsé par Koinonia</footer>
+      </Main>
+      {props.chrome !== false && <footer className="relative px-4 py-4 text-center text-xs opacity-70">Propulsé par Koinonia</footer>}
     </div>
   );
 }

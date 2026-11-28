@@ -1,6 +1,7 @@
 // v7 (spec 092, lot 4) : nouvelles adresses des écrans. L'activation efface le cache v6, qui
 // gardait des pages sous leurs anciennes adresses.
-const CACHE_NAME = "koinonia-v7";
+// v8 (spec 094) : le guide du conseiller, contenu privé, n'est jamais gardé.
+const CACHE_NAME = "koinonia-v8";
 const STATIC_ASSETS = [
   "/",
   "/accueil",
@@ -37,6 +38,9 @@ self.addEventListener("fetch", (event) => {
 
   // API routes: network only (don't cache)
   if (url.pathname.startsWith("/api/")) return;
+
+  // Guide du conseiller (spec 094) : contenu réservé, jamais disponible hors ligne sur l'appareil.
+  if (url.pathname.startsWith("/personnes/integration/guide")) return;
 
   // Fichiers statiques à empreinte (/_next/static) : cache d'abord. Immuables, ils permettent aux
   // écrans de terrain de la billetterie de se recharger hors ligne après une première visite

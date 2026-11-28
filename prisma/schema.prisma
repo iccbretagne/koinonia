@@ -88,6 +88,7 @@ model Church {
   mcpSettings                    McpChurchSettings?
   ticketingSiteSettings          TicketingSiteSettings?
   churchPortal                   ChurchPortal?
+  integrationGuide               IntegrationGuide?
   // Module agenda
   pastoralProfiles               PastoralProfile[]               @relation("ChurchPastoralProfiles")
   appointmentRequests            AppointmentRequest[]
@@ -4957,4 +4958,52 @@ model ChurchPortalAsset {
 
   @@index([portalId])
   @@map("church_portal_assets")
+}
+
+// ─── Guide du conseiller (spec 094) ─────────────────────────────────────────
+// Contenu privé, séparé du portail public : tables, stockage, routes et droits propres.
+
+model IntegrationGuide {
+  id            String    @id @default(cuid())
+  churchId      String    @unique
+  /// Document en cours d'édition (validé par le schéma du module).
+  draft         Json
+  /// Instantané publié, seul montré aux lecteurs.
+  published     Json?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  church Church                  @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  assets IntegrationGuideAsset[]
+
+  @@map("integration_guides")
+}
+
+model IntegrationGuideAsset {
+  id        String                    @id @default(cuid())
+  guideId   String
+  kind      IntegrationGuideAssetKind
+  /// Clé du fichier (plus grande variante pour une image) ; `pending` tant qu'il n'est pas écrit.
+  key       String                    @db.VarChar(255)
+  width     Int                       @default(0)
+  height    Int                       @default(0)
+  bytes     Int
+  name      String                    @default("") @db.VarChar(120)
+  /// Texte alternatif d'une image ; vide pour un PDF.
+  alt       String                    @default("") @db.VarChar(200)
+  /// Variantes WebP d'une image : [{ w, key, bytes }].
+  variants  Json?
+  createdAt DateTime                  @default(now())
+
+  guide IntegrationGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@index([guideId])
+  @@map("integration_guide_assets")
+}
+
+enum IntegrationGuideAssetKind {
+  IMAGE
+  PDF
 }

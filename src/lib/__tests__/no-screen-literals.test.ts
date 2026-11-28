@@ -55,7 +55,7 @@ const RESIDUAL: Record<string, { count: number; reason: string }> = {
   "src/app/(auth)/medias/photos/[id]/MediaEventDetail.tsx": { count: 1, reason: MEDIA_SHARE },
   "src/app/(auth)/medias/visuels/[id]/MediaProjectDetail.tsx": { count: 1, reason: MEDIA_SHARE },
   "src/app/(auth)/page-gates.ts": {
-    count: 46,
+    count: 48,
     reason: "table de la garde d'adresse (vrai 403) : clé = adresse demandée, comparée telle quelle et vérifiée contre le page.tsx par page-gates.test.ts",
   },
 };

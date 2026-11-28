@@ -2371,6 +2371,17 @@ Spec 094, ADR-0034. Migration additive `20261128120000_church_portal`.
   l'écriture n'est pas finie), `variants` (JSON des variantes WebP), `width`, `height`, `bytes`,
   `name`, `alt`, `createdAt`. Fichiers sous `portal/<churchId>/`.
 
+### Guide du conseiller (`integration`)
+
+Spec 094, ADR-0034. Migration additive `20261128140000_integration_guide`.
+
+- **`integration_guides`** : un guide par église (`churchId` unique, cascade), `draft` (JSON),
+  `published` (JSON nullable : seul instantané lu par les lecteurs), `publishedAt`,
+  `publishedById`, `createdAt`, `updatedAt` (verrou optimiste).
+- **`integration_guide_assets`** : `guideId` (cascade), `kind` (`IMAGE` | `PDF`), `key` (`pending`
+  tant que l'écriture n'est pas finie), `variants` (JSON des variantes WebP), `width`, `height`,
+  `bytes`, `name`, `alt`, `createdAt`. Fichiers sous `integration-guide/<churchId>/`.
+
 ### Module Candidatures au service (`serving`)
 
 Spec 077. Une candidature reçue du formulaire public `/servir/<slug>` est étudiée par le Pôle Vie

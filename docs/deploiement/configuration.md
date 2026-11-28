@@ -357,6 +357,19 @@ conservées ; un QR imprimé ne mène alors plus nulle part).
 **Retour arrière.** Revenir à la version précédente de l'application suffit : les deux tables
 ajoutées sont ignorées et peuvent rester en place.
 
+## Guide du conseiller (spec 094)
+
+Fait partie du module `integration` : aucune variable ni module à ajouter. Les images et PDF
+suivent le stockage des pièces (`ACCOUNTING_S3_*`, à défaut `FILE_STORAGE_DIR`), sous le préfixe
+`integration-guide/<churchId>/` ; ce préfixe ne doit être servi par aucun accès public au bucket.
+La migration `20261128140000_integration_guide` est additive.
+
+**Mise en service.** Le premier accès d'un rédacteur à « Personnes » › « Guide du conseiller » ›
+« Rédiger le guide » crée le brouillon (sept chapitres génériques). Adapter, relire (aucune
+coordonnée personnelle, partage des liens Canva réglé dans Canva), puis publier.
+
+**Retour arrière.** Revenir à la version précédente suffit : les deux tables sont ignorées.
+
 ## Politique de sécurité du contenu (ADR-0022)
 
 L'application publie elle-même sa CSP (nonce par requête, `src/lib/csp.ts`) — **ne pas** en

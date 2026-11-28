@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import { prisma } from "@/lib/prisma";
-import { requireAuth, requireChurchPermission } from "@/lib/auth";
+import { getCurrentChurchId, requireAuth, requireChurchPermission } from "@/lib/auth";
+import { ApiError } from "@/lib/errors";
 import { forbiddenError } from "@/lib/forbidden";
 
 export type IntegrationScope =
@@ -145,4 +146,86 @@ export async function canDeleteIntegrationRequest(session: Session, churchId: st
   const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
   const { rolePermissions } = await import("@/lib/registry");
   return roles.some((r) => (rolePermissions[r.role] ?? []).includes("integration:delete"));
+}
+
+// ─── Guide du conseiller (spec 094) ──────────────────────────────────────────
+
+export interface GuideAccess {
+  /** Lire la version publiée. */
+  read: boolean;
+  /** Rédiger, gérer les images et documents, publier. */
+  edit: boolean;
+}
+
+/**
+ * Droits d'un compte sur le guide de `churchId`, résolus à chaque appel : Super Admin,
+ * `integration:manage` ou responsable (adjoint compris) d'un département `INTEGRATION` → rédiger ;
+ * équipes `INTEGRATION` et `MSDP` (responsabilité ou fiche STAR liée), bergers et co-bergers →
+ * lire seulement. Sans rôle dans l'église : rien.
+ */
+export async function getGuideAccess(session: Session, churchId: string): Promise<GuideAccess> {
+  const all = { read: true, edit: true };
+  const none = { read: false, edit: false };
+  const reader = { read: true, edit: false };
+  if (session.user.isSuperAdmin) return all;
+  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
+  if (roles.length === 0) return none;
+  const { rolePermissions } = await import("@/lib/registry");
+  if (roles.some((r) => (rolePermissions[r.role] ?? []).includes("integration:manage"))) return all;
+
+  const departments = await prisma.department.findMany({
+    where: { function: { in: ["INTEGRATION", "MSDP"] }, ministry: { churchId } },
+    select: { id: true, function: true },
+  });
+  const team = new Set(departments.map((d) => d.id));
+  const integration = new Set(departments.filter((d) => d.function === "INTEGRATION").map((d) => d.id));
+  if (roles.some((r) => r.role === "DEPARTMENT_HEAD" && r.departments.some((d) => integration.has(d.department.id)))) return all;
+  // Responsable ou adjoint MSDP. Les départements de session d'un Ministre ne valent pas appartenance.
+  if (roles.some((r) => r.role === "DEPARTMENT_HEAD" && r.departments.some((d) => team.has(d.department.id)))) return reader;
+
+  if (team.size > 0) {
+    const link = await prisma.memberUserLink.findUnique({ where: { userId_churchId: { userId: session.user.id!, churchId } }, select: { memberId: true } });
+    if (link && (await prisma.memberDepartment.count({ where: { memberId: link.memberId, departmentId: { in: [...team] } } })) > 0) return reader;
+  }
+  return (await prisma.familyLeaderAssignment.count({ where: { churchId, userId: session.user.id! } })) > 0 ? reader : none;
+}
+
+/** Lire le guide de `churchId`. Sans droit : 404, l'écran n'existe pas pour ce compte. */
+export async function requireGuideRead(churchId: string): Promise<{ session: Session; access: GuideAccess }> {
+  const session = await requireAuth();
+  const access = await getGuideAccess(session, churchId);
+  if (!access.read) throw new ApiError(404, "Guide introuvable");
+  return { session, access };
+}
+
+/** Rédiger et publier : un lecteur reçoit un refus, les autres un 404. */
+export async function requireGuideEdit(churchId: string): Promise<{ session: Session; access: GuideAccess }> {
+  const result = await requireGuideRead(churchId);
+  if (!result.access.edit) throw forbiddenError();
+  return result;
+}
+
+/** Église courante (contexte d'affichage), dans laquelle les droits sont ensuite vérifiés. */
+async function guideChurch(): Promise<string> {
+  const churchId = await getCurrentChurchId(await requireAuth());
+  if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
+  return churchId;
+}
+
+export async function requireCurrentGuideRead() {
+  const churchId = await guideChurch();
+  return { churchId, ...(await requireGuideRead(churchId)) };
+}
+
+export async function requireCurrentGuideEdit() {
+  const churchId = await guideChurch();
+  return { churchId, ...(await requireGuideEdit(churchId)) };
+}
+
+/** Entrée « Guide du conseiller » visible. Faux si le module est désactivé ou en cas d'erreur. */
+export async function isGuideVisible(session: Session, churchId: string | null | undefined): Promise<boolean> {
+  if (!churchId) return false;
+  const { registry } = await import("@/lib/registry");
+  if (!registry.has("integration")) return false;
+  return getGuideAccess(session, churchId).then((a) => a.read, () => false);
 }

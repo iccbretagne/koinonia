@@ -4,6 +4,7 @@ import { rolePermissions, registry } from "@/lib/registry";
 import { buildMediaSpaceCards, type MediaSpaceAccess } from "@/lib/media-space";
 import { primaryRole } from "@/lib/roles";
 import { isShuttleVisible } from "@/modules/shuttle/auth";
+import { isGuideVisible } from "@/modules/integration/auth";
 import { isPortalVisible } from "@/modules/portal/auth";
 import { isTreasuryVisible } from "@/modules/treasury/auth";
 import { isTicketingVisible } from "@/modules/ticketing/auth";
@@ -401,6 +402,8 @@ export async function loadNavigationInput(
   const integrationNavLinks = currentChurchId
     ? await integrationLinks(churchRoles, currentChurchId, session.user.id!, userPermissions, session.user.isSuperAdmin)
     : [];
+  // Guide du conseiller (spec 094) : contenu privé, droit de lecture propre (équipe, bergers).
+  if (await isGuideVisible(session, currentChurchId)) integrationNavLinks.push({ href: paths.integration.guide(), label: "Guide du conseiller" });
   // Portail d'accueil (spec 094) : module distinct de l'intégration, ses propres droits.
   if (await isPortalVisible(session, currentChurchId)) integrationNavLinks.push({ href: paths.portail(), label: "Portail d'accueil" });
 

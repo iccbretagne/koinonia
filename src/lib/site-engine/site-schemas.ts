@@ -187,8 +187,25 @@ export const journeyTargetSchema = z
   .refine((t) => !t.intention || t.journey === "family", { message: "L'intention ne vaut que pour « Rejoindre une famille »", path: ["intention"] });
 export type JourneyTarget = z.infer<typeof journeyTargetSchema>;
 
+/** Écrans de Koinonia qu'un guide peut désigner (liste fermée) ; l'application les traduit en adresse. */
+export const SCREEN_TARGETS = ["dossiers", "bergers", "parcours", "statistiques", "parametres", "portail", "calendrier", "mes-demandes", "mon-planning", "aide"] as const;
+export type ScreenTarget = (typeof SCREEN_TARGETS)[number];
+export const SCREEN_TARGET_LABEL: Record<ScreenTarget, string> = {
+  dossiers: "Dossiers d'intégration",
+  bergers: "Bergers de famille",
+  parcours: "Parcours d'intégration",
+  statistiques: "Statistiques d'intégration",
+  parametres: "Paramètres d'intégration",
+  portail: "Portail d'accueil",
+  calendrier: "Calendrier de l'église",
+  "mes-demandes": "Mes demandes",
+  "mon-planning": "Mon planning",
+  aide: "Guide d'utilisation de Koinonia",
+};
+export const screenTargetSchema = z.object({ screen: z.enum(SCREEN_TARGETS).describe("Écran de Koinonia (le lien ne donne aucun droit)") }).strict();
+
 /** Toute destination du moteur : sert à revérifier au rendu ; chaque usage n'en accepte qu'une partie. */
-export const buttonTargetSchema = z.union([...linkTargets, bookingTargetSchema, journeyTargetSchema]);
+export const buttonTargetSchema = z.union([...linkTargets, bookingTargetSchema, journeyTargetSchema, screenTargetSchema]);
 export type ButtonTarget = z.infer<typeof buttonTargetSchema>;
 /** Destinations d'un site d'événement : pas de démarche. */
 const eventTargetSchema = z.union([...linkTargets, bookingTargetSchema]);
@@ -385,10 +402,40 @@ export const channelBlockSchema = z
   })
   .strict();
 
+/** Blocs propres au guide (spec 094) : refusés par le site d'événement et par le portail. */
+export const guideBlockOptions = [
+  z
+    .object({
+      kind: z.literal("checklist"),
+      title: optionalLine(120, "Titre de la liste"),
+      items: z.array(line(200)).min(1).max(30).describe("Cases à cocher ; rien n'est enregistré"),
+      ...blockFields,
+    })
+    .strict(),
+  z.object({ kind: z.literal("verse"), text: z.string().trim().min(1).max(1000).describe("Texte du verset"), reference: line(80, "Référence (Jean 3:16)"), ...blockFields }).strict(),
+  z
+    .object({
+      kind: z.literal("snippet"),
+      title: line(120, "Nom du message"),
+      text: z.string().trim().min(1).max(2000).describe("Message à copier (WhatsApp, relance), texte simple"),
+      ...blockFields,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("document"),
+      assetId,
+      title: line(120, "Titre du document"),
+      description: optionalLine(200, "Précision sous le titre"),
+      ...blockFields,
+    })
+    .strict(),
+] as const;
+
 /** Blocs d'un site d'événement : ni chaîne WhatsApp ni démarche. */
 export const blockSchema = z.discriminatedUnion("kind", blockOptions(eventTargetSchema));
 /** Union de tous les blocs du moteur : type du rendu et de l'éditeur. */
-const engineBlockSchema = z.discriminatedUnion("kind", [...blockOptions(buttonTargetSchema), channelBlockSchema]);
+const engineBlockSchema = z.discriminatedUnion("kind", [...blockOptions(buttonTargetSchema), channelBlockSchema, ...guideBlockOptions]);
 export const buttonSchema = buttonOf(buttonTargetSchema);
 export type SiteButton = z.infer<typeof buttonSchema>;
 export type SiteBlock = z.infer<typeof engineBlockSchema>;
@@ -421,7 +468,7 @@ export const PAGE_KIND_LABEL: Record<(typeof PAGE_KINDS)[number], string> = {
   practical: "Infos pratiques (automatique)",
 };
 
-const pageOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
+const pageOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K, extra: z.ZodRawShape = {}) =>
   z
     .object({
       title: line(60, "Titre de la page"),
@@ -429,13 +476,15 @@ const pageOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
       inMenu: z.boolean().default(true).describe("Page présente dans le menu"),
       kind,
       sections: z.array(sectionOf(block)).max(SITE_LIMITS.sections).default([]),
+      ...extra,
     })
     .strict();
 const anyPageKind = z.enum(PAGE_KINDS).describe("content : page composée de bandes et blocs ; tickets, menus, practical : pages automatiques");
 export const pageSchema = pageOf(blockSchema, anyPageKind);
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- sert au type ci-dessous
 const enginePageSchema = pageOf(engineBlockSchema, anyPageKind);
-export type SitePage = z.infer<typeof enginePageSchema>;
+/** `parent` et `hidden` : chapitres du guide seulement (son schéma les déclare). */
+export type SitePage = z.infer<typeof enginePageSchema> & { parent?: string; hidden?: boolean };
 
 export const themeSchema = z
   .object({
@@ -498,11 +547,11 @@ function checkDocument(doc: SiteDocument, ctx: z.RefinementCtx) {
 }
 
 /** Document d'un usage : ses blocs et ses types de page, avec les contrôles transverses du moteur. */
-export const documentSchemaOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K) =>
+export const documentSchemaOf = <B extends z.ZodType, K extends z.ZodType>(block: B, kind: K, options: { maxPages?: number; pageFields?: z.ZodRawShape } = {}) =>
   z
     .object({
       theme: themeSchema,
-      pages: z.array(pageOf(block, kind)).min(1).max(SITE_LIMITS.pages),
+      pages: z.array(pageOf(block, kind, options.pageFields)).min(1).max(options.maxPages ?? SITE_LIMITS.pages),
     })
     .strict()
     .superRefine((doc, ctx) => checkDocument(doc as unknown as SiteDocument, ctx));
@@ -563,8 +612,8 @@ export function backgroundsOf(doc: SiteDocument): TextOnBackground[] {
 }
 
 /** Emplacements où chaque image est utilisée : thème (logo, en-tête, fond), page › bande › bloc. */
-export function assetUsagesOf(doc: SiteDocument): { assetId: string; where: string }[] {
-  const out: { assetId: string; where: string }[] = [];
+export function assetUsagesOf(doc: SiteDocument): { assetId: string; where: string; pdf?: true }[] {
+  const out: { assetId: string; where: string; pdf?: true }[] = [];
   const add = (assetId: string | undefined, where: string) => assetId && out.push({ assetId, where });
   const bg = (b: SiteBackground | undefined, where: string) => b?.kind === "image" && add(b.assetId, where);
   add(doc.theme.logoAssetId, "thème › logo");
@@ -576,6 +625,7 @@ export function assetUsagesOf(doc: SiteDocument): { assetId: string; where: stri
       bg(section.background, `${band} › fond`);
       section.blocks.forEach((block, b) => {
         const at = `${band} › bloc ${b + 1} (${block.kind})`;
+        if (block.kind === "document") out.push({ assetId: block.assetId, where: at, pdf: true });
         if (block.kind === "image") add(block.image.assetId, at);
         if (block.kind === "gallery") block.images.forEach((i) => add(i.assetId, at));
         if (block.kind === "cards") block.cards.forEach((c) => add(c.image?.assetId, at));
@@ -600,6 +650,7 @@ export function remapAssetIds(doc: SiteDocument, map: ReadonlyMap<string, string
     for (const section of page.sections) {
       bg(section.background);
       for (const block of section.blocks) {
+        if (block.kind === "document") block.assetId = id(block.assetId);
         if (block.kind === "image") block.image.assetId = id(block.image.assetId);
         if (block.kind === "gallery") block.images.forEach((i) => void (i.assetId = id(i.assetId)));
         if (block.kind === "cards") block.cards.forEach((c) => c.image && void (c.image.assetId = id(c.image.assetId)));

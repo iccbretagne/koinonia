@@ -38,6 +38,11 @@ vi.mock("@/modules/portal/auth", () => ({
   isPortalVisible: async (session: { user: { isSuperAdmin: boolean; churchRoles: { role: string; churchId: string }[] } }, churchId?: string | null) =>
     !!churchId && (session.user.isSuperAdmin || session.user.churchRoles.some((r) => r.churchId === "church-1" && ["ADMIN", "SECRETARY"].includes(r.role))),
 }));
+// Guide du conseiller (spec 094) : même principe, les droits sont testés dans le module integration.
+vi.mock("@/modules/integration/auth", () => ({
+  isGuideVisible: async (session: { user: { isSuperAdmin: boolean; churchRoles: { role: string; churchId: string }[] } }, churchId?: string | null) =>
+    !!churchId && (session.user.isSuperAdmin || session.user.churchRoles.some((r) => r.churchId === "church-1" && ["ADMIN", "SECRETARY"].includes(r.role))),
+}));
 // Candidatures (spec 077) : seul le câblage du lien est vérifié ici ; les règles d'accès sont
 // testées dans le module serving. Gestionnaires : Super Admin et Admin.
 vi.mock("@/modules/serving/auth", () => ({
@@ -215,7 +220,8 @@ describe("AuthLayout — props de navigation", () => {
     const known = [
       "/demandes/questionnaires",
       "/finances/statistiques",
-      // Écran ajouté par la spec 094.
+      // Écrans ajoutés par la spec 094.
+      "/personnes/integration/guide",
       "/personnes/portail-accueil",
       "/demandes",
       // Vue pastorale = filtre de la navigation commune : Familles (site externe) en fait partie.
