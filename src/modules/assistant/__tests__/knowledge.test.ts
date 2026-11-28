@@ -140,7 +140,7 @@ describe("base de connaissances fournie (spec 075)", () => {
     const keys = (predicates: string[], modules?: string[]) =>
       viewerEntries(BUILTIN_ENTRIES, viewerFor("STAR", { predicates, modules })).visible.map((e) => e.key).filter((k) => k.startsWith("KB-PORTAIL"));
     expect(keys([])).toEqual([]);
-    expect(keys(["portalEditor"])).toEqual(["KB-PORTAIL", "KB-PORTAIL-QR", "KB-PORTAIL-MASQUE"]);
+    expect(keys(["portalEditor"])).toEqual(["KB-PORTAIL", "KB-PORTAIL-QR", "KB-PORTAIL-MASQUE", "KB-PORTAIL-IA"]);
     expect(keys(["portalEditor", "portalPublisher"])).toContain("KB-PORTAIL-PUB");
     expect(keys(["portalEditor", "portalPublisher"], ["core"])).toEqual([]);
   });
@@ -150,7 +150,7 @@ describe("base de connaissances fournie (spec 075)", () => {
       viewerEntries(BUILTIN_ENTRIES, viewerFor("STAR", { predicates, modules })).visible.map((e) => e.key).filter((k) => k.startsWith("KB-GUIDE"));
     expect(keys([])).toEqual([]);
     expect(keys(["guideReader"])).toEqual(["KB-GUIDE"]);
-    expect(keys(["guideReader", "guideEditor"])).toEqual(["KB-GUIDE", "KB-GUIDE-REDIGER", "KB-GUIDE-DOCUMENTS"]);
+    expect(keys(["guideReader", "guideEditor"])).toEqual(["KB-GUIDE", "KB-GUIDE-REDIGER", "KB-GUIDE-DOCUMENTS", "KB-GUIDE-IA"]);
     expect(keys(["guideReader", "guideEditor"], ["core"])).toEqual([]);
   });
 

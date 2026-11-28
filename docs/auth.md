@@ -214,6 +214,12 @@ propriétaire :
 
 ### Connexion des assistants IA (MCP, spec 081, ADR-0029)
 
+**Portail d'accueil et guide du conseiller (spec 094).** Les outils de contenu ne sont proposés
+qu'avec la portée `write`, aux comptes qui préparent le portail (`portalEditor`, publication avec
+`portalPublisher`) ou rédigent le guide (`guideEditor`) ; `getPortalAccess` / `getGuideAccess` sont
+revérifiés à chaque appel, aperçu et confirmation. Un lecteur du guide n'a aucun outil. Aucun ne
+lit ni n'écrit un dossier d'intégration, une demande ou une donnée personnelle.
+
 Seule exception à « la session NextAuth est la seule authentification » : le serveur MCP
 (`/api/mcp/server`) accepte un **jeton d'accès OAuth** délivré par Koinonia lui-même, et rien
 d'autre n'accepte ce jeton.

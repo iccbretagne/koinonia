@@ -542,3 +542,23 @@ describe("confirmation", () => {
     expect(svc.unpublishSite).toHaveBeenCalled();
   });
 });
+
+describe("lots : portions lues dans le document intermédiaire", () => {
+  const band = (title: string) => ({ background: { kind: "none" }, textColor: "text", blocks: [{ kind: "heading", title }] });
+
+  it.each([
+    ["bande 0 deux fois", { target: "band", band: 0 }],
+    ["bande 0 puis bloc 0 de la nouvelle bande 0", { target: "block", band: 0, block: 0 }],
+  ])("%s : le second élément modifié entre-temps fait refuser", async (_name, second) => {
+    const home = draft.pages[0];
+    home.sections = [band("Premier"), band("Deuxième"), band("Troisième")] as never;
+    const operations = [
+      { type: "block", op: "delete", target: "band", page: home.slug, band: 0 },
+      { type: "block", op: "delete", page: home.slug, ...second },
+    ];
+    const shown = await parsedPreview("edit_ticketing_site_batch", { event: "tk-1", operations });
+    expect(shown.text).toContain("Deuxième");
+    (draft.pages[0].sections[1].blocks[0] as { title: string }).title = "Changé ailleurs";
+    expect((await confirm("edit_ticketing_site_batch")).text).toContain("ont changé");
+  });
+});

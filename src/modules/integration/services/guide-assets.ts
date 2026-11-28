@@ -31,7 +31,11 @@ export interface GuideAssetMeta {
   name?: string;
 }
 
-export async function uploadGuideAsset(churchId: string, userId: string, buffer: Buffer, meta: GuideAssetMeta) {
+/** Plafond de fichiers en attente de confirmation (aperçus de l'assistant IA). */
+export const MAX_PENDING_GUIDE_ASSETS = 10;
+
+/** Vérifie, traite et stocke le fichier sous une ligne « en attente » (invisible, purgée si non confirmée). */
+export async function stageGuideAsset(churchId: string, userId: string, buffer: Buffer, meta: GuideAssetMeta) {
   const pdf = meta.kind === "pdf";
   const alt = clean(meta.alt);
   const name = clean(meta.name).slice(0, 120);
@@ -65,17 +69,48 @@ export async function uploadGuideAsset(churchId: string, userId: string, buffer:
     : [{ w: 0, key: `${base}.pdf`, data: buffer, mime: "application/pdf" }];
   try {
     for (const file of files) await storeFile(file.key, file.data, file.mime);
-    await prisma.integrationGuideAsset.update({
-      where: { id: asset.id },
-      data: { key: files[files.length - 1].key, ...(processed && { variants: files.map((f) => ({ w: f.w, key: f.key, bytes: f.data.length })) }) },
-    });
+    await prisma.integrationGuideAsset.update({ where: { id: asset.id }, data: { variants: files.map((f) => ({ w: f.w, key: f.key, bytes: f.data.length })) } });
   } catch (error) {
     await Promise.all(files.map((f) => deleteFile(f.key).catch(() => undefined)));
     await prisma.integrationGuideAsset.delete({ where: { id: asset.id } }).catch(() => undefined);
     throw error;
   }
-  await logAudit({ userId, churchId, action: "CREATE", entityType: "IntegrationGuideAsset", entityId: asset.id, details: { kind: meta.kind, bytes } });
+  return { id: asset.id, kind: meta.kind, name: name || (pdf ? "Document" : ""), alt: pdf ? "" : alt, width: processed?.width ?? 0, height: processed?.height ?? 0, bytes };
+}
+
+/** Finalise un fichier en attente du guide de `churchId` ; refuse s'il a été purgé entre-temps. */
+export async function confirmGuideAsset(churchId: string, assetId: string, userId: string) {
+  const asset = await prisma.integrationGuideAsset.findFirst({ where: { id: assetId, guide: { churchId }, key: "pending" } });
+  const variants = variantList(asset?.variants);
+  if (!asset || !variants.length) throw new ApiError(409, "Le fichier en attente n'existe plus (purgé ou déjà confirmé)");
+  await prisma.integrationGuideAsset.update({ where: { id: assetId }, data: { key: variants[variants.length - 1].key } });
+  await logAudit({ userId, churchId, action: "CREATE", entityType: "IntegrationGuideAsset", entityId: assetId, details: { kind: asset.kind === "PDF" ? "pdf" : "image", bytes: asset.bytes } });
   return { id: asset.id };
+}
+
+/** Dépôt direct (écran) : traitement puis confirmation immédiate. */
+export async function uploadGuideAsset(churchId: string, userId: string, buffer: Buffer, meta: GuideAssetMeta) {
+  const staged = await stageGuideAsset(churchId, userId, buffer, meta);
+  return confirmGuideAsset(churchId, staged.id, userId);
+}
+
+export async function guideAssetState(churchId: string, assetId: string): Promise<{ pending: boolean } | null> {
+  const row = await prisma.integrationGuideAsset.findFirst({ where: { id: assetId, guide: { churchId } }, select: { key: true } });
+  return row && { pending: row.key === "pending" };
+}
+
+export function pendingGuideAssetCount(churchId: string): Promise<number> {
+  return prisma.integrationGuideAsset.count({ where: { guide: { churchId }, key: "pending" } });
+}
+
+/** Fichiers jamais confirmés depuis plus d'une heure : supprimés, fichiers et lignes. */
+export async function purgePendingGuideAssets(now = new Date()): Promise<number> {
+  const stale = await prisma.integrationGuideAsset.findMany({ where: { key: "pending", createdAt: { lt: new Date(now.getTime() - 60 * 60 * 1000) } }, select: { id: true, variants: true } });
+  for (const row of stale) {
+    for (const v of variantList(row.variants)) await deleteFile(v.key).catch(() => undefined);
+    await prisma.integrationGuideAsset.deleteMany({ where: { id: row.id, key: "pending" } });
+  }
+  return stale.length;
 }
 
 /** Bibliothèque du rédacteur, avec les emplois de chaque fichier. */

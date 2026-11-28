@@ -69,6 +69,12 @@ export async function getGuideDraft(churchId: string, userId: string): Promise<G
   };
 }
 
+/** Instantané publié entier (masqués compris), pour le comparer au brouillon : rédacteurs seulement. */
+export async function publishedGuideDocument(churchId: string): Promise<SiteDocument | null> {
+  const row = await prisma.integrationGuide.findUnique({ where: { churchId }, select: { published: true } });
+  return readGuideDocument(row?.published);
+}
+
 /** Ce que voit un lecteur, ou `null` (jamais publié ou retiré). Le brouillon n'est jamais lu. */
 export async function getPublishedGuide(churchId: string): Promise<GuidePublishedView | null> {
   const row = await prisma.integrationGuide.findUnique({ where: { churchId }, select: { published: true, publishedAt: true } });

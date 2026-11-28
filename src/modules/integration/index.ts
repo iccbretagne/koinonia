@@ -66,8 +66,19 @@ export type { RequestHistoryEntry } from "./services/family-history";
 // Guide du conseiller (spec 094)
 export { getGuideAccess, isGuideVisible, requireGuideRead, requireGuideEdit } from "./auth";
 export type { GuideAccess } from "./auth";
-export { getGuideDraft, getPublishedGuide, saveGuideDraft, publishGuide, unpublishGuide } from "./services/guide";
+export { getGuideDraft, getPublishedGuide, publishedGuideDocument, saveGuideDraft, publishGuide, unpublishGuide } from "./services/guide";
 export type { GuideDraftView, GuidePublishedView } from "./services/guide";
-export { uploadGuideAsset, listGuideAssets, deleteGuideAsset, readGuideAsset } from "./services/guide-assets";
+export {
+  MAX_PENDING_GUIDE_ASSETS,
+  confirmGuideAsset,
+  deleteGuideAsset,
+  guideAssetState,
+  listGuideAssets,
+  pendingGuideAssetCount,
+  purgePendingGuideAssets,
+  readGuideAsset,
+  stageGuideAsset,
+  uploadGuideAsset,
+} from "./services/guide-assets";
 
 export { integrationModule } from "./manifest";

@@ -100,6 +100,12 @@ export function isDataRefusal(result: DataResult): result is DataRefusal {
 // « étiquettes » (U+E0000–E007F), invisibles, servent à cacher des consignes : retirés.
 const INVISIBLE = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}]/gu;
 
+/**
+ * Contenu rédigé à plusieurs lignes renvoyé à un assistant IA pour être réécrit (portail, guide) :
+ * caractères invisibles retirés, retours à la ligne et ponctuation conservés.
+ */
+export const stripInvisible = (text: string) => text.split("\n").map((line) => line.replace(INVISIBLE, " ")).join("\n");
+
 /** Coupe à `max` caractères (points de code, jamais au milieu d'un emoji), avec « … ». */
 function bound(text: string, max: number): string {
   const chars = Array.from(text);

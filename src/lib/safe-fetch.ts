@@ -2,6 +2,7 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import https from "node:https";
 import { isIP } from "node:net";
 import { ApiError } from "@/lib/errors";
+import { PDF_MAX_BYTES } from "@/lib/pdf";
 
 /**
  * Téléchargement d'une image par URL, protégé contre le SSRF : https seulement (port 443), nom résolu
@@ -89,13 +90,45 @@ export interface FetchDeps {
 const realDeps: FetchDeps = { resolve: (host) => dnsLookup(host, { all: true, verbatim: true }), request: https.request };
 const IMAGE_TYPES = /^image\/(jpeg|png|webp|svg\+xml)(;|$)/i;
 
-export async function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = FETCH_LIMITS): Promise<Buffer> {
+interface Expected {
+  /** « d'image », « de document ». */
+  of: string;
+  types: RegExp;
+  accept: string;
+  wrongType: string;
+  tooBig: string;
+}
+const IMAGE: Expected = {
+  of: "d'image",
+  types: IMAGE_TYPES,
+  accept: "image/jpeg,image/png,image/webp,image/svg+xml",
+  wrongType: "L'adresse ne renvoie pas une image (JPEG, PNG, WebP ou SVG)",
+  tooBig: "Image trop lourde (8 Mo au plus)",
+};
+const PDF: Expected = {
+  of: "de document",
+  types: /^application\/(pdf|octet-stream)(;|$)/i,
+  accept: "application/pdf",
+  wrongType: "L'adresse ne renvoie pas un document PDF",
+  tooBig: "Document trop lourd (10 Mo au plus)",
+};
+
+export function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = FETCH_LIMITS): Promise<Buffer> {
+  return safeFetch(rawUrl, IMAGE, deps, limits);
+}
+
+/** Même garde que pour une image ; l'appelant vérifie le contenu (`isPdf`). */
+export function safeFetchPdf(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = { ...FETCH_LIMITS, maxBytes: PDF_MAX_BYTES }): Promise<Buffer> {
+  return safeFetch(rawUrl, PDF, deps, limits);
+}
+
+async function safeFetch(rawUrl: string, expected: Expected, deps: Partial<FetchDeps>, limits: { maxBytes: number; timeoutMs: number }): Promise<Buffer> {
   const { resolve, request } = { ...realDeps, ...deps };
   let url: URL;
   try {
     url = new URL(rawUrl);
   } catch {
-    return fail("Adresse d'image invalide");
+    return fail(`Adresse ${expected.of} invalide`);
   }
   if (url.protocol !== "https:") fail("Adresse refusée : https uniquement");
   if (url.username || url.password) fail("Adresse refusée : pas d'identifiants dans l'adresse");
@@ -108,10 +141,10 @@ export async function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = 
     try {
       addresses = await resolve(host);
     } catch {
-      return fail("Adresse d'image introuvable (nom inconnu)");
+      return fail(`Adresse ${expected.of} introuvable (nom inconnu)`);
     }
   }
-  if (!addresses.length) fail("Adresse d'image introuvable (nom inconnu)");
+  if (!addresses.length) fail(`Adresse ${expected.of} introuvable (nom inconnu)`);
   if (addresses.some((a) => !isPublicIp(a.address))) fail("Adresse refusée : elle pointe vers un réseau privé ou réservé");
   const target = addresses[0];
 
@@ -133,7 +166,7 @@ export async function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = 
         path: `${url.pathname}${url.search}`,
         method: "GET",
         servername: isIP(host) ? undefined : host,
-        headers: { Host: url.host, Accept: "image/jpeg,image/png,image/webp,image/svg+xml", "User-Agent": "Koinonia-site-image/1.0" },
+        headers: { Host: url.host, Accept: expected.accept, "User-Agent": "Koinonia-site-image/1.0" },
         // Épinglage : la connexion part vers l'adresse vérifiée, jamais vers une seconde résolution.
         lookup: ((_h: string, options: { all?: boolean }, cb: (...a: unknown[]) => void) => {
           if (options?.all) cb(null, [{ address: target.address, family: target.family }]);
@@ -144,13 +177,13 @@ export async function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = 
         const status = res.statusCode ?? 0;
         if (status >= 300 && status < 400) return done(new ApiError(400, "Adresse refusée : les redirections ne sont pas suivies"));
         if (status !== 200) return done(new ApiError(400, `Téléchargement impossible (réponse ${status})`));
-        if (!IMAGE_TYPES.test(String(res.headers["content-type"] ?? ""))) return done(new ApiError(400, "L'adresse ne renvoie pas une image (JPEG, PNG, WebP ou SVG)"));
-        if (Number(res.headers["content-length"] ?? 0) > limits.maxBytes) return done(new ApiError(400, "Image trop lourde (8 Mo au plus)"));
+        if (!expected.types.test(String(res.headers["content-type"] ?? ""))) return done(new ApiError(400, expected.wrongType));
+        if (Number(res.headers["content-length"] ?? 0) > limits.maxBytes) return done(new ApiError(400, expected.tooBig));
         const chunks: Buffer[] = [];
         let total = 0;
         res.on("data", (chunk: Buffer) => {
           total += chunk.length;
-          if (total > limits.maxBytes) return done(new ApiError(400, "Image trop lourde (8 Mo au plus)"));
+          if (total > limits.maxBytes) return done(new ApiError(400, expected.tooBig));
           chunks.push(chunk);
         });
         res.on("end", () => done(null, Buffer.concat(chunks)));
