@@ -35,6 +35,8 @@ export const prismaMock = {
   planning: createModelMock(),
   auditLog: createModelMock(),
   givingPage: createModelMock(),
+  churchPortal: createModelMock(),
+  churchPortalAsset: createModelMock(),
   notification: createModelMock(),
   notificationEmailPreference: createModelMock(),
   notificationPushPreference: createModelMock(),

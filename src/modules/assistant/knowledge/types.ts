@@ -14,6 +14,7 @@
  * - `pastoral` : profil pastoral dans l'église courante
  * - `announcementSheet` : lecture de la trame des annonces (`canReadAnnouncementSheet`)
  * - `ticketingSites` : sites d'événement actifs sur l'instance (spec 084, drapeau `TICKETING_SITES_ENABLED`) ; coupés par défaut
+ * - `portalEditor`, `portalPublisher` : préparer / publier le portail d'accueil (spec 094)
  * - `mediaGallery` : accès à la galerie médias (`requireMediaGalleryAccess`, spec 080)
  */
 export const PREDICATES = [
@@ -33,6 +34,10 @@ export const PREDICATES = [
   "forms",
   /** Gère au moins une campagne de collecte de l'église, ou a `campaigns:manage`, spec 090. */
   "campaignManager",
+  /** Prépare le portail d'accueil (`getPortalAccess().edit`, spec 094). */
+  "portalEditor",
+  /** Publie et retire le portail d'accueil (`getPortalAccess().publish`). */
+  "portalPublisher",
 ] as const;
 export type Predicate = (typeof PREDICATES)[number];
 

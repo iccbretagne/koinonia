@@ -295,6 +295,23 @@ d'autre n'accepte ce jeton.
 
 ---
 
+### Portail d'accueil (spec 094)
+
+`getPortalAccess(session, churchId)` (`src/modules/portal/auth.ts`) répond `{ edit, publish }`,
+résolu côté serveur à chaque appel :
+
+| Compte | Préparer (brouillon, images, aperçu) | Publier / retirer |
+|---|---|---|
+| Super Admin, Admin, Secrétaire (`portal:publish`) | oui | oui |
+| Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
+| Membre de ce département (responsabilité ou fiche STAR liée) | oui | non |
+| Autres | non | non |
+
+Gardes : `requirePortalEdit` / `requirePortalPublish` (et leurs variantes « église courante »).
+Sans aucun droit, ou depuis une autre église : **404**. La consultation publique `/bienvenue/<slug>`
+et ses images (`/api/portal/public/…`) sont sans session : elles ne lisent que la version publiée,
+ne posent aucun cookie et sont limitées en débit pour les images.
+
 ### Gardes propres au module audio (`@/modules/audio/auth`)
 
 Ces trois gardes sont des règles du domaine audio, pas de l'infrastructure d'authentification :
