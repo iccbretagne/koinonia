@@ -312,6 +312,23 @@ Sans aucun droit, ou depuis une autre église : **404**. La consultation publiqu
 et ses images (`/api/portal/public/…`) sont sans session : elles ne lisent que la version publiée,
 ne posent aucun cookie et sont limitées en débit pour les images.
 
+### Guide du conseiller (spec 094)
+
+Contenu privé du module `integration`, sans permission propre. `getGuideAccess(session, churchId)`
+(`src/modules/integration/auth.ts`) répond `{ read, edit }` :
+
+| Compte | Lire la version publiée | Rédiger, déposer des fichiers, publier, retirer |
+|---|---|---|
+| Super Admin, Admin, Secrétaire (`integration:manage`) | oui | oui |
+| Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
+| Équipe des départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) | oui | non |
+| Berger de famille affecté | oui | non |
+| Autres | non | non |
+
+Gardes : `requireGuideRead` / `requireGuideEdit` (et `requireCurrentGuide…`). Sans droit de
+lecture ou depuis une autre église : **404** ; un lecteur qui tente de rédiger : **403**. Chaque
+page, chaque image et chaque PDF revérifie le droit ; aucune route n'est publique.
+
 ### Gardes propres au module audio (`@/modules/audio/auth`)
 
 Ces trois gardes sont des règles du domaine audio, pas de l'infrastructure d'authentification :

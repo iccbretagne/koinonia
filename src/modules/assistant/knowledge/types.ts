@@ -15,6 +15,7 @@
  * - `announcementSheet` : lecture de la trame des annonces (`canReadAnnouncementSheet`)
  * - `ticketingSites` : sites d'événement actifs sur l'instance (spec 084, drapeau `TICKETING_SITES_ENABLED`) ; coupés par défaut
  * - `portalEditor`, `portalPublisher` : préparer / publier le portail d'accueil (spec 094)
+ * - `guideReader`, `guideEditor` : lire / rédiger le guide du conseiller (`getGuideAccess`, spec 094)
  * - `mediaGallery` : accès à la galerie médias (`requireMediaGalleryAccess`, spec 080)
  */
 export const PREDICATES = [
@@ -38,6 +39,10 @@ export const PREDICATES = [
   "portalEditor",
   /** Publie et retire le portail d'accueil (`getPortalAccess().publish`). */
   "portalPublisher",
+  /** Lit le guide du conseiller (`getGuideAccess().read`, spec 094). */
+  "guideReader",
+  /** Rédige et publie le guide du conseiller (`getGuideAccess().edit`). */
+  "guideEditor",
 ] as const;
 export type Predicate = (typeof PREDICATES)[number];
 

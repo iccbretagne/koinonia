@@ -92,3 +92,6 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
     churchStatus: z.enum(["VISITOR", "REGULAR", "ENGAGED"]).optional(),
   }),
 ]);
+
+/** Guide du conseiller (spec 094) : document, lecture, recherche, structure de départ. */
+export * from "./guide-schemas";

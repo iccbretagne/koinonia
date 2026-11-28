@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from "lucide-react";
-import { Button, Checkbox, IconButton, Input, Select } from "@/components/ui";
+import { Button, Checkbox, IconButton, Input, Select, Textarea } from "@/components/ui";
+import FileInput from "@/components/ui/FileInput";
 import {
   BANNER_LAYOUTS,
   BANNER_LAYOUT_LABEL,
@@ -23,6 +24,8 @@ import {
   JOURNEY_LABEL,
   PAGE_KINDS,
   PAGE_KIND_LABEL,
+  SCREEN_TARGETS,
+  SCREEN_TARGET_LABEL,
   SECTION_WIDTHS,
   SECTION_WIDTH_LABEL,
   SEPARATOR_STYLES,
@@ -34,6 +37,7 @@ import {
   type ButtonTarget,
   type JourneyLinks,
   type JourneyTarget,
+  type ScreenTarget,
   type SiteBlock,
   type SiteBlockKind,
   type SiteButton,
@@ -50,8 +54,15 @@ import { BackgroundFields, ImageField, ParsedTextarea, linesOf, paletteOptions, 
  * l'enregistrement.
  */
 
+export interface EditorDocuments {
+  readonly list: readonly { id: string; name: string }[];
+  readonly upload: (file: File, title: string, then: (id: string) => void) => void;
+}
+
 export interface EditorUsage {
-  readonly usage: "event" | "portal";
+  readonly usage: "event" | "portal" | "guide";
+  /** Documents PDF disponibles (guide). */
+  readonly documents?: EditorDocuments;
   /** Démarches disponibles (portail) : les autres sont signalées. */
   readonly journeys?: JourneyLinks;
   /** Formulaires ouverts au public, proposés comme destination. */
@@ -61,7 +72,7 @@ const Usage = createContext<EditorUsage>({ usage: "event" });
 
 const UNAVAILABLE = "Démarche indisponible pour l'instant : rien ne s'affichera au public.";
 /** Destination proposée par défaut à l'ajout d'un bouton. */
-const defaultTarget = (usage: EditorUsage["usage"]): ButtonTarget => (usage === "portal" ? { journey: "family" } : { booking: true });
+const defaultTarget = (usage: EditorUsage["usage"]): ButtonTarget => (usage === "portal" ? { journey: "family" } : usage === "guide" ? { screen: "dossiers" } : { booking: true });
 
 type Edit = (fn: (d: SiteDocument) => void) => void;
 const ICON_OPTIONS = SITE_ICONS.map((i) => ({ value: i, label: i }));
@@ -69,9 +80,11 @@ const BLOCK_LABEL: Record<SiteBlockKind, string> = {
   hero: "Bandeau d'accueil", richText: "Texte", image: "Image", gallery: "Galerie", palette: "Palette de couleurs", cards: "Cartes",
   doDont: "À faire / à éviter", icons: "Pictogrammes", faq: "Questions fréquentes", button: "Bouton", banner: "Bannière", separator: "Séparateur",
   heading: "Titre de section", schedule: "Rendez-vous de la semaine", links: "Tuiles de liens", channel: "Chaîne WhatsApp",
+  checklist: "Liste à cocher", verse: "Verset", snippet: "Message à copier", document: "Document PDF",
 };
+const GUIDE_ONLY: readonly SiteBlockKind[] = ["checklist", "verse", "snippet", "document"];
 const kindOptions = (usage: EditorUsage["usage"]) =>
-  (Object.keys(BLOCK_LABEL) as SiteBlockKind[]).filter((k) => usage === "portal" || k !== "channel").map((k) => ({ value: k, label: BLOCK_LABEL[k] }));
+  (Object.keys(BLOCK_LABEL) as SiteBlockKind[]).filter((k) => (k === "channel" ? usage === "portal" : !GUIDE_ONLY.includes(k) || usage === "guide")).map((k) => ({ value: k, label: BLOCK_LABEL[k] }));
 
 function swap<T>(list: T[], i: number, dir: -1 | 1) {
   const j = i + dir;
@@ -108,6 +121,7 @@ const COMMON_TARGET_KINDS = [
 const TARGET_KINDS = {
   event: [{ value: "booking", label: "Page d'inscription" }, ...COMMON_TARGET_KINDS],
   portal: [{ value: "journey", label: "Démarche de l'église" }, ...COMMON_TARGET_KINDS],
+  guide: [{ value: "screen", label: "Écran de Koinonia" }, ...COMMON_TARGET_KINDS],
 };
 const STYLE_OPTIONS = BUTTON_STYLES.map((v) => ({ value: v, label: BUTTON_STYLE_LABEL[v] }));
 
@@ -163,10 +177,11 @@ function TargetFields({ target, onChange, pages, anchors }: { readonly target: B
         options={TARGET_KINDS[usage]}
         onChange={(e) => {
           const k = e.target.value;
-          onChange(k === "booking" ? { booking: true } : k === "journey" ? { journey: "family" } : k === "page" ? { page: pages[0]?.slug ?? "" } : k === "url" ? { url: "https://" } : k === "mailto" ? { mailto: "" } : k === "tel" ? { tel: "" } : { anchor: anchors[0] ?? "" });
+          onChange(k === "screen" ? { screen: "dossiers" } : k === "booking" ? { booking: true } : k === "journey" ? { journey: "family" } : k === "page" ? { page: pages[0]?.slug ?? "" } : k === "url" ? { url: "https://" } : k === "mailto" ? { mailto: "" } : k === "tel" ? { tel: "" } : { anchor: anchors[0] ?? "" });
         }}
       />
       {"journey" in target && <JourneyFields target={target} onChange={onChange} />}
+      {"screen" in target && <Select label="Écran" value={target.screen} options={choices(SCREEN_TARGETS, SCREEN_TARGET_LABEL)} onChange={(e) => onChange({ screen: e.target.value as ScreenTarget })} />}
       {kind === "page" && <Select label="Page" value={String(value)} options={pages.map((p) => ({ value: p.slug, label: p.title }))} onChange={(e) => onChange({ page: e.target.value })} />}
       {kind === "url" && <Input label="Adresse https" value={String(value)} maxLength={500} onChange={(e) => onChange({ url: e.target.value })} />}
       {kind === "mailto" && <Input label="Adresse email" type="email" value={String(value)} maxLength={200} onChange={(e) => onChange({ mailto: e.target.value })} />}
@@ -225,12 +240,16 @@ function newBlock(kind: SiteBlockKind, usage: EditorUsage["usage"], firstImage?:
     case "doDont": return { kind, doTitle: "À faire", doItems: ["Élément"], dontTitle: "À éviter", dontItems: ["Élément"] };
     case "icons": return { kind, items: [{ icon: "star", label: "Libellé" }] };
     case "faq": return { kind, items: [{ question: "Question", answer: "Réponse" }] };
-    case "button": return { kind, label: usage === "portal" ? "En savoir plus" : "Je m'inscris", target: defaultTarget(usage) };
+    case "button": return { kind, label: usage === "event" ? "Je m'inscris" : "En savoir plus", target: defaultTarget(usage) };
     case "banner": return { kind, background: { kind: "color", color: "primary" }, title: "Titre" };
     case "separator": return { kind, style: "line" };
     case "heading": return { kind, title: "Titre de section" };
     case "schedule": return { kind, rows: [{ icon: "calendar", day: "Dimanche", title: "Culte", time: "10 h" }] };
     case "links": return { kind, items: [{ network: "web", label: "Libellé", target: { url: "https://exemple.org" } }] };
+    case "checklist": return { kind, items: ["Élément"] };
+    case "verse": return { kind, text: "Texte du verset", reference: "Référence" };
+    case "snippet": return { kind, title: "Message", text: "Votre message" };
+    case "document": return { kind, assetId: "", title: "Document" };
   }
 }
 
@@ -246,6 +265,32 @@ function ListEditor<T>({ items, max, add, onChange, render, what }: { readonly i
       ))}
       {items.length < max && <Button type="button" variant="secondary" size="sm" onClick={() => onChange([...items, add()])}>Ajouter {what} ({items.length}/{max})</Button>}
     </div>
+  );
+}
+
+function DocumentFields({ block, update }: { readonly block: Extract<SiteBlock, { kind: "document" }>; readonly update: (fn: (b: Extract<SiteBlock, { kind: "document" }>) => void) => void }) {
+  const { documents } = useContext(Usage);
+  return (
+    <>
+      <Input label="Titre du document" value={block.title} maxLength={120} onChange={(e) => update((b) => void (b.title = e.target.value))} />
+      <Input label="Précision" value={block.description ?? ""} maxLength={200} onChange={(e) => update((b) => void (b.description = e.target.value || undefined))} />
+      <Select
+        label="Fichier PDF"
+        error={block.assetId ? undefined : "Choisissez ou téléversez un PDF : sans fichier, le brouillon n'est pas enregistré."}
+        value={block.assetId}
+        options={[{ value: "", label: "Choisir un document du guide…" }, ...(documents?.list ?? []).map((d) => ({ value: d.id, label: d.name }))]}
+        onChange={(e) => update((b) => void (b.assetId = e.target.value))}
+      />
+      <FileInput
+        accept="application/pdf"
+        buttonLabel="Téléverser un PDF"
+        aria-label="Téléverser un PDF (10 Mo au plus)"
+        resetAfterSelect
+        onFiles={(files) => {
+          if (files[0]) documents?.upload(files[0], block.title, (id) => update((b) => void (b.assetId = id)));
+        }}
+      />
+    </>
   );
 }
 
@@ -438,6 +483,29 @@ function BlockForm({ block, update, tools, pages, anchors }: { readonly block: S
           />
         </>
       );
+    case "checklist":
+      return (
+        <>
+          <Input label="Titre" value={block.title ?? ""} maxLength={120} onChange={(e) => u<"checklist">((b) => void (b.title = e.target.value || undefined))} />
+          <ParsedTextarea label="Cases à cocher (une par ligne, 30 au plus)" hint="Rien n'est enregistré quand quelqu'un coche." value={block.items} format={(v) => v.join("\n")} parse={linesOf} onChange={(v) => u<"checklist">((b) => void (b.items = v))} />
+        </>
+      );
+    case "verse":
+      return (
+        <>
+          <Textarea label="Texte du verset" rows={3} value={block.text} maxLength={1000} onChange={(e) => u<"verse">((b) => void (b.text = e.target.value))} />
+          <Input label="Référence" value={block.reference} maxLength={80} onChange={(e) => u<"verse">((b) => void (b.reference = e.target.value))} />
+        </>
+      );
+    case "snippet":
+      return (
+        <>
+          <Input label="Nom du message" value={block.title} maxLength={120} onChange={(e) => u<"snippet">((b) => void (b.title = e.target.value))} />
+          <Textarea label="Message à copier" rows={5} value={block.text} maxLength={2000} onChange={(e) => u<"snippet">((b) => void (b.text = e.target.value))} />
+        </>
+      );
+    case "document":
+      return <DocumentFields block={block} update={(fn) => u<"document">(fn)} />;
     case "separator":
       return <Select label="Style" value={block.style} options={SEPARATOR_STYLES.map((s) => ({ value: s, label: { line: "Ligne", goldDiamond: "Losange", wave: "Vague" }[s] }))} onChange={(e) => u<"separator">((b) => void (b.style = e.target.value as typeof b.style))} />;
   }
@@ -490,6 +558,30 @@ function SectionEditor({ section, p, s, count, edit, tools, pages }: { readonly 
   );
 }
 
+function Sections({ doc, p, edit, tools }: { readonly doc: SiteDocument; readonly p: number; readonly edit: Edit; readonly tools: ImageTools }) {
+  const page = doc.pages[p];
+  if (page?.kind !== "content") return null;
+  return (
+    <>
+      {page.sections.map((section, s) => (
+        <SectionEditor key={s} section={section} p={p} s={s} count={page.sections.length} edit={edit} tools={tools} pages={doc.pages} />
+      ))}
+      {page.sections.length < SITE_LIMITS.sections && (
+        <Button type="button" variant="secondary" size="sm" onClick={() => edit((d) => void d.pages[p].sections.push({ background: { kind: "none" }, textColor: "text", blocks: [] }))}>Ajouter une bande ({page.sections.length}/{SITE_LIMITS.sections})</Button>
+      )}
+    </>
+  );
+}
+
+/** Bandes et blocs d'une seule page : l'éditeur du guide gère ses chapitres lui-même. */
+export function PageSections({ options, ...props }: { readonly doc: SiteDocument; readonly p: number; readonly edit: Edit; readonly tools: ImageTools; readonly options: EditorUsage }) {
+  return (
+    <Usage.Provider value={options}>
+      <Sections {...props} />
+    </Usage.Provider>
+  );
+}
+
 export default function SitePagesEditor({ doc, edit, tools, options = { usage: "event" } }: { readonly doc: SiteDocument; readonly edit: Edit; readonly tools: ImageTools; readonly options?: EditorUsage }) {
   const portal = options.usage === "portal";
   return (
@@ -503,16 +595,7 @@ export default function SitePagesEditor({ doc, edit, tools, options = { usage: "
           <Input label="Adresse de la page" value={page.slug} maxLength={40} onChange={(e) => edit((d) => void (d.pages[p].slug = e.target.value))} />
           {!portal && <Select label="Type" value={page.kind} options={PAGE_KINDS.map((k) => ({ value: k, label: PAGE_KIND_LABEL[k] }))} onChange={(e) => edit((d) => void (d.pages[p].kind = e.target.value as SitePage["kind"]))} />}
           <label className="flex min-h-11 items-center gap-3 text-[15px] text-ink"><Checkbox checked={page.inMenu} onChange={(e) => edit((d) => void (d.pages[p].inMenu = e.target.checked))} /> Dans le menu</label>
-          {page.kind === "content" && (
-            <>
-              {page.sections.map((section, s) => (
-                <SectionEditor key={s} section={section} p={p} s={s} count={page.sections.length} edit={edit} tools={tools} pages={doc.pages} />
-              ))}
-              {page.sections.length < SITE_LIMITS.sections && (
-                <Button type="button" variant="secondary" size="sm" onClick={() => edit((d) => void d.pages[p].sections.push({ background: { kind: "none" }, textColor: "text", blocks: [] }))}>Ajouter une bande ({page.sections.length}/{SITE_LIMITS.sections})</Button>
-              )}
-            </>
-          )}
+          {page.kind === "content" && <Sections doc={doc} p={p} edit={edit} tools={tools} />}
         </Box>
       ))}
       {doc.pages.length < SITE_LIMITS.pages && (

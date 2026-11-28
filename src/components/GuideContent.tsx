@@ -685,6 +685,14 @@ const FEATURES: Feature[] = [
     screenshotFile: "guide-portail-accueil.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "edit", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
+  {
+    name: "Guide du conseiller",
+    description: "Le guide privé de formation de l'équipe d'accueil, depuis /personnes/integration/guide : sommaire en chapitres et sous-chapitres, recherche, documents à télécharger. Il est lu par les membres des départements intégration et MSDP et par les bergers de famille, quel que soit leur rôle ; il est rédigé et publié par le responsable du département intégration, l'administration et le secrétariat (« Rédiger le guide » : brouillon, aperçu « Voir comme un lecteur », « Publier », « Retirer »). Les lecteurs ne voient que la version publiée. Rien n'est public, rien n'est indexé ni gardé hors ligne, et aucun suivi individuel de lecture n'est tenu. N'y écrivez aucune coordonnée personnelle.",
+    category: "Intégration",
+    screenshotTitle: "Guide du conseiller",
+    screenshotFile: "guide-conseiller.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "edit", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "read", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
 
   // ── Audio ────────────────────────────────────────────────────────────────
   {

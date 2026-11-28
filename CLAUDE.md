@@ -884,6 +884,27 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
   autre module) et leurs boutons **masqués** quand elles sont indisponibles. Annuaire des familles :
   `NEXT_PUBLIC_FAMILIES_URL` / `FAMILLES_URL`, sans défaut pour le portail
 
+**Spécificités du guide du conseiller** (spec 094, module `integration`, **aucune permission propre**) :
+- Contenu **privé** de formation de l'équipe d'accueil, `/personnes/integration/guide[/<chapitre>]`,
+  rédigé sur `…/guide/edit`. Droits résolus par `getGuideAccess` (`@/modules/integration/auth`) :
+  lecture pour les départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) et les
+  bergers affectés, quel que soit le rôle ; lecture, rédaction et publication pour
+  `integration:manage` et le responsable / adjoint d'un département `INTEGRATION`. Sans droit ou
+  autre église : 404 ; lecteur sur la rédaction : 403
+- `integration_guides` (brouillon + instantané publié) et `integration_guide_assets` (images WebP,
+  PDF vérifiés sur le contenu, 10 Mo, `src/lib/pdf.ts`). Le lecteur ne reçoit que la version
+  publiée sans ce qui est masqué (`readerDocument`) ; un fichier ne lui est servi que si elle le
+  montre, droits revérifiés à chaque téléchargement, `Cache-Control: private, no-store`, PDF en
+  pièce jointe
+- Jamais public : aucune route dans `routes.public`, pages non indexées, **exclues du cache du
+  service worker** (`public/sw.js`), aucun suivi individuel de lecture
+- Schéma propre sur le moteur partagé (`guideDocumentSchema`) : blocs `checklist`, `verse`,
+  `snippet`, `document`, destination `screen` (liste fermée, sans donner aucun droit), un niveau de
+  sous-chapitres, 40 pages. La billetterie et le portail refusent ces éléments ; le guide refuse
+  les leurs, et aucun usage ne peut référencer les fichiers d'un autre
+- Contenu initial générique en sept chapitres (`defaultGuideDocument`), sans coordonnée personnelle
+- Hors périmètre de ce lot : outils MCP du guide
+
 **Spécificités du module messages** (spec 071) :
 - `messages:publish` (Super Admin, Admin, Secrétaire) ouvre `/admin/messages` : publier, programmer,
   corriger et retirer un **message système** dans son église. Un message pour **toute l'instance**
