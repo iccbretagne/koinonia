@@ -60,6 +60,7 @@ Statuts possibles : `Proposé`, `Accepté`, `Rejeté`, `Déprécié`, `Remplacé
 | [0031](0031-sites-evenement-routage-par-hote.md) | Sites d'événement : routage par hôte et domaines dédiés | Accepté |
 | [0032](0032-campagnes-de-collecte.md) | Campagnes de collecte : module distinct de `forms`, définition JSON versionnée, réponses par code | Accepté |
 | [0033](0033-architecture-information-par-metier.md) | Architecture de l'information par métier, adresses par espace et politique de redirection | Accepté |
+| [0034](0034-moteur-de-pages-partage.md) | Un moteur de pages publiques partagé entre sites d'événement et portail d'accueil | Proposé |
 
 ## Note sur les ADR 0001–0003
 
