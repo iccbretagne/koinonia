@@ -17,6 +17,9 @@ import {
   withoutHidden,
   type SiteDocument,
   type SitePage,
+  type ButtonTarget,
+  type RichInline,
+  type SiteBlock,
 } from "@/lib/site-engine/site-schemas";
 
 export const GUIDE_MAX_PAGES = 40;
@@ -64,7 +67,44 @@ export const guideDocumentSchema = documentSchemaOf(guideBlockSchema, guidePageK
  */
 export function readerDocument(doc: SiteDocument): SiteDocument {
   const hidden = new Set(doc.pages.filter((p) => p.hidden).map((p) => p.slug));
-  return withoutHidden({ ...doc, pages: doc.pages.filter((p) => !p.hidden && !(p.parent && hidden.has(p.parent))) });
+  const shown = withoutHidden({ ...doc, pages: doc.pages.filter((p) => !p.hidden && !(p.parent && hidden.has(p.parent))) });
+  const slugs = new Set(shown.pages.map((p) => p.slug));
+  return { ...shown, pages: shown.pages.map((page) => withoutDeadLinks(page, slugs)) };
+}
+
+/** Boutons, cartes, tuiles et liens de texte visant un chapitre que le lecteur ne reçoit pas : retirés. */
+function withoutDeadLinks(page: SitePage, slugs: Set<string>): SitePage {
+  const ok = (t: ButtonTarget | undefined) => !t || !("page" in t) || slugs.has(t.page);
+  const inline = (parts: RichInline[]) => parts.map((part) => (part.href?.startsWith("page:") && !slugs.has(part.href.slice(5)) ? { ...part, href: undefined } : part));
+  const visible = (block: SiteBlock): SiteBlock | null => {
+    switch (block.kind) {
+      case "button":
+        return ok(block.target) ? block : null;
+      case "hero":
+        return { ...block, button: ok(block.button?.target) ? block.button : undefined, secondButton: ok(block.secondButton?.target) ? block.secondButton : undefined };
+      case "banner":
+        return { ...block, button: ok(block.button?.target) ? block.button : undefined };
+      case "cards": {
+        const cards = block.cards.filter((c) => ok(c.link));
+        return cards.length || !block.cards.length ? { ...block, cards } : null;
+      }
+      case "links": {
+        const items = block.items.filter((i) => ok(i.target));
+        return items.length || !block.items.length ? { ...block, items } : null;
+      }
+      case "schedule":
+        return { ...block, rows: block.rows.map((r) => (ok(r.link) ? r : { ...r, link: undefined })) };
+      case "richText":
+        return { ...block, content: block.content.map((node) => ("items" in node ? { ...node, items: node.items.map(inline) } : { ...node, children: inline(node.children) })) };
+      default:
+        return block;
+    }
+  };
+  const sections = page.sections.flatMap((section) => {
+    const blocks = section.blocks.flatMap((b) => visible(b) ?? []);
+    return blocks.length || !section.blocks.length ? [{ ...section, blocks }] : [];
+  });
+  return { ...page, sections };
 }
 
 /** Sommaire : chapitres dans l'ordre du document, chacun avec ses sous-chapitres. */

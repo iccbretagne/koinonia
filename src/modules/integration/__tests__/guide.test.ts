@@ -82,6 +82,24 @@ describe("document du guide (spec 094)", () => {
     expect(searchGuide(read, "secret-masque")).toEqual([]);
   });
 
+  it("le lecteur ne reçoit aucun bouton, carte, tuile ni lien vers un chapitre masqué", () => {
+    const source = doc();
+    const [home, other] = [source.pages[0], source.pages[source.pages.length - 1]];
+    other.hidden = true;
+    const to = { page: other.slug };
+    const kept = { page: home.slug };
+    block({ kind: "button", label: "BOUTON-MORT", target: to }, source);
+    block({ kind: "links", items: [{ label: "TUILE-MORTE", target: to }, { label: "TUILE-VIVE", target: kept }] }, source);
+    block({ kind: "cards", cards: [{ title: "CARTE-MORTE", link: to }] }, source);
+    block({ kind: "schedule", rows: [{ label: "LIGNE", link: to }] }, source);
+    block({ kind: "richText", content: [{ type: "p", children: [{ text: "TEXTE-GARDE", href: `page:${other.slug}` }] }] }, source);
+    const read = JSON.stringify(readerDocument(source));
+    expect(read).not.toContain(`"page":"${other.slug}"`);
+    expect(read).not.toContain(`page:${other.slug}`);
+    expect(read).not.toMatch(/BOUTON-MORT|TUILE-MORTE|CARTE-MORTE/);
+    for (const text of ["TUILE-VIVE", "LIGNE", "TEXTE-GARDE"]) expect(read).toContain(text);
+  });
+
   it("recherche sans accents ni casse", () => {
     const source = block({ kind: "text", markdown: "La prière d'accueil" });
     expect(searchGuide(source, "PRIERE D'ACCUEIL").map((h) => h.slug)).toContain(source.pages[0].slug);

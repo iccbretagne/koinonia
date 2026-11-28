@@ -3,10 +3,11 @@ import { ApiError } from "@/lib/errors";
 
 const guards = vi.hoisted(() => ({ requireCurrentGuideRead: vi.fn(), requireCurrentGuideEdit: vi.fn() }));
 vi.mock("@/modules/integration/auth", () => guards);
-const guide = vi.hoisted(() => ({ readGuideAsset: vi.fn(), deleteGuideAsset: vi.fn(), getPublishedGuide: vi.fn() }));
+const guide = vi.hoisted(() => ({ readGuideAsset: vi.fn(), deleteGuideAsset: vi.fn(), getPublishedGuide: vi.fn(), listGuideAssets: vi.fn(), uploadGuideAsset: vi.fn() }));
 vi.mock("@/modules/integration", () => guide);
 
 import { GET as getAsset } from "../assets/[assetId]/route";
+import { GET as listAssets } from "../assets/route";
 import { GET as getGuide } from "../route";
 
 const request = new Request("http://k.test/api/integration/guide/assets/a1");
@@ -38,6 +39,17 @@ describe("routes du guide du conseiller (spec 094)", () => {
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(guards.requireCurrentGuideRead).toHaveBeenCalledTimes(2);
     expect(guide.readGuideAsset).toHaveBeenCalledWith("church-1", "a1", expect.objectContaining({ editor: false }));
+  });
+
+  it("nom de fichier : ' ( ) * encodés (RFC 8187)", async () => {
+    guide.readGuideAsset.mockResolvedValue({ buffer: Buffer.from("%PDF-1.7"), kind: "pdf", name: "L'accueil (v2)*" });
+    expect((await getAsset(request, params)).headers.get("Content-Disposition")).toBe("attachment; filename*=UTF-8''L%27accueil%20%28v2%29%2A.pdf");
+  });
+
+  it("bibliothèque des fichiers : jamais mise en cache", async () => {
+    guards.requireCurrentGuideEdit.mockResolvedValue({ churchId: "church-1" });
+    guide.listGuideAssets.mockResolvedValue([]);
+    expect((await listAssets()).headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("image : privée et jamais mise en cache ; fichier absent ou hors version publiée : 404", async () => {
