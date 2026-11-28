@@ -9,6 +9,7 @@ import {
   describeSiteText,
   explainIssues,
   SITE_SUBJECTS,
+  PALETTE_KEYS,
   pageSchema,
   parseRichText,
   richTextToMarkdown,
@@ -207,8 +208,17 @@ const themePatch = z
   })
   .strict();
 
-const pageFields = pageSchema.pick({ title: true, slug: true, inMenu: true, kind: true }).partial();
-const bandFields = sectionSchema.pick({ background: true, textColor: true }).partial();
+// Sans valeur par défaut : modifier un seul champ d'une page ou d'une bande ne doit pas réinitialiser les autres.
+const pageFields = pageSchema
+  .pick({ title: true, slug: true, inMenu: true, kind: true })
+  .partial()
+  .extend({ inMenu: z.boolean().optional().describe("Page présente dans le menu") });
+const bandFields = z
+  .object({
+    background: backgroundSchema.optional(),
+    textColor: z.enum(PALETTE_KEYS).optional(),
+  })
+  .strict();
 
 const pageShape = {
   op: z.enum(["create", "update", "move", "delete"]),
