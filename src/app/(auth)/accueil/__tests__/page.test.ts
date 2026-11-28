@@ -39,7 +39,35 @@ vi.mock("@/modules/planning", () => ({
 }));
 
 // Bloc « À traiter » : testé à part (TodoBlock.test.ts), hors de ce rendu figé.
-vi.mock("../TodoBlock", () => ({ default: () => null }));
+vi.mock("../TodoBlock", () => ({ default: () => null, loadTodoQueues: async () => [] }));
+
+// Raccourcis (spec 093) : navigation dérivée des permissions accordées, sans équipe ; le calcul
+// lui-même est testé à part (home-shortcuts.test.ts). Rendu synchrone pour `renderToStaticMarkup`.
+vi.mock("@/lib/navigation-input", () => ({
+  loadNavigationInputOnce: async () => ({
+    nav: {
+      departments: granted.has("planning:department") ? [{ id: "d1", name: "Son", ministryName: "Technique" }] : [],
+      configLinks: [],
+      requestLinks: granted.has("members:view") ? [{ href: "/demandes", label: "Mes demandes" }] : [],
+      mediaLinks: granted.has("audio:listen") ? [{ href: "/medias/audio", label: "Audio" }] : [],
+      hasPlanningAccess: granted.has("planning:department"),
+      hasMyPlanning: granted.has("planning:view"),
+      hasAvailability: granted.has("planning:view"),
+      hasEventsAccess: granted.has("events:view"),
+      hasMembersAccess: granted.has("members:view"),
+    },
+  }),
+}));
+vi.mock("../home-teams", () => ({ loadHomeTeams: async () => ({}) }));
+vi.mock("../HomeShortcuts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../HomeShortcuts")>();
+  const { homeShortcuts } = await import("@/lib/home-shortcuts");
+  return {
+    ...actual,
+    default: ({ input }: { input: Parameters<typeof homeShortcuts>[0] }) =>
+      actual.ShortcutsSection({ shortcuts: homeShortcuts({ ...input, todoQueues: [] }) }),
+  };
+});
 
 const TodayPage = (await import("../page")).default;
 
@@ -71,6 +99,12 @@ const myPlanning = {
 
 function request(id: string, status: string, announcement: string | null = null) {
   return { id, status, type: "VISUEL", title: `Demande ${id}`, announcement: announcement ? { title: announcement } : null, submittedAt: at(3) };
+}
+
+/** Session d'un seul rôle dans l'église courante (le rôle principal décide des raccourcis). */
+function roleSession(role: "DEPARTMENT_HEAD" | "STAR" | "SECRETARY", overrides: Parameters<typeof createSession>[0] = {}) {
+  const base = createSession(overrides);
+  return { ...base, user: { ...base.user, churchRoles: base.user.churchRoles.map((r) => ({ ...r, role })) } };
 }
 
 async function html() {
@@ -110,13 +144,14 @@ describe("TodayPage", () => {
 
   it("responsable avec tous les accès", async () => {
     granted = new Set(["planning:view", "planning:department", "events:view", "members:view", "audio:listen"]);
+    mockSession.mockResolvedValue(roleSession("DEPARTMENT_HEAD", { name: "Jean Dupont" }));
     expect(await html()).toMatchSnapshot();
   });
 
   it("STAR : semaine de l'église, aucun service à venir, prénom du profil", async () => {
     granted = new Set(["planning:view"]);
     mockLoadMyPlanning.mockResolvedValue({ ...myPlanning, member: null, plannings: [planning("p-past", 1)], teamEvents: [] });
-    mockSession.mockResolvedValue(createSession({ name: "Luc", displayName: "Lucas" }));
+    mockSession.mockResolvedValue(roleSession("STAR", { name: "Luc", displayName: "Lucas" }));
     expect(await html()).toMatchSnapshot();
   });
 
@@ -125,6 +160,7 @@ describe("TodayPage", () => {
     mockLoadMyPlanning.mockResolvedValue(null);
     prismaMock.memberUserLink.findUnique.mockResolvedValue({ member: { firstName: "Zoé" } } as never);
     prismaMock.event.findMany.mockResolvedValue([] as never);
+    mockSession.mockResolvedValue(roleSession("STAR", { name: "Jean Dupont" }));
     expect(await html()).toMatchSnapshot();
   });
 
@@ -132,11 +168,11 @@ describe("TodayPage", () => {
     granted = new Set(["events:view", "members:view"]);
     mockLoadMyRequests.mockResolvedValue([request("r7", "REFUSEE")]);
     prismaMock.event.findMany.mockResolvedValue([] as never);
-    mockSession.mockResolvedValue(createSession({ name: null }));
+    mockSession.mockResolvedValue(roleSession("SECRETARY", { name: null }));
     expect(await html()).toMatchSnapshot();
   });
 
-  it("compte sans permission : seulement le profil", async () => {
+  it("compte sans permission : aucun raccourci (« Mon profil » n'en est plus un)", async () => {
     granted = new Set();
     mockSession.mockResolvedValue(createSession({ name: null }));
     expect(await html()).toMatchSnapshot();

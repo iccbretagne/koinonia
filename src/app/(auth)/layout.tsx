@@ -8,7 +8,7 @@ import AuthLayoutShell from "@/components/AuthLayoutShell";
 import SystemMessageBanner from "@/components/SystemMessageBanner";
 import type { RoleKey as TourRoleKey } from "@/lib/tour-steps";
 import { landingHref } from "@/lib/navigation";
-import { loadNavigationInput, currentPrimaryRole } from "@/lib/navigation-input";
+import { loadNavigationInputOnce, currentPrimaryRole } from "@/lib/navigation-input";
 import { registry } from "@/lib/registry";
 import { isPastoralView } from "@/lib/view-mode";
 import { churchLogoSources } from "@/modules/core/schemas";
@@ -122,7 +122,7 @@ export default async function AuthLayout({
 
   const churches = await switcherChurches(churchRoles, pastoralChurchIds);
   // Navigation de l'église courante (spec 092, lot 1) : calculée dans `src/lib/navigation-input.ts`.
-  const { nav, canAccessDashboard, hasStarPlanning, hasAnyNavigation } = await loadNavigationInput(
+  const { nav, canAccessDashboard, hasStarPlanning, hasAnyNavigation } = await loadNavigationInputOnce(
     session,
     currentChurchId,
     isPastoral

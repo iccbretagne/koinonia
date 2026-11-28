@@ -28,7 +28,7 @@ export const PRISE_EN_MAIN: readonly KnowledgeEntry[] = [
     title: "La page d'accueil",
     questions: ["À quoi sert l'accueil ?", "c'est quoi « Aujourd'hui »", "page d'accueil", "résumé de ma semaine"],
     answer:
-      "« Aujourd'hui » rassemble vos prochains services, les événements à venir, vos demandes en attente et des raccourcis vers vos espaces. Elle s'adapte à votre rôle.",
+      "« Aujourd'hui » rassemble vos prochains services, les événements à venir, vos demandes en attente et des raccourcis vers ce que vous faites le plus souvent selon votre rôle et vos équipes (au plus six), sans répéter la barre du bas ni une file « À traiter » qui attend.",
     href: paths.accueil(),
     hrefLabel: "Accueil",
     audience: ALL,

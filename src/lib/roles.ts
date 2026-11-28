@@ -134,7 +134,20 @@ export function primaryRole(
   churchId: string | null | undefined,
   isSuperAdmin: boolean
 ): Role {
-  if (isSuperAdmin) return "SUPER_ADMIN";
+  return rolesByPriority(churchRoles, churchId, isSuperAdmin)[0] ?? "STAR";
+}
+
+/**
+ * Rôles tenus dans l'église courante, dans l'ordre de `PRIMARY_ROLE_ORDER` (le premier est le
+ * rôle principal). Le Super Admin passe en tête. Présentation seule (raccourcis de l'Accueil,
+ * spec 093).
+ */
+export function rolesByPriority(
+  churchRoles: readonly { readonly churchId: string; readonly role: Role }[],
+  churchId: string | null | undefined,
+  isSuperAdmin: boolean
+): Role[] {
   const held = new Set(churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role));
-  return PRIMARY_ROLE_ORDER.find((r) => held.has(r)) ?? "STAR";
+  if (isSuperAdmin) held.add("SUPER_ADMIN");
+  return PRIMARY_ROLE_ORDER.filter((r) => held.has(r));
 }

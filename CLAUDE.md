@@ -369,7 +369,8 @@ l'application », absente une fois installée ; la carte d'Accueil se masque 30 
 **Accueil** (`/accueil`, `TODAY_HREF` dans `navigation.ts`) : page d'accueil commune à tous les
 rôles (« Aujourd'hui »), qui rassemble prochains services, événements à venir, demandes en attente
 et raccourcis à partir des données et fonctions déjà existantes — aucune nouvelle route ni règle
-métier.
+métier. Raccourcis (spec 093) : `homeShortcuts` (`src/lib/home-shortcuts.ts`, pure), rôle principal puis autres rôles et
+équipes, libellés de la navigation et de la palette, hors barre du bas et files non vides, six au plus.
 
 ## Rôles et permissions
 

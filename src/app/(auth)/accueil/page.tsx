@@ -1,20 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  CalendarCheck,
-  CalendarDays,
-  CalendarOff,
-  ChevronRight,
-  Church,
-  ClipboardList,
-  Headphones,
-  Inbox,
-  LayoutGrid,
-  Plus,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarDays, CalendarOff, ChevronRight, Church, ClipboardList, Inbox, Plus, Users } from "lucide-react";
 import { requireAuth, getCurrentChurchId, requireChurchPermission } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { registry } from "@/lib/registry";
@@ -36,7 +22,14 @@ import InstallCard from "./InstallCard";
 import PastoralDashboard from "./PastoralDashboard";
 import { cookies } from "next/headers";
 import { isPastoralView } from "@/lib/view-mode";
-import TodoBlock from "./TodoBlock";
+import TodoBlock, { loadTodoQueues } from "./TodoBlock";
+import HomeShortcuts from "./HomeShortcuts";
+import { loadHomeTeams } from "./home-teams";
+import { bottomDestinations, buildSpaces, paletteActions } from "@/lib/navigation";
+import { loadNavigationInputOnce } from "@/lib/navigation-input";
+import { homeShortcuts, type HomeShortcutsInput } from "@/lib/home-shortcuts";
+import { rolesByPriority } from "@/lib/roles";
+import type { RoleKey } from "@/lib/tour-steps";
 import { SkeletonList } from "@/components/ui/Skeleton";
 import { countUnstaffedDepartments, getStaffingGapViewer } from "@/modules/planning";
 import type { OpenAssignment } from "@/modules/campaigns";
@@ -52,7 +45,9 @@ import { paths } from "@/lib/paths";
  *   `/planning/events` (`buildWeekEventsQuery`) sous `planning:view`.
  * - Demandes en cours : `loadMyRequests` (même source que « Mes demandes », `/requests`), sous
  *   `members:view`.
- * - Raccourcis : uniquement vers les sections que les mêmes gardes ouvrent déjà.
+ * - Raccourcis (spec 093) : `homeShortcuts`, sur la navigation déjà calculée par le layout
+ *   (`loadNavigationInputOnce`), les actions de la recherche, la barre du bas et les files
+ *   « À traiter » (même promesse que le bloc) ; aucune requête par raccourci.
  * - Questionnaires à remplir : `listMyOpenAssignments`, affectations non soumises des campagnes
  *   ouvertes de l'église courante dont le compte est répondant (comme `/collectes`) ; rien si aucune.
  *
@@ -96,13 +91,6 @@ function SectionTitle({ title, href, linkLabel }: { readonly title: string; read
 
 const rowLinkClasses =
   "flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
-
-interface Shortcut {
-  readonly href: string;
-  readonly label: string;
-  readonly description: string;
-  readonly icon: LucideIcon;
-}
 
 type MyPlanning = NonNullable<Awaited<ReturnType<typeof loadMyPlanning>>>;
 type UpcomingService = MyPlanning["plannings"][number];
@@ -150,33 +138,6 @@ function agendaRowsOf(myPlanning: MyPlanning | null, upcomingServices: UpcomingS
   ]
     .sort((a, b) => a.date.getTime() - b.date.getTime())
     .slice(0, MAX_SERVICES);
-}
-
-/** Raccourcis : uniquement vers les sections que les mêmes gardes ouvrent déjà. */
-function shortcutsFor(access: {
-  hasMyPlanning: boolean;
-  canDepartment: boolean;
-  canEvents: boolean;
-  canPlanning: boolean;
-  canRequests: boolean;
-  canAudio: boolean;
-}): Shortcut[] {
-  let agendaShortcut: Shortcut[] = [];
-  if (access.canEvents) {
-    agendaShortcut = [{ href: paths.events(), label: "Calendrier de l'église", description: "Les événements à venir", icon: CalendarDays }];
-  } else if (access.canPlanning) {
-    agendaShortcut = [{ href: paths.events(), label: "Calendrier de l'église", description: "Les événements de la semaine", icon: CalendarDays }];
-  }
-  return [
-    ...(access.hasMyPlanning ? [{ href: paths.planning(), label: "Mon planning", description: "Mes services du mois", icon: CalendarCheck }] : []),
-    ...(access.canDepartment
-      ? [{ href: paths.dashboard(), label: "Planning", description: "Saisir le planning d'un département", icon: LayoutGrid }]
-      : []),
-    ...agendaShortcut,
-    ...(access.canRequests ? [{ href: paths.requests(), label: "Mes demandes", description: "Annonces, visuels, événements", icon: Inbox }] : []),
-    ...(access.canAudio ? [{ href: paths.audio(), label: "Audio", description: "Réécouter les cultes", icon: Headphones }] : []),
-    { href: paths.profile(), label: "Mon profil", description: "Compte, apparence, notifications", icon: UserRound },
-  ];
 }
 
 function ServicesSection({
@@ -404,33 +365,23 @@ function QuestionnairesSection({ questionnaires }: { readonly questionnaires: Op
   );
 }
 
-function ShortcutsSection({ shortcuts }: { readonly shortcuts: Shortcut[] }) {
-  return (
-    <section aria-labelledby="today-shortcuts" className="flex flex-col gap-3">
-      <h2 id="today-shortcuts" className="font-display text-[17px] font-semibold leading-6 text-ink">
-        Raccourcis
-      </h2>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-        {shortcuts.map((s) => (
-          <li key={s.href}>
-            <Link
-              href={s.href}
-              className="flex min-h-16 items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 shadow-card transition-colors duration-120 hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              <span className="grid size-10 shrink-0 place-items-center rounded-control bg-brand-soft text-brand-text">
-                <s.icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold leading-[22px] text-ink">{s.label}</span>
-                <span className="block truncate text-[13px] leading-[18px] text-ink-muted">{s.description}</span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-subtle" strokeWidth={1.75} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+/** Entrée de `homeShortcuts` hors files : navigation, recherche, barre du bas, rôles, équipes. */
+async function loadShortcutInput(
+  session: Awaited<ReturnType<typeof requireAuth>>,
+  churchId: string,
+  isPastoral: boolean
+): Promise<Omit<HomeShortcutsInput, "todoQueues">> {
+  const { nav } = await loadNavigationInputOnce(session, churchId, isPastoral);
+  // Vue classique (la vue pastorale a déjà rendu son tableau) : mêmes espaces que la barre latérale.
+  const spaces = buildSpaces({ ...nav, homeHref: paths.accueil(), isPastoral: false });
+  const roles = rolesByPriority(session.user.churchRoles, churchId, session.user.isSuperAdmin);
+  return {
+    spaces,
+    actions: paletteActions(nav),
+    bottomBar: bottomDestinations(spaces, { role: (roles[0] ?? "STAR") as RoleKey }),
+    roles,
+    teams: await loadHomeTeams(session, churchId, nav),
+  };
 }
 
 export default async function TodayPage() {
@@ -462,13 +413,18 @@ export default async function TodayPage() {
     if (pastoral) return pastoral;
   }
 
+  // Raccourcis (spec 093) : lancés tout de suite, en parallèle du reste. Navigation du layout
+  // (même calcul, une fois par requête), équipes lues une fois, files « À traiter » partagées
+  // avec le bloc. Un échec de lecture retire seulement les raccourcis.
+  const shortcutInputLoad = loadShortcutInput(session, churchId, isPastoralChurch).catch(() => null);
+  const todoQueues = loadTodoQueues(session, churchId).catch(() => []);
+
   const planningModule = registry.has("planning");
-  const [canPlanning, canDepartment, canEvents, canRequests, canAudio, church] = await Promise.all([
+  const [canPlanning, canDepartment, canEvents, canRequests, church] = await Promise.all([
     planningModule ? can("planning:view", churchId) : false,
     planningModule ? can("planning:department", churchId) : false,
     planningModule ? can("events:view", churchId) : false,
     planningModule ? can("members:view", churchId) : false,
-    registry.has("audio") ? can("audio:listen", churchId) : false,
     prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
   ]);
 
@@ -522,16 +478,11 @@ export default async function TodayPage() {
   const unstaffed = gapViewer ? await countUnstaffedDepartments(upcomingEvents, gapViewer, now) : new Map<string, number>();
   const openRequests = (myRequests ?? []).filter((r) => OPEN_REQUEST_STATUSES.has(r.status));
 
-  const shortcuts = shortcutsFor({
-    hasMyPlanning: myPlanning !== null,
-    canDepartment,
-    canEvents,
-    canPlanning,
-    canRequests,
-    canAudio,
-  });
+  const shortcutInput = await shortcutInputLoad;
+  // Les files ne font que retirer des raccourcis : sans candidat, pas de section.
+  const hasShortcuts = shortcutInput !== null && homeShortcuts(shortcutInput).length > 0;
 
-  const hasAside = canRequests || shortcuts.length > 0;
+  const hasAside = canRequests || hasShortcuts;
 
   return (
     <div className="flex flex-col gap-6">
@@ -550,7 +501,7 @@ export default async function TodayPage() {
       <div className={`grid grid-cols-1 gap-6 ${hasAside ? "lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]" : ""}`}>
         <div className="flex min-w-0 flex-col gap-6">
           <Suspense fallback={<SkeletonList rows={2} label="Chargement des éléments à traiter…" />}>
-            <TodoBlock session={session} churchId={churchId} />
+            <TodoBlock session={session} churchId={churchId} queues={todoQueues} />
           </Suspense>
 
           {questionnaires.length > 0 && <QuestionnairesSection questionnaires={questionnaires} />}
@@ -564,7 +515,11 @@ export default async function TodayPage() {
           <aside className="flex min-w-0 flex-col gap-6">
             {canRequests && <RequestsSection openRequests={openRequests} />}
 
-            <ShortcutsSection shortcuts={shortcuts} />
+            {hasShortcuts && shortcutInput && (
+              <Suspense fallback={<SkeletonList rows={3} label="Chargement des raccourcis…" />}>
+                <HomeShortcuts input={shortcutInput} queues={todoQueues} />
+              </Suspense>
+            )}
           </aside>
         )}
       </div>
