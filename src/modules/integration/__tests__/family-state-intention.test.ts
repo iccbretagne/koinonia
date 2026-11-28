@@ -62,6 +62,19 @@ describe.each(FAMILYLESS)("intention %s — sans famille", (intention) => {
     );
   });
 
+  it("complete refusé quand une famille ou un berger est affecté", () => {
+    for (const o of [{ assignedFamilyId: 3 }, { assignedBergerId: "b3" }])
+      expect(() => computeFamilyTransitionData(req("CONTACTED", intention, o), { action: "complete" }, TEAM, now)).toThrow(
+        /déjà affecté/
+      );
+  });
+
+  it("transmission au département mission refusée (aucune adresse)", () => {
+    expect(() =>
+      computeFamilyTransitionData(req("SUBMITTED", intention), { action: "wait", waitingKind: "MISSION" }, TEAM, now)
+    ).toThrow(/sans famille/);
+  });
+
   it("assign permis depuis CONTACTED (affectation tardive), avec notification du berger", () => {
     const r = computeFamilyTransitionData(req("CONTACTED", intention), ASSIGN, TEAM, now);
     expect(r.data).toMatchObject({ status: "ASSIGNED", assignedFamilyId: 3, assignedBergerId: "b3" });

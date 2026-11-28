@@ -41,7 +41,8 @@ export async function PUT(request: Request) {
       entityId: churchId,
       details: {
         intentionChoiceEnabled: { from: before.intentionChoiceEnabled, to: updated.intentionChoiceEnabled },
-        privacyNoticeChanged: before.privacyNotice !== updated.privacyNotice,
+        // Ancien et nouveau texte : retrouver ce à quoi une personne a consenti à une date donnée.
+        privacyNotice: { from: before.privacyNotice, to: updated.privacyNotice },
       },
     });
     return successResponse(updated);

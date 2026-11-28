@@ -40,7 +40,7 @@ export default async function IntegrationRequestsPage() {
         title="Demandes d'intégration"
         description={
           pending > 0
-            ? `${pending} ${pending > 1 ? "demandes reçues attendent" : "demande reçue attend"} une affectation.`
+            ? `${pending} ${pending > 1 ? "demandes reçues attendent" : "demande reçue attend"} un premier traitement.`
             : undefined
         }
       />

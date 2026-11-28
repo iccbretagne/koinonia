@@ -4,8 +4,8 @@ import { getFunctionDepartmentIds } from "@/lib/function-departments";
 import { createNotification, notifyUsers } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
 import { currentHref, legacyAndCurrent } from "@/lib/legacy-paths";
-import { parseEmailList } from "@/lib/email";
 import { buildDefaultPrivacyNotice } from "./privacy";
+import { isFamilylessIntention } from "../schemas";
 
 /** Rattachement des notifications à la demande, pour les effacer avec elle (spec 057, ADR-0019). */
 const REQUEST_ENTITY = "FamilyIntegrationRequest";
@@ -112,14 +112,21 @@ export function buildInactivityEmail(params: {
   daysSince: number;
   link: string;
   appUrl: string;
+  /** Intention sans famille (découvrir, être accompagné·e) : libellés adaptés (spec 094). */
+  familyless?: boolean;
 }): string {
-  const { churchName, personName, status, daysSince, link, appUrl } = params;
+  const { churchName, personName, status, daysSince, link, appUrl, familyless } = params;
   const contextMap: Record<string, string> = {
-    SUBMITTED: "La demande n'a pas encore été affectée à une famille.",
+    SUBMITTED: familyless
+      ? "La demande n'a pas encore été contactée."
+      : "La demande n'a pas encore été affectée à une famille.",
     ASSIGNED: "La demande a été affectée mais le contact n'a pas encore été établi.",
     CONTACTED: "Le contact a été établi mais aucune progression n'a été enregistrée.",
   };
-  const context = contextMap[status] ?? "Aucune mise à jour récente.";
+  const context =
+    familyless && status === "CONTACTED"
+      ? "Le contact a été établi, mais la demande n'est pas encore affectée à une famille et aucune clôture d'accompagnement n'a été enregistrée."
+      : (contextMap[status] ?? "Aucune mise à jour récente.");
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -283,11 +290,13 @@ export async function runInactivityNotifications(appUrl: string): Promise<{ noti
     const title = titleMap[req.status] ?? "Demande inactive";
     const message = `${personName} — aucune mise à jour depuis ${daysSince} jours.`;
 
-    if (req.status === "SUBMITTED") {
+    const familyless = isFamilylessIntention(req.intention);
+    // Une demande sans famille contactée n'a pas de berger : c'est l'équipe intégration qui est prévenue.
+    if (req.status === "SUBMITTED" || (familyless && !req.assignedBerger)) {
       const managers = await getManagers(req.churchId);
       if (managers.length > 0) {
         const managerIds = managers.map((m) => m.id);
-        const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl });
+        const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl, familyless });
         await notifyUsers(
           managerIds,
           { domain: "integration", type: INACTIVITY_NOTIF_TYPE, title, message, link, entityType: REQUEST_ENTITY, entityId: req.id },
@@ -296,7 +305,7 @@ export async function runInactivityNotifications(appUrl: string): Promise<{ noti
         notified += managers.length;
       }
     } else if (req.assignedBerger) {
-      const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl });
+      const html = buildInactivityEmail({ churchName: req.church.name, personName, status: req.status, daysSince, link, appUrl, familyless });
       await createNotification(
         { userId: req.assignedBerger.id, domain: "integration", type: INACTIVITY_NOTIF_TYPE, title, message, link, entityType: REQUEST_ENTITY, entityId: req.id },
         req.assignedBerger.email ? { email: { subject: `${req.church.name} — ${title}`, html } } : undefined
@@ -385,12 +394,11 @@ export async function updateIntegrationSettings(
 export async function getPublicIntakeSettings(church: {
   id: string;
   name: string;
-  secretariatEmails: string | null;
 }): Promise<{ privacyNotice: string; intentionChoiceEnabled: boolean }> {
   const settings = await getIntegrationSettings(church.id);
   const notice = settings.privacyNotice?.trim();
   return {
-    privacyNotice: notice || buildDefaultPrivacyNotice(church.name, parseEmailList(church.secretariatEmails)[0] ?? null),
+    privacyNotice: notice || buildDefaultPrivacyNotice(church.name),
     intentionChoiceEnabled: settings.intentionChoiceEnabled,
   };
 }

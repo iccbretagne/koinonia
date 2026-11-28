@@ -85,7 +85,7 @@ export default function IntegrationSettingsClient({
         value={notice}
         onChange={(e) => setNotice(e.target.value)}
         placeholder={defaultNotice}
-        hint="Texte simple affiché avant la case de consentement (aucune mise en forme ni lien cliquable). Laissé vide, le texte par défaut s'applique : conservation 24 mois sans activité, contact = email du secrétariat de l'église."
+        hint="Texte simple affiché avant la case de consentement (aucune mise en forme ni lien cliquable). Laissé vide, le texte par défaut s'applique : conservation 24 mois sans activité, mention du service d'adresses et de la vérification anti-robots. Le texte par défaut ne publie aucune adresse email : ajoutez un contact (adresse, téléphone) dans votre propre texte si vous le souhaitez."
       />
       {error && <Alert tone="danger">{error}</Alert>}
       <div className="flex justify-end">

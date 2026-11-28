@@ -92,6 +92,14 @@ describe("POST /api/integration/requests — consentement et intention (spec 094
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
+  it("ancien onglet sans consentement : 400 lisible, sans details", async () => {
+    const res = await POST(post(withoutConsent));
+    const json = await res.json();
+    expect(res.status).toBe(400);
+    expect(json.error).toBe("Rechargez la page pour accepter le traitement de vos données");
+    expect(json.details).toBeUndefined();
+  });
+
   it("enregistre la date du consentement", async () => {
     const res = await POST(post(base));
     expect(res.status).toBe(201);

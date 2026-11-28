@@ -26,7 +26,7 @@ export default async function RejoindrePublicPage({
 
   const church = await prisma.church.findUnique({
     where: { slug: churchSlug },
-    select: { id: true, name: true, slug: true, secretariatEmails: true },
+    select: { id: true, name: true, slug: true },
   });
 
   if (!church) return notFound();

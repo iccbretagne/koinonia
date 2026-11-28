@@ -173,7 +173,9 @@ export default function JoinForm({
   // Sans famille (découvrir, être accompagné) : aucune adresse n'est saisie, donc rien n'est
   // envoyé à un service externe (autocomplétion, géocodage, suggestion de famille).
   const familyless = form.intention === "DISCOVER" || form.intention === "ACCOMPANY";
-  const { suggestions: addressSuggestions, clear: clearSuggestions } = useAddressSuggestions(familyless ? "" : form.address);
+  // Adresse (et autocomplétion externe) seulement pour « rejoindre une Famille », ou sans choix d'intention.
+  const showAddress = !intentionChoiceEnabled || form.intention === "JOIN_FAMILY";
+  const { suggestions: addressSuggestions, clear: clearSuggestions } = useAddressSuggestions(showAddress ? form.address : "");
   const familySuggestion = useFamilySuggestion(churchId);
 
   function set(field: string, value: string | boolean) {
@@ -185,6 +187,7 @@ export default function JoinForm({
     e.preventDefault();
     if (intentionChoiceEnabled && !form.intention) {
       setFieldErrors({ intention: "Choisis ce que tu souhaites faire." });
+      setGlobalError("Choisis ce que tu souhaites faire avant d'envoyer ta demande.");
       return;
     }
     if (!form.dataConsent) {
@@ -207,7 +210,7 @@ export default function JoinForm({
           ...form,
           intention: form.intention || undefined,
           email: form.email || undefined,
-          address: familyless ? undefined : form.address || undefined,
+          address: showAddress ? form.address || undefined : undefined,
           pastoralMessage: form.pastoralMessage || undefined,
           churchId,
           turnstileToken,
@@ -372,7 +375,7 @@ export default function JoinForm({
       </div>
 
       {/* Trouve ta famille — absent pour « découvrir » et « être accompagné » (aucune adresse) */}
-      {!familyless && (
+      {showAddress && (
       <div className={`rounded-card border-2 p-4 sm:p-6 space-y-4 transition-colors ${familySuggestion.familyName ? "border-brand/30 bg-brand-soft" : "border-line bg-surface"}`}>
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">

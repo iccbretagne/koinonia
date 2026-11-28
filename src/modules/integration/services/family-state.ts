@@ -172,6 +172,8 @@ function completeData(current: FamilyRequestState, actor: FamilyActor, now: Date
   requireBergerOrIntegrationMember(actor);
   if (!isFamilylessIntention(current.intention))
     throw new ApiError(400, "Transition invalide : cette action concerne les demandes sans famille");
+  if (current.assignedFamilyId !== null || current.assignedBergerId !== null)
+    throw new ApiError(400, "Transition invalide : une famille ou un berger est déjà affecté, poursuivez le parcours famille");
   if (current.status !== "CONTACTED")
     throw new ApiError(400, "Transition invalide : la demande doit être CONTACTED");
   return { status: "ACCOMPANIED", accompaniedAt: now };
@@ -186,6 +188,9 @@ function waitData(body: FamilyBodyOf<"wait">, current: FamilyRequestState, actor
   requireWaitingRight(current.status, actor);
   // La transmission au département mission reste une décision de l'équipe intégration.
   if (body.waitingKind === "MISSION") requireIntegrationMember(actor);
+  // Le département mission traite une adresse hors zone : une demande sans famille n'a pas d'adresse.
+  if (body.waitingKind === "MISSION" && isFamilylessIntention(current.intention))
+    throw new ApiError(400, "Transition invalide : une demande sans famille n'a pas d'adresse à transmettre au département mission");
   return {
     status: body.waitingKind === "RECONTACT" ? "WAITING_RECONTACT" : "WAITING_MISSION",
     waitingFrom: current.status,

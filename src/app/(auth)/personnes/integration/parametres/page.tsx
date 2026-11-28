@@ -1,6 +1,5 @@
 import { PageHeader } from "@/components/ui";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { parseEmailList } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 import {
   requireIntegrationSettingsAccess,
@@ -17,12 +16,9 @@ export default async function IntegrationSettingsPage() {
 
   const [settings, church] = await Promise.all([
     getIntegrationSettings(churchId),
-    prisma.church.findUnique({ where: { id: churchId }, select: { name: true, secretariatEmails: true } }),
+    prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
   ]);
-  const defaultNotice = buildDefaultPrivacyNotice(
-    church?.name ?? "L'église",
-    parseEmailList(church?.secretariatEmails)[0] ?? null
-  );
+  const defaultNotice = buildDefaultPrivacyNotice(church?.name ?? "L'église");
 
   return (
     <div className="max-w-xl">

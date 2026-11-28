@@ -64,6 +64,12 @@ export async function POST(request: Request) {
     requireRateLimit(request, { prefix: `integration-requests:public:${getClientIp(request)}`, windowMs: 60_000, max: 5 });
 
     const body = await request.json();
+    // Onglet ouvert avant le déploiement : l'ancien formulaire n'envoie pas le consentement. Message
+    // lisible, sans `details` (que l'ancien formulaire rattacherait à un champ inexistant) ;
+    // contrôlé avant le parse pour que le contrat Zod reste exact.
+    if (body?.dataConsent !== true) {
+      throw new ApiError(400, "Rechargez la page pour accepter le traitement de vos données");
+    }
     const data = createSchema.parse(body);
 
     // Preuve d'humanite verifiee AVANT tout effet de bord : chaque soumission declenche
