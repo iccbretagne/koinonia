@@ -12,6 +12,7 @@ const LEGACY_ACTION_TARGET: Record<string, string> = {
   contact: "CONTACTED",
   whatsapp: "WHATSAPP_ADDED",
   integrate: "INTEGRATED",
+  complete: "ACCOMPANIED",
   abandon: "ABANDONED",
   reopen: "SUBMITTED",
 };

@@ -39,8 +39,21 @@ const STATUS_LABELS: Record<string, string> = {
   CONTACTED:      "Contacté",
   WHATSAPP_ADDED: "Ajouté dans le groupe WhatsApp famille",
   INTEGRATED:     "Intégré",
+  ACCOMPANIED:    "Accompagnement terminé",
   ABANDONED:      "Abandonné",
 };
+
+/** Intentions du formulaire d'accueil (spec 094) ; absente = demande de famille. */
+const INTENTION_LABELS: Record<string, string> = {
+  DISCOVER: "Découvrir l'église",
+  ACCOMPANY: "Être accompagné·e",
+  JOIN_FAMILY: "Rejoindre une Famille",
+};
+
+/** Demande sans famille obligatoire : miroir client de `isFamilylessIntention`. */
+function isFamilyless(req: { intention?: string | null }): boolean {
+  return req.intention === "DISCOVER" || req.intention === "ACCOMPANY";
+}
 
 const STATUS_TONES: Record<string, StatusTone> = {
   SUBMITTED:      "warning",
@@ -50,6 +63,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   CONTACTED:      "info",
   WHATSAPP_ADDED: "success",
   INTEGRATED:     "success",
+  ACCOMPANIED:    "success",
   ABANDONED:      "danger",
 };
 
@@ -154,6 +168,9 @@ interface Request {
   contactedAt: DateLike | null;
   whatsappAddedAt: DateLike | null;
   integratedAt: DateLike | null;
+  accompaniedAt: DateLike | null;
+  /** Intention choisie sur le formulaire (spec 094) ; `null` = demande de famille. */
+  intention: string | null;
   abandonedAt: DateLike | null;
   abandonReason: string | null;
   abandonReasonCode: string | null;
@@ -490,10 +507,13 @@ function requestPermissions(req: Request, isScoped: boolean, currentUserId: stri
   const canHandback = isBergerStage && isAssignedBerger;
   // Pendant une attente, la frise reste positionnée sur l'étape d'où l'on vient.
   const trackStatus = isWaiting && req.waitingFrom ? req.waitingFrom : req.status;
-  const isOpen = req.status !== "INTEGRATED" && req.status !== "ABANDONED";
+  const isOpen = req.status !== "INTEGRATED" && req.status !== "ABANDONED" && req.status !== "ACCOMPANIED";
+  // Sans famille (spec 094), l'équipe peut affecter plus tard une famille, même après le contact.
+  const canAssignFromContacted = isFamilyless(req) && req.status === "CONTACTED";
   return {
-    canAssign: isIntegrationMember && (req.status === "SUBMITTED" || req.status === "ASSIGNED"),
-    canReopen: isIntegrationMember && req.status === "ABANDONED",
+    canAssign:
+      isIntegrationMember && (req.status === "SUBMITTED" || req.status === "ASSIGNED" || canAssignFromContacted),
+    canReopen: isIntegrationMember && (req.status === "ABANDONED" || req.status === "ACCOMPANIED"),
     // Modifier la fiche ou l'abandonner : tant que la demande est en cours
     canEditOrAbandon: canActAsBerger && isOpen,
     isIntegrationMember,
@@ -511,6 +531,14 @@ function requestPermissions(req: Request, isScoped: boolean, currentUserId: stri
 
 /** Frise d'intégration famille, positionnée sur l'étape courante (ou d'origine d'une attente). */
 function integrationStepsFor(req: Request, trackStatus: string): StepData[] {
+  // Sans famille (spec 094) : demande reçue, premier contact, accompagnement terminé.
+  if (isFamilyless(req) && req.assignedFamilyId === null) {
+    return [
+      { label: "Soumise",     done: true,                                                         current: trackStatus === "SUBMITTED",   ts: req.submittedAt },
+      { label: "Contacté·e",  done: ["CONTACTED","ACCOMPANIED"].includes(trackStatus),            current: trackStatus === "CONTACTED",   ts: req.contactedAt },
+      { label: "Accompagnement terminé", done: trackStatus === "ACCOMPANIED",                    current: trackStatus === "ACCOMPANIED", ts: req.accompaniedAt },
+    ];
+  }
   return [
     { label: "Soumise",     done: true,                                                                    current: trackStatus === "SUBMITTED",      ts: req.submittedAt },
     { label: "Assignée",    done: ["ASSIGNED","CONTACTED","WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus), current: trackStatus === "ASSIGNED",   ts: req.assignedAt },
@@ -557,8 +585,9 @@ function RequestHeader({
         ) : undefined
       }
     >
-      {(req.salvationCall || req.pastoralCareRequested || hasJourney) && (
+      {(req.salvationCall || req.pastoralCareRequested || hasJourney || req.intention) && (
         <div className="flex flex-wrap items-center gap-2">
+          {req.intention && <StatusChip>{INTENTION_LABELS[req.intention] ?? req.intention}</StatusChip>}
           {req.salvationCall && <StatusChip tone="brand">Appel au salut</StatusChip>}
           {req.pastoralCareRequested && <StatusChip tone="warning">Soin pastoral</StatusChip>}
           {hasJourney && (
@@ -639,7 +668,34 @@ function IntegrationProgress({
 }
 
 /** Étape suivante proposée au berger selon le statut, avec sa confirmation. */
-const NEXT_TRANSITION: Record<string, { action: string; label: string; button: string; description: (req: Request) => string }> = {
+type NextTransition = { action: string; label: string; button: string; description: (req: Request) => string };
+
+/**
+ * Étape suivante proposée selon le statut et l'intention (spec 094). Sans famille : premier
+ * contact par l'équipe depuis « reçue », puis « Accompagnement terminé » tant qu'aucune famille
+ * n'est affectée (WhatsApp et intégration supposent une famille).
+ */
+function nextTransitionFor(req: Request, canActAsBerger: boolean, isIntegrationMember: boolean): NextTransition | undefined {
+  if (isFamilyless(req)) {
+    if (req.status === "SUBMITTED" && isIntegrationMember)
+      return {
+        action: "contact",
+        label: "Marquer contacté·e",
+        button: "Marquer contacté",
+        description: (r) => `Confirmer que ${r.firstName} ${r.lastName} a été contacté·e ?`,
+      };
+    if (req.status === "CONTACTED" && req.assignedFamilyId === null && canActAsBerger)
+      return {
+        action: "complete",
+        label: "Accompagnement terminé",
+        button: "Accompagnement terminé",
+        description: (r) => `Confirmer la fin de l'accompagnement de ${r.firstName} ${r.lastName} ? Il sera compté à part des abandons et des intégrations.`,
+      };
+  }
+  return canActAsBerger ? NEXT_TRANSITION[req.status] : undefined;
+}
+
+const NEXT_TRANSITION: Record<string, NextTransition> = {
   ASSIGNED: {
     action: "contact",
     label: "Marquer contacté·e",
@@ -670,6 +726,7 @@ function IntegrationActions({
   canAssign,
   canReopen,
   canActAsBerger,
+  isIntegrationMember,
   canLiftWait,
   canWaitRecontact,
   canSendToMission,
@@ -689,6 +746,7 @@ function IntegrationActions({
   readonly canAssign: boolean;
   readonly canReopen: boolean;
   readonly canActAsBerger: boolean;
+  readonly isIntegrationMember: boolean;
   readonly canLiftWait: boolean;
   readonly canWaitRecontact: boolean;
   readonly canSendToMission: boolean;
@@ -702,7 +760,7 @@ function IntegrationActions({
   readonly onHandback: () => void;
   readonly onAbandon: () => void;
 }) {
-  const transition = canActAsBerger ? NEXT_TRANSITION[req.status] : undefined;
+  const transition = nextTransitionFor(req, canActAsBerger, isIntegrationMember);
   // Un seul bouton principal : l'étape suivante du parcours quand il y en a une.
   const assignVariant = transition ? "secondary" : "primary";
   return (
@@ -726,7 +784,7 @@ function IntegrationActions({
         )}
         {canAssign && (
           <Button type="button" variant={assignVariant} onClick={onAssign} disabled={loading}>
-            {req.status === "ASSIGNED" ? "Réaffecter" : "Assigner"}
+            {req.status === "ASSIGNED" ? "Réaffecter" : req.status === "CONTACTED" ? "Affecter à une famille" : "Assigner"}
           </Button>
         )}
         {canReopen && (
@@ -1340,6 +1398,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
             canAssign={canAssign}
             canReopen={canReopen}
             canActAsBerger={canActAsBerger}
+            isIntegrationMember={isIntegrationMember}
             canLiftWait={canLiftWait}
             canWaitRecontact={canWaitRecontact}
             canSendToMission={canSendToMission}
@@ -1693,7 +1752,11 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
               className={choiceCardClasses}
             >
               <span className="block text-[15px] font-semibold text-ink">Reprendre où elle en était</span>
-              <span className="block text-[13px] text-ink-muted">La demande retrouve l&apos;état qui précédait son abandon.</span>
+              <span className="block text-[13px] text-ink-muted">
+                {req.status === "ACCOMPANIED"
+                  ? "La demande revient au premier contact établi."
+                  : "La demande retrouve l\u2019état qui précédait son abandon."}
+              </span>
             </button>
             <button
               type="button"

@@ -639,7 +639,7 @@ const FEATURES: Feature[] = [
   // ── Intégration ──────────────────────────────────────────────────────────
   {
     name: "Demandes d'intégration (familles)",
-    description: "Suivez les demandes d'intégration de nouvelles familles depuis /personnes/integration/dossiers : assignez un berger, faites avancer le statut, filtrez les demandes en attente. L'étiquette « Adresse non rattachée » signale une adresse qu'aucune famille ne couvre. Accessible aussi, par appartenance de département (fonction Intégration) ou en tant que berger assigné, indépendamment du rôle global.",
+    description: "Suivez les demandes d'intégration de nouvelles familles depuis /personnes/integration/dossiers : assignez un berger, faites avancer le statut, filtrez les demandes en attente. L'étiquette « Adresse non rattachée » signale une adresse qu'aucune famille ne couvre. Accessible aussi, par appartenance de département (fonction Intégration) ou en tant que berger assigné, indépendamment du rôle global. Quand l'église propose le choix de l'intention, une demande « Découvrir » ou « Être accompagné·e » n'a ni adresse ni famille : l'équipe intégration prend contact, puis clique « Terminer l'accompagnement » (statut « Accompagnement terminé », compté à part, jamais relancé) ; elle peut aussi affecter une famille après le contact, ou rouvrir la demande.",
     category: "Intégration",
     screenshotTitle: "Demandes d'intégration",
     screenshotFile: "guide-integration-demandes.png",
@@ -655,7 +655,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Paramètres intégration (délais de relance)",
-    description: "Depuis /personnes/integration/parametres, réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
+    description: "Depuis /personnes/integration/parametres, réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Vous y réglez aussi le texte d'information sur les données affiché avant la case de consentement du formulaire d'accueil (texte simple ; par défaut : conservation 24 mois sans activité) et l'interrupteur « Proposer le choix de l'intention » (Découvrir, Être accompagné·e, Rejoindre une Famille ; l'adresse du formulaire est alors réservée à « Rejoindre une Famille »). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
     category: "Intégration",
     screenshotTitle: "Paramètres intégration",
     screenshotFile: "guide-integration-parametres.png",

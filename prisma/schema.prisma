@@ -1474,6 +1474,7 @@ enum FamilyIntegrationStatus {
   CONTACTED // Berger a pris contact
   WHATSAPP_ADDED // Ajouté au groupe WhatsApp
   INTEGRATED // Intégration terminée (clôturé)
+  ACCOMPANIED // Accompagnement terminé sans famille (intentions DISCOVER/ACCOMPANY, spec 094)
   ABANDONED // Abandonné
 }
 
@@ -1495,6 +1496,14 @@ enum IntegrationAbandonReason {
 enum IntegrationContactConsent {
   NOW
   LATER
+}
+
+/// Intention exprimée sur le formulaire d'accueil quand l'église active le choix (spec 094).
+/// Null = comportement historique (demande de famille).
+enum IntegrationContactIntention {
+  DISCOVER // Découvrir l'église
+  ACCOMPANY // Être accompagné
+  JOIN_FAMILY // Rejoindre une Famille
 }
 
 enum FamilyAgeRange {
@@ -1577,6 +1586,12 @@ model FamilyIntegrationRequest {
   waitingFrom    FamilyIntegrationStatus?
   waitingSince   DateTime?
   lastRelanceAt  DateTime?
+
+  // Prise de contact (spec 094) : consentement explicite à l'envoi du formulaire (daté), intention
+  // choisie (null = historique) et fin d'un accompagnement sans famille.
+  dataConsentAt DateTime?
+  intention     IntegrationContactIntention?
+  accompaniedAt DateTime?
 
   // Notes internes (équipe intégration)
   notes String? @db.Text
@@ -2460,6 +2475,11 @@ model IntegrationSettings {
 
   recontactDelayDays Int @default(60) // attente de recontact
   missionDelayDays   Int @default(30) // attente de décision du département mission
+
+  // Prise de contact (spec 094) : texte d'information sur les données (texte simple, défaut si
+  // vide) et choix de l'intention sur /rejoindre (désactivé par défaut).
+  privacyNotice          String? @db.Text
+  intentionChoiceEnabled Boolean @default(false)
 
   church Church @relation(fields: [churchId], references: [id])
 
