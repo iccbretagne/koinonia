@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prismaMock } from "@/__mocks__/prisma";
-import { createAdminSession, createDepartmentHeadSession, createSecretarySession, createStarSession, createSuperAdminSession } from "@/__mocks__/auth";
+import { createAdminSession, createDepartmentHeadSession, createMinisterSession, createSecretarySession, createStarSession, createSuperAdminSession } from "@/__mocks__/auth";
 
 const auth = vi.hoisted(() => ({ requireAuth: vi.fn(), getCurrentChurchId: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/auth", () => auth);
+vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 const storage = vi.hoisted(() => ({ storeFile: vi.fn(), deleteFile: vi.fn(), readStoredFile: vi.fn() }));
 vi.mock("@/lib/file-storage", () => storage);
 
@@ -13,7 +14,8 @@ import { siteDocumentSchema, visibleDocument, type JourneyLinks, type SiteDocume
 import { portalWarnings } from "@/app/(auth)/personnes/portail-accueil/warnings";
 import { defaultPortalDocument, portalDocumentSchema } from "../schemas";
 import { getPortalAccess, requirePortalEdit, requirePortalPublish } from "../auth";
-import { publicPortal } from "../services/portal";
+import { getPortal, publicPortal } from "../services/portal";
+import { registry } from "@/lib/registry";
 import { readPublishedAsset } from "../services/assets";
 
 const doc = () => defaultPortalDocument("Église Test");
@@ -23,6 +25,7 @@ const withBlock = (block: Record<string, unknown>) => {
   return d;
 };
 const ASSET = "a".repeat(24);
+type Sections = SiteDocument["pages"][number]["sections"];
 const NO_JOURNEY: JourneyLinks = { family: null, families: null, appointment: null, serving: null, forms: {} };
 
 beforeEach(() => {
@@ -59,6 +62,29 @@ describe("document du portail (spec 094)", () => {
     const target = (t: unknown) => portalDocumentSchema.safeParse(withBlock({ kind: "button", label: "Venir", target: t })).success;
     expect(target({ journey: "family", intention: "discover" })).toBe(true);
     expect(target({ journey: "serving", intention: "discover" })).toBe(false);
+  });
+
+  it("un bloc vide ou une bande de blocs vides reste ; seul « hidden » masque", () => {
+    const source = doc();
+    source.pages[0].sections = [{ blocks: [{ kind: "richText", content: [] }] }] as unknown as Sections;
+    expect(visibleDocument(source).pages[0].sections).toEqual(source.pages[0].sections);
+    source.pages[0].sections = [{ blocks: [{ kind: "richText", content: [], hidden: true }] }] as unknown as Sections;
+    expect(visibleDocument(source).pages[0].sections).toEqual([]);
+  });
+
+  it("un bouton vers une ancre absente du rendu n'est pas affiché", () => {
+    const button = (anchor: string, own?: string) => ({ kind: "button" as const, label: `vers-${anchor}`, target: { anchor }, anchor: own });
+    const source = doc();
+    source.pages[0].sections = [
+      { blocks: [button("masquee"), button("relais"), button("visible")] },
+      { anchor: "masquee", hidden: true, blocks: [] },
+      { blocks: [button("masquee", "relais")] },
+      { anchor: "visible", blocks: [] },
+    ] as unknown as Sections;
+    const shown = JSON.stringify(visibleDocument(source));
+    expect(shown).not.toContain("vers-masquee");
+    expect(shown).not.toContain("vers-relais");
+    expect(shown).toContain("vers-visible");
   });
 
   it("masque les démarches indisponibles et la chaîne sans adresse, et le signale à l'écran", () => {
@@ -98,6 +124,16 @@ describe("droits du portail", () => {
     await expect(requirePortalPublish("church-1")).rejects.toThrow("FORBIDDEN");
   });
 
+  it("Ministre du ministère qui contient l'équipe : rien, sauf s'il en est membre", async () => {
+    prismaMock.department.findMany.mockResolvedValue([{ id: "d-int" }]);
+    const minister = createMinisterSession("min-1");
+    minister.user.churchRoles[0].departments = [{ department }];
+    await expect(getPortalAccess(minister, "church-1", prismaMock as never)).resolves.toEqual({ edit: false, publish: false });
+    prismaMock.memberUserLink.findUnique.mockResolvedValue({ memberId: "m1" });
+    prismaMock.memberDepartment.count.mockResolvedValue(1);
+    await expect(getPortalAccess(minister, "church-1", prismaMock as never)).resolves.toEqual({ edit: true, publish: false });
+  });
+
   it("sans droit, ou depuis une autre église : 404", async () => {
     auth.requireAuth.mockResolvedValue(createStarSession());
     await expect(requirePortalEdit("church-1")).rejects.toMatchObject({ statusCode: 404 });
@@ -124,6 +160,23 @@ describe("ce que le public peut lire", () => {
     expect(prismaMock.churchPortal.findUnique.mock.calls[0][0].select).not.toHaveProperty("draft");
     prismaMock.churchPortal.findUnique.mockResolvedValue(null);
     await expect(publicPortal("inconnue")).resolves.toBeNull();
+  });
+
+  it("module inactif : rien, même publié", async () => {
+    prismaMock.churchPortal.findUnique.mockResolvedValue({ published: doc(), churchId: "church-1", church });
+    await expect(publicPortal("eglise-test")).resolves.not.toBeNull();
+    const has = vi.spyOn(registry, "has").mockReturnValue(false);
+    await expect(publicPortal("eglise-test")).resolves.toBeNull();
+    has.mockRestore();
+  });
+
+  it("adresse créée sans point ni caractère hors [a-z0-9-]", async () => {
+    prismaMock.churchPortal.findUnique.mockResolvedValue(null);
+    prismaMock.church.findUniqueOrThrow.mockResolvedValue({ name: "Église Test", slug: "Église.St_Paul.json" });
+    prismaMock.churchPortal.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: "p1", published: null, publishedAt: null, publishedById: null, updatedAt: new Date(), ...data,
+    }));
+    await expect(getPortal("church-1", "u1")).resolves.toMatchObject({ slug: "eglise-st-paul-json" });
   });
 
   it("image : servie seulement si la version publiée la montre", async () => {

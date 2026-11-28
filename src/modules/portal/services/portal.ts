@@ -33,6 +33,19 @@ const read = (value: unknown): SiteDocument | null => {
 const audit = (userId: string, churchId: string, portalId: string, details: Record<string, unknown>, action: "CREATE" | "UPDATE" = "UPDATE") =>
   logAudit({ userId, churchId, action, entityType: "ChurchPortal", entityId: portalId, details });
 
+/**
+ * Adresse en `[a-z0-9-]` seulement : un point la ferait passer pour un fichier statique, que le
+ * proxy n'intercepte pas (garde de module contournée).
+ */
+const portalSlug = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 59)
+    .replace(/^-+|-+$/g, "") || "eglise";
+
 /** Crée le portail au premier appel ; l'adresse reprend le nom court de l'église. */
 async function ensurePortal(churchId: string, userId: string) {
   const existing = await prisma.churchPortal.findUnique({ where: { churchId } });
@@ -40,7 +53,7 @@ async function ensurePortal(churchId: string, userId: string) {
   const church = await prisma.church.findUniqueOrThrow({ where: { id: churchId }, select: { name: true, slug: true } });
   if (!church.slug) throw new ApiError(409, "L'église n'a pas encore de nom court : demandez-le à l'administrateur de la plateforme.");
   // Une adresse déjà prise (nom court repris après renommage) reçoit un suffixe.
-  const base = church.slug.slice(0, 59);
+  const base = portalSlug(church.slug);
   let slug = base;
   for (let n = 2; await prisma.churchPortal.findUnique({ where: { slug }, select: { id: true } }); n++) slug = `${base}-${n}`;
   try {
@@ -119,10 +132,12 @@ export async function unpublish(churchId: string, userId: string): Promise<Porta
 }
 
 /**
- * Ce que le public peut voir, ou `null` : adresse inconnue, portail jamais publié ou retiré —
- * sans distinguer les cas. Le brouillon n'est jamais lu.
+ * Ce que le public peut voir, ou `null` : module inactif, adresse inconnue, portail jamais publié
+ * ou retiré — sans distinguer les cas. Le brouillon n'est jamais lu.
  */
 export async function publicPortal(slug: string) {
+  const { registry } = await import("@/lib/registry");
+  if (!registry.has("portal")) return null;
   const portal = await prisma.churchPortal.findUnique({
     where: { slug },
     select: { published: true, churchId: true, church: { select: { name: true, slug: true } } },

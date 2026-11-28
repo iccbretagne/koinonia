@@ -24,7 +24,9 @@ async function defaultDb(): Promise<Db> {
 /**
  * Droits d'un compte sur le portail de `churchId`, résolus côté serveur à chaque appel :
  * `portal:publish` ou responsable (adjoint compris) d'un département `INTEGRATION` → préparer et
- * publier ; membre de ce département (responsabilité ou fiche STAR liée) → préparer seulement.
+ * publier ; membre de ce département (fiche STAR liée) → préparer seulement. Le Ministre du
+ * ministère qui le contient n'y gagne rien : les départements de sa session ne valent pas
+ * appartenance à l'équipe.
  */
 export async function getPortalAccess(session: Session, churchId: string, db?: Db): Promise<PortalAccess> {
   if (session.user.isSuperAdmin) return ALL;
@@ -40,7 +42,6 @@ export async function getPortalAccess(session: Session, churchId: string, db?: D
   const team = new Set(ids);
   const inTeam = (r: (typeof roles)[number]) => r.departments.some((d) => team.has(d.department.id));
   if (roles.some((r) => r.role === "DEPARTMENT_HEAD" && inTeam(r))) return ALL;
-  if (roles.some(inTeam)) return { edit: true, publish: false };
 
   const link = await db.memberUserLink.findUnique({ where: { userId_churchId: { userId: session.user.id, churchId } }, select: { memberId: true } });
   if (!link) return NONE;

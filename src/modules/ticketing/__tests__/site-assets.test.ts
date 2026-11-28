@@ -210,6 +210,18 @@ describe("readAsset", () => {
     expect(await readAsset(id, { publishedOnly: true })).toBeNull();
   });
 
+  it("public : une image montrée seulement par un élément masqué n'est pas servie", async () => {
+    const withImage = (hidden: boolean) => {
+      const d = defaultSiteDocument("Fête");
+      d.pages[0].sections.push({ blocks: [{ kind: "image", image: { assetId: id, alt: "Salle" }, hidden }] } as never);
+      return d;
+    };
+    asset(withImage(false));
+    expect(await readAsset(id, { publishedOnly: true })).not.toBeNull();
+    asset(withImage(true));
+    expect(await readAsset(id, { publishedOnly: true })).toBeNull();
+  });
+
   it("public : jamais pour un site non publié, un événement en brouillon ou une église coupée", async () => {
     asset(null);
     expect(await readAsset(id, { publishedOnly: true })).toBeNull();
