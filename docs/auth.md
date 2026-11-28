@@ -304,7 +304,8 @@ résolu côté serveur à chaque appel :
 |---|---|---|
 | Super Admin, Admin, Secrétaire (`portal:publish`) | oui | oui |
 | Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
-| Membre de ce département (responsabilité ou fiche STAR liée) | oui | non |
+| Membre de ce département (fiche STAR liée) | oui | non |
+| Ministre du ministère qui contient ce département, sans en être membre | non | non |
 | Autres | non | non |
 
 Gardes : `requirePortalEdit` / `requirePortalPublish` (et leurs variantes « église courante »).

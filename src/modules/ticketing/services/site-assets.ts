@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/errors";
-import { siteDocumentSchema, assetIdsOf, assetUsagesOf } from "@/lib/site-engine/site-schemas";
+import { siteDocumentSchema, assetIdsOf, assetUsagesOf, withoutHidden } from "@/lib/site-engine/site-schemas";
 import { MAX_BYTES, MAX_PIXELS, MAX_SIDE, MIN_SIDE, VARIANT_WIDTHS, assertSafeSvg, decodeBase64Image, processImage, sniffSvg, type ProcessedImage } from "@/lib/site-engine/images";
 
 export { MAX_BYTES, MAX_PIXELS, MAX_SIDE, MIN_SIDE, VARIANT_WIDTHS, assertSafeSvg, decodeBase64Image, processImage, sniffSvg, type ProcessedImage };
@@ -141,7 +141,7 @@ export async function readAsset(assetId: string, opts: { publishedOnly: true } |
     const { getSitesEnabled } = await import("./site-settings");
     if (!asset.site.published || asset.site.event.status === "DRAFT" || !(await getSitesEnabled(asset.site.churchId))) return null;
     const parsed = siteDocumentSchema.safeParse(asset.site.published);
-    if (!parsed.success || !assetIdsOf(parsed.data).has(assetId)) return null;
+    if (!parsed.success || !assetIdsOf(withoutHidden(parsed.data)).has(assetId)) return null;
   } else if (asset.site.id !== opts.siteId) return null;
   const variants = variantList(asset.variants);
   const key = width && variants.length ? (variants.find((v) => v.w >= width) ?? variants[variants.length - 1]).key : asset.key;

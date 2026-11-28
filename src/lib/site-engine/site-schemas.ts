@@ -700,12 +700,10 @@ export function journeyHref(links: JourneyLinks | undefined, target: JourneyTarg
   return href && target.intention ? `${href}?intention=${target.intention}` : href;
 }
 
-/** Boutons, cartes et tuiles d'un bloc retirés quand leur démarche est indisponible ; `null` : bloc non affiché. */
+/** Boutons, cartes et tuiles d'un bloc retirés quand leur destination manque ; `null` : bloc non affiché. */
 function visibleBlock(block: SiteBlock, ok: (t: ButtonTarget | undefined) => boolean): SiteBlock | null {
   if (block.hidden) return null;
   switch (block.kind) {
-    case "richText":
-      return block.content.length ? block : null;
     case "channel":
       return block.url ? block : null;
     case "button":
@@ -716,11 +714,11 @@ function visibleBlock(block: SiteBlock, ok: (t: ButtonTarget | undefined) => boo
       return { ...block, button: ok(block.button?.target) ? block.button : undefined };
     case "cards": {
       const cards = block.cards.filter((c) => ok(c.link));
-      return cards.length ? { ...block, cards } : null;
+      return cards.length || !block.cards.length ? { ...block, cards } : null;
     }
     case "links": {
       const items = block.items.filter((i) => ok(i.target));
-      return items.length ? { ...block, items } : null;
+      return items.length || !block.items.length ? { ...block, items } : null;
     }
     case "schedule":
       return { ...block, rows: block.rows.map((r) => (ok(r.link) ? r : { ...r, link: undefined })) };
@@ -735,20 +733,27 @@ export function withoutHidden(doc: SiteDocument): SiteDocument {
 }
 
 /**
- * Ce que voit le public : sans bandes ni blocs masqués, sans bloc vide, et sans les démarches
- * indisponibles. Une bande vidée de tous ses blocs disparaît ; une bande décorative reste.
+ * Ce que voit le public : sans bandes ni blocs masqués, sans chaîne WhatsApp sans adresse, sans les
+ * démarches indisponibles ni les boutons vers une ancre absente du rendu. Une bande dont tous les
+ * blocs sont ainsi retirés disparaît. Un bloc ou une bande simplement vide reste tel quel.
  */
 export function visibleDocument(doc: SiteDocument, journeys?: JourneyLinks): SiteDocument {
-  const ok = (t: ButtonTarget | undefined) => !t || !("journey" in t) || journeyHref(journeys, t) !== null;
-  return {
-    ...doc,
-    pages: doc.pages.map((page) => ({
-      ...page,
-      sections: page.sections.flatMap((section) => {
-        if (section.hidden) return [];
-        const blocks = section.blocks.flatMap((b) => visibleBlock(b, ok) ?? []);
-        return blocks.length || !section.blocks.length ? [{ ...section, blocks }] : [];
-      }),
-    })),
-  };
+  return { ...doc, pages: doc.pages.map((page) => visiblePage(page, journeys)) };
+}
+
+function visiblePage(page: SitePage, journeys?: JourneyLinks): SitePage {
+  const anchorsOf = (sections: SiteSection[]) => new Set(sections.flatMap((s) => [s.anchor, ...s.blocks.map((b) => b.anchor)]).filter((a): a is string => !!a));
+  let anchors = anchorsOf(page.sections);
+  // Retirer un bouton peut retirer un bloc, donc une ancre visée par un autre : on repasse.
+  for (;;) {
+    const ok = (t: ButtonTarget | undefined) => !t || ("journey" in t ? journeyHref(journeys, t) !== null : !("anchor" in t) || anchors.has(t.anchor));
+    const sections = page.sections.flatMap((section) => {
+      if (section.hidden) return [];
+      const blocks = section.blocks.flatMap((b) => visibleBlock(b, ok) ?? []);
+      return blocks.length || !section.blocks.length ? [{ ...section, blocks }] : [];
+    });
+    const remaining = anchorsOf(sections);
+    if (remaining.size === anchors.size) return { ...page, sections };
+    anchors = remaining;
+  }
 }

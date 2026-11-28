@@ -869,8 +869,8 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
 - Le **portail d'accueil** public `/bienvenue/<slug>` (sans session ni cookie) se prépare sous
   `/personnes/portail-accueil`. Droits résolus par `getPortalAccess` (`@/modules/portal/auth`) :
   `portal:publish` (Super Admin, Admin, Secrétaire) ou responsable / adjoint d'un département
-  `INTEGRATION` → préparer **et** publier ; membre de ce département → préparer seulement. Sans
-  droit, ou autre église : 404
+  `INTEGRATION` → préparer **et** publier ; membre de ce département (fiche STAR liée) → préparer
+  seulement ; son Ministre n'y gagne rien. Sans droit, ou autre église : 404
 - Un brouillon et un instantané publié (`church_portals`) : le public ne lit que l'instantané.
   L'adresse est copiée du nom court de l'église à la création et **ne change plus** (QR imprimé).
   Jamais publié, retiré ou adresse inconnue : même « page non disponible ». Une image
