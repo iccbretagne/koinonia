@@ -34,7 +34,7 @@ const FEATURES: Feature[] = [
   // ── Planning ─────────────────────────────────────────────────────────────
   {
     name: "Accueil « Aujourd'hui »",
-    description: "La page d'accueil rassemble vos prochains services, les événements à venir, les demandes en attente et des raccourcis vers vos espaces. La recherche (⌘K ou Ctrl K) retrouve une page, un STAR ou un événement.",
+    description: "La page d'accueil rassemble vos prochains services, les événements à venir, les demandes en attente et des raccourcis adaptés à votre rôle et à vos équipes (au plus six, sans répéter la barre du bas). La recherche (⌘K ou Ctrl K) retrouve une page, un STAR ou un événement.",
     category: "Planning",
     screenshotTitle: "Page d'accueil",
     screenshotFile: "guide-today.png",
