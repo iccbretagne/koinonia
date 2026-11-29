@@ -6,6 +6,24 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Portail d'accueil des nouveaux arrivants : page publique `/bienvenue/<église>` préparée et publiée depuis « Personnes » › « Portail d'accueil » (thème, pages, images, rendez-vous de la semaine, chaîne WhatsApp, boutons vers les démarches existantes), avec QR code. Module `portal`, permission `portal:publish`. (Spec 094, ADR-0034, PR #805, #806, #809.)
+- Guide du conseiller : contenu privé de l'équipe d'intégration, des bergers et de l'administration, avec brouillon et publication, recherche, listes à cocher, messages à copier et documents PDF. (Spec 094, PR #810.)
+- Outils pour assistants IA (MCP) sur le portail et le guide, en aperçu puis confirmation ; aucun accès aux dossiers ni aux données des nouveaux arrivants. (Spec 094, PR #811.)
+- Formulaire « Rejoindre » : information sur les données et, si l'église l'active, choix de l'intention (découvrir, être accompagné, rejoindre une Famille), avec le statut « Accompagnement terminé » pour les parcours sans Famille. (Spec 094, PR #808.)
+
+### Modifié
+
+- **Formulaire « Rejoindre » : le consentement au traitement des données est désormais obligatoire.**
+- Sites d'événement : nouvelles mises en page (cartes, programme, liens, colonnes, apparition des bandes) ; sur un bandeau avec image de fond, les calques ne recouvrent plus le texte. (PR #805, #806, #812.)
+- Assistants IA, sites d'événement : un lot de modifications est résumé et contrôlé opération par opération, et un champ sans effet est refusé. (PR #811.)
+
+### Corrigé
+
+- Assistant IA, sites d'événement : renommer une page hors menu ne la remet plus au menu, et changer la couleur du texte d'une bande ne réinitialise plus son fond. (PR #807.)
+- Contraste du bandeau du formulaire « Rejoindre ». (PR #812.)
+
 ## [v1.48.0] - 2026-11-28
 
 ### Ajouté
