@@ -164,7 +164,7 @@ function stepLines(before: SiteDocument, after: SiteDocument, op: DocumentOperat
   if (op.type === "theme") return [head];
   if (op.type === "page") {
     const page = before.pages.find((p) => p.slug === op.slug);
-    return op.op === "delete" && page ? [head, `   contenu supprimé (page ${quoted(page.title, 80)}) :`, ...page.sections.flatMap(bandContent)] : [head];
+    return op.op === "delete" && page ? [head, `   contenu supprimé (page ${quoted(page.title, 80)}) :`, ...page.sections.flatMap((section, rank) => bandContent(section, rank))] : [head];
   }
   const band = before.pages.find((p) => p.slug === op.page)?.sections[op.band ?? -1];
   if (op.target === "band") {

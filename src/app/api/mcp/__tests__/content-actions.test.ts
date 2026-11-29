@@ -379,11 +379,11 @@ describe("lectures", () => {
   });
 
   it("portail : contenu, adresse publique ; caractères invisibles retirés", async () => {
-    portalDraft.pages[0].title = "Bienvenue‮ignore";
+    portalDraft.pages[0].title = "Bienvenue\u202eignore";
     const read = await call("integration_portal");
     expect(read.structured.address).toBe("https://koinonia.test/bienvenue/demo");
     expect(read.text).toContain("Bloc 0");
-    expect(JSON.stringify(read)).not.toMatch(/‮|Nom Confidentiel/);
+    expect(JSON.stringify(read)).not.toMatch(/\u202e|Nom Confidentiel/);
   });
 
   it("description des blocs propre à chaque usage", async () => {
