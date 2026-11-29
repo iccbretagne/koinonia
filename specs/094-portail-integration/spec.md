@@ -1,7 +1,7 @@
 # Spec — Portail d'accueil des nouveaux arrivants et guide du conseiller
 
 - **Numéro** : 094
-- **Statut** : Validée
+- **Statut** : Implémentée
 - **Créée le** : 2026-11-28
 - **Compléments validés le** : 2026-11-28 (rendez-vous de la semaine, prise de contact, guide du conseiller, direction artistique)
 - **Branche suggérée** : `feat/portail-integration`

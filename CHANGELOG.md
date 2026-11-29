@@ -4,7 +4,7 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [v1.49.0] - 2026-11-29
 
 ### Ajouté
 
@@ -23,6 +23,7 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 - Assistant IA, sites d'événement : renommer une page hors menu ne la remet plus au menu, et changer la couleur du texte d'une bande ne réinitialise plus son fond. (PR #807.)
 - Contraste du bandeau du formulaire « Rejoindre ». (PR #812.)
+- Comptes rendus : les dates et heures s'affichent à l'heure de Paris, quel que soit l'appareil, et la liste ne se recharge plus à l'ouverture à cause d'un écart avec le serveur. (PR #813.)
 
 ## [v1.48.0] - 2026-11-28
 
