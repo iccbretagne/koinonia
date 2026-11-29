@@ -214,6 +214,12 @@ propriétaire :
 
 ### Connexion des assistants IA (MCP, spec 081, ADR-0029)
 
+**Portail d'accueil et guide du conseiller (spec 094).** Les outils de contenu ne sont proposés
+qu'avec la portée `write`, aux comptes qui préparent le portail (`portalEditor`, publication avec
+`portalPublisher`) ou rédigent le guide (`guideEditor`) ; `getPortalAccess` / `getGuideAccess` sont
+revérifiés à chaque appel, aperçu et confirmation. Un lecteur du guide n'a aucun outil. Aucun ne
+lit ni n'écrit un dossier d'intégration, une demande ou une donnée personnelle.
+
 Seule exception à « la session NextAuth est la seule authentification » : le serveur MCP
 (`/api/mcp/server`) accepte un **jeton d'accès OAuth** délivré par Koinonia lui-même, et rien
 d'autre n'accepte ce jeton.
@@ -294,6 +300,42 @@ d'autre n'accepte ce jeton.
   (`church:settings`), ou en coupant la fonction (Super Admin pour l'instance, Admin pour l'église).
 
 ---
+
+### Portail d'accueil (spec 094)
+
+`getPortalAccess(session, churchId)` (`src/modules/portal/auth.ts`) répond `{ edit, publish }`,
+résolu côté serveur à chaque appel :
+
+| Compte | Préparer (brouillon, images, aperçu) | Publier / retirer |
+|---|---|---|
+| Super Admin, Admin, Secrétaire (`portal:publish`) | oui | oui |
+| Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
+| Membre de ce département (fiche STAR liée) | oui | non |
+| Ministre du ministère qui contient ce département, sans en être membre | non | non |
+| Autres | non | non |
+
+Gardes : `requirePortalEdit` / `requirePortalPublish` (et leurs variantes « église courante »).
+Sans aucun droit, ou depuis une autre église : **404**. La consultation publique `/bienvenue/<slug>`
+et ses images (`/api/portal/public/…`) sont sans session : elles ne lisent que la version publiée,
+ne posent aucun cookie et sont limitées en débit pour les images.
+
+### Guide du conseiller (spec 094)
+
+Contenu privé du module `integration`, sans permission propre. `getGuideAccess(session, churchId)`
+(`src/modules/integration/auth.ts`) répond `{ read, edit }` :
+
+| Compte | Lire la version publiée | Rédiger, déposer des fichiers, publier, retirer |
+|---|---|---|
+| Super Admin, Admin, Secrétaire (`integration:manage`) | oui | oui |
+| Responsable ou adjoint d'un département de fonction `INTEGRATION` | oui | oui |
+| Équipe des départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) | oui | non |
+| Berger de famille affecté | oui | non |
+| Ministre du ministère qui contient ces départements, sans en être membre ni berger | non | non |
+| Autres | non | non |
+
+Gardes : `requireGuideRead` / `requireGuideEdit` (et `requireCurrentGuide…`). Sans droit de
+lecture ou depuis une autre église : **404** ; un lecteur qui tente de rédiger : **403**. Chaque
+page, chaque image et chaque PDF revérifie le droit ; aucune route n'est publique.
 
 ### Gardes propres au module audio (`@/modules/audio/auth`)
 
@@ -488,6 +530,7 @@ hors nom/slug/superviseur), historique des modifications. `access:admins` s'ajou
 | `ticketing:manage` | x | x | x | | | | | | | |
 | `forms:manage` | x | x | x | | | | | | | |
 | `campaigns:manage` | x | x | | | | | | | | |
+| `portal:publish` | x | x | x | | | | | | | |
 
 #### Module `agenda`
 

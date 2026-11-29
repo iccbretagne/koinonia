@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { normalizeHost } from "@/lib/site-host";
 import { publicSiteView } from "@/modules/ticketing";
-import SiteRenderer from "../../_components/SiteRenderer";
+import SiteRenderer from "@/components/site/SiteRenderer";
 
 type Params = { readonly params: Promise<{ siteSlug: string; page?: string[] }> };
 

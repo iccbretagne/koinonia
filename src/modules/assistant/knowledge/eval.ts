@@ -20,6 +20,15 @@ export interface EvalCase {
 
 export const EVAL_CASES: readonly EvalCase[] = [
   { question: "je suis pas dispo dimanche je fais comment", expected: "KB-021" },
+  { question: "modifier le portail d'accueil", expected: "KB-PORTAIL" },
+  { question: "publier le portail d'accueil", expected: "KB-PORTAIL-PUB" },
+  { question: "télécharger le qr code d'accueil", expected: "KB-PORTAIL-QR" },
+  { question: "la chaine whatsapp n'apparait pas", expected: "KB-PORTAIL-MASQUE" },
+  { question: "où est le guide du conseiller", expected: "KB-GUIDE" },
+  { question: "publier le guide du conseiller", expected: "KB-GUIDE-REDIGER" },
+  { question: "ajouter un pdf au guide", expected: "KB-GUIDE-DOCUMENTS" },
+  { question: "modifier le portail avec claude", expected: "KB-PORTAIL-IA" },
+  { question: "rédiger le guide du conseiller avec claude", expected: "KB-GUIDE-IA" },
   { question: "ajouter des créneaux d'entretien pour les candidats", expected: "KB-151" },
   { question: "quels entretiens je reçois", expected: "D24" },
   { question: "candidats sans entretien", expected: "D25" },

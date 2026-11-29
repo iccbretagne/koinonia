@@ -7,8 +7,8 @@ import PublicFormUnavailable from "@/components/PublicFormUnavailable";
 import PublicShell from "@/components/ticketing/PublicShell";
 import { dateAndPlace } from "@/components/ticketing/format";
 import { getPublicEvent, publishedTheme } from "@/modules/ticketing";
-import { fontClasses } from "@/app/site/_components/fonts";
-import { registrationThemeStyle } from "@/app/site/_components/theme";
+import { fontClasses } from "@/components/site/fonts";
+import { registrationThemeStyle } from "@/components/site/theme";
 import BookingForm from "./BookingForm";
 
 type Params = { readonly params: Promise<{ churchSlug: string; eventSlug: string }> };

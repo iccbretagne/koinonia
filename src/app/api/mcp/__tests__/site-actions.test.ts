@@ -232,6 +232,14 @@ describe("jetons indépendants", () => {
 });
 
 describe("mise à jour partielle", () => {
+  it("changer les colonnes d'une bande ne réinitialise ni son fond ni sa couleur de texte", async () => {
+    draft.pages[0].sections[0].background = { kind: "color", color: "background" };
+    draft.pages[0].sections[0].textColor = "secondary";
+    await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: { columns: 2, width: "wide" } });
+    expect((await confirm("edit_ticketing_site_block")).structured.done).toBe(true);
+    expect(draft.pages[0].sections[0]).toMatchObject({ columns: 2, width: "wide", textColor: "secondary", background: { kind: "color", color: "background" } });
+  });
+
   it("changer la couleur du texte d'une bande ne réinitialise pas son fond, et inversement", async () => {
     draft.pages[0].sections[0].background = { kind: "color", color: "background" };
     draft.pages[0].sections[0].textColor = "secondary";
@@ -248,6 +256,12 @@ describe("mise à jour partielle", () => {
     await parsedPreview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: { title: "Bienvenue" } });
     expect((await confirm("edit_ticketing_site_page")).structured.done).toBe(true);
     expect(draft.pages[0]).toMatchObject({ title: "Bienvenue", inMenu: false });
+  });
+
+  it("active l'apparition des bandes par le thème", async () => {
+    await parsedPreview("edit_ticketing_site_theme", { event: "tk-1", theme: { animations: true } });
+    expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
+    expect(draft.theme.animations).toBe(true);
   });
 
   it("un patch vide de page ou de bande est refusé", async () => {
@@ -526,5 +540,25 @@ describe("confirmation", () => {
     await preview("publish_ticketing_site", { event: "tk-1", op: "unpublish" });
     await confirm("publish_ticketing_site");
     expect(svc.unpublishSite).toHaveBeenCalled();
+  });
+});
+
+describe("lots : portions lues dans le document intermédiaire", () => {
+  const band = (title: string) => ({ background: { kind: "none" }, textColor: "text", blocks: [{ kind: "heading", title }] });
+
+  it.each([
+    ["bande 0 deux fois", { target: "band", band: 0 }],
+    ["bande 0 puis bloc 0 de la nouvelle bande 0", { target: "block", band: 0, block: 0 }],
+  ])("%s : le second élément modifié entre-temps fait refuser", async (_name, second) => {
+    const home = draft.pages[0];
+    home.sections = [band("Premier"), band("Deuxième"), band("Troisième")] as never;
+    const operations = [
+      { type: "block", op: "delete", target: "band", page: home.slug, band: 0 },
+      { type: "block", op: "delete", page: home.slug, ...second },
+    ];
+    const shown = await parsedPreview("edit_ticketing_site_batch", { event: "tk-1", operations });
+    expect(shown.text).toContain("Deuxième");
+    (draft.pages[0].sections[1].blocks[0] as { title: string }).title = "Changé ailleurs";
+    expect((await confirm("edit_ticketing_site_batch")).text).toContain("ont changé");
   });
 });

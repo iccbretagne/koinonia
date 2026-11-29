@@ -65,6 +65,32 @@ describe("runInactivityNotifications", () => {
     expect(result.notified).toBe(1);
   });
 
+  it("demande sans famille contactée et sans berger : l'équipe intégration est prévenue (spec 094)", async () => {
+    prismaMock.familyIntegrationRequest.findMany.mockResolvedValue(
+      [makeRequest({ status: "CONTACTED", intention: "DISCOVER" })] as never
+    );
+    prismaMock.department.findMany.mockResolvedValue([{ id: "dept-int-1" }] as never);
+    prismaMock.userDepartment.findMany.mockResolvedValue([
+      { userChurchRole: { userId: "manager-1", user: { id: "manager-1", email: "m@example.com" } } },
+    ] as never);
+
+    const result = await runInactivityNotifications("https://koinonia.example");
+
+    expect(mockNotifyUsers).toHaveBeenCalledTimes(1);
+    expect(mockNotifyUsers.mock.calls[0][0]).toEqual(["manager-1"]);
+    expect(mockNotifyUsers.mock.calls[0][2].email.html).toContain("pas encore affectée à une famille");
+    expect(result.notified).toBe(1);
+  });
+
+  it("demande contactée avec famille mais sans berger : comportement historique (personne prévenue)", async () => {
+    prismaMock.familyIntegrationRequest.findMany.mockResolvedValue(
+      [makeRequest({ status: "CONTACTED", intention: null })] as never
+    );
+    const result = await runInactivityNotifications("https://koinonia.example");
+    expect(mockNotifyUsers).not.toHaveBeenCalled();
+    expect(result.notified).toBe(0);
+  });
+
   it("aucun département INTEGRATION configuré : pas de notification, pas d'erreur", async () => {
     prismaMock.familyIntegrationRequest.findMany.mockResolvedValue([makeRequest()] as never);
     prismaMock.department.findMany.mockResolvedValue([] as never);
@@ -116,7 +142,12 @@ describe("getIntegrationSettings", () => {
 
   it("valeurs par défaut tant qu'aucun réglage n'a été enregistré", async () => {
     prismaMock.integrationSettings.findUnique.mockResolvedValue(null as never);
-    expect(await getIntegrationSettings("church-1")).toEqual({ recontactDelayDays: 60, missionDelayDays: 30 });
+    expect(await getIntegrationSettings("church-1")).toEqual({
+      recontactDelayDays: 60,
+      missionDelayDays: 30,
+      privacyNotice: null,
+      intentionChoiceEnabled: false,
+    });
   });
 });
 

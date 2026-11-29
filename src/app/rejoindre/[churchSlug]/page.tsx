@@ -5,14 +5,24 @@ import { registry } from "@/lib/registry";
 import { getTurnstileSiteKey } from "@/lib/turnstile";
 import PublicFormUnavailable from "@/components/PublicFormUnavailable";
 import { buttonClasses } from "@/components/ui/button-classes";
+import { getPublicIntakeSettings } from "@/modules/integration";
 import JoinForm from "./JoinForm";
+
+/** Valeurs de `?intention=` (liens du portail) ; toute autre valeur est ignorée. */
+const INTENTION_PARAMS = { discover: "DISCOVER", accompany: "ACCOMPANY", family: "JOIN_FAMILY" } as const;
 
 export default async function RejoindrePublicPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ churchSlug: string }>;
+  readonly searchParams: Promise<{ intention?: string | string[] }>;
 }) {
   const { churchSlug } = await params;
+  const { intention } = await searchParams;
+  const intentionParam = typeof intention === "string" ? intention.toLowerCase() : "";
+  const initialIntention =
+    intentionParam in INTENTION_PARAMS ? INTENTION_PARAMS[intentionParam as keyof typeof INTENTION_PARAMS] : null;
 
   const church = await prisma.church.findUnique({
     where: { slug: churchSlug },
@@ -24,17 +34,22 @@ export default async function RejoindrePublicPage({
   // Rendu dynamique : la clé Turnstile est lue dans l'environnement du serveur, pas au build.
   await connection();
   const turnstileSiteKey = getTurnstileSiteKey();
+  const { privacyNotice, intentionChoiceEnabled } = await getPublicIntakeSettings(church);
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="bg-brand px-4 py-6">
         <div className="max-w-xl mx-auto">
-          <p className="text-xs font-semibold text-on-brand/60 uppercase tracking-widest mb-1">
+          <p className="text-xs font-semibold text-on-brand uppercase tracking-widest mb-1">
             {church.name}
           </p>
-          <h1 className="font-display text-[22px] font-bold leading-7 text-on-brand">Rejoindre une famille</h1>
-          <p className="text-sm text-on-brand/70 mt-1">
-            Remplis ce formulaire pour rejoindre une famille près de chez toi.
+          <h1 className="font-display text-[22px] font-bold leading-7 text-on-brand">
+            {intentionChoiceEnabled ? "Prendre contact" : "Rejoindre une famille"}
+          </h1>
+          <p className="text-sm text-on-brand mt-1">
+            {intentionChoiceEnabled
+              ? "Remplis ce formulaire : l'équipe d'accueil te recontactera."
+              : "Remplis ce formulaire pour rejoindre une famille près de chez toi."}
           </p>
         </div>
       </header>
@@ -46,6 +61,9 @@ export default async function RejoindrePublicPage({
             churchName={church.name}
             showPastoralCare={registry.has("care")}
             turnstileSiteKey={turnstileSiteKey}
+            privacyNotice={privacyNotice}
+            intentionChoiceEnabled={intentionChoiceEnabled}
+            initialIntention={initialIntention}
           />
         ) : (
           <PublicFormUnavailable churchName={church.name} />

@@ -1,7 +1,8 @@
 # Tests E2E (Playwright)
 
-Harnais minimal, en lecture seule (aucune donnée modifiée), qui sert à auditer la navigation par
-rôle et l'accessibilité. Code dans `e2e/`, configuration dans `playwright.config.ts`.
+Harnais minimal qui sert à auditer la navigation par
+rôle et l'accessibilité. Il est en lecture seule, sauf `portal.spec.ts` et `guide.spec.ts` qui publient
+le portail d'accueil et le guide du conseiller : à ne lancer que sur une base jetable. Code dans `e2e/`, configuration dans `playwright.config.ts`.
 
 ## Lancer en local
 

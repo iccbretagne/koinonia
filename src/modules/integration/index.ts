@@ -29,6 +29,7 @@ export {
   runInactivityNotifications,
   DEFAULT_INTEGRATION_SETTINGS,
   getIntegrationSettings,
+  getPublicIntakeSettings,
   updateIntegrationSettings,
   relanceDueAt,
   isRelanceDue,
@@ -36,7 +37,8 @@ export {
   buildRelanceEmail,
   runWaitingRelanceNotifications,
 } from "./services/family-service";
-export type { IntegrationDelays } from "./services/family-service";
+export type { IntegrationDelays, IntegrationSettingsData } from "./services/family-service";
+export { buildDefaultPrivacyNotice } from "./services/privacy";
 export {
   familyPatchSchema,
   ABANDON_REASON_CODES,
@@ -50,8 +52,33 @@ export {
   contactConsentSchema,
   initialRequestStatusData,
 } from "./services/family-state";
+export {
+  INTENTION_VALUES,
+  PRIVACY_NOTICE_MAX,
+  intentionSchema,
+  isFamilylessIntention,
+} from "./schemas";
+export type { ContactIntention } from "./schemas";
 export type { FamilyPatchBody, FamilyRequestState, FamilyActor } from "./services/family-state";
 export { recordStatusChange, getRequestHistory, getRequestAccessInfo } from "./services/family-history";
 export type { RequestHistoryEntry } from "./services/family-history";
+
+// Guide du conseiller (spec 094)
+export { getGuideAccess, isGuideVisible, requireGuideRead, requireGuideEdit } from "./auth";
+export type { GuideAccess } from "./auth";
+export { getGuideDraft, getPublishedGuide, publishedGuideDocument, saveGuideDraft, publishGuide, unpublishGuide } from "./services/guide";
+export type { GuideDraftView, GuidePublishedView } from "./services/guide";
+export {
+  MAX_PENDING_GUIDE_ASSETS,
+  confirmGuideAsset,
+  deleteGuideAsset,
+  guideAssetState,
+  listGuideAssets,
+  pendingGuideAssetCount,
+  purgePendingGuideAssets,
+  readGuideAsset,
+  stageGuideAsset,
+  uploadGuideAsset,
+} from "./services/guide-assets";
 
 export { integrationModule } from "./manifest";

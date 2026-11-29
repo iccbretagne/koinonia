@@ -87,6 +87,8 @@ model Church {
   mcpGrants                      McpGrant[]
   mcpSettings                    McpChurchSettings?
   ticketingSiteSettings          TicketingSiteSettings?
+  churchPortal                   ChurchPortal?
+  integrationGuide               IntegrationGuide?
   // Module agenda
   pastoralProfiles               PastoralProfile[]               @relation("ChurchPastoralProfiles")
   appointmentRequests            AppointmentRequest[]
@@ -1474,6 +1476,7 @@ enum FamilyIntegrationStatus {
   CONTACTED // Berger a pris contact
   WHATSAPP_ADDED // Ajouté au groupe WhatsApp
   INTEGRATED // Intégration terminée (clôturé)
+  ACCOMPANIED // Accompagnement terminé sans famille (intentions DISCOVER/ACCOMPANY, spec 094)
   ABANDONED // Abandonné
 }
 
@@ -1495,6 +1498,14 @@ enum IntegrationAbandonReason {
 enum IntegrationContactConsent {
   NOW
   LATER
+}
+
+/// Intention exprimée sur le formulaire d'accueil quand l'église active le choix (spec 094).
+/// Null = comportement historique (demande de famille).
+enum IntegrationContactIntention {
+  DISCOVER // Découvrir l'église
+  ACCOMPANY // Être accompagné
+  JOIN_FAMILY // Rejoindre une Famille
 }
 
 enum FamilyAgeRange {
@@ -1577,6 +1588,12 @@ model FamilyIntegrationRequest {
   waitingFrom    FamilyIntegrationStatus?
   waitingSince   DateTime?
   lastRelanceAt  DateTime?
+
+  // Prise de contact (spec 094) : consentement explicite à l'envoi du formulaire (daté), intention
+  // choisie (null = historique) et fin d'un accompagnement sans famille.
+  dataConsentAt DateTime?
+  intention     IntegrationContactIntention?
+  accompaniedAt DateTime?
 
   // Notes internes (équipe intégration)
   notes String? @db.Text
@@ -2460,6 +2477,11 @@ model IntegrationSettings {
 
   recontactDelayDays Int @default(60) // attente de recontact
   missionDelayDays   Int @default(30) // attente de décision du département mission
+
+  // Prise de contact (spec 094) : texte d'information sur les données (texte simple, défaut si
+  // vide) et choix de l'intention sur /rejoindre (désactivé par défaut).
+  privacyNotice          String? @db.Text
+  intentionChoiceEnabled Boolean @default(false)
 
   church Church @relation(fields: [churchId], references: [id])
 
@@ -4892,4 +4914,96 @@ model CampaignFile {
   @@index([assignmentId, requestCode])
   @@index([campaignId])
   @@map("campaign_files")
+}
+
+// ─── Module portail d'accueil (spec 094) ────────────────────────────────────
+
+model ChurchPortal {
+  id            String    @id @default(cuid())
+  churchId      String    @unique
+  /// Adresse publique, copiée du slug de l'église à la création puis jamais modifiée.
+  slug          String    @unique @db.VarChar(63)
+  /// Document en cours d'édition (validé par le schéma du module).
+  draft         Json
+  /// Instantané publié, servi au public.
+  published     Json?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  church Church              @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  assets ChurchPortalAsset[]
+
+  @@map("church_portals")
+}
+
+/// Image téléversée pour un portail (vérifiée, convertie en WebP, sans métadonnées).
+model ChurchPortalAsset {
+  id        String   @id @default(cuid())
+  portalId  String
+  /// Clé de la plus grande variante ; `pending` tant que l'image n'est pas confirmée.
+  key       String   @db.VarChar(255)
+  width     Int
+  height    Int
+  bytes     Int
+  name      String   @default("") @db.VarChar(120)
+  /// Texte alternatif (accessibilité), obligatoire.
+  alt       String   @default("") @db.VarChar(200)
+  /// Variantes WebP générées : [{ w, key, bytes }].
+  variants  Json?
+  createdAt DateTime @default(now())
+
+  portal ChurchPortal @relation(fields: [portalId], references: [id], onDelete: Cascade)
+
+  @@index([portalId])
+  @@map("church_portal_assets")
+}
+
+// ─── Guide du conseiller (spec 094) ─────────────────────────────────────────
+// Contenu privé, séparé du portail public : tables, stockage, routes et droits propres.
+
+model IntegrationGuide {
+  id            String    @id @default(cuid())
+  churchId      String    @unique
+  /// Document en cours d'édition (validé par le schéma du module).
+  draft         Json
+  /// Instantané publié, seul montré aux lecteurs.
+  published     Json?
+  publishedAt   DateTime?
+  publishedById String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  church Church                  @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  assets IntegrationGuideAsset[]
+
+  @@map("integration_guides")
+}
+
+model IntegrationGuideAsset {
+  id        String                    @id @default(cuid())
+  guideId   String
+  kind      IntegrationGuideAssetKind
+  /// Clé du fichier (plus grande variante pour une image) ; `pending` tant qu'il n'est pas écrit.
+  key       String                    @db.VarChar(255)
+  width     Int                       @default(0)
+  height    Int                       @default(0)
+  bytes     Int
+  name      String                    @default("") @db.VarChar(120)
+  /// Texte alternatif d'une image ; vide pour un PDF.
+  alt       String                    @default("") @db.VarChar(200)
+  /// Variantes WebP d'une image : [{ w, key, bytes }].
+  variants  Json?
+  createdAt DateTime                  @default(now())
+
+  guide IntegrationGuide @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@index([guideId])
+  @@map("integration_guide_assets")
+}
+
+enum IntegrationGuideAssetKind {
+  IMAGE
+  PDF
 }

@@ -14,8 +14,21 @@ const STATUS_LABELS: Record<string, string> = {
   CONTACTED:      "Contacté",
   WHATSAPP_ADDED: "WhatsApp ajouté",
   INTEGRATED:     "Intégré",
+  ACCOMPANIED:    "Accompagnement terminé",
   ABANDONED:      "Abandonné",
 };
+
+/** Intentions du formulaire d'accueil (spec 094) ; absente = demande de famille. */
+const INTENTION_LABELS: Record<string, string> = {
+  DISCOVER: "Découvrir l'église",
+  ACCOMPANY: "Être accompagné·e",
+  JOIN_FAMILY: "Rejoindre une Famille",
+};
+
+/** Demande sans famille obligatoire (DISCOVER/ACCOMPANY). */
+function isFamilyless(r: { intention?: string | null }): boolean {
+  return r.intention === "DISCOVER" || r.intention === "ACCOMPANY";
+}
 
 const STATUS_TONES: Record<string, StatusTone> = {
   SUBMITTED:      "warning",
@@ -25,6 +38,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   CONTACTED:      "info",
   WHATSAPP_ADDED: "success",
   INTEGRATED:     "success",
+  ACCOMPANIED:    "success",
   ABANDONED:      "neutral",
 };
 
@@ -37,6 +51,7 @@ const STATUS_FILTERS = [
   { value: "CONTACTED", label: "Contactés" },
   { value: "WHATSAPP_ADDED", label: "WhatsApp" },
   { value: "INTEGRATED", label: "Intégrés" },
+  { value: "ACCOMPANIED", label: "Accompagnements terminés" },
   { value: "ABANDONED", label: "Abandonnés" },
 ];
 
@@ -56,6 +71,8 @@ interface Request {
   salvationCall: boolean;
   suggestedFamilyId: number | null;
   abandonReasonCode: string | null;
+  /** Intention choisie sur le formulaire (spec 094) ; `null` = demande de famille. */
+  intention: string | null;
   /** Échéance de relance dépassée (calculée côté serveur, spec 051). */
   relanceDue: boolean;
 }
@@ -78,7 +95,7 @@ function relanceTarget(status: string): string {
 
 /** Adresse que le géocodage n'a rattachée à aucune famille : candidate à l'attente mission. */
 function isUnmatchedAddress(r: Request): boolean {
-  return r.status === "SUBMITTED" && r.suggestedFamilyId === null;
+  return r.status === "SUBMITTED" && r.suggestedFamilyId === null && !isFamilyless(r);
 }
 
 interface Props {
@@ -98,8 +115,10 @@ function getNextAction(
   isIntegration: boolean,
   currentUserId: string
 ): string | null {
-  if (req.status === "INTEGRATED" || req.status === "ABANDONED") return null;
-  if (isIntegration && req.status === "SUBMITTED") return "Assigner";
+  if (req.status === "INTEGRATED" || req.status === "ABANDONED" || req.status === "ACCOMPANIED") return null;
+  if (isIntegration && req.status === "SUBMITTED") return isFamilyless(req) ? "Prendre contact" : "Assigner";
+  if (isIntegration && req.status === "CONTACTED" && isFamilyless(req) && !req.assignedFamilyName)
+    return "Terminer l'accompagnement";
   const isBerger = req.assignedBerger?.id === currentUserId;
   if (isBerger) {
     if (req.status === "ASSIGNED") return "Marquer contacté";
@@ -335,6 +354,7 @@ export default function IntegrationDashboard({
                           {isYours && <StatusChip tone="brand">Vous</StatusChip>}
                           {r.pastoralCareRequested && <StatusChip tone="warning">Soin pastoral</StatusChip>}
                           {r.salvationCall && <StatusChip tone="brand">Appel au salut</StatusChip>}
+                          {r.intention && <StatusChip>{INTENTION_LABELS[r.intention] ?? r.intention}</StatusChip>}
                           {r.relanceDue && <StatusChip tone="warning">À relancer</StatusChip>}
                           {isIntegration && isUnmatchedAddress(r) && <StatusChip>Adresse non rattachée</StatusChip>}
                           {r.status === "ABANDONED" && r.abandonReasonCode && (
@@ -401,6 +421,7 @@ export default function IntegrationDashboard({
                           <StatusChip tone={STATUS_TONES[r.status] ?? "neutral"}>{STATUS_LABELS[r.status] ?? r.status}</StatusChip>
                           {nextAction && <StatusChip tone="brand">{nextAction}</StatusChip>}
                           {r.relanceDue && <StatusChip tone="warning">À relancer</StatusChip>}
+                          {r.intention && <StatusChip>{INTENTION_LABELS[r.intention] ?? r.intention}</StatusChip>}
                           {isIntegration && isUnmatchedAddress(r) && <StatusChip>Adresse non rattachée</StatusChip>}
                         </div>
                         {r.assignedFamilyName && <p className="mt-1 text-xs text-ink-muted">{r.assignedFamilyName}</p>}

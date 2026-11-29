@@ -1,28 +1,18 @@
 import { z } from "zod";
 import {
-  RichTextError,
   assetIdsOf,
-  backgroundSchema,
-  blockSchema,
-  contrastIssues,
   describeSite,
   describeSiteText,
-  explainIssues,
   SITE_SUBJECTS,
-  PALETTE_KEYS,
-  pageSchema,
-  parseRichText,
   richTextToMarkdown,
-  sectionSchema,
   siteDocumentSchema,
-  themeSchema,
-  type SiteDocument,
 } from "@/modules/ticketing/schemas";
 import { ApiError } from "@/lib/api-utils";
 import { safeFetchImage } from "@/lib/safe-fetch";
 import { publicOrigin } from "@/modules/mcp";
 import { type ActionContext, type ActionResult, type McpActionDef, refusal } from "./common";
 import { eventAction, eventFor, eventRef, type Prepared } from "./ticketing";
+import { documentOps, themePatch, type DocumentOperation } from "./document-ops";
 import { paths } from "@/lib/paths";
 
 /**
@@ -69,6 +59,8 @@ async function readSite(input: z.infer<typeof eventInput>, ctx: ActionContext): 
       band,
       background: s.background,
       textColor: s.textColor,
+      columns: s.columns,
+      width: s.width,
       blocks: s.blocks.map((b, block) => ({ block, ...b, ...(b.kind === "richText" ? { markdown: richTextToMarkdown(b.content) } : {}) })),
     })),
   }));
@@ -80,7 +72,7 @@ async function readSite(input: z.infer<typeof eventInput>, ctx: ActionContext): 
     ...pages.flatMap((p) => [
       `Page « ${p.title} » [${p.slug}] (${p.kind}${p.inMenu ? "" : ", hors menu"}) : ${p.sections.map((s) => `bande ${s.band} (${s.blocks.map((b) => b.kind).join(", ") || "vide"})`).join(" ; ") || "—"}`,
       ...p.sections.flatMap((s) => [
-        `  Bande ${s.band} : fond ${JSON.stringify(s.background)}, texte ${s.textColor}`,
+        `  Bande ${s.band} : fond ${JSON.stringify(s.background)}, texte ${s.textColor}${s.columns === 2 ? ", 2 colonnes" : ""}${s.width === "wide" ? ", large" : ""}`,
         ...s.blocks.map((b) => `    Bloc ${b.block} : ${blockText(b)}`),
       ]),
     ]),
@@ -161,7 +153,7 @@ export const SITE_READS: McpActionDef[] = [
     action: "describe_site_blocks",
     kind: "read",
     description:
-      "Description des éléments du site d'événement, générée depuis les schémas de validation : pour chaque kind de bloc (hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator) et pour theme, band, page, background : champs, types, obligatoire ou non, bornes, valeurs permises (icônes, polices, clés de palette, directions de dégradé…). À lire avant de composer un `blockData`.",
+      "Description des éléments du site d'événement, générée depuis les schémas de validation : pour chaque kind de bloc (hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator, heading, schedule, links) et pour theme, band, page, background : champs, types, obligatoire ou non, bornes, valeurs permises (icônes, polices, clés de palette, directions de dégradé…). À lire avant de composer un `blockData`.",
     input: describeInput,
     available: readAvailable,
     run: describeBlocks as McpActionDef["run"],
@@ -178,214 +170,22 @@ export const SITE_READS: McpActionDef[] = [
   },
 ];
 
-// ─── Modification du document (fonctions pures) ──────────────────────────────
+// ─── Modification du document (fonctions partagées, `document-ops.ts`) ───────
 
-type Direction = "up" | "down";
-const direction = z.enum(["up", "down"]);
-
-function moveItem<T>(list: T[], index: number, dir: Direction): string | null {
-  const j = dir === "up" ? index - 1 : index + 1;
-  if (j < 0 || j >= list.length) return dir === "up" ? "Déjà en première position." : "Déjà en dernière position.";
-  [list[index], list[j]] = [list[j], list[index]];
-  return null;
-}
+const site = documentOps({
+  schema: siteDocumentSchema,
+  lastPage: "Un site garde au moins une page.",
+  automaticPage: "Cette page est automatique : seules les pages composées ont des bandes et des blocs.",
+  extended: false,
+  theme: true,
+  readTool: "ticketing_site",
+});
+const { pageShape, blockShape, operationSchema } = site;
+export type SiteOperation = DocumentOperation;
 
 /** Document complet validé comme à l'écran : schéma (liens, pages), puis lisibilité. */
-export function validateDocument(input: unknown): SiteDocument | string {
-  const parsed = siteDocumentSchema.safeParse(input);
-  if (!parsed.success) return explainIssues(parsed.error.issues, siteDocumentSchema, input);
-  const issues = contrastIssues(parsed.data);
-  return issues.length ? issues.map((i) => i.message).join(" ") : parsed.data;
-}
-
-const themePatch = z
-  .object({
-    colors: themeSchema.shape.colors.partial().optional(),
-    fonts: themeSchema.shape.fonts.partial().optional(),
-    background: backgroundSchema.optional(),
-    logoAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer le logo"),
-    headerAssetId: z.string().nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
-  })
-  .strict();
-
-// Sans valeur par défaut : modifier un seul champ d'une page ou d'une bande ne doit pas réinitialiser les autres.
-const pageFields = pageSchema
-  .pick({ title: true, slug: true, inMenu: true, kind: true })
-  .partial()
-  .extend({ inMenu: z.boolean().optional().describe("Page présente dans le menu") });
-const bandFields = z
-  .object({
-    background: backgroundSchema.optional(),
-    textColor: z.enum(PALETTE_KEYS).optional(),
-  })
-  .strict();
-
-const pageShape = {
-  op: z.enum(["create", "update", "move", "delete"]),
-  slug: z.string().trim().max(40).optional().describe("Adresse de la page visée (update, move, delete), voir ticketing_site"),
-  page: pageFields.optional().describe("create : title et slug ; update : champs à changer (title, slug, inMenu, kind)"),
-  direction: direction.optional().describe("move : up ou down"),
-};
-const blockShape = {
-  op: z.enum(["create", "update", "move", "delete"]),
-  target: z.enum(["band", "block"]),
-  page: z.string().trim().max(40).describe("Adresse (slug) de la page"),
-  band: z.number().int().min(0).optional().describe("Rang de la bande (tout sauf la création d'une bande)"),
-  block: z.number().int().min(0).optional().describe("Rang du bloc (update, move, delete)"),
-  position: z.number().int().min(0).optional().describe("create : rang d'insertion, à la fin par défaut"),
-  direction: direction.optional(),
-  bandFields: bandFields.optional().describe("Bande : background, textColor"),
-  blockData: z.record(z.string(), z.unknown()).optional().describe("Bloc complet avec son `kind`"),
-  markdown: z.string().max(20000).optional().describe("Texte riche d'un bloc richText, en Markdown restreint"),
-};
-
-/** Une opération : mêmes formes que les outils unitaires, réutilisée par l'outil par lot. */
-const operationSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("theme"), theme: themePatch }).strict(),
-  z.object({ type: z.literal("page"), ...pageShape }).strict(),
-  z.object({ type: z.literal("block"), ...blockShape }).strict(),
-]);
-export type SiteOperation = z.infer<typeof operationSchema>;
-type PageOp = Extract<SiteOperation, { type: "page" }>;
-type BlockOp = Extract<SiteOperation, { type: "block" }>;
-
-/** Les fonctions `apply*` modifient une copie sans la valider : la validation est unique, en fin de lot. */
-function applyTheme(doc: SiteDocument, patch: z.infer<typeof themePatch>): SiteDocument | string {
-  const next = structuredClone(doc);
-  if (patch.colors) Object.assign(next.theme.colors, patch.colors);
-  if (patch.fonts) Object.assign(next.theme.fonts, patch.fonts);
-  if (patch.background) next.theme.background = patch.background;
-  for (const key of ["logoAssetId", "headerAssetId"] as const) {
-    if (patch[key] === null) delete next.theme[key];
-    else if (patch[key]) next.theme[key] = patch[key];
-  }
-  return next;
-}
-
-function applyPage(doc: SiteDocument, o: PageOp): SiteDocument | string {
-  const next = structuredClone(doc);
-  const { slug, page, direction: dir } = o;
-  if (o.op === "create") {
-    if (!page?.title || !page.slug) return "Pour créer une page, indiquez `page.title` et `page.slug`.";
-    const created = pageSchema.safeParse({ kind: "content", ...page });
-    if (!created.success) return explainIssues(created.error.issues, pageSchema, page);
-    next.pages.push(created.data);
-    return next;
-  }
-  const index = next.pages.findIndex((p) => p.slug === slug);
-  if (index < 0) return `Page « ${slug ?? ""} » introuvable : pages existantes ${next.pages.map((p) => p.slug).join(", ")}.`;
-  if (o.op === "delete") {
-    if (next.pages.length === 1) return "Un site garde au moins une page.";
-    next.pages.splice(index, 1);
-  } else if (o.op === "move") {
-    if (!dir) return "Indiquez `direction` (up ou down).";
-    const error = moveItem(next.pages, index, dir);
-    if (error) return error;
-  } else {
-    if (!page || Object.keys(page).length === 0) return "Indiquez les champs de `page` à modifier.";
-    Object.assign(next.pages[index], page);
-  }
-  return next;
-}
-
-function applyBlock(doc: SiteDocument, edit: BlockOp): SiteDocument | string {
-  const next = structuredClone(doc);
-  const page = next.pages.find((p) => p.slug === edit.page);
-  if (!page) return `Page « ${edit.page} » introuvable : pages existantes ${next.pages.map((p) => p.slug).join(", ")}.`;
-  if (page.kind !== "content") return "Cette page est automatique : seules les pages composées ont des bandes et des blocs.";
-
-  if (edit.target === "band") {
-    if (edit.op === "create") {
-      const band = sectionSchema.safeParse({ blocks: [], ...edit.bandFields });
-      if (!band.success) return explainIssues(band.error.issues, sectionSchema, edit.bandFields ?? {});
-      page.sections.splice(Math.min(edit.position ?? page.sections.length, page.sections.length), 0, band.data);
-      return next;
-    }
-    const band = edit.band === undefined ? undefined : page.sections[edit.band];
-    if (!band) return `Bande ${edit.band ?? "?"} introuvable : la page en compte ${page.sections.length} (rangs 0 à ${page.sections.length - 1}).`;
-    if (edit.op === "delete") page.sections.splice(edit.band!, 1);
-    else if (edit.op === "move") {
-      if (!edit.direction) return "Indiquez `direction` (up ou down).";
-      const error = moveItem(page.sections, edit.band!, edit.direction);
-      if (error) return error;
-    } else {
-      if (!edit.bandFields || Object.keys(edit.bandFields).length === 0) return "Indiquez les champs de `bandFields` à modifier.";
-      Object.assign(band, edit.bandFields);
-    }
-    return next;
-  }
-
-  const band = edit.band === undefined ? undefined : page.sections[edit.band];
-  if (!band) return `Bande ${edit.band ?? "?"} introuvable : la page en compte ${page.sections.length} (rangs 0 à ${page.sections.length - 1}).`;
-  if (edit.op === "create" || edit.op === "update") {
-    let data: Record<string, unknown> | undefined = edit.blockData;
-    if (edit.markdown !== undefined) {
-      try {
-        data = { ...(data ?? {}), kind: "richText", content: parseRichText(edit.markdown) };
-      } catch (error) {
-        if (error instanceof RichTextError) return `Texte refusé : ${error.message}`;
-        throw error;
-      }
-    }
-    if (!data) return "Indiquez `blockData` (ou `markdown` pour un bloc de texte).";
-    const parsed = blockSchema.safeParse(data);
-    if (!parsed.success) return explainIssues(parsed.error.issues, blockSchema, data, "bloc");
-    if (edit.op === "create") band.blocks.splice(Math.min(edit.position ?? band.blocks.length, band.blocks.length), 0, parsed.data);
-    else {
-      if (edit.block === undefined || !band.blocks[edit.block]) return `Bloc ${edit.block ?? "?"} introuvable dans cette bande (rangs 0 à ${band.blocks.length - 1}).`;
-      band.blocks[edit.block] = parsed.data;
-    }
-    return next;
-  }
-  if (edit.block === undefined || !band.blocks[edit.block]) return `Bloc ${edit.block ?? "?"} introuvable dans cette bande (rangs 0 à ${band.blocks.length - 1}).`;
-  if (edit.op === "delete") band.blocks.splice(edit.block, 1);
-  else {
-    if (!edit.direction) return "Indiquez `direction` (up ou down).";
-    const error = moveItem(band.blocks, edit.block, edit.direction);
-    if (error) return error;
-  }
-  return next;
-}
-
-function applyOne(doc: SiteDocument, op: SiteOperation): SiteDocument | string {
-  try {
-    return op.type === "theme" ? applyTheme(doc, op.theme) : op.type === "page" ? applyPage(doc, op) : applyBlock(doc, op);
-  } catch (error) {
-    if (error instanceof z.ZodError) return error.issues.map((i) => `${i.path.join(".") || "saisie"} : ${i.message}`).join(" ; ");
-    throw error;
-  }
-}
-
-/** Opérations appliquées dans l'ordre sur une copie, puis une seule validation (schéma et lisibilité) : tout ou rien. */
-export function applyOperations(doc: SiteDocument, ops: SiteOperation[]): SiteDocument | string {
-  let current = doc;
-  for (const [i, op] of ops.entries()) {
-    const next = applyOne(current, op);
-    if (typeof next === "string") return ops.length > 1 ? `Opération ${i + 1} : ${next}` : next;
-    current = next;
-  }
-  return validateDocument(current);
-}
-
-/**
- * Portion du brouillon qu'une opération touche : seule elle est comparée entre l'aperçu et la
- * confirmation, si bien que deux aperçus sur des endroits différents restent valides l'un après l'autre.
- */
-function portionOf(doc: SiteDocument, op: SiteOperation): unknown {
-  if (op.type === "theme") return { theme: doc.theme };
-  const slugs = doc.pages.map((p) => p.slug);
-  if (op.type === "page") {
-    const page = doc.pages.find((p) => p.slug === op.slug);
-    return { slugs, page: op.op === "create" || !page ? null : op.op === "delete" ? page : { ...page, sections: undefined } };
-  }
-  const page = doc.pages.find((p) => p.slug === op.page);
-  if (!page) return { slugs, page: null };
-  const base = { slug: op.page, kind: page.kind };
-  if (op.target === "band" && op.op === "create") return { ...base, bands: page.sections.length };
-  if (op.band === undefined) return { ...base, band: null };
-  const neighbour = op.target === "band" && op.op === "move" ? page.sections[op.direction === "up" ? op.band - 1 : op.band + 1] : undefined;
-  return { ...base, band: page.sections[op.band] ?? null, neighbour };
-}
+export const validateDocument = site.validate;
+export const applyOperations = site.apply;
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
 
@@ -398,20 +198,14 @@ interface OpsPayload {
 /** Empreinte : la portion du brouillon que les opérations touchent n'a pas bougé depuis l'aperçu. */
 const opsState = async (p: { eventId?: string; ops?: SiteOperation[] }) => {
   const { draft } = await (await ticketing()).getSite(p.eventId!);
-  return (p.ops ?? []).map((op) => portionOf(draft, op));
-};
-
-const describeOp = (op: SiteOperation): string => {
-  if (op.type === "theme") return `Thème : ${JSON.stringify(op.theme)}`;
-  if (op.type === "page") return `Page : ${op.op}${op.slug ? ` « ${op.slug} »` : ""}${op.page ? ` ${JSON.stringify(op.page)}` : ""}${op.direction ? ` (${op.direction})` : ""}`;
-  return `${op.target === "band" ? "Bande" : "Bloc"} : ${op.op} sur la page « ${op.page} »${op.band !== undefined ? `, bande ${op.band}` : ""}${op.block !== undefined ? `, bloc ${op.block}` : ""}`;
+  return site.portions(draft, p.ops ?? []);
 };
 
 async function prepareOps(event: { id: string; title: string }, ops: SiteOperation[]): Promise<Prepared<OpsPayload> | string> {
-  const site = await (await ticketing()).getSite(event.id);
-  const next = applyOperations(site.draft, ops);
+  const { draft } = await (await ticketing()).getSite(event.id);
+  const next = applyOperations(draft, ops);
   if (typeof next === "string") return next;
-  const lines = ops.length === 1 ? [describeOp(ops[0])] : ops.map((op, i) => `${i + 1}. ${describeOp(op)}`);
+  const lines = site.describe(draft, ops);
   return { lines: [`Site de « ${event.title} » (brouillon, non publié tant que vous ne le publiez pas)`, ...lines], payload: { eventId: event.id, ops: jsonify(ops) } };
 }
 
@@ -453,7 +247,7 @@ const blockAction = eventAction({
   action: "edit_ticketing_site_block",
   role: "site",
   description: previewDesc(
-    "créer, modifier, déplacer ou supprimer une bande (target band : fond, couleur du texte) ou un bloc (target block) d'une page composée. blockData : un bloc complet (kind hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator) ; pour un texte, `markdown` (Markdown restreint : ## titre, ### sous-titre, listes, **gras**, *italique*, liens https/mailto/page:adresse, aucun HTML). Rangs à partir de 0, voir ticketing_site. Champs et valeurs permises de chaque bloc : describe_site_blocks ; images du site : ticketing_site_assets, upload_ticketing_site_asset"
+    "créer, modifier, déplacer ou supprimer une bande (target band : fond, couleur du texte, columns 1 ou 2, width normal ou wide) ou un bloc (target block) d'une page composée. blockData : un bloc complet (kind hero, richText, image, gallery, palette, cards, doDont, icons, faq, button, banner, separator, heading, schedule, links) ; pour un texte, `markdown` (Markdown restreint : ## titre, ### sous-titre, listes, **gras**, *italique*, liens https/mailto/page:adresse, aucun HTML). Rangs à partir de 0, voir ticketing_site. Champs et valeurs permises de chaque bloc : describe_site_blocks ; images du site : ticketing_site_assets, upload_ticketing_site_asset"
   ),
   confirmDescription: confirmDesc("enregistrer les bandes et blocs du brouillon du site"),
   input: z.object({ event: eventRef, ...blockShape }),

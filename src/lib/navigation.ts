@@ -272,6 +272,7 @@ function splitConfig(input: NavigationInput) {
 /** Libellés des pages d'intégration sous l'intitulé « Intégration » de la sidebar desktop. */
 const INTEGRATION_SHORT_LABELS: Record<string, string> = {
   [paths.integration.requests()]: "Dossiers",
+  [paths.integration.guide()]: "Guide",
   [paths.integration.parcours()]: "Parcours",
   [paths.integration.stats()]: "Statistiques",
   [paths.integration.parametres()]: "Paramètres",

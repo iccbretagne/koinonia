@@ -73,6 +73,8 @@ export const PAGE_GATES: Readonly<Record<string, PageGate>> = {
   "/evenements/gestion": permission("events:manage"),
   "/evenements/service-accueil": permission("events:manage"),
   // Finances
+  // Portail d'accueil : sans droit, l'écran répond 404 (la garde n'avance alors aucun refus).
+  "/personnes/portail-accueil": moduleGuard("requirePortalEdit(churchId)", async (c) => (await import("@/modules/portal/auth")).requirePortalEdit(c)),
   "/finances/dons": permission("giving:manage"),
   "/finances/dons/slide": permission("giving:manage"),
   "/finances/statistiques": permission("accounting:stats"),
@@ -93,6 +95,9 @@ export const PAGE_GATES: Readonly<Record<string, PageGate>> = {
   "/personnes/discipolat": permission("discipleship:view"),
   "/personnes/integration/bergers": integration,
   "/personnes/integration/dossiers": integration,
+  // Guide du conseiller : sans droit de lecture, 404 ; un lecteur sur la rédaction reçoit 403.
+  "/personnes/integration/guide": moduleGuard("requireGuideRead(churchId)", async (c) => (await import("@/modules/integration/auth")).requireGuideRead(c)),
+  "/personnes/integration/guide/edit": moduleGuard("requireGuideEdit(churchId)", async (c) => (await import("@/modules/integration/auth")).requireGuideEdit(c)),
   "/personnes/integration/parcours": integration,
   "/personnes/integration/stats": integration,
   "/personnes/integration/parametres": moduleGuard(

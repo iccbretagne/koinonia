@@ -7,8 +7,8 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { assetIdsOf, assetUsagesOf, contrastIssues, siteDocumentSchema, defaultSiteDocument, SITE_ICONS, type PublicEvent, type SiteDocument } from "@/modules/ticketing/schemas";
 
-vi.mock("../_components/fonts", () => ({ fontClasses: () => "", fontFamily: () => "sans-serif" }));
-const { default: SiteRenderer } = await import("../_components/SiteRenderer");
+vi.mock("@/components/site/fonts", () => ({ fontClasses: () => "", fontFamily: () => "sans-serif" }));
+const { default: SiteRenderer } = await import("@/components/site/SiteRenderer");
 
 const A = "a".repeat(25);
 const B = "b".repeat(25);
@@ -281,5 +281,92 @@ describe("boutons, ancres et blocs enrichis", () => {
   it("jamais de HTML saisi dans les libellés ni les textes", () => {
     const html = render(page([btn({ url: "https://exemple.org" }), { kind: "cards", cards: [{ title: RAW, text: RAW, items: [RAW] }] }, { kind: "icons", items: [{ icon: "star", label: RAW, description: RAW }] }]));
     expect(html).not.toContain("<b>x</b>");
+  });
+});
+
+describe("variantes de mise en page (spec 094)", () => {
+  const bg = { kind: "color", color: "secondary" };
+  const doc = (sections: unknown[], extra: Record<string, unknown> = {}) =>
+    siteDocumentSchema.parse({ theme: { ...theme, ...extra }, pages: [{ title: "Accueil", slug: "accueil", kind: "content", sections }] });
+  const one = (block: unknown) => render(doc([{ blocks: [block] }]));
+
+  it("bandeau aligné à gauche, portion mise en évidence, contenu au-dessus du fond", () => {
+    const html = one({ kind: "hero", title: "Bienvenue dans la famille !", align: "left", highlight: "famille", background: bg });
+    expect(html).toContain("text-left");
+    expect(html).toMatch(/<span class="underline[^"]*" style="color:var\(--site-accent\)">famille<\/span>/);
+    expect(html).toContain('<div class="relative space-y-4"><h1');
+  });
+
+  it("titre de section : un h2 entre deux filets décoratifs", () => {
+    const html = one({ kind: "heading", title: "Découvrons-nous", subtitle: "Deux portes" });
+    expect(html).toMatch(/<h2[^>]*>Découvrons-nous<\/h2>/);
+    expect(html.match(/<span aria-hidden="true" class="h-px/g)).toHaveLength(2);
+  });
+
+  it("carte cliquable : un seul lien, nommé par le titre ; externe avec rel", () => {
+    const html = one({ kind: "cards", variant: "cover", cards: [{ title: "Culte", items: [], image: { assetId: A, alt: "Salle" }, link: { url: "https://exemple.org" } }] });
+    expect(html).toMatch(/<h3[^>]*><a href="https:\/\/exemple.org" target="_blank" rel="noopener noreferrer" class="no-underline after:absolute after:inset-0">Culte<\/a><\/h3>/);
+    expect(html).toContain('alt="Salle"');
+    expect(html).toContain("opacity:0.75");
+  });
+
+  it("carte vers une inscription fermée : pas de lien", () => {
+    const d = doc([{ blocks: [{ kind: "cards", cards: [{ title: "S'inscrire", items: [], link: { booking: true } }] }] }]);
+    expect(render(d, undefined, { ...EVENT, open: false } as PublicEvent)).not.toContain("after:absolute");
+  });
+
+  it("inscription fermée : carte, ligne et tuile le disent", () => {
+    const booking = { booking: true };
+    const d = doc([{ blocks: [
+      { kind: "cards", cards: [{ title: "C", items: [], link: booking }] },
+      { kind: "schedule", rows: [{ day: "Mardi", title: "L", time: "19 h", link: booking }] },
+      { kind: "links", items: [{ label: "T", target: booking }] },
+    ] }]);
+    const html = render(d, undefined, { ...EVENT, open: false, closedReason: "Complet" } as PublicEvent);
+    expect(html.match(/>Complet</g)).toHaveLength(3);
+  });
+
+  it("semaine : horaires en pastilles, lignes cliquables ; tuiles nommées par leur libellé", () => {
+    const html = render(doc([{ blocks: [
+      { kind: "schedule", rows: [{ day: "Mardi", title: "Prière", time: "19 h 30", link: { booking: true } }] },
+      { kind: "links", items: [{ network: "youtube", label: "Notre chaîne", target: { url: "https://exemple.org" } }] },
+    ] }]));
+    expect(html).toContain("19 h 30");
+    expect(html).toMatch(/<h3[^>]*><a href="\/inscription\/icc\/nuit"[^>]*>Prière<\/a><\/h3>/);
+    expect(html).toMatch(/<a href="https:\/\/exemple.org"[^>]*>Notre chaîne<\/a>/);
+  });
+
+  it("deux colonnes : les blocs marqués se répartissent, les autres restent en pleine largeur", () => {
+    const html = render(doc([{ columns: 2, width: "wide", blocks: [
+      { kind: "heading", title: "Entête" },
+      { kind: "heading", title: "Droite", column: "right" },
+      { kind: "heading", title: "Gauche", column: "left" },
+    ] }]));
+    expect(html).toContain("max-w-6xl");
+    expect(html).toContain("@min-[48rem]:grid-cols-2");
+    expect(html.indexOf("Entête")).toBeLessThan(html.indexOf("Gauche"));
+    expect(html.indexOf("Gauche")).toBeLessThan(html.indexOf("Droite"));
+  });
+
+  it("colonne sans effet sur une bande à une colonne", () => {
+    expect(one({ kind: "heading", title: "T", column: "left" })).not.toContain("grid-cols-2");
+  });
+
+  it("bannière horizontale et bouton d'accent au texte lisible", () => {
+    const html = one({ kind: "banner", background: bg, title: "Rejoignez-nous", layout: "horizontal", icon: "info", button: { label: "Aller", target: { booking: true }, style: "accent" } });
+    expect(html).toContain("@min-[40rem]:flex-row");
+    expect(html).toContain("background-color:var(--site-accent)");
+  });
+
+  it("couleur de texte propre à la bannière ; l'espacement ne touche pas les calques de fond", () => {
+    expect(one({ kind: "banner", background: bg, title: "T", textColor: "background" })).toContain('style="color:var(--site-background)"');
+    expect(one({ kind: "hero", title: "T", background: bg })).toContain("relative isolate overflow-hidden rounded-lg px-4 py-10 text-center");
+    expect(one({ kind: "cards", variant: "cover", cards: [{ title: "A", items: [], image: { assetId: A, alt: "x" } }] })).not.toContain("justify-end space-y-2");
+  });
+
+  it("apparition des bandes : seulement si le thème la demande", () => {
+    const sections = [{ blocks: [{ kind: "heading", title: "T" }] }];
+    expect(render(doc(sections))).not.toContain("k-site-appear");
+    expect(render(doc(sections, { animations: true }))).toContain("k-site-appear");
   });
 });

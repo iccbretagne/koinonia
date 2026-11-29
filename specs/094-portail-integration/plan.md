@@ -2,7 +2,7 @@
 
 - **Spec associée** : `./spec.md`
 - **ADR** : `docs/adr/0034-moteur-de-pages-partage.md`
-- **Statut** : Brouillon
+- **Statut** : Validé
 - **Mis à jour le** : 2026-11-28
 
 ## Vérification de conformité (constitution)
@@ -22,15 +22,17 @@
 ## Approche générale
 
 On **sort le moteur de pages** des sites d'événement vers un emplacement partagé, sans changer son
-comportement, puis on bâtit le portail dessus. Trois PR :
+comportement, puis on bâtit le portail et le guide dessus. Cinq PR vers `feat/portail-integration` :
 
-1. **PR 1 — extraction** : déplacement du code, aucun changement visible. La billetterie réexporte
-   les mêmes noms ; ses tests passent sans modification de fond.
-2. **PR 2 — portail** : module `portal`, éditeur, page publique, QR code, consentement.
-3. **PR 3 — assistant IA** : outils MCP du portail.
+1. **Extraction** (faite, #805).
+2. **Variantes de mise en page** du moteur.
+3. **Portail et prise de contact** : module `portal`, éditeur, page publique, QR code,
+   consentement, intentions.
+4. **Guide du conseiller** (module `integration`).
+5. **Assistant IA** : outils MCP du portail et du guide.
 
 Les sites d'événement et leur drapeau d'instance (`TICKETING_SITES_ENABLED`) ne changent pas. Le
-portail n'en dépend pas.
+portail et le guide n'en dépendent pas.
 
 ## Moteur partagé (PR 1)
 
@@ -45,7 +47,26 @@ Le rendu et l'éditeur reçoivent ce qui est propre à un usage en **paramètres
 pour le portail), les pages automatiques (billetterie, menus, infos), les blocs et destinations
 proposés, la fonction de dépôt d'image.
 
-### Extensions du schéma (PR 2)
+### Variantes de mise en page (PR 2)
+
+Génériques, facultatives, proposées aussi aux sites d'événement ; un document existant se rend à
+l'identique.
+
+| Besoin | Extension |
+|---|---|
+| Bandeau immersif à gauche, mot mis en évidence | `hero.align`, `hero.highlight` (portion du titre) |
+| Titre de section avec filets et sous-titre | bloc `heading` |
+| Cartes cliquables, image pleine | `card.link`, `cards.variant` (`outline`, `elevated`, `cover`) |
+| Semaine de l'église | bloc `schedule` : lignes {pictogramme, jour, titre, horaire, description, lien} |
+| Réseaux et ressources | bloc `links` : tuiles {pictogramme ou réseau, libellé, précision, adresse} ; petite liste fermée de pictogrammes de réseaux |
+| Deux colonnes, page large | `section.columns`, `section.width` |
+| Bandeau final horizontal | `banner.layout`, pictogramme |
+
+Animations d'apparition légères, coupées par `prefers-reduced-motion`. Le contrôle de contraste
+couvre les nouvelles variantes. Les limites (pages, sections, blocs) deviennent propres à chaque
+usage.
+
+### Extensions du schéma (PR 3)
 
 Toutes facultatives : les documents existants restent valides.
 
@@ -149,7 +170,7 @@ close : `null`, et l'éditeur l'explique.
 QR code : bibliothèque `qrcode` déjà présente ; adresse construite depuis
 `APP_URL` / `AUTH_URL`.
 
-## Assistant IA — MCP (PR 3)
+## Assistant IA — MCP (PR 5)
 
 Les opérations sur un document (thème, page, bande, bloc, lot) vivent aujourd'hui dans
 `api/mcp/_actions/site.ts`. Elles sortent en fonctions pures partagées
@@ -167,6 +188,11 @@ d'événement les réutilise sans changement de comportement. On ajoute `duplica
 | `upload_portal_asset`, `delete_portal_asset` | `_preview` puis `_confirm` | préparer |
 | `publish_portal` (publier, retirer) | `_preview` puis `_confirm` | publier |
 
+Guide (`_actions/guide.ts`, module `integration`) : `integration_guide`, `describe_guide_blocks`,
+`guide_assets`, `guide_upload_link` (lectures), `edit_guide_page` / `_block` / `_batch`,
+`upload_guide_asset`, `delete_guide_asset`, `publish_guide` (`_preview` / `_confirm`), prédicat
+`guideEditor`. Les simples lecteurs n'ont pas d'outil.
+
 - Proposés si le module `portal` est actif et selon un prédicat `portalEditor` / `portalPublisher`
   calculé côté serveur (`assistant/_viewer.ts`) ; droit **revérifié** à l'appel ; les actions
   exigent la portée `write`.
@@ -181,11 +207,12 @@ d'événement les réutilise sans changement de comportement. On ajoute `duplica
 
 ## Assistant virtuel et documentation
 
-Livrés **avec la PR qui apporte le comportement** (PR 2, puis PR 3 pour l'assistant IA), pas après.
+Livrés **avec la PR qui apporte le comportement**, pas après.
 
 - **Fiches de l'assistant** (`src/modules/assistant/knowledge/`) : trouver et ouvrir le portail,
   modifier et prévisualiser, images, publier et retirer, adresse et QR code, chaîne WhatsApp,
-  démarches masquées, consentement et texte d'information, pilotage par assistant IA (PR 3).
+  démarches masquées, consentement et texte d'information, pilotage par assistant IA (PR 5),
+  guide du conseiller (PR 4), intentions de contact (PR 3).
   Audience par module `portal` et prédicats `portalEditor` / `portalPublisher` ; fiche hors du rôle
   ⇒ refus seul. Les questions d'essai et les tests de la base sont complétés.
 - **Aucune question de données** nouvelle dans l'assistant virtuel.
@@ -194,6 +221,42 @@ Livrés **avec la PR qui apporte le comportement** (PR 2, puis PR 3 pour l'assis
   `docs/database.md`, `docs/architecture.md`, `docs/deploiement/` (configuration : modules et
   stockage ; runbooks : mise en service, retrait d'urgence, retour arrière), `docs/openapi.json`
   régénéré, `CHANGELOG.md` à la release.
+
+## Prise de contact (PR 3)
+
+- `FamilyIntegrationRequest.intention` : enum `IntegrationContactIntention` (`DISCOVER`,
+  `ACCOMPANY`, `JOIN_FAMILY`), nullable — `null` = comportement actuel.
+- `IntegrationSettings.intentionChoiceEnabled Boolean @default(false)`.
+- `/rejoindre` : choix affiché seulement si activé ; `?intention=` préremplit. Hors
+  `JOIN_FAMILY` : adresse sans géocodage ni famille suggérée (aucun envoi à un service externe),
+  textes de succès et email neutres. Le serveur ignore l'intention si le réglage est coupé.
+- Machine à états (`services/family-state.ts`), uniquement pour `DISCOVER` et `ACCOMPANY` :
+  `contact` permis depuis `SUBMITTED` (équipe intégration) ; `assign` permis depuis `CONTACTED` ;
+  nouvelle action `complete` vers un statut `ACCOMPANIED` (`accompaniedAt`), depuis `CONTACTED`.
+  `reopen` le gère. `null` et `JOIN_FAMILY` : transitions inchangées (tests existants intacts).
+- `ACCOMPANIED` à reporter partout où les statuts sont énumérés (listes, filtres, statistiques,
+  relances, archivage, `care`) ; compté à part des abandons et des intégrations.
+
+## Guide du conseiller (PR 4)
+
+- Dans `integration` : tables `IntegrationGuide` (`churchId` unique, `draft`, `published`,
+  publication) et `IntegrationGuideAsset` (image WebP ou PDF), préfixe de stockage
+  `integration-guide/<churchId>/…` distinct de celui du portail.
+- Schéma de document propre : chapitres (`page.parent`, un niveau), limites élargies (40 pages),
+  blocs supplémentaires `checklist`, `verse`, `snippet` (copier), `document` (PDF), destination
+  `screen` (liste fermée d'écrans, traduite par `paths` dans `src/app/`). Aucun bloc public
+  (`channel`, `journey`).
+- PDF : contrôle sur le contenu (`%PDF`, 10 Mo), servi en pièce jointe, `nosniff`. Le contrôle
+  existant des campagnes est remonté dans `src/lib/` (pas d'import entre modules).
+- Gardes (`integration/auth.ts`) : `requireGuideRead` (fonctions `INTEGRATION` / `MSDP`, affectation
+  `FamilyLeaderAssignment`, `integration:manage`), `requireGuideEdit` (=
+  `requireIntegrationSettingsAccess`). Aucune nouvelle permission.
+- Routes : `/personnes/integration/guide[/<chapitre>]` et `/guide/edit`, `/api/integration/guide*`
+  (toutes authentifiées, église courante ; le lecteur ne reçoit que le publié). Lecture :
+  sommaire, recherche côté client sur le publié, date de publication.
+- Document de départ : structure des sept chapitres ; seules les procédures vérifiées dans le code
+  sont rédigées.
+- Brouillon unique, conflit détecté (409) comme le portail.
 
 ## Décisions & alternatives écartées
 
@@ -211,13 +274,17 @@ Livrés **avec la PR qui apporte le comportement** (PR 2, puis PR 3 pour l'assis
 
 - **Régression des sites d'événement** à l'extraction : PR séparée, déplacement sans changement,
   tests existants et recette d'un site avant la PR 2.
-- **Premier usage public du moteur en production** : revue de sécurité de la PR 2 (images, SVG,
+- **Premier usage public du moteur en production** : revues de sécurité des PR 3 et 4 (images, SVG,
   liens, absence de HTML libre, isolation entre églises, routes publiques).
 - **Formulaire en production modifié** : le consentement devient obligatoire. À annoncer à l'équipe
   d'intégration ; texte à faire relire avant la mise en production.
 - **Production** : si `ENABLED_MODULES` y est une liste explicite, ajouter `portal`. Les variables
   `ACCOUNTING_S3_*` (ou `FILE_STORAGE_DIR`) doivent être en place.
 - **Édition à deux** : conflit détecté (409), pas de fusion.
+
+- **Statut `ACCOMPANIED`** : nouvel état d'un workflow en production ; recenser tous les endroits
+  qui énumèrent les statuts.
+- **Fuite entre guide et portail** : tables, préfixes, routes et schémas séparés ; tests dédiés.
 
 ## Stratégie de tests
 
@@ -232,3 +299,8 @@ Livrés **avec la PR qui apporte le comportement** (PR 2, puis PR 3 pour l'assis
   compte sans portée `write`, étiquette d'action par outil.
 - Matrices : permissions, routes, navigation, OpenAPI.
 - Playwright : parcours éditeur → publication → page publique, accessibilité, 390 px.
+- Variantes : documents existants rendus à l'identique ; contraste ; mouvement réduit.
+- Intentions : matrice état × action × intention ; réglage coupé = comportement actuel ; pas de
+  géocodage hors `JOIN_FAMILY`.
+- Guide : matrice lire / rédiger ; brouillon invisible du lecteur ; document par lien direct sans
+  droit refusé ; PDF déguisé refusé ; autre église 404.

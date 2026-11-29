@@ -21,7 +21,7 @@ describe("describeSite", () => {
     expect(f.tagline.required).toBe(false);
     expect(f.showCountdown).toMatchObject({ type: "booléen", required: false, default: false });
     expect(f.title.description).toBeTruthy();
-    expect(Object.keys(f).filter((k) => !/^(background|button)[.{[]|^(background|button)$/.test(k))).toEqual(["kind", "title", "tagline", "showDateLocation", "showCountdown", "buttonLabel", "anchor"]);
+    expect(Object.keys(f).filter((k) => !/^(background|button|secondButton)[.{[]|^(background|button|secondButton)$/.test(k))).toEqual(["kind", "title", "tagline", "showDateLocation", "showCountdown", "buttonLabel", "align", "highlight", "anchor", "hidden", "column"]);
     expect(f.background.required).toBe(false);
   });
 
@@ -49,7 +49,7 @@ describe("explainIssues", () => {
     const r = blockSchema.safeParse(input);
     expect(r.success).toBe(false);
     const msg = explainIssues(r.error!.issues, blockSchema, input, "bloc");
-    expect(msg).toContain("`hero.subtitle` refusé : clés permises kind, title, tagline, showDateLocation, showCountdown, buttonLabel, background, button, anchor");
+    expect(msg).toContain("`hero.subtitle` refusé : clés permises kind, title, tagline, showDateLocation, showCountdown, buttonLabel, background, button, secondButton, align, highlight, anchor, hidden, column");
   });
 
   it("kind inconnu : liste les kind permis", () => {

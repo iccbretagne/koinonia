@@ -11,6 +11,7 @@ const STATUS_LABELS: Record<string, string> = {
   CONTACTED: "Contactée",
   WHATSAPP_ADDED: "WhatsApp famille",
   INTEGRATED: "Intégrée",
+  ACCOMPANIED: "Accompagnement terminé",
   ABANDONED: "Abandonnée",
 };
 
@@ -24,6 +25,7 @@ const STATUS_COLORS: Record<string, string> = {
   CONTACTED: "bg-warning",
   WHATSAPP_ADDED: "bg-success",
   INTEGRATED: "bg-brand",
+  ACCOMPANIED: "bg-success",
   ABANDONED: "bg-danger",
 };
 
@@ -35,6 +37,7 @@ const STATUS_TONES: Record<string, StatusTone> = {
   CONTACTED: "warning",
   WHATSAPP_ADDED: "success",
   INTEGRATED: "brand",
+  ACCOMPANIED: "success",
   ABANDONED: "danger",
 };
 
@@ -72,6 +75,8 @@ interface Props {
   readonly pending: number;
   readonly integrated: number;
   readonly abandoned: number;
+  /** Accompagnements terminés sans famille (spec 094), comptés à part. */
+  readonly accompanied: number;
   readonly conversionRate: number | null;
   readonly avgDaysToIntegration: number | null;
   readonly byStatus: { status: string; count: number }[];
@@ -89,6 +94,7 @@ export default function StatsView({
   pending,
   integrated,
   abandoned,
+  accompanied,
   conversionRate,
   avgDaysToIntegration,
   byStatus,
@@ -105,15 +111,16 @@ export default function StatsView({
   return (
     <div className="space-y-6">
       {/* KPI row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         <KpiCard label="Total" value={total} />
         <KpiCard label="En cours" value={pending} sub="actives" />
         <KpiCard label="Intégrées" value={integrated} accent />
         <KpiCard label="Abandonnées" value={abandoned} />
+        <KpiCard label="Accompagnées" value={accompanied} sub="sans famille" />
         <KpiCard
           label="Taux conversion"
           value={conversionRate !== null ? `${conversionRate}%` : "–"}
-          sub="intégrées / total"
+          sub="intégrées / demandes de famille"
         />
         <KpiCard
           label="Délai moyen"

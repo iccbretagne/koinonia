@@ -60,6 +60,20 @@ export async function buildViewer(session: Session, churchId: string): Promise<A
     const { ticketingSitesEnabled } = await import("@/lib/ticketing-sites-flag");
     if (ticketingSitesEnabled()) predicates.push("ticketingSites");
   }
+  if (registry.has("portal")) {
+    // Portail d'accueil (spec 094) : même règle que l'écran et ses routes.
+    const { getPortalAccess } = await import("@/modules/portal/auth");
+    const access = await getPortalAccess(session, churchId).catch(() => null);
+    if (access?.edit) predicates.push("portalEditor");
+    if (access?.publish) predicates.push("portalPublisher");
+  }
+  if (registry.has("integration")) {
+    // Guide du conseiller (spec 094) : même règle que ses écrans (équipe, bergers, responsables).
+    const { getGuideAccess } = await import("@/modules/integration/auth");
+    const access = await getGuideAccess(session, churchId).catch(() => null);
+    if (access?.read) predicates.push("guideReader");
+    if (access?.edit) predicates.push("guideEditor");
+  }
   if (registry.has("forms")) {
     // Formulaires : forms:manage ou accès délégué (spec 085).
     const { getFormsCapability } = await import("@/modules/forms/auth");

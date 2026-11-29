@@ -14,7 +14,7 @@ const getSitesEnabled = vi.fn();
 vi.mock("../services/site-settings", () => ({ getSitesEnabled: (...a: unknown[]) => getSitesEnabled(...a) }));
 
 const { missingAssetFiles, sniffSvg, copyAssets, exportAssets, discardSiteAssets, uploadAsset, stageAsset, confirmAsset, purgePendingAssets, deleteAsset, listAssets, decodeBase64Image, readAsset } = await import("../services/site-assets");
-const { defaultSiteDocument, remapAssetIds, assetIdsOf } = await import("../site-schemas");
+const { defaultSiteDocument, remapAssetIds, assetIdsOf } = await import("@/lib/site-engine/site-schemas");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -207,6 +207,18 @@ describe("readAsset", () => {
     asset(doc(id));
     expect(await readAsset(id, { publishedOnly: true })).not.toBeNull();
     asset(doc());
+    expect(await readAsset(id, { publishedOnly: true })).toBeNull();
+  });
+
+  it("public : une image montrée seulement par un élément masqué n'est pas servie", async () => {
+    const withImage = (hidden: boolean) => {
+      const d = defaultSiteDocument("Fête");
+      d.pages[0].sections.push({ blocks: [{ kind: "image", image: { assetId: id, alt: "Salle" }, hidden }] } as never);
+      return d;
+    };
+    asset(withImage(false));
+    expect(await readAsset(id, { publishedOnly: true })).not.toBeNull();
+    asset(withImage(true));
     expect(await readAsset(id, { publishedOnly: true })).toBeNull();
   });
 

@@ -212,7 +212,7 @@ const FEATURES: Feature[] = [
   // ── Absences ─────────────────────────────────────────────────────────────
   {
     name: "Connecter mon assistant IA (MCP)",
-    description: "Depuis « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant IA (Claude, ChatGPT, Claude Code). Il vous renvoie vers Koinonia : choisissez l'église et autorisez. L'assistant lit uniquement ce que vous voyez déjà (planning, événements, demandes, comptes rendus, audio, guide), et jamais le suivi pastoral, les coordonnées bancaires ni les coordonnées d'autrui. Si vous cochez la case des actions à l'autorisation, il peut aussi agir pour vous selon vos droits — déclarer une absence, répondre à une demande de disponibilité, et pour un responsable remplir ou recopier un planning, attribuer les tâches, relancer les sans-réponse, publier des consignes, saisir pour un STAR de son périmètre, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien pour l'équipe Vie des STAR ou, selon votre rôle sur un événement de billetterie, le conduire (création, paramétrage, équipe, paiements, réservations, restauration) — toujours en deux temps : il vous montre un résumé et n'enregistre qu'après votre accord dans la conversation. Il peut aussi préparer une demande (annonce, visuel, événement) sous forme de lien vers le formulaire prérempli, que vous envoyez vous-même. Vous révoquez l'accès d'un clic ; une connexion inutilisée 90 jours expire. L'administrateur de l'église active la fonction dans les paramètres de l'église, où il voit aussi la liste des comptes connectés.",
+    description: "Depuis « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant IA (Claude, ChatGPT, Claude Code). Il vous renvoie vers Koinonia : choisissez l'église et autorisez. L'assistant lit uniquement ce que vous voyez déjà (planning, événements, demandes, comptes rendus, audio, guide), et jamais le suivi pastoral, les coordonnées bancaires ni les coordonnées d'autrui. Si vous cochez la case des actions à l'autorisation, il peut aussi agir pour vous selon vos droits — déclarer une absence, répondre à une demande de disponibilité, et pour un responsable remplir ou recopier un planning, attribuer les tâches, relancer les sans-réponse, publier des consignes, saisir pour un STAR de son périmètre, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien pour l'équipe Vie des STAR ou, selon votre rôle sur un événement de billetterie, le conduire (création, paramétrage, équipe, paiements, réservations, restauration), ou encore préparer et publier le portail d'accueil et le guide du conseiller si vous en avez le droit — toujours en deux temps : il vous montre un résumé et n'enregistre qu'après votre accord dans la conversation. Il peut aussi préparer une demande (annonce, visuel, événement) sous forme de lien vers le formulaire prérempli, que vous envoyez vous-même. Vous révoquez l'accès d'un clic ; une connexion inutilisée 90 jours expire. L'administrateur de l'église active la fonction dans les paramètres de l'église, où il voit aussi la liste des comptes connectés.",
     category: "Profil",
     screenshotTitle: "Assistants connectés",
     screenshotFile: "guide-assistants.png",
@@ -639,7 +639,7 @@ const FEATURES: Feature[] = [
   // ── Intégration ──────────────────────────────────────────────────────────
   {
     name: "Demandes d'intégration (familles)",
-    description: "Suivez les demandes d'intégration de nouvelles familles depuis /personnes/integration/dossiers : assignez un berger, faites avancer le statut, filtrez les demandes en attente. L'étiquette « Adresse non rattachée » signale une adresse qu'aucune famille ne couvre. Accessible aussi, par appartenance de département (fonction Intégration) ou en tant que berger assigné, indépendamment du rôle global.",
+    description: "Suivez les demandes d'intégration de nouvelles familles depuis /personnes/integration/dossiers : assignez un berger, faites avancer le statut, filtrez les demandes en attente. L'étiquette « Adresse non rattachée » signale une adresse qu'aucune famille ne couvre. Accessible aussi, par appartenance de département (fonction Intégration) ou en tant que berger assigné, indépendamment du rôle global. Quand l'église propose le choix de l'intention, une demande « Découvrir » ou « Être accompagné·e » n'a ni adresse ni famille : l'équipe intégration prend contact, puis clique « Terminer l'accompagnement » (statut « Accompagnement terminé », compté à part, jamais relancé) ; elle peut aussi affecter une famille après le contact, ou rouvrir la demande.",
     category: "Intégration",
     screenshotTitle: "Demandes d'intégration",
     screenshotFile: "guide-integration-demandes.png",
@@ -655,7 +655,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Paramètres intégration (délais de relance)",
-    description: "Depuis /personnes/integration/parametres, réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
+    description: "Depuis /personnes/integration/parametres, réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Vous y réglez aussi le texte d'information sur les données affiché avant la case de consentement du formulaire d'accueil (texte simple ; par défaut : conservation 24 mois sans activité) et l'interrupteur « Proposer le choix de l'intention » (Découvrir, Être accompagné·e, Rejoindre une Famille ; l'adresse du formulaire est alors réservée à « Rejoindre une Famille »). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
     category: "Intégration",
     screenshotTitle: "Paramètres intégration",
     screenshotFile: "guide-integration-parametres.png",
@@ -676,6 +676,22 @@ const FEATURES: Feature[] = [
     screenshotTitle: "Parcours et statistiques d'intégration",
     screenshotFile: "guide-integration-stats.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+  {
+    name: "Portail d'accueil",
+    description: "La page publique des nouveaux arrivants, consultable sans compte depuis une adresse et un QR code qui ne changent jamais. Préparez-la depuis /personnes/portail-accueil : onglet « Contenu » (couleurs, images avec texte alternatif, pages et blocs, aperçu aux largeurs mobile, tablette et ordinateur), onglet « Diffusion » (adresse à copier, QR code en PNG haute définition et SVG). « Enregistrer le brouillon » ne change rien pour le public ; « Publier » et « Retirer » sont réservés à l'administration, au secrétariat et au responsable du département intégration, les membres de l'équipe d'intégration préparant les contenus. Les boutons mènent aux formulaires existants et sont masqués quand la démarche est indisponible ; la chaîne WhatsApp n'apparaît qu'avec l'adresse d'une chaîne (jamais un lien de groupe). Un assistant IA connecté avec la case des actions peut aussi lire et préparer le portail (thème, pages, blocs, images) et le publier ou le retirer si vous en avez le droit, chaque changement après un aperçu et votre accord.",
+    category: "Intégration",
+    screenshotTitle: "Portail d'accueil",
+    screenshotFile: "guide-portail-accueil.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "edit", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+  {
+    name: "Guide du conseiller",
+    description: "Le guide privé de formation de l'équipe d'accueil, depuis /personnes/integration/guide : sommaire en chapitres et sous-chapitres, recherche, documents à télécharger. Il est lu par les membres des départements intégration et MSDP et par les bergers de famille, quel que soit leur rôle ; il est rédigé et publié par le responsable du département intégration, l'administration et le secrétariat (« Rédiger le guide » : brouillon, aperçu « Voir comme un lecteur », « Publier », « Retirer »). Les lecteurs ne voient que la version publiée. Rien n'est public, rien n'est indexé ni gardé hors ligne, et aucun suivi individuel de lecture n'est tenu. N'y écrivez aucune coordonnée personnelle. Les rédacteurs peuvent aussi le préparer avec un assistant IA connecté (chapitres, blocs, images et PDF, publication), après un aperçu et leur accord ; un lecteur n'y a pas accès par ce moyen, et l'assistant ne lit aucun dossier d'intégration.",
+    category: "Intégration",
+    screenshotTitle: "Guide du conseiller",
+    screenshotFile: "guide-conseiller.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "edit", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "read", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 
   // ── Audio ────────────────────────────────────────────────────────────────

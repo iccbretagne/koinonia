@@ -321,6 +321,15 @@ input[type="datetime-local"]:focus::-webkit-calendar-picker-indicator {
 .k-assistant-float { animation: k-assistant-float 3.2s ease-in-out infinite; }
 .k-assistant-fade { animation: k-assistant-fade 150ms ease-out; }
 
+/* Sites d'événement et portail (spec 094) : apparition légère des bandes, sans délai ni état
+   persistant. Sans animation, le contenu est visible ; figée à son départ, il reste lisible. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes k-site-appear {
+    from { opacity: 0.4; transform: translateY(8px); }
+  }
+  .k-site-appear { animation: k-site-appear 400ms ease-out; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .k-assistant-blink, .k-assistant-float, .k-assistant-fade { animation: none !important; }
   *, *::before, *::after {

@@ -1,8 +1,9 @@
-# Spec — Portail d'accueil et d'intégration des nouveaux arrivants (MVP)
+# Spec — Portail d'accueil des nouveaux arrivants et guide du conseiller
 
 - **Numéro** : 094
 - **Statut** : Validée
 - **Créée le** : 2026-11-28
+- **Compléments validés le** : 2026-11-28 (rendez-vous de la semaine, prise de contact, guide du conseiller, direction artistique)
 - **Branche suggérée** : `feat/portail-integration`
 
 > ⚠️ Cette spec décrit **QUOI** et **POURQUOI**, jamais **COMMENT**.
@@ -43,6 +44,7 @@ Le portail ne crée **aucune seconde file de suivi**.
   rôle, STAR compris) : prépare les contenus du portail.
 - **Responsables de l'intégration** (responsables de ce département), **Admin**, **Super Admin**,
   **Secrétaire** : tout ce qui précède, et **publient** le portail.
+- **Conseillers** (équipe d'intégration, équipe MSDP, bergers et co-bergers) : lisent le guide.
 - Les autres rôles n'ont aucun droit nouveau.
 
 ## Comportement attendu
@@ -72,7 +74,7 @@ masque ou supprime :
 - **Rejoindre une famille** : un bouton principal vers le formulaire existant, et un lien secondaire
   vers le site des Familles ;
 - **Chaîne WhatsApp** : un bouton mis en avant vers la chaîne WhatsApp de l'église, avec un texte
-  libre. C'est là que vivent l'actualité, les horaires et les invitations aux rencontres ;
+  libre. C'est là que vivent l'actualité, les changements et les invitations ;
 - **Restons connectés**, **Ressources**, **Besoin d'accompagnement** : liens, contacts publics
   autorisés, et boutons vers les démarches existantes (rendez-vous pastoral, service) ;
 - **Contenu libre** : texte mis en forme, images, galerie, questions fréquentes, boutons, bannière.
@@ -101,8 +103,8 @@ La composition initiale proposée à une église neuve est modifiable en entier.
 
 ### Chaîne WhatsApp
 
-- Le portail **ne tient ni programme ni calendrier** : pour les horaires et les rencontres, il
-  renvoie vers la chaîne WhatsApp de l'église.
+- Le portail **ne tient pas de calendrier** : il présente le rythme habituel (voir Rendez-vous de
+  la semaine) et renvoie vers la chaîne WhatsApp pour l'actualité et les changements.
 - Chaque église saisit son propre lien. Sans lien, le bloc n'apparaît pas au public et l'éditeur le
   signale.
 - Le lien s'ouvre sans compte Koinonia ; le portail ne transmet aucune donnée du visiteur.
@@ -123,12 +125,16 @@ le portail en conversation, avec **exactement les droits de l'écran** :
 Chaque action se fait en deux temps : un résumé, puis la confirmation explicite. Si le portail a
 changé entre les deux, l'action est refusée.
 
+**Guide du conseiller** : les mêmes personnes qui le rédigent à l'écran peuvent, par leur
+assistant IA, lire sa structure et ses chapitres, ajouter, modifier et réordonner dans le
+brouillon, gérer images et documents, prévisualiser et publier après confirmation.
+
 L'assistant n'accède **jamais** aux demandes d'intégration, aux dossiers ni aux coordonnées des
 nouveaux, et ne modifie pas le texte d'information sur les données.
 
 ### Aide et documentation
 
-- **Assistant virtuel de l'application** : il répond aux questions sur le portail (où le trouver,
+- **Assistant virtuel de l'application** : il répond aux questions sur le portail, sur le guide du conseiller (où le lire, comment le rédiger, selon les droits), sur les intentions de contact (où le trouver,
   comment modifier un bloc, ajouter une image, prévisualiser, publier, retirer, télécharger le QR
   code, saisir le lien de la chaîne WhatsApp), sur le consentement et le texte d'information, et sur
   le pilotage par assistant IA. Chacun ne reçoit que ce qui correspond à ses droits : un membre de
@@ -172,6 +178,86 @@ nouveaux, et ne modifie pas le texte d'information sur les données.
 - **Adresses privées** (familles, responsables) : jamais publiées par le portail de lui-même ; seuls
   les contacts saisis volontairement comme publics y figurent.
 
+## Rendez-vous de la semaine
+
+La chaîne WhatsApp reste la référence pour l'actualité et les changements. Le portail présente
+néanmoins le **rythme habituel** de l'église, en contenu éditorial : nom, jour, horaire (texte
+libre), description facultative, pictogramme ou image, lien facultatif. Il ne s'agit **pas** d'un
+calendrier : aucune récurrence, aucune suspension, aucun calcul de date. Un appel à suivre la
+chaîne WhatsApp accompagne la liste.
+
+## Direction artistique
+
+Une maquette fournie le 2026-11-28 sert de référence d'expérience, non au pixel près : page
+immersive et chaleureuse, compositions variées (jamais une pile de blocs identiques), photos de
+l'église, titres forts, appels à l'action clairs, animations légères respectant « réduire les
+animations », mise en page propre au grand écran.
+
+Enchaînement de référence : bandeau de bienvenue (« Bienvenue dans la famille ! », bouton
+« Gardons le lien ») ; « Découvrons-nous » (deux cartes égales, *Faisons connaissance* et
+*Grandissons ensemble*, sans ordre ni prérequis, lien possible vers un support public) ; « Vivons
+notre foi ensemble » (rejoindre une Famille, trouver une Famille d'Impact, grandir dans ma foi,
+trouver ma place) ; la semaine de l'église ; chaîne WhatsApp ; « Restons connectés » ; bandeau
+final « Personne ne devrait rester seul ».
+
+Couleurs, polices, logo, textes et photos sont **ceux de l'église** et se saisissent dans
+l'éditeur : rien d'ICC Rennes n'est figé. Le logo officiel n'est jamais redessiné. Les photos de
+la maquette sont illustratives. « Grandir dans ma foi » mène à une page du portail ou à un lien :
+il n'existe pas de démarche PCNC dans Koinonia.
+
+Les libellés des boutons sont libres et indépendants de leur destination ; plusieurs boutons
+peuvent mener à la même démarche.
+
+## Prise de contact
+
+Le formulaire existant reste le **seul** recueil. Une église peut activer le **choix de
+l'intention** (désactivé par défaut : rien ne change ailleurs) :
+
+| Intention | Formulaire | Suivi |
+|---|---|---|
+| Découvrir l'église | pas de recherche de famille, messages neutres | sans famille obligatoire |
+| Être accompagné | idem | sans famille obligatoire |
+| Rejoindre une Famille | comme aujourd'hui | comme aujourd'hui |
+
+Aucune intention n'entraîne d'affectation automatique. Le portail peut préremplir l'intention.
+
+Pour les deux premières intentions, l'équipe peut marquer la demande **« contactée » sans famille
+ni berger**, la clore par **« Accompagnement terminé »** (compté à part des abandons) et
+l'**affecter plus tard** à une famille si la personne le souhaite. Les relances et la mise en
+attente restent possibles. Les demandes existantes et celles sans intention ne changent pas.
+
+## Guide du conseiller
+
+Base de connaissances **interne**, ouverte depuis l'espace Intégration, sans aucun suivi de
+personne.
+
+| Qui | Lire | Rédiger, gérer les ressources, publier |
+|---|---|---|
+| Équipe d'intégration, équipe MSDP, bergers et co-bergers | oui | non |
+| Responsables de l'intégration, Admin, Super Admin, Secrétariat | oui | oui |
+| Autres comptes, public | non | non |
+
+- **Rédaction** : chapitres et sous-chapitres ajoutés, renommés, réordonnés, masqués ; textes
+  enrichis, images, liens, vidéos **par lien**, documents **PDF**, listes à cocher, versets,
+  messages à copier (WhatsApp, relance), liens vers des supports Canva et vers des écrans de
+  Koinonia. Brouillon, aperçu et publication, comme le portail.
+- **Consultation** : page d'accueil, sommaire, navigation par chapitre, lien direct vers un
+  chapitre, recherche dans les contenus, date de dernière publication, lisible sur téléphone.
+  Les cases cochées ne sont pas enregistrées.
+- **Structure initiale**, entièrement modifiable : Notre mission ; Accueillir un nouveau ; Animer
+  les rencontres (*Faisons connaissance*, *Grandissons ensemble*, non numérotées) ; Accompagner et
+  orienter ; Assurer le suivi ; Maîtriser Koinonia ; Ressources pratiques. Les contenus seront
+  rédigés avec le ministère ; seules les procédures qui correspondent au fonctionnement réel sont
+  préremplies.
+- **Séparation stricte** : brouillon, publication, images, documents et liens du guide ne sont
+  jamais accessibles par le portail ou sans droit, y compris par lien direct ; aucune indexation.
+  Une église ne voit jamais le guide d'une autre.
+- **Pas de coordonnée personnelle** dans le guide (« Contacts utiles » : adresses et canaux de
+  fonction), car l'assistant IA d'un responsable transmet ce qu'il lit à son fournisseur. L'éditeur
+  le rappelle.
+- **Canva** : Koinonia protège l'affichage du lien, pas le support lui-même ; son partage se règle
+  dans Canva.
+
 ## Données personnelles
 
 - La demande d'intégration révèle une appartenance ou un intérêt religieux : c'est une **donnée
@@ -187,7 +273,7 @@ nouveaux, et ne modifie pas le texte d'information sur les données.
 **À faire relire par l'église avant la mise en production.** Cette spec ne tranche pas le droit.
 
 Conservation : la durée de 24 mois sans activité est **annoncée** dans le texte d'information, sans
-suppression automatique dans ce MVP. L'église désigne qui efface les demandes à l'échéance.
+suppression automatique dans ce MVP : le texte par défaut ne prétend pas à une suppression automatique et dit que la suppression se demande. L'église désigne qui efface les demandes à l'échéance. Le texte par défaut ne publie **aucune adresse email** (le champ du secrétariat est interne) : « contactez le secrétariat de l'église » ; l'église ajoute un contact dans son propre texte. Il énumère les données (dont appel au salut et message de soin pastoral) et mentionne le service public d'adresses (api-adresse.data.gouv.fr) et la vérification anti-robots Cloudflare.
 
 ## Critères d'acceptation
 
@@ -219,39 +305,48 @@ suppression automatique dans ce MVP. L'église désigne qui efface les demandes 
       indépendamment des sites d'événement de la billetterie.
 - [ ] Aucune régression sur les sites d'événement, le formulaire d'intégration et les dossiers.
 
+## Critères d'acceptation complémentaires
+
+- [ ] Un responsable présente et modifie les rendez-vous de la semaine sans intervention technique.
+- [ ] Les libellés des boutons du portail sont libres.
+- [ ] Une personne demande à découvrir ou à être accompagnée sans recherche ni affectation de
+      famille ; l'équipe la marque contactée et clôt l'accompagnement sans famille.
+- [ ] Une église qui n'active pas le choix d'intention ne voit aucun changement, hormis le
+      consentement.
+- [ ] Le guide s'ouvre depuis l'espace Intégration, sur téléphone, tablette et ordinateur.
+- [ ] Les responsables l'administrent ; les conseillers y retrouvent les supports.
+- [ ] Aucun contenu, document ou image du guide n'est accessible par le portail, sans droit ou
+      depuis une autre église (tests dédiés) ; un brouillon reste invisible des lecteurs.
+- [ ] L'assistant IA administre le guide avec les mêmes droits et confirmations que l'écran.
+- [ ] La composition de la maquette est réalisable dans l'éditeur.
+- [ ] Aucun nouveau système de suivi individuel.
+
 ## Découpage de livraison
 
-Un seul lot : portail, blocs, brouillon, prévisualisation, publication, adresse et QR code, chaîne
-WhatsApp, boutons vers les démarches, consentement sur le formulaire, pilotage par l'assistant IA, assistant virtuel, guide et
-documentation.
+Une seule livraison, en cinq étapes : 1) moteur de pages partagé ; 2) variantes de mise en page ;
+3) portail et prise de contact ; 4) guide du conseiller ; 5) assistant IA, puis recette.
 
 ## Hors périmètre
 
-- **Rencontres d'intégration** comme objets (fiches, pages, supports Canva publics et internes) et
-  page Rencontres côté conseiller (décision du 2026-11-28). Une rencontre peut être présentée en
-  contenu libre, avec un bouton vers son support public.
-- **Programme de la semaine** (rendez-vous hebdomadaires, suspensions, messages ponctuels) :
-  remplacé par la chaîne WhatsApp.
-- Guide numérique du conseiller (version suivante, 1.1).
-- Fiche consolidée du nouveau, participations aux rencontres, orientations, relances nouvelles
-  (lot 2). Les dossiers d'intégration existants restent le suivi.
-- Changement des champs du formulaire « Rejoindre une famille » (hors consentement), et choix
-  « Que souhaitez-vous ? » (lot 2).
-- Carte des Familles d'Impact.
-- Restauration d'une version antérieure du portail.
-- Sous-domaine dédié (par exemple `integration.<église>`).
-- Tableaux de bord, statistiques de consultation.
-- Espace personnel du nouveau, inscription à une rencontre.
+- Nouveau suivi individuel, fiche consolidée du nouveau, nouveau moteur de relances.
+- Rencontres d'intégration comme **objets** ou entités ; Canva intégré dans la page.
+- Calendrier ou moteur de récurrence.
+- Dépôt de vidéos ; documents autres que PDF ; enregistrement des cases cochées.
+- Carte des Familles d'Impact, restauration d'anciennes versions, sous-domaine dédié.
+- Tableaux de bord, statistiques et suivi des visiteurs, espace personnel du nouveau.
+- Accès de l'assistant IA aux demandes, dossiers et données des nouveaux.
 
 ## Décisions déjà prises (2026-11-28)
 
 1. Un **moteur de pages unique**, partagé avec les sites d'événement, plutôt qu'un second éditeur.
-2. **Pas de programme de la semaine ni de rencontres** dans le portail : un lien vers la chaîne
-   WhatsApp de l'église les remplace (remplace les décisions antérieures sur le bloc Programme, les
-   fiches Rencontre et Canva).
+2. **Pas de programme ni de rencontres comme objets** : la semaine et les rencontres sont présentées
+   en contenu éditorial ; la chaîne WhatsApp porte l'actualité.
 3. Familles : le portail **renvoie** vers le formulaire existant et le site des Familles.
 4. RGPD : approche ci-dessus, à faire valider par l'église.
-5. MVP : **aucun nouveau formulaire** ; le formulaire existant reste la seule entrée nominative.
+5. **Aucun nouveau formulaire** ; le formulaire existant reste la seule entrée nominative, avec un
+   choix d'intention activable par église.
+6. Le guide du conseiller fait partie de la première livraison (droits ci-dessus, PDF seul, aucune
+   coordonnée personnelle, administrable par assistant IA).
 
 ## Questions ouvertes
 

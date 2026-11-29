@@ -74,6 +74,7 @@ koinonia/
 │   │   ├── discipleship/manifest.ts # Manifeste : discipleship:view/manage/export
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
+│   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
 │   │       ├── services/        # Depot, sequences, publication, tokens, acces
@@ -427,6 +428,7 @@ Compt = Comptable.
 | `ticketing:manage` | x | x | x | | | | | | | |
 | `forms:manage` | x | x | x | | | | | | | |
 | `campaigns:manage` | x | x | | | | | | | | |
+| `portal:publish` | x | x | x | | | | | | | |
 | `agenda:view` | x | x | x | | | | | | | |
 | `agenda:manage` | x | x | x | | | | | | | |
 | `care:qualify` | x | x | | | | | | | x | |
@@ -687,6 +689,12 @@ seule (`ENABLED_MODULES`) :
 - Journal sans contenu (`mcp_calls`), 60 appels/min/compte ; révocation par la personne
   (`/profile/assistants`) ou l'Admin d'église ; purge quotidienne (`mcp-maintenance`)
 
+**Prise de contact d'accueil** (spec 094, `/rejoindre/<église>`) : information sur les données (texte simple de
+l'église ou texte par défaut, 24 mois) et **consentement obligatoire** daté (`dataConsentAt`). Si l'Admin active le
+choix de l'intention (`IntegrationSettings.intentionChoiceEnabled`, coupé par défaut), `DISCOVER`/`ACCOMPANY` ne
+collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demandes passent `SUBMITTED` → `CONTACTED`
+(équipe) → `ACCOMPANIED` (`complete`), jamais relancées ; `null`/`JOIN_FAMILY` : machine à états inchangée.
+
 **Spécificités du module billetterie** (spec 074) — désactivable (`ENABLED_MODULES`) :
 - `ticketing:manage` (Super Admin, Admin, Secrétaire) ouvre `/evenements/billetterie` et la création
   d'événements ; son détenteur est **organisateur implicite** de tous les événements de son
@@ -855,6 +863,62 @@ désactivable (`ENABLED_MODULES`) :
   (`"all" | "own" | null`) dans `@/modules/forms/auth` ; formulaire d'autrui ⇒ 404. Retirer l'accès
   suspend aussi les partages de la personne (lignes conservées). Rattachement à un événement
   borné par `events:view` / rôle d'événement de billetterie (`_events.ts`)
+
+**Spécificités du module portail** (spec 094, [ADR-0034](docs/adr/0034-moteur-de-pages-partage.md)) —
+désactivable (`ENABLED_MODULES`), dépend de `core` seul :
+- Le **portail d'accueil** public `/bienvenue/<slug>` (sans session ni cookie) se prépare sous
+  `/personnes/portail-accueil`. Droits résolus par `getPortalAccess` (`@/modules/portal/auth`) :
+  `portal:publish` (Super Admin, Admin, Secrétaire) ou responsable / adjoint d'un département
+  `INTEGRATION` → préparer **et** publier ; membre de ce département (fiche STAR liée) → préparer
+  seulement ; son Ministre n'y gagne rien. Sans droit, ou autre église : 404
+- Un brouillon et un instantané publié (`church_portals`) : le public ne lit que l'instantané.
+  L'adresse est copiée du nom court de l'église à la création et **ne change plus** (QR imprimé).
+  Jamais publié, retiré ou adresse inconnue : même « page non disponible ». Une image
+  (`church_portal_assets`) n'est servie au public que si la version publiée la montre
+- **Un schéma de document par usage** sur le moteur partagé (`src/lib/site-engine/`) : le portail
+  ajoute le bloc `channel` (adresse `https://whatsapp.com/channel/…`, jamais un lien de groupe ;
+  sans adresse, non rendu) et la destination `journey` (`family | families | appointment |
+  serving | { form }`) ; il refuse inscription billetterie, compte à rebours et pages
+  automatiques. La billetterie et son assistant IA refusent `channel` et `journey`
+- Les démarches sont résolues dans `src/app/bienvenue/_journeys.ts` (le module n'importe aucun
+  autre module) et leurs boutons **masqués** quand elles sont indisponibles. Annuaire des familles :
+  `NEXT_PUBLIC_FAMILIES_URL` / `FAMILLES_URL`, sans défaut pour le portail
+
+**Spécificités du guide du conseiller** (spec 094, module `integration`, **aucune permission propre**) :
+- Contenu **privé** de formation de l'équipe d'accueil, `/personnes/integration/guide[/<chapitre>]`,
+  rédigé sur `…/guide/edit`. Droits résolus par `getGuideAccess` (`@/modules/integration/auth`) :
+  lecture pour les départements `INTEGRATION` / `MSDP` (responsabilité ou fiche STAR liée) et les
+  bergers affectés, quel que soit le rôle (le Ministre du ministère n'y gagne rien) ; lecture, rédaction et publication pour
+  `integration:manage` et le responsable / adjoint d'un département `INTEGRATION`. Sans droit ou
+  autre église : 404 ; lecteur sur la rédaction : 403
+- `integration_guides` (brouillon + instantané publié) et `integration_guide_assets` (images WebP,
+  PDF vérifiés sur le contenu, 10 Mo, `src/lib/pdf.ts`). Le lecteur ne reçoit que la version
+  publiée sans ce qui est masqué (`readerDocument`) ; un fichier ne lui est servi que si elle le
+  montre, droits revérifiés à chaque téléchargement, `Cache-Control: private, no-store`, PDF en
+  pièce jointe
+- Jamais public : aucune route dans `routes.public`, pages non indexées, **exclues du cache du
+  service worker** (`public/sw.js`), aucun suivi individuel de lecture
+- Schéma propre sur le moteur partagé (`guideDocumentSchema`) : blocs `checklist`, `verse`,
+  `snippet`, `document`, destination `screen` (liste fermée, sans donner aucun droit), un niveau de
+  sous-chapitres, 40 pages. La billetterie et le portail refusent ces éléments ; le guide refuse
+  les leurs, et aucun usage ne peut référencer les fichiers d'un autre
+- Contenu initial générique en sept chapitres (`defaultGuideDocument`), sans coordonnée personnelle
+- **Portail et guide par l'assistant IA** (`_actions/portal.ts` / `guide.ts`, socle `content.ts`) :
+  lectures `integration_portal` / `integration_guide`, `describe_portal_blocks` /
+  `describe_guide_blocks`, `portal_assets` / `guide_assets`, `portal_upload_link` /
+  `guide_upload_link` ; actions en aperçu puis confirmation `edit_portal_theme`, `edit_portal_page`,
+  `edit_portal_block`, `edit_portal_batch`, `upload_portal_asset`, `delete_portal_asset`,
+  `publish_portal`, et `edit_guide_page`, `edit_guide_block`, `edit_guide_batch`,
+  `upload_guide_asset`, `delete_guide_asset`, `publish_guide`. Prédicats `portalEditor`,
+  `portalPublisher` (publier, retirer), `guideEditor` (un lecteur n'a aucun outil) ; droits
+  revérifiés à chaque appel. Aucun outil ne touche un dossier, une demande, une personne ou la
+  mention de confidentialité, et aucune question n'entre dans `MCP_TOOLS`. Opérations de document
+  partagées avec le site d'événement (`_actions/document-ops.ts`, avec `duplicate` et `hidden` pour
+  ces deux usages) ; empreinte limitée à la portion touchée, lue opération par opération sur le document
+  intermédiaire ; champ sans effet refusé ; résumé montrant le texte écrit, les liens et le contenu
+  supprimé ; publication listant les pages et le thème changés ; fichiers en attente plafonnés à 10 et
+  purgés après une heure (tâche cron `content-assets-purge`), PDF par adresse sous la même garde
+  SSRF que les images (`safeFetchPdf`)
 
 **Spécificités du module messages** (spec 071) :
 - `messages:publish` (Super Admin, Admin, Secrétaire) ouvre `/admin/messages` : publier, programmer,

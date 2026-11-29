@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { isPdf } from "@/lib/pdf";
 
 /**
  * Type d'un fichier de campagne (spec 090) déterminé par son **contenu**, jamais par son nom ni
@@ -13,7 +14,6 @@ export interface SniffedFile {
   ext: "pdf" | "xlsx" | "csv";
 }
 
-const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46]; // %PDF
 const ZIP_MAGIC = [0x50, 0x4b, 0x03, 0x04]; // PK\x03\x04
 /** Octets non définis en Windows-1252. */
 const CP1252_UNDEFINED = new Set([0x81, 0x8d, 0x8f, 0x90, 0x9d]);
@@ -79,7 +79,7 @@ function isCsv(bytes: Uint8Array): boolean {
 
 export async function sniffCampaignFile(bytes: Uint8Array, fileName: string): Promise<SniffedFile | null> {
   if (bytes.length === 0 || bytes.length > CAMPAIGN_FILE_MAX_BYTES) return null;
-  if (startsWith(bytes, PDF_MAGIC)) return { mime: "application/pdf", ext: "pdf" };
+  if (isPdf(bytes)) return { mime: "application/pdf", ext: "pdf" };
   if (startsWith(bytes, ZIP_MAGIC)) {
     return (await isXlsx(bytes))
       ? { mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" }

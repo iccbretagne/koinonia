@@ -11,6 +11,22 @@ import { z } from "zod";
  */
 export const contactConsentSchema = z.enum(["NOW", "LATER"]).default("NOW");
 
+/**
+ * Intention exprimée sur le formulaire public (spec 094), seulement si l'église active le choix.
+ * Valeurs de l'URL du portail : `?intention=discover|accompany|family`.
+ */
+export const INTENTION_VALUES = ["DISCOVER", "ACCOMPANY", "JOIN_FAMILY"] as const;
+export const intentionSchema = z.enum(INTENTION_VALUES);
+export type ContactIntention = z.infer<typeof intentionSchema>;
+
+/** Intentions sans famille obligatoire : ni adresse, ni géocodage, ni famille suggérée. */
+export function isFamilylessIntention(intention: string | null | undefined): boolean {
+  return intention === "DISCOVER" || intention === "ACCOMPANY";
+}
+
+/** Texte d'information sur les données : texte simple (jamais de HTML), borné. */
+export const PRIVACY_NOTICE_MAX = 4000;
+
 /** Motifs d'abandon (liste fixe, spec 051 — amendement de recette). */
 export const ABANDON_REASON_CODES = [
   "UNKNOWN_NUMBER",
@@ -33,6 +49,8 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("contact") }),
   z.object({ action: z.literal("whatsapp") }),
   z.object({ action: z.literal("integrate") }),
+  // Fin d'un accompagnement sans famille (intentions DISCOVER/ACCOMPANY, spec 094)
+  z.object({ action: z.literal("complete") }),
   z.object({
     action: z.literal("abandon"),
     abandonReasonCode: z.enum(ABANDON_REASON_CODES),
@@ -74,3 +92,6 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
     churchStatus: z.enum(["VISITOR", "REGULAR", "ENGAGED"]).optional(),
   }),
 ]);
+
+/** Guide du conseiller (spec 094) : document, lecture, recherche, structure de départ. */
+export * from "./guide-schemas";
