@@ -34,6 +34,9 @@ export const mediaModule = defineModule({
       { path: "/api/media/gallery" },
       { path: "/api/media/download" },
       { path: "/api/media/collection" },
+      // Import de photos par ticket (spec 095, ADR-0035) : jeton `kmi_…` en en-tête, sans session.
+      { path: "/api/media/import/sign", method: "POST" },
+      { path: "/api/media/import/confirm", method: "POST" },
       // Pages frontend correspondantes (le token authentifie, pas la session).
       { path: "/media/v" },
       { path: "/media/g" },

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireMediaAccess, requireMediaUploadAccess } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { logAudit } from "@/lib/audit";
+import { createMediaEvent } from "@/modules/media";
 import { createSchema } from "./contract";
 
 export async function GET(request: Request) {
@@ -49,41 +49,7 @@ export async function POST(request: Request) {
 
     const session = await requireMediaUploadAccess(data.churchId, "PHOTOS");
 
-    // Validate planningEventId belongs to same church
-    if (data.planningEventId) {
-      const planningEvent = await prisma.event.findUnique({
-        where: { id: data.planningEventId },
-        select: { churchId: true },
-      });
-      if (planningEvent?.churchId !== data.churchId) {
-        throw new ApiError(400, "Événement planning invalide ou hors périmètre");
-      }
-    }
-
-    const event = await prisma.mediaEvent.create({
-      data: {
-        name: data.name,
-        date: new Date(data.date),
-        churchId: data.churchId,
-        description: data.description ?? null,
-        planningEventId: data.planningEventId ?? null,
-        createdById: session.user.id,
-      },
-      include: {
-        church: { select: { id: true, name: true } },
-        createdBy: { select: { id: true, name: true, displayName: true } },
-        planningEvent: { select: { id: true, title: true, type: true, date: true } },
-      },
-    });
-
-    await logAudit({
-      userId: session.user.id,
-      churchId: data.churchId,
-      action: "CREATE",
-      entityType: "MediaEvent",
-      entityId: event.id,
-      details: { name: data.name },
-    });
+    const event = await createMediaEvent({ ...data, createdById: session.user.id });
 
     return successResponse(event, 201);
   } catch (error) {

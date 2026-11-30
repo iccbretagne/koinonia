@@ -49,3 +49,52 @@ export {
   searchChurchUsersForGrant,
 } from "./services/gallery-grants";
 export type { GalleryGrantView } from "./services/gallery-grants";
+
+// Spec 095 — dépôt de photo partagé (écran + import), événements médias, tickets d'import.
+export {
+  storeEventPhoto,
+  REJECT_NOT_FOUND,
+  REJECT_TOO_LARGE,
+  REJECT_HASH_MISMATCH,
+  REJECT_NOT_A_PHOTO,
+} from "./services/photo-upload";
+export type { StoreEventPhotoInput, StoreEventPhotoResult } from "./services/photo-upload";
+export {
+  createMediaEvent,
+  findDuplicateMediaEvents,
+  normalizeMediaEventName,
+  mediaEventDayKey,
+  parisDayRange,
+} from "./services/events";
+export type { CreateMediaEventInput } from "./services/events";
+export {
+  IMPORT_TICKET_TTL_MS,
+  IMPORT_TICKET_MAX_FILES,
+  IMPORT_PHOTOS_SCRIPT_PATH,
+  IMPORT_TOKEN_PATTERN,
+  REJECT_UNFINISHED,
+  hashImportToken,
+  importQuarantineKey,
+  createImportTicket,
+  findTicketByToken,
+  countTicketItems,
+  quotaUsed,
+  ticketState,
+  touchImportTicket,
+  reserveImportItem,
+  findTicketItem,
+  mediaEventHasPhoto,
+  completeImportItem,
+  getImportTicket,
+  revokeImportTicket,
+  listEventImportTickets,
+  importStatus,
+  runMediaImportMaintenance,
+} from "./services/import-tickets";
+export type {
+  ImportTicketState,
+  ImportItemCounts,
+  ImportTicketView,
+  ImportStatusTicket,
+  ReserveResult,
+} from "./services/import-tickets";

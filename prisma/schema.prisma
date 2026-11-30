@@ -79,6 +79,7 @@ model Church {
   availabilityAsks               AvailabilityAsk[]
   // Module media
   mediaEvents                    MediaEvent[]
+  mediaImportTickets             MediaImportTicket[]
   mediaProjects                  MediaProject[]
   mediaSettings                  MediaSettings?
   mediaShareTokens               MediaShareToken[]
@@ -136,28 +137,28 @@ model Church {
   // Campagnes de collecte (spec 090)
   campaigns                      Campaign[]
 
-  serviceWithdrawals  ServiceWithdrawal[]
+  serviceWithdrawals    ServiceWithdrawal[]
   // Page publique « Donner » (spec 065)
-  givingPage          GivingPage?
-  logos               ChurchLogo[]
-  shuttleEntries      ShuttleEntry[]
-  shuttleRentals      ShuttleRental[]
-  shuttleSettings     ShuttleSettings?
-  treasuryAccounts    TreasuryAccount[]
-  assistantSetting    AssistantChurchSetting?
-  treasuryCategories  TreasuryCategory[]
-  treasuryPurposes    TreasuryPurpose[]
-  treasuryEntries     TreasuryEntry[]
-  treasuryCollections TreasuryCollection[]
-  treasuryCheques     TreasuryCheque[]
-  treasuryClosures    TreasuryClosure[]
-  treasuryBudgets     TreasuryBudget[]
-  ticketingEvents     TicketingEvent[]
+  givingPage            GivingPage?
+  logos                 ChurchLogo[]
+  shuttleEntries        ShuttleEntry[]
+  shuttleRentals        ShuttleRental[]
+  shuttleSettings       ShuttleSettings?
+  treasuryAccounts      TreasuryAccount[]
+  assistantSetting      AssistantChurchSetting?
+  treasuryCategories    TreasuryCategory[]
+  treasuryPurposes      TreasuryPurpose[]
+  treasuryEntries       TreasuryEntry[]
+  treasuryCollections   TreasuryCollection[]
+  treasuryCheques       TreasuryCheque[]
+  treasuryClosures      TreasuryClosure[]
+  treasuryBudgets       TreasuryBudget[]
+  ticketingEvents       TicketingEvent[]
   // Messages système (spec 071)
-  systemMessages      SystemMessage[]
+  systemMessages        SystemMessage[]
   // Candidatures au service (spec 077)
-  servingApplications ServingApplication[]
-  servingSettings     ServingSettings?
+  servingApplications   ServingApplication[]
+  servingSettings       ServingSettings?
   servingInterviewSlots ServingInterviewSlot[]
 
   @@map("churches")
@@ -235,6 +236,8 @@ model User {
   departmentNotices                 DepartmentNotice[]
   // Module media
   mediaEventsCreated                MediaEvent[]                  @relation("MediaEventCreator")
+  mediaImportTicketsCreated         MediaImportTicket[]           @relation("MediaImportTicketCreator")
+  mediaImportTicketsRevoked         MediaImportTicket[]           @relation("MediaImportTicketRevoker")
   mediaProjectsCreated              MediaProject[]                @relation("MediaProjectCreator")
   mediaGalleryGrants                MediaGalleryGrant[]           @relation("MediaGalleryGrantee")
   mediaGalleryGrantsGiven           MediaGalleryGrant[]           @relation("MediaGalleryGrantor")
@@ -290,7 +293,7 @@ model User {
   teamEventsCreated                 TeamEvent[]                   @relation("TeamEventCreatedBy")
   // (relation superviseur église déplacée vers PastoralProfile)
 
-  availabilityEntries AvailabilityResponse[] @relation("AvailabilityEnteredBy")
+  availabilityEntries   AvailabilityResponse[] @relation("AvailabilityEnteredBy")
   servingInterviewSlots ServingInterviewSlot[] @relation("ServingInterviewer")
 
   @@map("users")
@@ -1080,9 +1083,10 @@ model MediaEvent {
   createdById String
   createdBy   User   @relation("MediaEventCreator", fields: [createdById], references: [id])
 
-  photos      MediaPhoto[]
-  files       MediaFile[]
-  shareTokens MediaShareToken[]
+  photos        MediaPhoto[]
+  files         MediaFile[]
+  shareTokens   MediaShareToken[]
+  importTickets MediaImportTicket[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1133,6 +1137,9 @@ model MediaPhoto {
   validatedAt DateTime?
   validatedBy String?          @db.VarChar(255)
 
+  /// SHA-256 du fichier tel qu'envoyé (avant ré-encodage), null pour l'historique (spec 095).
+  contentHash String? @db.Char(64)
+
   mediaEventId String
   mediaEvent   MediaEvent @relation(fields: [mediaEventId], references: [id], onDelete: Cascade)
 
@@ -1141,7 +1148,67 @@ model MediaPhoto {
   @@index([mediaEventId])
   @@index([status])
   @@index([mediaEventId, status])
+  @@index([mediaEventId, contentHash])
   @@map("media_photos")
+}
+
+/// État d'un fichier envoyé avec un ticket d'import (spec 095).
+enum MediaImportItemStatus {
+  RECEIVED // adresse de dépôt délivrée, confirmation attendue
+  PROCESSED // photo créée (validée)
+  DUPLICATE // même contenu déjà présent dans l'événement
+  REJECTED // contenu refusé (motif)
+}
+
+/// Ticket d'import de photos (spec 095, ADR-0035) : jeton délégué `kmi_…` dont seule
+/// l'empreinte SHA-256 est stockée, borné à un événement médias, expirant et plafonné.
+model MediaImportTicket {
+  id           String            @id @default(cuid())
+  hash         String            @unique @db.Char(64)
+  churchId     String
+  church       Church            @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  mediaEventId String
+  mediaEvent   MediaEvent        @relation(fields: [mediaEventId], references: [id], onDelete: Cascade)
+  createdById  String
+  createdBy    User              @relation("MediaImportTicketCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  /// Connexion d'assistant émettrice (révoquée ⇒ ticket refusé).
+  mcpGrantId   String?
+  maxFiles     Int
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokedById  String?
+  revokedBy    User?             @relation("MediaImportTicketRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+  lastUsedAt   DateTime?
+  /// Bilan d'audit écrit par la tâche cron.
+  summarizedAt DateTime?
+  createdAt    DateTime          @default(now())
+  items        MediaImportItem[]
+
+  @@index([mediaEventId])
+  @@index([churchId, expiresAt])
+  @@index([createdById])
+  @@index([revokedById])
+  @@map("media_import_tickets")
+}
+
+/// Fichier annoncé par le script d'import : nom, empreinte annoncée, état et motif.
+model MediaImportItem {
+  id          String                @id @default(cuid())
+  ticketId    String
+  ticket      MediaImportTicket     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  contentHash String                @db.Char(64)
+  filename    String                @db.VarChar(255)
+  mimeType    String                @db.VarChar(100)
+  ext         String                @db.VarChar(10)
+  status      MediaImportItemStatus @default(RECEIVED)
+  reason      String?               @db.VarChar(255)
+  photoId     String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([ticketId, contentHash])
+  @@index([status, createdAt])
+  @@map("media_import_items")
 }
 
 /// Fichier média (visuel, vidéo, etc.) avec versionnage.
@@ -3221,16 +3288,16 @@ model ServingAssignment {
 }
 
 model ServingSettings {
-  id                String   @id @default(cuid())
-  churchId          String   @unique
-  observationMonths Int      @default(3)
-  retentionMonths   Int      @default(12)
+  id                     String    @id @default(cuid())
+  churchId               String    @unique
+  observationMonths      Int       @default(3)
+  retentionMonths        Int       @default(12)
   /// Relance d'une candidature « À planifier » (spec 082), en jours
   schedulingReminderDays Int       @default(14)
   /// Dernière ouverture de créneaux : déclenche l'invitation des candidatures « À planifier »
   slotsOpenedAt          DateTime?
-  church            Church   @relation(fields: [churchId], references: [id])
-  updatedAt         DateTime @updatedAt
+  church                 Church    @relation(fields: [churchId], references: [id])
+  updatedAt              DateTime  @updatedAt
 
   @@map("serving_settings")
 }
@@ -3460,17 +3527,17 @@ enum TicketingDirection {
 
 /// Événement de billetterie : inscriptions, paiements, équipe et présences.
 model TicketingEvent {
-  id                       String               @id @default(cuid())
+  id                       String                 @id @default(cuid())
   churchId                 String
-  slug                     String               @db.VarChar(80)
-  title                    String               @db.VarChar(150)
-  description              String?              @db.Text
-  location                 String?              @db.VarChar(200)
-  address                  String?              @db.VarChar(300)
+  slug                     String                 @db.VarChar(80)
+  title                    String                 @db.VarChar(150)
+  description              String?                @db.Text
+  location                 String?                @db.VarChar(200)
+  address                  String?                @db.VarChar(300)
   ticketVisualDraft        Json?
   ticketVisualPublished    Json?
   ticketImages             TicketingTicketImage[]
-  posterKey                String?              @db.VarChar(512)
+  posterKey                String?                @db.VarChar(512)
   startsAt                 DateTime
   endsAt                   DateTime
   registrationDeadline     DateTime?
@@ -3478,30 +3545,30 @@ model TicketingEvent {
   capacity                 Int
   /// Places ouvertes à l'inscription.
   seatsOpen                Int
-  status                   TicketingEventStatus @default(DRAFT)
+  status                   TicketingEventStatus   @default(DRAFT)
   /// Moyens de paiement et instructions : { wero?, revolut?, paypal?, transfer?, onsite }.
   paymentMethods           Json
   optionPaymentDeadline    DateTime?
-  reminderDaysBefore       Int                  @default(3)
-  allowOnsitePayment       Boolean              @default(false)
-  allowUnaccompaniedMinors Boolean              @default(false)
-  allowWalkIns             Boolean              @default(false)
+  reminderDaysBefore       Int                    @default(3)
+  allowOnsitePayment       Boolean                @default(false)
+  allowUnaccompaniedMinors Boolean                @default(false)
+  allowWalkIns             Boolean                @default(false)
   /// Remboursement de l'entrée payante en cas d'annulation, et sa date limite.
-  entryRefundable          Boolean              @default(true)
+  entryRefundable          Boolean                @default(true)
   entryRefundDeadline      DateTime?
   /// Questions supplémentaires : [{ id, label, required }].
   questions                Json
-  referencePrefix          String               @db.VarChar(8)
-  nextReference            Int                  @default(1)
-  retentionDays            Int                  @default(90)
+  referencePrefix          String                 @db.VarChar(8)
+  nextReference            Int                    @default(1)
+  retentionDays            Int                    @default(90)
   /// Dernier seuil de jauge notifié (0, 90, 100).
-  capacityAlertLevel       Int                  @default(0)
-  seatsAlertSent           Boolean              @default(false)
+  capacityAlertLevel       Int                    @default(0)
+  seatsAlertSent           Boolean                @default(false)
   closedAt                 DateTime?
   purgedAt                 DateTime?
   createdById              String?
-  createdAt                DateTime             @default(now())
-  updatedAt                DateTime             @updatedAt
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
 
   church       Church                 @relation(fields: [churchId], references: [id], onDelete: Cascade)
   createdBy    User?                  @relation("TicketingEventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -4699,14 +4766,14 @@ model TicketingSiteDomain {
 
 /// Images du billet : réencodées, jamais de fichier source ni de donnée nominative.
 model TicketingTicketImage {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   eventId   String
-  name      String   @db.VarChar(120)
+  name      String         @db.VarChar(120)
   width     Int
   height    Int
-  data      Bytes    @db.LongBlob
-  createdAt DateTime @default(now())
-  event TicketingEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  data      Bytes          @db.LongBlob
+  createdAt DateTime       @default(now())
+  event     TicketingEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([eventId])
   @@map("ticketing_ticket_images")

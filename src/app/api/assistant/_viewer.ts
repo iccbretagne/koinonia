@@ -102,6 +102,19 @@ export async function buildViewer(session: Session, churchId: string): Promise<A
     }
   }
 
+  if (registry.has("media")) {
+    // Photos d'événements (spec 095) : mêmes gardes que les écrans médias, dans l'église courante.
+    const { canMediaView, canMediaUpload, canMediaReview } = await import("@/lib/auth");
+    const [view, upload, review] = await Promise.all([
+      canMediaView(session, churchId, "PHOTOS").catch(() => false),
+      canMediaUpload(session, churchId, "PHOTOS").catch(() => false),
+      canMediaReview(session, churchId, "PHOTOS").catch(() => false),
+    ]);
+    if (view) predicates.push("mediaPhotosViewer");
+    if (upload) predicates.push("mediaPhotosUploader");
+    if (upload && review) predicates.push("mediaPhotosImporter");
+  }
+
   const churchIds = new Set([...session.user.churchRoles.map((r) => r.churchId), ...(session.user.pastoralChurchIds ?? [])]);
   return {
     userId: session.user.id!,
