@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { Checkbox, ConfirmModal, FilterChip, IconButton, Input, Select, StatusChip, buttonClasses, type StatusTone } from "@/components/ui";
+import { Checkbox, ConfirmModal, FilterChip, IconButton, Input, Select, StatusChip, buttonClasses, useToast, type StatusTone } from "@/components/ui";
 import type { MediaEventStatus, MediaPhotoStatus, MediaTokenType } from "@/generated/prisma/enums";
 import MediaLightbox from "@/components/media/MediaLightbox";
 import { paths } from "@/lib/paths";
@@ -119,6 +119,126 @@ function formatDate(d: Date | string) {
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+// ─── Imports par l'assistant (spec 095) ───────────────────────────────────────
+
+type ImportTicket = {
+  id: string;
+  author: { id: string; name: string | null };
+  createdAt: string;
+  expiresAt: string;
+  maxFiles: number;
+  received: number;
+  processed: number;
+  duplicates: number;
+  rejected: number;
+  state: "ACTIVE" | "EXHAUSTED";
+};
+
+function formatParis(d: string) {
+  return new Date(d).toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function ImportTicketsSection({ eventId, canImport, scriptPath }: {
+  readonly eventId: string;
+  readonly canImport: boolean;
+  readonly scriptPath: string;
+}) {
+  const toast = useToast();
+  const [tickets, setTickets] = useState<ImportTicket[]>([]);
+  const [toRevoke, setToRevoke] = useState<ImportTicket | null>(null);
+  const [revoking, setRevoking] = useState(false);
+
+  async function load() {
+    try {
+      const res = await fetch(`/api/media-events/${eventId}/import-tickets`);
+      if (res.ok) setTickets(await res.json());
+    } catch {
+      // liste indisponible : la section reste telle quelle
+    }
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement des tickets au montage
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement unique par événement
+  }, [eventId]);
+
+  async function revoke() {
+    if (!toRevoke) return;
+    setRevoking(true);
+    try {
+      const res = await fetch(`/api/media-events/${eventId}/import-tickets/${toRevoke.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast.error(body?.error ?? "Impossible de révoquer ce ticket.");
+      } else {
+        toast.success("Ticket révoqué.");
+      }
+      setToRevoke(null);
+      await load();
+    } finally {
+      setRevoking(false);
+    }
+  }
+
+  if (tickets.length === 0 && !canImport) return null;
+
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4 space-y-3">
+      <h2 className="text-base font-semibold text-ink">Imports par l&apos;assistant</h2>
+      {canImport && (
+        <p className="text-sm text-ink-muted">
+          Ouvrez un ticket d&apos;import depuis votre assistant IA connecté à Koinonia, puis lancez le script sur votre PC.{" "}
+          <a href={scriptPath} download className="text-brand-text underline">
+            Télécharger le script d&apos;import
+          </a>
+        </p>
+      )}
+      <ul className="space-y-2">
+        {tickets.map((t) => (
+          <li key={t.id} className="flex flex-col gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-ink break-words">{t.author.name ?? "—"}</span>
+                <StatusChip tone={t.state === "ACTIVE" ? "success" : "warning"}>
+                  {t.state === "ACTIVE" ? "Actif" : "Plafond atteint"}
+                </StatusChip>
+              </div>
+              <p className="text-ink-muted">
+                Ouvert le {formatParis(t.createdAt)} · expire le {formatParis(t.expiresAt)}
+              </p>
+              <p className="text-ink-muted">
+                {t.received} reçues / {t.maxFiles}
+                {t.duplicates > 0 && ` · ${t.duplicates} doublons`}
+                {t.rejected > 0 && ` · ${t.rejected} refusées`}
+              </p>
+            </div>
+            <Button type="button" variant="secondary" className="min-h-[44px] w-full sm:w-auto" onClick={() => setToRevoke(t)}>
+              Révoquer
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <ConfirmModal
+        open={toRevoke !== null}
+        title="Révoquer ce ticket d'import ?"
+        message="Le script ne pourra plus envoyer de photos avec ce ticket. Les photos déjà reçues sont conservées."
+        confirmLabel="Révoquer"
+        confirmingLabel="Révocation…"
+        confirming={revoking}
+        onConfirm={revoke}
+        onCancel={() => setToRevoke(null)}
+      />
+    </section>
+  );
 }
 
 // ─── Upload zone ──────────────────────────────────────────────────────────────
@@ -524,12 +644,16 @@ export default function MediaEventDetail({
   thumbnailUrls: initialThumbnailUrls,
   canUpload,
   canManage,
+  canImport,
+  importScriptPath,
 }: {
   readonly event: MediaEvent;
   readonly churchId: string;
   readonly thumbnailUrls: Record<string, string>;
   readonly canUpload: boolean;
   readonly canManage: boolean;
+  readonly canImport: boolean;
+  readonly importScriptPath: string;
 }) {
   const router = useRouter();
   const [event, setEvent] = useState(initialEvent);
@@ -928,6 +1052,8 @@ export default function MediaEventDetail({
           )}
         </div>
       </div>
+
+      <ImportTicketsSection eventId={event.id} canImport={canImport} scriptPath={importScriptPath} />
 
       {/* ── Lightbox ──────────────────────────────────────────── */}
       {lightboxIndex !== null && (
