@@ -686,6 +686,18 @@ seule (`ENABLED_MODULES`) :
   lectures `serving_myInterviews`/`serving_toPlan`/`serving_freeSlots` et action
   `create_interview_slots` (équipe Vie des STAR, `serving:manage`), règles de l'écran partagées
   par `planSlots`/`createSlots` (`@/modules/serving`)
+- **Import de photos** (spec 095, [ADR-0035](docs/adr/0035-jeton-delegue-hors-session.md),
+  `_actions/media.ts`, module `media`) : lectures `media.events` (assistant) / `media_events` (MCP, prédicat
+  `mediaPhotosViewer`) et `media_import_status` ; actions en aperçu puis confirmation
+  `create_media_events_*` (événements médias, lien facultatif au calendrier) et `media_import_ticket_*`
+  (prédicat `mediaPhotosImporter` : dépôt **et** validation des photos), `revoke_media_import_ticket_*`.
+  Les fichiers ne transitent **jamais** par la conversation : la confirmation rend **une fois** un ticket
+  `kmi_` (6 h, 2 000 photos au plus, un événement, empreinte SHA-256 seule en base) que le script
+  `public/outils/koinonia-import-photos.ps1` (simulation par défaut, `-Appliquer`) présente en
+  `Authorization: Bearer` aux routes `/api/media/import/{sign,confirm}` (publiques en `POST`, sans
+  session ; débit limité). Droits de l'auteur (dépôt + validation, église de l'événement) et
+  connexion émettrice **réévalués à chaque appel** ; ticket révocable par son auteur et par
+  `media:manage`. Tâche cron `media-import-maintenance` (horaire : expiration et purge)
 - Journal sans contenu (`mcp_calls`), 60 appels/min/compte ; révocation par la personne
   (`/profile/assistants`) ou l'Admin d'église ; purge quotidienne (`mcp-maintenance`)
 
@@ -1087,6 +1099,10 @@ même pattern d'accueil à cartes que l'espace Audio ci-dessus) :
   et notifiés. Le partage d'une sélection réutilise les collections (`photoIds`/`fileIds` dans
   leur config) ; le préfixe `/api/media/gallery` étant public (liens par jeton), l'API de la
   galerie vit sous `/api/media/library`
+- **Photos importées par ticket** (spec 095) : validées d'office (`APPROVED`, `validatedBy` = l'auteur du
+  ticket) ; contrôle du contenu réel (JPEG/PNG/WebP) et empreinte `contentHash` partagés avec l'écran
+  (`storeEventPhoto`, `src/modules/media/services/photo-upload.ts`). Section « Imports par l'assistant »
+  sur la page de l'événement ; le script d'import est servi depuis `public/outils/`
 - Le lien « Audio » reste séparé : équipe et permissions différentes (`audio:listen` ouvert à
   tous les rôles, contrairement aux permissions média réservées aux équipes Photos/Production
   Média/Communication)
