@@ -896,28 +896,46 @@ export async function hasValidGalleryGrant(userId: string, churchId: string): Pr
 }
 
 /**
+ * Niveau d'accès à la galerie médias (spec 080), en prédicat à session : `"full"` pour
+ * Super Admin, `media:view`, équipes Photos / Production Média / Communication et Ministre de
+ * ces équipes ; `"grant"` pour le seul accès nominatif valide ; `null` sinon. Sans rôle dans
+ * l'église, aucun accès — pas même nominatif (compte sorti de l'église).
+ */
+async function mediaGalleryLevel(session: Session, churchId: string): Promise<"full" | "grant" | null> {
+  if (session.user.isSuperAdmin) return "full";
+  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
+  if (roles.length === 0) return null;
+  const { rolePermissions } = await import("./registry");
+  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
+  if (userPerms.has("media:view")) return "full";
+  const team =
+    (await isMediaTeamMember(session, churchId, "PHOTOS")) ||
+    (await isMediaTeamMember(session, churchId, "VISUELS")) ||
+    (await isCommunicationMember(session, churchId)) ||
+    (await isMediaMinister(session, churchId));
+  if (team) return "full";
+  if (await hasValidGalleryGrant(session.user.id, churchId)) return "grant";
+  return null;
+}
+
+/**
+ * Accès à la galerie médias, à session (spec 096) : même règle que `requireMediaGalleryAccess`.
+ * Sert à une session reconstruite hors navigateur (assistant IA, ticket d'export — ADR-0035).
+ */
+export async function canMediaGallery(session: Session, churchId: string): Promise<boolean> {
+  return (await mediaGalleryLevel(session, churchId)) !== null;
+}
+
+/**
  * Accès à la galerie médias (spec 080) : `media:view`, équipes Photos / Production Média /
  * Communication, Ministre de ces équipes, ou accès nominatif valide. `grantOnly` est vrai
  * quand seul l'accès nominatif s'applique : lecture et téléchargement, jamais de partage.
  */
 export async function requireMediaGalleryAccess(churchId: string): Promise<{ session: Session; grantOnly: boolean }> {
   const session = await requireAuth();
-  if (session.user.isSuperAdmin) return { session, grantOnly: false };
-
-  // Sans rôle dans l'église, aucun accès — pas même nominatif (compte sorti de l'église).
-  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  if (roles.length === 0) throw forbiddenError();
-  const { rolePermissions } = await import("./registry");
-  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
-  if (userPerms.has("media:view")) return { session, grantOnly: false };
-  const team =
-    (await isMediaTeamMember(session, churchId, "PHOTOS")) ||
-    (await isMediaTeamMember(session, churchId, "VISUELS")) ||
-    (await isCommunicationMember(session, churchId)) ||
-    (await isMediaMinister(session, churchId));
-  if (team) return { session, grantOnly: false };
-  if (await hasValidGalleryGrant(session.user.id, churchId)) return { session, grantOnly: true };
-  throw forbiddenError();
+  const level = await mediaGalleryLevel(session, churchId);
+  if (!level) throw forbiddenError();
+  return { session, grantOnly: level === "grant" };
 }
 
 /**

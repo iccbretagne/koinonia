@@ -9,6 +9,7 @@ export {
   getQuarantineKey,
   getSignedPutUrl,
   fileExists,
+  getObjectSize,
   downloadFile,
   uploadFile,
   getSignedThumbnailUrl,
