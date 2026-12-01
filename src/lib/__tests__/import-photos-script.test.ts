@@ -49,4 +49,8 @@ describe("script PowerShell d'import de photos (spec 095)", () => {
     expect(text).toContain("Tls12");
     expect(text).toContain("UseBasicParsing");
   });
+
+  it("n'associe pas Split-Path -LiteralPath à -Parent (jeux de paramètres incompatibles en 5.1)", () => {
+    expect(text).not.toMatch(/Split-Path[^\n]*-LiteralPath[^\n]*-Parent/);
+  });
 });

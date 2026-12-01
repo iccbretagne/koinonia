@@ -70,8 +70,7 @@ if ($Koinonia -notmatch '^https?://') {
 }
 $dossier = Get-Item -LiteralPath $Source
 if (-not $Journal) {
-    $parent = Split-Path -LiteralPath $dossier.FullName -Parent
-    if (-not $parent) { $parent = $dossier.FullName }
+    if ($dossier.Parent) { $parent = $dossier.Parent.FullName } else { $parent = $dossier.FullName }
     $Journal = Join-Path $parent ('koinonia-import-' + $dossier.Name + '.csv')
 }
 
