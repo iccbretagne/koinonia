@@ -4,15 +4,15 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [v1.50.0] - 2026-12-01
 
 ### Ajouté
 
-- Import de photos piloté par un assistant IA : l'assistant (MCP) liste ou crée l'événement médias, ouvre un ticket d'import (`kmi_`, 6 h, 2 000 photos) en aperçu puis confirmation, et le script `koinonia-import-photos.ps1` envoie les photos retouchées directement depuis le PC. Photos validées d'office au nom de la personne, section « Imports par l'assistant » sur la page de l'événement, ticket révocable, tâche cron `media-import-maintenance`. (Spec 095, ADR-0035.)
+- Import de photos piloté par un assistant IA : l'assistant (MCP) liste ou crée l'événement médias, ouvre un ticket d'import (`kmi_`, 6 h, 2 000 photos) en aperçu puis confirmation, et le script `koinonia-import-photos.ps1` envoie les photos retouchées directement depuis le PC. Photos validées d'office au nom de la personne, section « Imports par l'assistant » sur la page de l'événement, ticket révocable, tâche cron `media-import-maintenance`. (Spec 095, ADR-0035, PR #816.)
 
 ### Modifié
 
-- Photos d'un événement médias : l'écran refuse désormais un fichier dont le contenu réel n'est pas JPEG, PNG ou WebP (par exemple un HEIC renommé en `.jpg`) et enregistre la taille réelle du fichier. (Spec 095.)
+- Photos d'un événement médias : l'écran refuse désormais un fichier dont le contenu réel n'est pas JPEG, PNG ou WebP (par exemple un HEIC renommé en `.jpg`) et enregistre la taille réelle du fichier. (Spec 095, PR #816.)
 
 ## [v1.49.0] - 2026-11-29
 
