@@ -26619,6 +26619,96 @@
         }
       }
     },
+    "/api/media-events/{id}/export-tickets": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Tickets d'export actifs d'un événement médias",
+        "description": "**Accès** : toute personne connectée — accès à la galerie médias dans l'église de l'événement (`media:view`, équipes médias, Ministre médias, accès nominatif).\n\nTickets d'export ni révoqués ni expirés (épuisés compris), les plus récents d'abord (spec 096). Accès à la galerie médias dans l'église de l'événement, sinon 404. `media:manage` (par rôle dans l'église de l'événement) voit tous les tickets, les autres seulement les leurs. `served` = photos distinctes servies ; `written`, `present`, `errors` = résultats rapportés par le script. Le jeton n'est jamais rendu.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`[{ id, author: { id, name }, createdAt, expiresAt, maxFiles, served, written, present, errors, state }]`, `state` ∈ `ACTIVE | EXHAUSTED`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/media-events/{id}/export-tickets/{ticketId}": {
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Révocation d'un ticket d'export",
+        "description": "**Accès** : permission `media:manage` — par rôle dans l'église de l'événement ; ou auteur du ticket.\n\nEffet immédiat sur les appels suivants du script ; les fichiers déjà écrits restent sur le PC (spec 096). Ticket d'un autre événement : 404. Idempotent. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "media:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "ticketId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ revoked: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/media-events/{id}/import-tickets": {
       "get": {
         "tags": [
@@ -27925,6 +28015,145 @@
             "description": "Archive ZIP en flux",
             "content": {
               "application/zip": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/export/done": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Résultat d'une photo exportée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nLe script rapporte le sort d'une photo servie par `POST /api/media/export/sign` : écrite (`WRITTEN`), déjà présente à l'identique dans le dossier (`PRESENT`) ou en erreur (`ERROR`, motif). Mêmes contrôles du ticket et des droits de l'auteur. Photo jamais servie par ce ticket : 404. Idempotent (le dernier résultat l'emporte).",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photoId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "WRITTEN",
+                      "PRESENT",
+                      "ERROR"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "photoId",
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/export/list": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Photos validées d'un événement, pour le script d'export",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nRoute du script d'export (spec 096, ADR-0035). En-tête `Authorization: Bearer kme_…` obligatoire (jamais dans l'adresse) : 401 s'il manque, si le ticket est inconnu ou d'un autre sens (`kmi_…`) ; 403 si le ticket est révoqué, expiré, ou si l'auteur n'a plus accès à la galerie médias dans l'église de l'événement (assistant coupé, connexion révoquée compris) ; 429 au-delà du débit (par IP et par ticket). Rend une page de 200 photos `APPROVED` de l'événement du ticket, triées par date d'envoi puis identifiant. `filename` est le nom proposé (extension `.jpg`, l'original stocké étant un JPEG ré-encodé) et `size` la taille déclarée à l'envoi (indicative : la taille exacte est rendue par `sign`). Curseur illisible : 400.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ photos: [{ photoId, filename, size }], nextCursor?, total }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/export/sign": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Adresse de téléchargement d'une photo exportée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nSuite de `POST /api/media/export/list`, mêmes contrôles du ticket et des droits de l'auteur. La photo doit appartenir à l'événement du ticket et être validée (`APPROVED`) **au moment de l'appel**, sinon 404 « Photo indisponible ». Le quota du ticket compte les photos distinctes servies : redemander une photo déjà servie (reprise, adresse expirée) ne consomme rien ; une nouvelle photo au-delà du plafond : 403 « Ticket épuisé ». Rend une adresse GET signée (5 min) vers l'original, sa taille exacte en octets (à vérifier après téléchargement) et le nom proposé (`.jpg`).",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photoId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "photoId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ url, size, filename }`",
+            "content": {
+              "application/json": {
                 "schema": {}
               }
             }

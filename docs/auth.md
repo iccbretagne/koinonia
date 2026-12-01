@@ -306,6 +306,11 @@ d'autre n'accepte ce jeton.
   appel, la session de l'auteur est reconstruite (`buildSessionForUser`) et les droits de l'écran
   (dépôt et validation des photos) sont réévalués dans l'église de l'événement, avec la fonction
   active et la connexion émettrice non révoquée ; révocable par l'auteur et par `media:manage`.
+  **Export** (spec 096) : ticket `kme_` distinct (ses propres tables, jamais accepté à l'import et
+  inversement), 6 h, 2 000 photos distinctes, un événement ; n'ouvre que
+  `POST /api/media/export/{list,sign,done}`. Droits réévalués à chaque appel : accès Galerie
+  (`canMediaGallery`) dans l'église de l'événement, photo validée à l'appel, adresses de
+  téléchargement signées de 5 min. Socle commun `authorizeDelegatedTicket`.
 
 ---
 

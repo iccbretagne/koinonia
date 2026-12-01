@@ -23,6 +23,7 @@ export {
   getQuarantineKey,
   getSignedPutUrl,
   fileExists,
+  getObjectSize,
   downloadFile,
 } from "@/modules/storage";
 
@@ -98,3 +99,37 @@ export type {
   ImportStatusTicket,
   ReserveResult,
 } from "./services/import-tickets";
+
+// Spec 096 — tickets d'export de photos (symétrique de l'import, tables distinctes).
+export {
+  EXPORT_TICKET_TTL_MS,
+  EXPORT_TICKET_MAX_FILES,
+  EXPORT_LIST_PAGE,
+  EXPORT_PHOTOS_SCRIPT_PATH,
+  EXPORT_TOKEN_PATTERN,
+  hashExportToken,
+  exportFilename,
+  createExportTicket,
+  findExportTicketByToken,
+  countExportItems,
+  exportTicketState,
+  touchExportTicket,
+  exportablePhotos,
+  listExportPhotos,
+  findExportablePhoto,
+  reserveExportItem,
+  markExportItem,
+  getExportTicket,
+  revokeExportTicket,
+  listEventExportTickets,
+  exportStatus,
+  runMediaExportMaintenance,
+} from "./services/export-tickets";
+export type {
+  ExportTicketState,
+  ExportItemCounts,
+  ExportTicketView,
+  ExportStatusTicket,
+  ExportListPage,
+  ReserveExportResult,
+} from "./services/export-tickets";

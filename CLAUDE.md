@@ -686,7 +686,7 @@ seule (`ENABLED_MODULES`) :
   lectures `serving_myInterviews`/`serving_toPlan`/`serving_freeSlots` et action
   `create_interview_slots` (équipe Vie des STAR, `serving:manage`), règles de l'écran partagées
   par `planSlots`/`createSlots` (`@/modules/serving`)
-- **Import de photos** (spec 095, [ADR-0035](docs/adr/0035-jeton-delegue-hors-session.md),
+- **Import et export de photos** (specs 095, 096, [ADR-0035](docs/adr/0035-jeton-delegue-hors-session.md),
   `_actions/media.ts`, module `media`) : lectures `media.events` (assistant) / `media_events` (MCP, prédicat
   `mediaPhotosViewer`) et `media_import_status` ; actions en aperçu puis confirmation
   `create_media_events_*` (événements médias, lien facultatif au calendrier) et `media_import_ticket_*`
@@ -697,7 +697,14 @@ seule (`ENABLED_MODULES`) :
   `Authorization: Bearer` aux routes `/api/media/import/{sign,confirm}` (publiques en `POST`, sans
   session ; débit limité). Droits de l'auteur (dépôt + validation, église de l'événement) et
   connexion émettrice **réévalués à chaque appel** ; ticket révocable par son auteur et par
-  `media:manage`. Tâche cron `media-import-maintenance` (horaire : expiration et purge)
+  `media:manage`. Tâche cron `media-import-maintenance` (horaire : expiration et purge). **Export**
+  (spec 096, symétrique) : lecture `media.events` enrichie des photos exportables, `media_export_status`,
+  actions `media_export_ticket_*` et `revoke_media_export_ticket_*` (prédicat `mediaPhotosExporter` =
+  accès Galerie, `canMediaGallery`) ; ticket `kme_` sur ses propres tables (jamais accepté à l'import,
+  ni l'inverse), 6 h, 2 000 photos **distinctes**, routes `/api/media/export/{list,sign,done}`, adresses
+  signées de 5 min, script `public/outils/koinonia-export-photos.ps1` (`-Destination`, simulation puis
+  `-Appliquer`, reprise par journal). Socle commun `authorizeDelegatedTicket`
+  (`src/app/api/media/_tickets/authorize.ts`)
 - Journal sans contenu (`mcp_calls`), 60 appels/min/compte ; révocation par la personne
   (`/profile/assistants`) ou l'Admin d'église ; purge quotidienne (`mcp-maintenance`)
 
@@ -1103,6 +1110,9 @@ même pattern d'accueil à cartes que l'espace Audio ci-dessus) :
   ticket) ; contrôle du contenu réel (JPEG/PNG/WebP) et empreinte `contentHash` partagés avec l'écran
   (`storeEventPhoto`, `src/modules/media/services/photo-upload.ts`). Section « Imports par l'assistant »
   sur la page de l'événement ; le script d'import est servi depuis `public/outils/`
+- **Photos exportées par ticket** (spec 096) : seules les photos `APPROVED` au moment du téléchargement,
+  sous leur nom d'origine (`.jpg`), jamais d'écrasement (nom suffixé). Section « Exports par
+  l'assistant » à côté des imports ; script d'export servi depuis `public/outils/`
 - Le lien « Audio » reste séparé : équipe et permissions différentes (`audio:listen` ouvert à
   tous les rôles, contrairement aux permissions média réservées aux équipes Photos/Production
   Média/Communication)

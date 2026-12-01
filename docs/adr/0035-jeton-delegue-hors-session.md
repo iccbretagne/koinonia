@@ -52,6 +52,25 @@ Le module métier (ici `media`) garde la donnée : jeton, compteurs, éléments 
 des droits de l'auteur est composé dans `src/app`, car il touche au socle d'authentification et
 au module `mcp`, que `media` n'importe pas.
 
+## Export (spec 096)
+
+Le chemin inverse (télécharger les photos validées d'un événement médias vers le PC) applique les
+mêmes six règles, avec un jeton **distinct** :
+
+- **Jeton `kme_` sur ses propres tables** (`media_export_tickets`, `media_export_items`) : un jeton
+  d'un sens n'est jamais trouvé par l'autre (`kmi_` refusé à l'export, `kme_` à l'import).
+- **Capacité** : lire et télécharger les photos validées d'**un** événement, par les seules routes
+  `POST /api/media/export/{list,sign,done}` (publiques au manifeste, `Authorization: Bearer`).
+- **Droits** : ceux de l'accès Galerie (`canMediaGallery`), réévalués à chaque appel dans l'église de
+  l'événement, avec la fonction active et la connexion émettrice non révoquée. Une photo n'est servie
+  que si elle est validée **à l'appel**.
+- **Quota** (2 000) compté sur les **photos distinctes** servies : retélécharger une photo déjà
+  servie (reprise) ne consomme rien. Durée 6 h, révocable par l'auteur et par `media:manage`.
+- **Adresses GET signées de 5 minutes** vers le stockage : le script télécharge directement, et
+  aucun fichier ni aucune adresse ne passe par la conversation.
+- **Socle commun** `authorizeDelegatedTicket` (`src/app/api/media/_tickets/authorize.ts`), partagé
+  avec l'import : seules changent la table du jeton et la permission évaluée.
+
 ## Alternatives considérées
 
 - **Envoyer les photos par le serveur MCP** (outil d'envoi base64 ou par URL, comme les images
@@ -80,6 +99,6 @@ au module `mcp`, que `media` n'importe pas.
 
 ## Références
 
-- Spec et plan : `specs/095-import-photos-assistant/`
+- Specs et plans : `specs/095-import-photos-assistant/`, `specs/096-export-photos-assistant/`
 - ADR-0010 (accès transverse borné à une capacité), ADR-0012 (surface HTTP déclarée),
   ADR-0029 (serveur MCP), ADR-0021 (tâches cron)

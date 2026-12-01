@@ -162,7 +162,7 @@ export const PRISE_EN_MAIN: readonly KnowledgeEntry[] = [
       "révoquer un assistant",
     ],
     answer:
-      "Dans « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant (Claude, ChatGPT…). Pour ChatGPT, passez par chatgpt.com (pas l'application) : Paramètres › Plugins › Ajouter un serveur MCP personnalisé, authentification OAuth (ancien affichage : Connecteurs › Avancé › mode développeur) ; offres Plus et supérieures. Il vous renvoie vers Koinonia : choisissez l'église et autorisez. Il lit seulement ce que vous voyez déjà. Si vous cochez la case des actions, il peut aussi déclarer une absence ou répondre à une demande de disponibilité pour vous, toujours après votre confirmation dans la conversation (et, si vous êtes responsable, remplir ou recopier un planning, attribuer les tâches du département, relancer les sans-réponse, publier des consignes, saisir pour un STAR, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien aux candidats, importer en lot des photos retouchées dans un événement médias (par un script lancé sur votre PC, sans que les fichiers passent par la conversation) ou conduire un événement de billetterie — création, paramétrage, équipe, paiements, réservations, restauration — selon votre rôle sur l'événement) ; vous pouvez révoquer l'accès à tout moment. L'administrateur de l'église doit d'abord activer la fonction.",
+      "Dans « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant (Claude, ChatGPT…). Pour ChatGPT, passez par chatgpt.com (pas l'application) : Paramètres › Plugins › Ajouter un serveur MCP personnalisé, authentification OAuth (ancien affichage : Connecteurs › Avancé › mode développeur) ; offres Plus et supérieures. Il vous renvoie vers Koinonia : choisissez l'église et autorisez. Il lit seulement ce que vous voyez déjà. Si vous cochez la case des actions, il peut aussi déclarer une absence ou répondre à une demande de disponibilité pour vous, toujours après votre confirmation dans la conversation (et, si vous êtes responsable, remplir ou recopier un planning, attribuer les tâches du département, relancer les sans-réponse, publier des consignes, saisir pour un STAR, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien aux candidats, importer en lot des photos retouchées dans un événement médias ou exporter les photos validées d'un événement vers votre PC (par un script lancé sur votre PC, sans que les fichiers passent par la conversation) ou conduire un événement de billetterie — création, paramétrage, équipe, paiements, réservations, restauration — selon votre rôle sur l'événement) ; vous pouvez révoquer l'accès à tout moment. L'administrateur de l'église doit d'abord activer la fonction.",
     href: paths.profile.assistants(),
     hrefLabel: "Assistants connectés",
     audience: ALL,
@@ -185,6 +185,25 @@ export const PRISE_EN_MAIN: readonly KnowledgeEntry[] = [
     hrefLabel: "Photos",
     audience: { predicates: ["mediaPhotosImporter"] },
     otherwise: "Cet import est réservé aux personnes qui peuvent déposer et valider des photos (équipe Photos, administration).",
+    module: "media",
+  },
+  {
+    key: "KB-113",
+    kind: "howto",
+    title: "Exporter des photos avec mon assistant IA",
+    questions: [
+      "Exporter des photos avec mon assistant IA",
+      "récupérer les photos d'un événement sur mon PC ou le NAS",
+      "ticket d'export de photos",
+      "script d'export de photos",
+      "télécharger en lot les photos validées",
+    ],
+    answer:
+      "Demandez à votre assistant IA connecté de récupérer les photos d'un événement médias : il vous indique combien de photos validées sont exportables, puis propose d'ouvrir un ticket d'export, après votre accord. Le ticket est montré une seule fois, avec la commande à lancer. Téléchargez le script Windows (koinonia-export-photos.ps1) et lancez-le d'abord sans option : c'est une simulation qui liste ce qui serait écrit, sans rien télécharger. Relancez avec -Appliquer et -Destination (le dossier d'arrivée, par exemple sur le NAS), saisissez le ticket : les photos se téléchargent directement depuis Koinonia, sans passer par la conversation. Seules les photos validées sont exportées, sous leur nom d'origine en .jpg ; un fichier déjà présent n'est jamais écrasé (la photo prend un nom suffixé -2, -3…). Si l'export s'interrompt, relancez la même commande : il reprend où il s'était arrêté. Le ticket vaut 6 heures et 2 000 photos pour un seul événement ; demandez à l'assistant l'état de l'export, ou révoquez le ticket quand vous avez fini.",
+    href: paths.media.events(),
+    hrefLabel: "Photos",
+    audience: { predicates: ["mediaPhotosExporter"] },
+    otherwise: "Cet export est réservé aux personnes qui ont accès à la galerie médias (équipes Photos, Production Média ou Communication, administration, accès nominatif).",
     module: "media",
   },
 ];

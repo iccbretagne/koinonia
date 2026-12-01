@@ -22,7 +22,7 @@ export const MEDIA_QUESTIONS: DataQuestion[] = [
   {
     key: "media.events",
     description:
-      "Événements médias photos de l'église (du plus récent au plus ancien ; paramètre month AAAA-MM pour un mois) : nom, date, identifiant (mediaEventId), événement du calendrier lié et nombre de photos par état (en attente, validées…). Aucune photo ni fichier.",
+      "Événements médias photos de l'église (du plus récent au plus ancien ; paramètre month AAAA-MM pour un mois) : nom, date, identifiant (mediaEventId), événement du calendrier lié et nombre de photos par état (en attente, validées…) et nombre de photos exportables (validées, spec 096). Aucune photo ni fichier.",
     params: paramsSchema,
     async run({ churchId, viewer, params }) {
       if (!hasPredicate(viewer, "mediaPhotosViewer")) return REFUSED;
@@ -51,6 +51,7 @@ export const MEDIA_QUESTIONS: DataQuestion[] = [
             `mediaEventId ${e.id}`,
             e.planningEvent ? `lié à « ${e.planningEvent.title} » du ${formatDay(e.planningEvent.date)}` : "sans événement du calendrier",
             photos,
+            `exportables : ${byStatus.get("APPROVED") ?? 0}`,
           ].join(" · "),
           href: paths.media.event(e.id),
         };

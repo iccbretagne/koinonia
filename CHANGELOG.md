@@ -9,6 +9,7 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 ### Ajouté
 
 - Import de photos piloté par un assistant IA : l'assistant (MCP) liste ou crée l'événement médias, ouvre un ticket d'import (`kmi_`, 6 h, 2 000 photos) en aperçu puis confirmation, et le script `koinonia-import-photos.ps1` envoie les photos retouchées directement depuis le PC. Photos validées d'office au nom de la personne, section « Imports par l'assistant » sur la page de l'événement, ticket révocable, tâche cron `media-import-maintenance`. (Spec 095, ADR-0035, PR #816.)
+- Export de photos piloté par un assistant IA : l'assistant ouvre un ticket d'export (`kme_`, 6 h, 2 000 photos) en aperçu puis confirmation, et le script `koinonia-export-photos.ps1` télécharge les photos validées d'un événement médias dans un dossier du PC ou du NAS (simulation, reprise, jamais d'écrasement). Section « Exports par l'assistant » sur la page de l'événement, ticket révocable, tâche `media-import-maintenance` étendue. (Spec 096, ADR-0035, PR #818.)
 
 ### Modifié
 
