@@ -11,7 +11,7 @@ export const confirmSchema = z.object({
 export const contract = defineContract({
   POST: {
     summary: "Confirmation du dépôt d'une photo",
-    description: "Récupère le fichier déposé en quarantaine, le traite (original et miniature) et crée la photo au statut `PENDING`. Fichier absent de la quarantaine : 400. Suite de `POST .../photos/sign`.",
+    description: "Récupère le fichier déposé en quarantaine, contrôle son contenu réel (format JPEG, PNG ou WebP lu sur le contenu, taille réelle ≤ 50 Mo), le traite (original et miniature) et crée la photo au statut `PENDING`. Fichier absent de la quarantaine ou contenu refusé : 400 avec le motif ; la quarantaine est supprimée dans tous les cas. Suite de `POST .../photos/sign`.",
     access: "media:upload",
     accessNote: "dans l'église de l'événement ; ou équipe Photos, ou membre de la Communication",
     body: confirmSchema,

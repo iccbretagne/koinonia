@@ -77,6 +77,8 @@ export const prismaMock = {
   mediaFile: createModelMock(),
   mediaFileVersion: createModelMock(),
   mediaPhoto: createModelMock(),
+  mediaImportTicket: createModelMock(),
+  mediaImportItem: createModelMock(),
   mediaGalleryGrant: createModelMock(),
   mcpClient: createModelMock(),
   mcpGrant: createModelMock(),

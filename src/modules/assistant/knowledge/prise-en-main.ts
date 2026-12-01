@@ -162,10 +162,29 @@ export const PRISE_EN_MAIN: readonly KnowledgeEntry[] = [
       "révoquer un assistant",
     ],
     answer:
-      "Dans « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant (Claude, ChatGPT…). Pour ChatGPT, passez par chatgpt.com (pas l'application) : Paramètres › Plugins › Ajouter un serveur MCP personnalisé, authentification OAuth (ancien affichage : Connecteurs › Avancé › mode développeur) ; offres Plus et supérieures. Il vous renvoie vers Koinonia : choisissez l'église et autorisez. Il lit seulement ce que vous voyez déjà. Si vous cochez la case des actions, il peut aussi déclarer une absence ou répondre à une demande de disponibilité pour vous, toujours après votre confirmation dans la conversation (et, si vous êtes responsable, remplir ou recopier un planning, attribuer les tâches du département, relancer les sans-réponse, publier des consignes, saisir pour un STAR, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien aux candidats ou conduire un événement de billetterie — création, paramétrage, équipe, paiements, réservations, restauration — selon votre rôle sur l'événement) ; vous pouvez révoquer l'accès à tout moment. L'administrateur de l'église doit d'abord activer la fonction.",
+      "Dans « Mon profil › Assistants IA connectés », copiez l'adresse du serveur et ajoutez-la comme connecteur dans votre assistant (Claude, ChatGPT…). Pour ChatGPT, passez par chatgpt.com (pas l'application) : Paramètres › Plugins › Ajouter un serveur MCP personnalisé, authentification OAuth (ancien affichage : Connecteurs › Avancé › mode développeur) ; offres Plus et supérieures. Il vous renvoie vers Koinonia : choisissez l'église et autorisez. Il lit seulement ce que vous voyez déjà. Si vous cochez la case des actions, il peut aussi déclarer une absence ou répondre à une demande de disponibilité pour vous, toujours après votre confirmation dans la conversation (et, si vous êtes responsable, remplir ou recopier un planning, attribuer les tâches du département, relancer les sans-réponse, publier des consignes, saisir pour un STAR, remplir un compte rendu, créer des événements, réserver une salle, proposer des créneaux d'entretien aux candidats, importer en lot des photos retouchées dans un événement médias (par un script lancé sur votre PC, sans que les fichiers passent par la conversation) ou conduire un événement de billetterie — création, paramétrage, équipe, paiements, réservations, restauration — selon votre rôle sur l'événement) ; vous pouvez révoquer l'accès à tout moment. L'administrateur de l'église doit d'abord activer la fonction.",
     href: paths.profile.assistants(),
     hrefLabel: "Assistants connectés",
     audience: ALL,
     module: "mcp",
+  },
+  {
+    key: "KB-112",
+    kind: "howto",
+    title: "Importer des photos avec mon assistant IA",
+    questions: [
+      "Importer des photos avec mon assistant IA",
+      "envoyer toutes les photos d'un dossier en une fois",
+      "ticket d'import de photos",
+      "script d'import de photos",
+      "import en lot des photos retouchées",
+    ],
+    answer:
+      "Demandez à votre assistant IA connecté d'importer les photos d'un événement : il consulte les événements médias, propose de créer celui qui manque (lié au calendrier si vous le souhaitez), puis d'ouvrir un ticket d'import, chaque fois après votre accord. Le ticket est montré une seule fois, avec la commande à lancer. Téléchargez le script Windows (koinonia-import-photos.ps1) et lancez-le d'abord sans option : c'est une simulation qui liste ce qui serait envoyé. Relancez avec -Appliquer, saisissez le ticket, et les photos partent directement de votre PC. Formats JPEG, PNG ou WebP, 50 Mo au plus ; ce sont des photos retouchées, validées d'office à votre nom. Le ticket vaut 6 heures et 2 000 photos pour un seul événement ; demandez à l'assistant l'état de l'import, ou révoquez le ticket quand vous avez fini.",
+    href: paths.media.events(),
+    hrefLabel: "Photos",
+    audience: { predicates: ["mediaPhotosImporter"] },
+    otherwise: "Cet import est réservé aux personnes qui peuvent déposer et valider des photos (équipe Photos, administration).",
+    module: "media",
   },
 ];
