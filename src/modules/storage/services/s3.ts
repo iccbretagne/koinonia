@@ -85,6 +85,16 @@ export async function fileExists(key: string): Promise<boolean> {
   }
 }
 
+/** Taille exacte d'un objet (`HeadObject`), `null` s'il est absent. */
+export async function getObjectSize(key: string): Promise<number | null> {
+  try {
+    const head = await s3Client.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
+    return head.ContentLength ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function downloadFile(key: string): Promise<Buffer> {
   const resp = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }));
   if (!resp.Body) throw new Error(`S3 object not found: ${key}`);

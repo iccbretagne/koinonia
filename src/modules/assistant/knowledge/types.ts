@@ -49,6 +49,8 @@ export const PREDICATES = [
   "mediaPhotosUploader",
   /** Envoie **et** valide des photos (`canMediaUpload` + `canMediaReview`) : ticket d'import. */
   "mediaPhotosImporter",
+  /** Accès à la galerie médias (`canMediaGallery`, spec 096) : ticket d'export de photos. */
+  "mediaPhotosExporter",
 ] as const;
 export type Predicate = (typeof PREDICATES)[number];
 

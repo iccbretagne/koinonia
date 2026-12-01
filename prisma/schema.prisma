@@ -80,6 +80,7 @@ model Church {
   // Module media
   mediaEvents                    MediaEvent[]
   mediaImportTickets             MediaImportTicket[]
+  mediaExportTickets             MediaExportTicket[]
   mediaProjects                  MediaProject[]
   mediaSettings                  MediaSettings?
   mediaShareTokens               MediaShareToken[]
@@ -238,6 +239,8 @@ model User {
   mediaEventsCreated                MediaEvent[]                  @relation("MediaEventCreator")
   mediaImportTicketsCreated         MediaImportTicket[]           @relation("MediaImportTicketCreator")
   mediaImportTicketsRevoked         MediaImportTicket[]           @relation("MediaImportTicketRevoker")
+  mediaExportTicketsCreated         MediaExportTicket[]           @relation("MediaExportTicketCreator")
+  mediaExportTicketsRevoked         MediaExportTicket[]           @relation("MediaExportTicketRevoker")
   mediaProjectsCreated              MediaProject[]                @relation("MediaProjectCreator")
   mediaGalleryGrants                MediaGalleryGrant[]           @relation("MediaGalleryGrantee")
   mediaGalleryGrantsGiven           MediaGalleryGrant[]           @relation("MediaGalleryGrantor")
@@ -1087,6 +1090,7 @@ model MediaEvent {
   files         MediaFile[]
   shareTokens   MediaShareToken[]
   importTickets MediaImportTicket[]
+  exportTickets MediaExportTicket[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1209,6 +1213,61 @@ model MediaImportItem {
   @@unique([ticketId, contentHash])
   @@index([status, createdAt])
   @@map("media_import_items")
+}
+
+enum MediaExportItemStatus {
+  SIGNED // adresse de téléchargement délivrée
+  WRITTEN // le script a écrit le fichier
+  PRESENT // déjà présent à l'identique dans le dossier
+  ERROR // échec signalé par le script (motif)
+}
+
+/// Ticket d'export de photos (spec 096, ADR-0035) : jeton délégué `kme_…` dont seule
+/// l'empreinte SHA-256 est stockée, borné à un événement médias, expirant et plafonné.
+model MediaExportTicket {
+  id           String            @id @default(cuid())
+  hash         String            @unique @db.Char(64)
+  churchId     String
+  church       Church            @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  mediaEventId String
+  mediaEvent   MediaEvent        @relation(fields: [mediaEventId], references: [id], onDelete: Cascade)
+  createdById  String
+  createdBy    User              @relation("MediaExportTicketCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  /// Connexion d'assistant émettrice (révoquée ⇒ ticket refusé).
+  mcpGrantId   String?
+  maxFiles     Int
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  revokedById  String?
+  revokedBy    User?             @relation("MediaExportTicketRevoker", fields: [revokedById], references: [id], onDelete: SetNull)
+  lastUsedAt   DateTime?
+  /// Bilan d'audit écrit par la tâche cron.
+  summarizedAt DateTime?
+  createdAt    DateTime          @default(now())
+  items        MediaExportItem[]
+
+  @@index([mediaEventId])
+  @@index([churchId, expiresAt])
+  @@index([createdById])
+  @@index([revokedById])
+  @@map("media_export_tickets")
+}
+
+/// Photo servie au script d'export : nom proposé, état rapporté par le script et motif.
+model MediaExportItem {
+  id        String                @id @default(cuid())
+  ticketId  String
+  ticket    MediaExportTicket     @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  photoId   String
+  filename  String                @db.VarChar(255)
+  status    MediaExportItemStatus @default(SIGNED)
+  reason    String?               @db.VarChar(255)
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+
+  @@unique([ticketId, photoId])
+  @@index([status, createdAt])
+  @@map("media_export_items")
 }
 
 /// Fichier média (visuel, vidéo, etc.) avec versionnage.

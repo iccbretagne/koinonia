@@ -62,4 +62,6 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   create_media_events: "créer des événements médias photos",
   media_import_ticket: "ouvrir un ticket d'import de photos pour un événement médias",
   revoke_media_import_ticket: "révoquer un ticket d'import de photos",
+  media_export_ticket: "ouvrir un ticket d'export des photos validées d'un événement médias",
+  revoke_media_export_ticket: "révoquer un ticket d'export de photos",
 };
