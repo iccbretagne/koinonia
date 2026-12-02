@@ -1,0 +1,274 @@
+# Spec — Librairie (réintégration d'eLib)
+
+- **Numéro** : 097
+- **Statut** : En revue
+- **Créée le** : 2026-12-02
+- **Branche suggérée** : `feat/librairie` (feature longue, sous-PRs par lot)
+- **Entrée** : [étude préalable](../../docs/etude-integration-elib.md), décisions 1 à 10
+
+> ⚠️ Cette spec décrit **QUOI** et **POURQUOI**, jamais **COMMENT**.
+> Le technique (données, gardes, partage entre églises, reprise) va dans `plan.md` et dans l'ADR
+> des commandes entre églises.
+
+Cette spec couvre l'ensemble de la librairie, découpée en lots (§ « Découpage »). Le **lot 0**
+est détaillé jusqu'aux critères d'acceptation. Les lots suivants sont décrits par leur
+comportement attendu. Chacun sera précisé (critères fins, écrans) au moment de son plan, dans
+cette même spec.
+
+## Contexte & problème
+
+La librairie d'ICC Rennes vend des livres à chaque culte. Elle tient son activité dans
+**eLib**, une application séparée : caisse, stock, deux origines de stock (Cité Royale en
+dépôt-vente, ICC Rennes en fonds propre), sommes reversées à Cité Royale, caisse en espèces,
+réservations, vitrine publique, scanner sur téléphone et commandes des autres églises.
+
+eLib pose aujourd'hui quatre problèmes :
+- **aucune page n'est protégée** : quiconque connaît l'adresse a les droits d'administration ;
+- les vendeurs sont des **prénoms sans compte** : on ne sait pas qui a réellement encaissé ;
+- elle ne connaît **qu'une église** : Vannes et les autres églises commandent par des listes
+  tenues dans leur navigateur, que Rennes ne reçoit pas de façon fiable ;
+- c'est une application de plus à maintenir et à sauvegarder, à côté de Koinonia, qui sait déjà
+  tout cela (comptes, rôles, multi-église, trésorerie, notifications).
+
+L'équipe eLib demande elle-même son intégration dans Koinonia et participera à la recette.
+
+## Utilisateurs concernés
+
+| Qui | Ce qu'il peut faire |
+|---|---|
+| **Super Admin** | Tout, dans toute église |
+| **Admin** | Tout dans la librairie de son église : caisse, catalogue, stock, trésorerie de la librairie, partages, commandes |
+| **Secrétaire** | Consulter (stock, ventes, statistiques) ; commander auprès d'une église fournisseur |
+| **Comptable** | Consulter ; tenir la trésorerie de la librairie (reversements, mouvements de caisse, règlements des églises) |
+| **Équipe Librairie** (membres d'un département de fonction « Librairie », STAR compris) | Vendre, réceptionner du stock, déclarer un ajustement soumis à relecture, prendre une réservation, et, dans une église invitée, commander |
+| **Responsables et adjoints** du département Librairie | Les droits de gestion de la librairie de leur église (catalogue, ajustements, validation des journées, relecture, partages, commandes reçues) |
+| **Ministre, Resp. département, Faiseur de Disciples, Reporter, STAR, Référent soins pastoraux** hors équipe | Aucun accès. Le Ministre du ministère qui porte le département Librairie n'y gagne rien d'office |
+| **Visiteur sans compte** | Consulter la vitrine publique et réserver un livre (lot 5) |
+
+Composer le département Librairie devient une **décision de sécurité** : y ajouter quelqu'un lui
+donne accès à la caisse.
+
+## Comportement attendu
+
+### Lot 0 — Socle : accès, équipe et entrée dans la navigation
+
+#### Scénario principal
+
+1. Un Admin de Rennes ouvre les fonctions de département et attribue la fonction
+   **« Librairie »** au département qui tient la librairie.
+2. Les membres de ce département (fiches STAR liées à un compte), ses responsables et adjoints,
+   les Admins, Secrétaires et Comptables de Rennes voient désormais une entrée **« Librairie »**
+   dans l'espace **Ressources**.
+3. L'entrée ouvre un **accueil à cartes** : chaque personne n'y voit que les cartes de ce qu'elle
+   a le droit de faire (caisse, catalogue, stock, ventes, réservations, commandes, trésorerie,
+   statistiques, paramètres). Au lot 0, les cartes mènent à des écrans encore vides qui
+   l'annoncent clairement.
+4. Une personne qui n'a qu'une seule carte arrive directement sur l'écran correspondant.
+5. Les autres comptes de l'église ne voient l'entrée nulle part : ni dans la barre latérale, ni
+   dans le panneau « Plus », ni dans la recherche (⌘K), ni dans le guide.
+
+#### Scénarios alternatifs / cas limites
+
+- **Si l'instance désactive la librairie**, l'entrée, les écrans et la vitrine disparaissent pour
+  tout le monde, comme pour les autres modules désactivables. Une adresse de la librairie répond
+  alors comme une page inexistante.
+- **Si aucun département ne porte la fonction « Librairie »**, seuls les Admins, Secrétaires et
+  Comptables voient l'entrée, selon leurs droits.
+- **Quand une personne quitte le département Librairie**, elle perd l'accès dès sa prochaine page.
+- **Si le Ministre du ministère** qui porte le département Librairie n'est pas lui-même membre ni
+  responsable du département, il ne voit pas l'entrée.
+- **Pour une personne qui a des rôles dans deux églises**, l'accès est évalué dans l'église
+  courante uniquement.
+- **Sur mobile**, la barre du bas ne change pas ; la librairie se trouve dans « Plus ».
+- **Une adresse de la librairie ouverte sans droit** répond comme une page inexistante, sans
+  révéler qu'il y a une librairie dans l'église.
+
+### Lot 1 — Catalogue, origines et stock
+
+- L'équipe gère le **catalogue** : titre, auteur, éditeur, code-barres ou ISBN, catégorie, prix,
+  couverture, état actif ou retiré ; et des **packs** (plusieurs livres vendus ensemble).
+- La couverture et les informations d'un livre peuvent être **recherchées par ISBN** dans des
+  catalogues publics de livres et dans les boutiques en ligne des éditeurs déclarés.
+- Chaque église déclare ses **origines de stock** (ex. Cité Royale à 70 % reversés, ICC Rennes en
+  fonds propre), avec un ordre de priorité.
+- Le **stock** se constate, il ne se saisit pas : il résulte des réceptions, des ajustements et
+  des ventes. Une réception indique le livre, l'origine, la quantité et le coût. Une erreur se
+  corrige par un **ajustement** motivé (casse, perte, don, inventaire), jamais en réécrivant la
+  réception.
+- Un **inventaire** compare le stock constaté au stock compté et propose les ajustements.
+- Un ajustement déclaré par un simple membre de l'équipe attend la **relecture** d'un
+  responsable avant de compter (lot 9 si l'équipe accepte de le différer).
+
+### Lot 2 — Reprise des données d'eLib
+
+- Tout l'historique d'eLib est repris : catalogue, origines, réceptions, ajustements, sessions de
+  caisse, ventes et paiements, sommes reversées, mouvements de caisse, réservations, journal.
+- La reprise est **rejouable** : on peut la relancer autant de fois que nécessaire pendant la
+  recette, sans doublon, pendant que les libraires continuent de travailler sur eLib.
+- Tant que la bascule n'est pas prononcée, la librairie de l'église est en **mode reprise** :
+  l'équipe la consulte pour vérifier, mais rien ne peut y être saisi.
+- Chaque passage produit un **rapport de contrôle** comparant eLib et Koinonia : stock par livre et
+  par origine, chiffre d'affaires et sommes dues par jour, reversements cumulés et solde dû à
+  Cité Royale, nombre d'éléments, écarts d'arrondi listés un par un.
+- La **bascule** est un geste explicite et journalisé, refusé tant qu'un contrôle échoue. Ensuite
+  la reprise est verrouillée pour cette église et eLib passe en lecture seule.
+- Les vendeurs historiques sont rattachés à un compte de l'église quand une correspondance est
+  validée à la main ; sinon leur prénom reste affiché comme « vendeur historique ». Aucun compte
+  fictif n'est créé.
+- Les commandes tenues dans le navigateur (référents) ne sont pas récupérables : elles doivent
+  être soldées ou transmises avant la bascule.
+
+### Lot 3 — Caisse
+
+- Un membre de l'équipe **ouvre une session de caisse** (fond de caisse), rattachée si besoin à
+  l'événement du culte. Plusieurs bénévoles vendent dans la même session, **chacun sous son
+  compte** : chaque vente indique qui l'a faite.
+- La caisse fonctionne en **plein écran**, au clavier (raccourcis) et à la douchette : ajout par
+  code-barres, recherche, quantités, remise, pack.
+- Une vente se règle avec **un ou plusieurs moyens de paiement** (espèces, carte, Wero, chèque…).
+  Le système répartit automatiquement chaque livre vendu entre les origines (le stock le plus
+  ancien d'abord, selon la priorité des origines) et calcule la somme due à chaque origine.
+- À chaque vente, le vendeur peut noter la **typologie** de l'acheteur (genre, tranche d'âge,
+  STAR ou non), sans aucun nom : ces données ne servent qu'aux statistiques.
+- Une vente validée ne se modifie pas : une erreur se corrige par un **avoir** ou un mouvement
+  inverse, jamais par une annulation silencieuse.
+- Une vente envoyée deux fois (double clic, réseau instable) n'est enregistrée qu'une fois.
+- La **clôture** de session compte les espèces, affiche l'écart et exige un motif s'il y en a un.
+  Un responsable **valide la journée**.
+- **Changer de vendeur** sur un PC de caisse partagé : un bouton « Changer de vendeur » de la
+  caisse déconnecte le compte et ramène à la connexion, puis directement à la caisse. La session
+  de caisse reste ouverte ; les ventes suivantes portent le nouveau compte.
+
+### Lot 4 — Trésorerie de la librairie et statistiques
+
+- L'écran de trésorerie de la librairie montre la somme due à chaque origine, les **reversements**
+  effectués (à Cité Royale), les **mouvements de caisse** (dépôt en banque, retrait, fond) et les
+  **règlements** reçus des églises clientes.
+- La **trésorerie de l'église** voit apparaître ces flux sans double saisie (encaissements
+  espèces et Wero, reversements, règlements), dans le respect des mois clôturés.
+- Le **lien Metanoia** (synchronisation quotidienne des ventes) est repris tel quel.
+- **Statistiques** : chiffre d'affaires par jour, par livre, par origine, par moyen de paiement,
+  par typologie d'acheteur ; meilleures ventes ; stock dormant. Exports tableur et rapport A4.
+
+### Lot 5 — Réservations et vitrine publique
+
+- L'équipe prend une **réservation** au comptoir (nom, contact, livres) ; le fidèle est prévenu
+  quand ses livres sont disponibles ; la réservation se transforme en vente à la remise.
+- Une **vitrine publique** (sans connexion) montre le catalogue actif de l'église et permet de
+  réserver, avec un consentement daté sur l'usage des données, une protection anti-robot et un
+  débit limité. Une église sans librairie active répond « page non disponible ».
+- Les réservations et leur journal sont **anonymisés 365 jours après leur clôture**,
+  automatiquement.
+- Aucun nom de client n'apparaît dans une notification ni dans l'historique des modifications.
+
+### Lot 6 — Scanner sur téléphone
+
+- Un membre de l'équipe, connecté sur son téléphone (application installée), **scanne** des livres
+  avec l'appareil photo et constitue un panier.
+- Le panier est envoyé à la caisse, qui le récupère en quelques secondes. Il est conservé même si
+  le serveur redémarre.
+- Le scanner sert aussi à consulter le stock d'un livre et à réceptionner.
+
+### Lot 7 — Partage du catalogue et commandes entre églises
+
+- La librairie d'une église **fournisseur** (Rennes) **ouvre son catalogue** à une église
+  **invitée** (Vannes). Le partage se donne et se retire par un geste journalisé ; l'église
+  invitée en est prévenue. Il va dans un seul sens.
+- Dans l'église invitée, les Admins, Secrétaires et les membres de son propre département
+  Librairie (les **référents**) voient le catalogue partagé : titre, auteur, couverture, prix,
+  packs, et une **disponibilité indicative** (« disponible », « stock faible », « sur commande »),
+  calculée avec un **seuil unique** réglé par la librairie fournisseur (ex. 3 exemplaires ou
+  moins = « stock faible »).
+  Ils ne voient jamais le stock exact, les origines, les ventes ni la trésorerie du fournisseur.
+- Le référent **compose une commande** par sachet : pour chaque fidèle, ses livres, son nom complet
+  et son téléphone. Il l'envoie.
+- Le fournisseur reçoit la commande avec les quantités par titre et, par sachet, **le prénom et
+  l'initiale du nom** (« Marie D. »). Le nom complet et le téléphone restent dans l'église invitée.
+- Cycle : *Brouillon → Envoyée* côté invité ; *Reçue → En préparation → Prête* (ou partiellement,
+  avec des lignes « Indisponible ») *→ Remise à l'église → Réglée* côté fournisseur. Annulation
+  possible tant qu'elle n'est pas « Prête ».
+- La remise compte chez le fournisseur comme **une vente à l'église cliente** : le stock, les
+  sommes dues à Cité Royale et les statistiques en tiennent compte comme pour toute vente.
+- Notifications : commande reçue (fournisseur) ; prête, indisponibilités, remise (référents).
+- Une église invitée n'a pas besoin d'avoir sa propre librairie pour commander.
+- Avoir accès au catalogue d'une autre église ne donne **aucun autre droit** dans cette église.
+
+### Lot 8 — Recette et bascule
+
+- L'équipe eLib recette sur des données réimportées, puis la bascule est prononcée (lot 2).
+  La bascule n'attend pas le lot 7.
+
+### Lots 9 et suivants
+
+- Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
+  lecture de **factures fournisseurs** par reconnaissance de texte, questions et actions par
+  l'**assistant IA** (stock d'un titre, ventes du jour, commandes à préparer).
+
+## Critères d'acceptation
+
+### Lot 0
+
+- [ ] La fonction de département « Librairie » peut être attribuée à un département dans l'écran
+      des fonctions de département, comme les fonctions existantes.
+- [ ] Un membre (fiche STAR liée) du département Librairie voit l'entrée « Librairie » dans
+      l'espace Ressources, sur ordinateur (barre latérale) et sur mobile (panneau « Plus »).
+- [ ] Un responsable ou adjoint du département Librairie la voit aussi.
+- [ ] Un Admin, une Secrétaire et un Comptable de l'église la voient, même sans département
+      Librairie.
+- [ ] Un STAR, un Resp. département, un Ministre, un Faiseur de Disciples, un Reporter et un
+      Référent soins pastoraux hors équipe ne la voient ni dans la navigation, ni dans la recherche
+      ⌘K, et l'adresse directe leur répond comme une page inexistante.
+- [ ] Le Ministre du ministère qui porte le département Librairie, sans en être membre ni
+      responsable, ne la voit pas.
+- [ ] Chaque personne ne voit que les cartes de l'accueil Librairie correspondant à ses droits
+      (tableau « Utilisateurs concernés ») ; avec une seule carte, elle arrive sur l'écran
+      directement.
+- [ ] Une personne retirée du département Librairie perd l'accès à sa page suivante.
+- [ ] Les droits sont évalués dans l'église courante : un rôle dans une autre église ne donne rien.
+- [ ] Avec la librairie désactivée pour l'instance, aucune entrée n'apparaît et toutes ses adresses
+      répondent comme inexistantes.
+- [ ] Le guide utilisateur et la matrice des droits documentés décrivent les nouveaux droits.
+
+### Lots suivants (critères de haut niveau, affinés au plan de chaque lot)
+
+- [ ] Aucun écran ni aucune action de la librairie n'est accessible sans droit (fin de l'accès
+      libre d'eLib).
+- [ ] Chaque vente indique le compte qui l'a faite.
+- [ ] Le stock affiché est toujours égal à : réceptions + ajustements − ventes, par livre et par
+      origine.
+- [ ] Une vente répartie sur plusieurs moyens de paiement et plusieurs origines donne des sommes
+      dues exactes au centime ; une même vente envoyée deux fois n'est comptée qu'une fois.
+- [ ] Une erreur se corrige toujours par un mouvement visible (ajustement, avoir), jamais par
+      effacement.
+- [ ] Après la reprise, le rapport de contrôle ne montre aucun écart sur le stock, le chiffre
+      d'affaires par jour, les sommes dues et le solde dû à Cité Royale ; la bascule est refusée
+      sinon.
+- [ ] Rejouer la reprise ne crée aucun doublon.
+- [ ] Une église invitée ne voit jamais le stock exact, les origines, les ventes ni la trésorerie
+      du fournisseur ; le fournisseur ne reçoit jamais le nom complet ni le téléphone d'un fidèle
+      d'une autre église.
+- [ ] Les réservations et commandes sont anonymisées 365 jours après leur clôture ; aucun nom de
+      client n'apparaît dans une notification ni dans l'historique.
+- [ ] Les flux de la librairie apparaissent dans la trésorerie de l'église sans double saisie et
+      ne peuvent pas être datés dans un mois clôturé.
+
+## Hors périmètre
+
+- Une église invitée qui tiendrait **sa propre caisse sur le stock du fournisseur** (dépôt déporté).
+- Faire de Cité Royale (ou d'une autre origine) une église de Koinonia : une origine reste un
+  fournisseur nommé.
+- Le **paiement en ligne** sur la vitrine : la vitrine réserve, elle n'encaisse pas.
+- L'annulation par retour arrière (*undo*) d'eLib : remplacée par les mouvements inverses.
+- Les **prénoms de caisse sans compte** et l'appairage de téléphones d'eLib : chaque vendeur se
+  connecte avec son compte.
+- Un douzième espace de navigation : la librairie est un bloc de l'espace Ressources.
+- Les parcours guidés d'eLib comme écran : leur contenu rejoint le guide utilisateur et l'assistant.
+
+## Questions ouvertes
+
+- Changer de vendeur : **bouton dédié** (tranché le 2026-12-02, lot 3).
+- Stock faible : **seuil unique** par librairie fournisseur (tranché le 2026-12-02, lot 7).
+- `[À CLARIFIER: Source des données d'eLib à reprendre — base v1 ou export v2. Ne bloque pas le
+  lot 0 ; à confirmer auprès de l'équipe eLib avant le lot 2.]`
+- Le plan du lot 7 rédige l'**ADR-0036** (commande créée par une église et traitée par une autre,
+  avec répartition des données personnelles par côté), appuyé sur l'ADR-0010.
