@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopOriginKind, BookshopPaymentMethod } from "@/generated/prisma/enums";
+import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopCashChannel, BookshopCashMovementType, BookshopOriginKind, BookshopPaymentMethod } from "@/generated/prisma/enums";
 
 /**
  * Schémas purs de la librairie (spec 097), partagés par les contrats d'API (ADR-0023) et les
@@ -194,3 +194,59 @@ export type SessionOpenInput = z.infer<typeof sessionOpenSchema>;
 export type SessionCloseInput = z.infer<typeof sessionCloseSchema>;
 export type SaleInput = z.infer<typeof saleInputSchema>;
 export type RefundInput = z.infer<typeof refundInputSchema>;
+
+// ─── Lot 4 : trésorerie de la librairie et statistiques ─────────────────────────
+
+export const CASH_CHANNELS = ["CASH", "WERO"] as const satisfies readonly BookshopCashChannel[];
+export const CASH_CHANNEL_LABEL: Record<BookshopCashChannel, string> = { CASH: "Espèces", WERO: "Wero" };
+export const MOVEMENT_TYPES = ["REMIT", "TOP_UP"] as const satisfies readonly BookshopCashMovementType[];
+export const MOVEMENT_TYPE_LABEL: Record<BookshopCashMovementType, string> = { REMIT: "Remise", TOP_UP: "Apport" };
+export const SETTLEMENT_METHODS = ["CASH", "WERO", "TRANSFER", "CHECK", "OTHER"] as const satisfies readonly BookshopPaymentMethod[];
+
+const positive = euros.refine((v) => v > 0, "Le montant doit être positif");
+
+/** Reversement à une origine ; `treasuryAccountId` = payé depuis un compte de l'église. */
+export const settlementSchema = z.object({
+  originId: id,
+  date: isoDate,
+  amount: positive,
+  method: z.enum(SETTLEMENT_METHODS),
+  treasuryAccountId: id.nullish().transform((v) => v ?? null),
+  note: optionalText(500),
+});
+export type SettlementInput = z.infer<typeof settlementSchema>;
+
+/** Remise (sort de la librairie, `treasuryAccountId` = remise sur ce compte) ou apport. */
+export const cashMovementSchema = z
+  .object({
+    date: isoDate,
+    type: z.enum(MOVEMENT_TYPES),
+    channel: z.enum(CASH_CHANNELS),
+    amount: positive,
+    treasuryAccountId: id.nullish().transform((v) => v ?? null),
+    note: optionalText(500),
+  })
+  .refine((m) => m.type === "REMIT" || !m.treasuryAccountId, { message: "Seule une remise entre dans un compte de l'église", path: ["treasuryAccountId"] });
+export type CashMovementInput = z.infer<typeof cashMovementSchema>;
+
+/** Lien Metanoia du jour (repris d'eLib) : tout vide ⇒ supprimé. */
+export const dailySyncSchema = z.object({
+  externalRef: optionalText(100),
+  externalUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .url("Adresse invalide")
+    .refine((u) => u.startsWith("https://"), "Adresse https attendue")
+    .nullish()
+    .or(z.literal(""))
+    .transform((v) => (v ? v : null)),
+  note: optionalText(500),
+});
+export type DailySyncInput = z.infer<typeof dailySyncSchema>;
+
+/** Période des statistiques (incluse) ; défaut : 30 derniers jours. */
+export const statsQuerySchema = z
+  .object({ du: isoDate.optional(), au: isoDate.optional() })
+  .refine((q) => !q.du || !q.au || q.du <= q.au, { message: "Période invalide", path: ["au"] });
+export type StatsQuery = z.infer<typeof statsQuerySchema>;

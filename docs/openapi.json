@@ -10564,6 +10564,216 @@
         }
       }
     },
+    "/api/bookshop/cash-movements": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Mouvement de la caisse de la librairie",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église courante.\n\nRemise (dépôt en banque, remise à la trésorerie : sort de la librairie) ou apport, en espèces ou Wero. Une remise sur un compte de trésorerie de l'église (`treasuryAccountId` : compte actif, mois ouvert) y est reprise en entrée. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "REMIT",
+                      "TOP_UP"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "CASH",
+                      "WERO"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "treasuryAccountId": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "date",
+                  "type",
+                  "channel",
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/cash-movements/{id}": {
+      "delete": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Suppression d'un mouvement de caisse de la librairie",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église du mouvement.\n\nSuppression logique, journalisée. Remise reprise par la trésorerie : son mois doit être ouvert (409 sinon).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/daily-sync/{date}": {
+      "put": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Lien Metanoia d'une journée",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église courante.\n\nRéférence et adresse (https) de la vente du jour dans Metanoia, avec une note ; tout vide supprime le lien. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "date",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "externalRef": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "externalUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 500,
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "nullable": true
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/inventory": {
       "post": {
         "tags": [
@@ -11796,6 +12006,235 @@
         }
       }
     },
+    "/api/bookshop/settlements": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Reversement à une origine",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église courante.\n\nPayé depuis la caisse de la librairie, ou depuis un compte de trésorerie de l'église (`treasuryAccountId` : compte actif, mois ouvert, trésorerie active — repris en sortie dans son registre). Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "originId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "CASH",
+                      "WERO",
+                      "TRANSFER",
+                      "CHECK",
+                      "OTHER"
+                    ]
+                  },
+                  "treasuryAccountId": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "originId",
+                  "date",
+                  "amount",
+                  "method"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/settlements/{id}": {
+      "delete": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Suppression d'un reversement",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église du reversement.\n\nSuppression logique, journalisée. Reversement repris par la trésorerie : son mois doit être ouvert (409 sinon).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/stats": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Statistiques de la librairie",
+        "description": "**Accès** : permission `bookshop:view` — ou équipe Librairie, dans l'église courante.\n\nSur une période (jours de Paris, `du`/`au` inclus ; défaut : 30 derniers jours) : chiffre d'affaires net, avoirs, nombre de ventes, panier moyen ; par jour, par livre, par origine (CA, part due), par moyen de paiement, par typologie d'acheteur (genre, âge, STAR, sans donnée nominative) ; stock dormant (en stock, aucune vente depuis 90 jours).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:view",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "du",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "au",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statistiques",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/stats/export": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Export XLSX des statistiques de la librairie",
+        "description": "**Accès** : permission `bookshop:view` — ou équipe Librairie, dans l'église courante.\n\nClasseur d'une feuille par rubrique (synthèse, jours, livres, origines, moyens, typologie, stock dormant), même période que l'écran.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:view",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "du",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "required": false,
+            "name": "au",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier `.xlsx`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/stock": {
       "get": {
         "tags": [
@@ -11867,6 +12306,37 @@
         "responses": {
           "200": {
             "description": "`{ categories, publishers }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/treasury": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Trésorerie de la librairie",
+        "description": "**Accès** : permission `bookshop:treasury` — dans l'église courante.\n\nSoldes de la caisse (espèces, Wero : ventes, écarts de clôture, apports, remises, reversements payés depuis la caisse), autres moyens encaissés, dû par origine (part figée des ventes − reversements), reversements et mouvements récents, journées des 60 derniers jours avec le lien Metanoia.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:treasury",
+        "responses": {
+          "200": {
+            "description": "Synthèse",
             "content": {
               "application/json": {
                 "schema": {}

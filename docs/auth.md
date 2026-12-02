@@ -892,6 +892,15 @@ renommé spec 052) :
   un **avoir** : l'équipe dans la session ouverte, un responsable (`manage`) aussi sur une
   session passée. Clôture par l'équipe (écart d'espèces ⇒ motif), validation de la journée par
   un responsable
+- Lot 4 (trésorerie et statistiques) : `bookshop:treasury` ouvre la **trésorerie de la
+  librairie** — soldes espèces et Wero (ventes, écarts de clôture, apports, remises, reversements
+  payés depuis la caisse), dû par origine (part figée des ventes − reversements), reversements,
+  remises et apports (suppression logique journalisée), lien Metanoia par journée. Une remise
+  « Remis sur » ou un reversement « Payé depuis » un compte de l'église y est **repris par
+  lecture** (ADR-0027, catégories système `BOOKSHOP_IN`/`BOOKSHOP_OUT`, mois clôturé respecté
+  via `src/app/api/bookshop/_treasury.ts`) ; les ventes ne le sont jamais. **Statistiques**
+  (`view`) : CA net, par jour, livre, origine, moyen, typologie, stock dormant (90 jours),
+  export XLSX et rapport A4 imprimé
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
   proposé) se greffent sans changer ces droits

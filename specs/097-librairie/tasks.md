@@ -112,3 +112,18 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L3-8** — Écran Ventes (sessions, clôture, validation, avoir)
 - [x] **L3-9** — Tests répartition, services, routes
 - [x] **L3-10** — Docs (`docs/auth.md`, `CLAUDE.md`, `docs/database.md`, guide)
+
+## Lot 4 — Trésorerie et statistiques
+
+- [x] **L4-1** — Schéma + migration `097_bookshop_treasury` (+ catégories système trésorerie)
+- [x] **L4-2** — Schémas Zod reversement, mouvement, lien Metanoia, période *(`schemas.ts`)*
+- [x] **L4-3** — Services trésorerie (dû, soldes, journées, CRUD) *(`services/treasury.ts`)*
+- [x] **L4-4** — Services statistiques + export XLSX *(`services/stats.ts`)*
+- [x] **L4-5** — Reprise dans la trésorerie de l'église *(`treasury/services/reprises.ts`)*
+- [x] **L4-6** — Routes API + contrats + `_treasury.ts` + `npm run openapi`
+- [x] **L4-7** — Écran Trésorerie
+- [x] **L4-8** — Écran Statistiques + rapport A4
+- [x] **L4-9** — Tests
+- [x] **L4-10** — Docs
+
+Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/librairie`.
