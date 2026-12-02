@@ -428,7 +428,8 @@ Sur une période (défaut : 30 derniers jours) : chiffre d'affaires net, nombre 
 moyen ; par jour, par livre (meilleures ventes, quantités et CA), par origine (CA et dû), par
 moyen de paiement, par typologie (genre, âge, STAR, « non renseigné ») ; **stock dormant** : en
 stock, aucune vente depuis 90 jours. Exports : classeur XLSX (`exceljs`, une feuille par
-rubrique) et **rapport A4** imprimable (page dédiée, CSS d'impression).
+rubrique) et **rapport A4** : l'écran lui-même imprimé (CSS d'impression existant, A4, navigation
+masquée, filtres cachés), sans page dédiée.
 
 ## API
 
@@ -446,8 +447,8 @@ rubrique) et **rapport A4** imprimable (page dédiée, CSS d'impression).
 - `tresorerie/` : soldes par canal, dû par origine avec « Reverser », mouvements (remise,
   apport), reversements, journées avec lien Metanoia ; « Remis sur » / « Payé depuis » proposés
   seulement si le module trésorerie est actif.
-- `statistiques/` : période (`?du=&au=`), indicateurs, tableaux, export XLSX, rapport A4
-  (`statistiques/rapport`).
+- `statistiques/` : période (`?du=&au=`), indicateurs, tableaux, export XLSX, rapport A4 (impression
+  de l'écran).
 
 ## Décisions & alternatives écartées
 
