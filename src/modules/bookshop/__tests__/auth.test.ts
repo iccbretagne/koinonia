@@ -7,7 +7,9 @@ import { createSession, createSuperAdminSession } from "@/__mocks__/auth";
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(), getCurrentChurchId: vi.fn() }));
 
-const { getBookshopAccess, hasBookshopAccess } = await import("../auth");
+
+const { getBookshopAccess, hasBookshopAccess, requireBookshop } = await import("../auth");
+const { requireAuth } = await import("@/lib/auth");
 
 function session(role: Role, opts: { churchId?: string; departments?: string[]; ministryId?: string | null } = {}): Session {
   const churchId = opts.churchId ?? "church-1";
@@ -99,5 +101,13 @@ describe("accès à la librairie (spec 097, lot 0)", () => {
     prismaMock.memberDepartment.count.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
     expect(hasBookshopAccess(await access(session("STAR")))).toBe(true);
     expect(hasBookshopAccess(await access(session("STAR")))).toBe(false);
+  });
+
+  it("garde d'API : 404 sans aucune capacité, 403 si la capacité manque, l'une des capacités suffit", async () => {
+    vi.mocked(requireAuth).mockResolvedValue(session("STAR"));
+    await expect(requireBookshop("view", "church-1")).rejects.toMatchObject({ statusCode: 404 });
+    vi.mocked(requireAuth).mockResolvedValue(session("SECRETARY"));
+    await expect(requireBookshop("manage", "church-1")).rejects.toMatchObject({ statusCode: 403 });
+    await expect(requireBookshop(["sell", "order"], "church-1")).resolves.toMatchObject({ churchId: "church-1" });
   });
 });

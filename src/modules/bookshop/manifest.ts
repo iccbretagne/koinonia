@@ -13,11 +13,12 @@ import { defineModule } from "@/core/module-registry";
  */
 export const bookshopModule = defineModule({
   name: "bookshop",
-  version: "0.1.0",
+  version: "0.2.0",
   dependsOn: ["core", "planning"],
 
   routes: {
     authenticated: [{ path: "/ressources/librairie" }],
+    api: [{ path: "/api/bookshop" }],
   },
 
   permissions: {

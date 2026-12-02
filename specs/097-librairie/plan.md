@@ -168,3 +168,114 @@ Passé *Accepté* au plan du lot 7.
 - `isBookshopVisible` faux si module désactivé.
 - Navigation : « Librairie » dans Ressources avec `hasBookshop`, absente sinon.
 - Matrice de permissions figée ; routes du module (exhaustivité, module désactivé → 404).
+
+---
+
+# Lot 1 — Catalogue, origines et stock
+
+- **Mis à jour le** : 2026-12-02 · **Branche** : `feat/librairie-lot1` (PR vers `feat/librairie`)
+
+## Vérification de conformité (constitution)
+
+- [x] **Frontières** : `bookshop` n'importe aucun autre module ; `src/app` passe par
+      `@/modules/bookshop`, `/auth`, `/schemas`
+- [x] **Sécurité** : chaque route résout l'église (courante, ou **celle de l'objet** pour une
+      route `[id]`) puis la capacité (`requireBookshop(capacité, churchId)`, 404 si aucune
+      capacité, 403 si capacité insuffisante) ; débit limité sur les mutations
+- [x] **Validation** Zod dans `@/modules/bookshop/schemas`, déclarée dans chaque `contract.ts`
+- [x] **Migration** Prisma `097_bookshop_catalog` (aucune donnée existante touchée)
+- [x] **Enums** depuis `@/generated/prisma/client`
+- [x] **UI** : `DataTable`, `Modal`, `Field`, `Tabs`, `StatusChip`, `EmptyState`, `useToast`
+
+## Modèle de données
+
+| Table | Rôle | Points clés |
+|---|---|---|
+| `bookshop_origins` | Origines de stock | `name` unique par église, `kind` (`OWN` fonds propre, `CONSIGNMENT` dépôt-vente), `reversePct` (part due à l'origine, 0–100), `priority` (1 = vendue d'abord), `archivedAt` |
+| `bookshop_books` | Catalogue | `code` (ISBN/EAN/code interne, unique par église si renseigné), titre, sous-titre, auteur, éditeur, catégorie (texte libre, suggestions = valeurs existantes), `price` Decimal(10,2), `minStock`, `isPack`, `active`, `description`, couverture (`coverKey` + `coverVariants`, WebP réencodé) |
+| `bookshop_pack_items` | Composition d'un pack | `(packId, bookId)`, `quantity` ; un pack ne contient pas de pack |
+| `bookshop_receipts` | Réceptions | livre, origine, `date`, `quantity` > 0, `unitCost`, `reversePct` **figé** à la réception, note, auteur. **Immuables** : ni modification ni suppression |
+| `bookshop_adjustments` | Ajustements | livre, origine, `delta` ≠ 0, `reason` (`DAMAGE`, `LOSS`, `GIFT`, `INVENTORY`, `CORRECTION`), note, `status` (`PENDING`, `APPLIED`, `REJECTED`), déclarant, relecteur, date et note de relecture |
+| `bookshop_publisher_sites` | Boutiques d'éditeurs (décision 10) | `publisher` unique par église, `url` https, `engine` (`shopify`), `active` |
+
+**Stock** (calculé à la lecture, jamais stocké) par livre et par origine =
+Σ réceptions + Σ ajustements `APPLIED` (− Σ ventes à partir du lot 3, même fonction
+`stockLevels`). Un pack n'a pas de stock propre : sa disponibilité est le minimum de ses
+composants.
+
+## Droits (capacités du lot 0)
+
+| Geste | Capacité |
+|---|---|
+| Consulter catalogue, stock, réceptions, ajustements | `view` |
+| Réceptionner ; déclarer un ajustement | `sell` (équipe) ou `manage` |
+| Ajustement déclaré par `manage` (responsable, Admin) | appliqué d'office |
+| Ajustement déclaré par la seule équipe | `PENDING` jusqu'à relecture |
+| Relire (appliquer / refuser) un ajustement ; inventaire appliqué d'office | `manage` |
+| Catalogue (créer, modifier, retirer, packs, couverture), origines, boutiques d'éditeurs | `manage` |
+
+Un ajustement négatif ne peut pas rendre le stock (livre, origine) négatif, vérifié à
+l'application (déclaration **et** relecture).
+
+## API (`/api/bookshop/…`, manifeste `routes.api`)
+
+| Route | Méthodes | Capacité |
+|---|---|---|
+| `origins` | GET, POST | view / manage |
+| `origins/[id]` | PATCH (nom, part, priorité, archivage) | manage |
+| `books` | GET (`q`, `active`, `category`), POST | view / manage |
+| `books/[id]` | GET, PATCH | view / manage |
+| `books/[id]/pack` | PUT (composition) | manage |
+| `books/[id]/cover` | GET (image, privée), PUT (fichier multipart ou `{ url }`), DELETE | view / manage |
+| `lookup` | GET `?isbn=` ou `?q=` (recherche de fiche) | manage |
+| `receipts` | GET (`bookId`), POST | view / sell |
+| `adjustments` | GET (`status`), POST | view / sell |
+| `adjustments/[id]` | PATCH `{ decision: "apply" \| "reject", note }` | manage |
+| `inventory` | POST `{ counts: [{ bookId, originId, counted }] }` → un ajustement `INVENTORY` par écart | sell (en attente) / manage (appliqué) |
+| `stock` | GET (`q`, `low`) | view |
+| `publisher-sites`, `publisher-sites/[id]` | GET, POST / PATCH, DELETE | manage |
+
+Toute mutation : `logAudit` (avant/après). Aucune notification au lot 1.
+
+## Recherche de fiche par ISBN (décision 10)
+
+`services/lookup.ts`, portage simplifié de `covers/providers.ts` d'eLib : Open Library (fiche
+ISBN + couverture), Google Books, boutiques Shopify déclarées (`/search/suggest.json`, puis
+`/products/<handle>.json`, code-barres de variante = ISBN). Chaque appel passe par une nouvelle
+`safeFetchJson` (`src/lib/safe-fetch.ts`, même garde SSRF que les images, 1 Mo, 10 s) : les
+adresses des boutiques sont saisies par l'église. Les suggestions sont **proposées**, jamais
+enregistrées d'office ; la couverture retenue est téléchargée par `safeFetchImage`, réencodée
+(`processImage`) et stockée (`storeFile`, clé `bookshop/<église>/<livre>`), servie par
+`books/[id]/cover` avec droits revérifiés — jamais d'image distante affichée telle quelle.
+
+## UI
+
+- **Catalogue** : recherche, filtres (actifs/retirés, catégorie), tableau ; fiche en modale
+  (champs, bouton « Chercher par ISBN » qui préremplit, couverture par fichier ou suggestion,
+  composition d'un pack). Lecture seule sans `manage`.
+- **Stock** : onglets *Stock* (par livre, détail par origine, repère « stock faible » sous
+  `minStock`), *Réceptions* (liste + « Nouvelle réception »), *Ajustements* (déclarer ; file
+  « À relire » pour `manage`), *Inventaire* (saisie des quantités comptées, écarts calculés,
+  confirmation).
+- **Paramètres** : origines (part reversée, priorité, archivage), boutiques d'éditeurs.
+- Mobile : tableaux en cartes (`DataTable`), modales en feuille du bas.
+
+## Décisions & alternatives écartées
+
+- **Stock calculé à la lecture** (comme le solde de la navette) — *Pourquoi* : critère « stock =
+  réceptions + ajustements − ventes », aucune dérive possible.
+- **Part reversée figée sur la réception** — *Pourquoi* : changer la part d'une origine ne
+  réécrit pas le passé (eLib `Lot.reversePct`).
+- **Catalogue réservé à `manage`** — *Pourquoi* : tableau « Utilisateurs concernés » (le
+  catalogue relève des responsables) ; l'équipe réceptionne des livres existants.
+- **Écarté** : table de listes déroulantes (`DropdownOption` d'eLib) — catégories et éditeurs
+  suggérés depuis les valeurs déjà saisies.
+- **Écarté** : afficher les couvertures distantes — fuite de consultation vers des tiers et CSP.
+
+## Tests
+
+Services (base simulée) : stock par livre/origine, pack, ajustement en attente vs appliqué,
+refus d'un stock négatif, relecture, inventaire (écarts → ajustements), réception immuable,
+part figée ; recherche ISBN (fournisseurs simulés, garde SSRF de `safeFetchJson`) ; routes :
+404 sans capacité, 403 capacité insuffisante, église de l'objet, Zod ; contrats et
+`openapi.json` ; exhaustivité des routes.

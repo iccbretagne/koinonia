@@ -1,5 +1,29 @@
-import ComingSoon from "../_components/ComingSoon";
+import PageHeader from "@/components/ui/PageHeader";
+import { listAdjustments, listBooks, listOrigins, listReceipts, stockOverview } from "@/modules/bookshop";
+import { requireBookshopPage } from "@/modules/bookshop/auth";
+import StockClient from "./StockClient";
 
-export default function Page() {
-  return <ComingSoon screen="stock" />;
+export default async function Page() {
+  const { churchId, access } = await requireBookshopPage("stock");
+  const [stock, origins, receipts, adjustments, books] = await Promise.all([
+    stockOverview(churchId),
+    listOrigins(churchId),
+    listReceipts(churchId),
+    listAdjustments(churchId),
+    listBooks(churchId),
+  ]);
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Stock" description="Le stock se constate : réceptions, ajustements et ventes. Une erreur se corrige par un ajustement." />
+      <StockClient
+        stock={stock}
+        origins={origins}
+        receipts={receipts}
+        adjustments={adjustments}
+        books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: b.title, code: b.code, active: b.active }))}
+        canWrite={access.sell || access.manage}
+        canManage={access.manage}
+      />
+    </div>
+  );
 }

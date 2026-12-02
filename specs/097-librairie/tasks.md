@@ -79,3 +79,23 @@
 - [ ] `npm run openapi` sans changement (aucune route API)
 - [ ] Tous les critères d'acceptation du lot 0 satisfaits
 - [ ] PR `feat/librairie-lot0` → `feat/librairie`
+
+---
+
+# Tâches — Lot 1 (catalogue, origines, stock)
+
+- **Statut** : En cours · branche `feat/librairie-lot1`
+
+- [x] **L1-1** — Schéma + migration `097_bookshop_catalog` *(`prisma/schema.prisma`, `prisma/migrations/`)*
+- [x] **L1-2** — Schémas Zod *(`src/modules/bookshop/schemas.ts`)*
+- [x] **L1-3** — `requireBookshop(capacité, churchId)` (404/403) *(`src/modules/bookshop/auth.ts`)*
+- [x] **L1-4** — Services catalogue, packs, couverture *(`services/catalog.ts`)*
+- [x] **L1-5** — Services origines, boutiques d'éditeurs *(`services/settings.ts`)*
+- [x] **L1-6** — Services stock, réceptions, ajustements, inventaire *(`services/stock.ts`)*
+- [x] **L1-7** — `safeFetchJson` + recherche ISBN *(`src/lib/safe-fetch.ts`, `services/lookup.ts`)*
+- [x] **L1-8** — Routes API + `contract.ts` + manifeste `routes.api` + `npm run openapi`
+- [x] **L1-9** — Écrans Catalogue, Stock, Paramètres
+- [x] **L1-10** — Tests services, recherche, routes
+- [x] **L1-11** — Docs (`docs/auth.md`, `CLAUDE.md`, `docs/database.md`, guide)
+
+Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/librairie`.
