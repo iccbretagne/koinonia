@@ -1,21 +1,14 @@
-import { prisma } from "@/lib/prisma";
 import { requireMediaUploadAccess, resolveChurchId } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import {
   validatePhotoFile,
   getExtensionFromMimeType,
   getQuarantineKey,
-  fileExists,
-  downloadFile,
-  processImage,
-  uploadMediaFile,
-  getPhotoOriginalKey,
-  getPhotoThumbnailKey,
-  deleteMediaFile,
+  storeEventPhoto,
 } from "@/modules/media";
 import { confirmSchema } from "./contract";
 
-/** POST — confirme l'upload S3, traite l'image (sharp) et crée l'entrée DB. */
+/** POST — confirme l'upload S3, contrôle le contenu, traite l'image et crée l'entrée DB. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -31,44 +24,15 @@ export async function POST(
     const ext = getExtensionFromMimeType(body.mimeType);
     const quarantineKey = getQuarantineKey(id, body.quarantineId, ext);
 
-    if (!(await fileExists(quarantineKey))) {
-      throw new ApiError(400, "Fichier introuvable — re-uploadez la photo");
-    }
-
-    const buffer = await downloadFile(quarantineKey);
-    const processed = await processImage(buffer);
-
-    const photo = await prisma.mediaPhoto.create({
-      data: {
-        filename: body.filename,
-        mimeType: body.mimeType,
-        size: body.size,
-        width: processed.metadata.width,
-        height: processed.metadata.height,
-        mediaEventId: id,
-        originalKey: "",
-        thumbnailKey: "",
-        status: "PENDING",
-      },
+    const result = await storeEventPhoto({
+      mediaEventId: id,
+      quarantineKey,
+      filename: body.filename,
+      declaredMimeType: body.mimeType,
     });
+    if ("rejected" in result) throw new ApiError(400, result.rejected);
 
-    const originalKey = getPhotoOriginalKey(id, photo.id, ext);
-    const thumbnailKey = getPhotoThumbnailKey(id, photo.id);
-
-    await Promise.all([
-      uploadMediaFile(originalKey, processed.original, "image/jpeg"),
-      uploadMediaFile(thumbnailKey, processed.thumbnail, "image/webp"),
-    ]);
-
-    await prisma.mediaPhoto.update({
-      where: { id: photo.id },
-      data: { originalKey, thumbnailKey },
-    });
-
-    // Nettoyage quarantine (best-effort, non bloquant)
-    deleteMediaFile(quarantineKey).catch(() => {});
-
-    return successResponse({ id: photo.id, filename: photo.filename }, 201);
+    return successResponse({ id: result.photo.id, filename: result.photo.filename }, 201);
   } catch (error) {
     return errorResponse(error);
   }

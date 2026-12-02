@@ -1,8 +1,8 @@
-import { requireMediaAccess, isMediaTeamMember, isCommunicationMember, resolveChurchId, requireAuth } from "@/lib/auth";
+import { requireMediaAccess, canMediaUpload, canMediaReview, canMediaGallery, isMediaTeamMember, isCommunicationMember, resolveChurchId, requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { rolePermissions } from "@/lib/registry";
-import { getSignedThumbnailUrl } from "@/modules/media";
+import { getSignedThumbnailUrl, EXPORT_PHOTOS_SCRIPT_PATH, IMPORT_PHOTOS_SCRIPT_PATH } from "@/modules/media";
 import MediaEventDetail from "./MediaEventDetail";
 
 export default async function MediaEventDetailPage({
@@ -59,6 +59,11 @@ export default async function MediaEventDetailPage({
   const canUpload = session.user.isSuperAdmin || churchPerms.has("media:upload") || isProductionMember || isCommMember;
   const canManage = session.user.isSuperAdmin || churchPerms.has("media:manage") || isProductionMember;
 
+  const canImport =
+    (await canMediaUpload(session, churchId!, "PHOTOS")) && (await canMediaReview(session, churchId!, "PHOTOS"));
+
+  const canExport = await canMediaGallery(session, churchId!);
+
   return (
     <MediaEventDetail
       event={event}
@@ -66,6 +71,10 @@ export default async function MediaEventDetailPage({
       thumbnailUrls={thumbnailUrls}
       canUpload={canUpload}
       canManage={canManage}
+      canImport={canImport}
+      importScriptPath={IMPORT_PHOTOS_SCRIPT_PATH}
+      canExport={canExport}
+      exportScriptPath={EXPORT_PHOTOS_SCRIPT_PATH}
     />
   );
 }

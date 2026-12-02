@@ -116,6 +116,16 @@ async function runContentAssetPurge() {
   return { portal: await purgePendingAssets(), guide: await purgePendingGuideAssets() };
 }
 
+/**
+ * Import (spec 095) et export (spec 096) de photos par ticket : envois non terminés (1 h,
+ * import), bilan d'historique des tickets terminés, éléments supprimés 30 jours après la fin
+ * du ticket.
+ */
+async function runMediaImportMaintenance() {
+  const { runMediaImportMaintenance: runImport, runMediaExportMaintenance: runExport } = await import("@/modules/media");
+  return { import: await runImport(), export: await runExport() };
+}
+
 /** Formulaires (spec 079) : clôture à la fin des réponses, signal regroupé des nouvelles réponses. */
 async function runFormTasks() {
   const { runFormTasks: run } = await import("@/modules/forms");
@@ -456,6 +466,8 @@ function cronTasks(appUrl: string): CronTask[] {
     { key: "mcp-maintenance", module: "mcp", schedule: { kind: "daily", hour: 3 }, run: runMcpMaintenance },
     // Portail et guide (spec 094) : aperçus de fichiers jamais confirmés (1 heure).
     { key: "content-assets-purge", module: "mcp", schedule: { kind: "interval", minutes: 60 }, run: runContentAssetPurge },
+    // Import et export de photos par ticket (specs 095, 096) : idempotente (prises conditionnelles), toutes les heures.
+    { key: "media-import-maintenance", module: "media", schedule: { kind: "interval", minutes: 60 }, run: runMediaImportMaintenance },
     // Formulaires (spec 079) : idempotente (compteur pris de façon atomique), précision au quart d'heure.
     { key: "forms", module: "forms", schedule: { kind: "interval", minutes: 15 }, run: runFormTasks },
     { key: "forms-purge", module: "forms", schedule: { kind: "daily", hour: 3 }, run: runFormPurge },

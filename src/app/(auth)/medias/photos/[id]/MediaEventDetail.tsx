@@ -6,7 +6,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
-import { Checkbox, ConfirmModal, FilterChip, IconButton, Input, Select, StatusChip, buttonClasses, type StatusTone } from "@/components/ui";
+import { Checkbox, ConfirmModal, FilterChip, IconButton, Input, Select, StatusChip, buttonClasses, useToast, type StatusTone } from "@/components/ui";
 import type { MediaEventStatus, MediaPhotoStatus, MediaTokenType } from "@/generated/prisma/enums";
 import MediaLightbox from "@/components/media/MediaLightbox";
 import { paths } from "@/lib/paths";
@@ -119,6 +119,147 @@ function formatDate(d: Date | string) {
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+// ─── Imports par l'assistant (spec 095) ───────────────────────────────────────
+
+type AssistantTicket = {
+  id: string;
+  author: { id: string; name: string | null };
+  createdAt: string;
+  expiresAt: string;
+  maxFiles: number;
+  state: "ACTIVE" | "EXHAUSTED";
+} & Record<string, unknown>;
+
+function formatParis(d: string) {
+  return new Date(d).toLocaleString("fr-FR", {
+    timeZone: "Europe/Paris",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// Section commune aux tickets d'import (spec 095) et d'export (spec 096).
+function AssistantTicketsSection({ eventId, canOpen, scriptPath, kind }: {
+  readonly eventId: string;
+  readonly canOpen: boolean;
+  readonly scriptPath: string;
+  readonly kind: "import" | "export";
+}) {
+  const isExport = kind === "export";
+  const baseUrl = `/api/media-events/${eventId}/${kind}-tickets`;
+  const toast = useToast();
+  const [tickets, setTickets] = useState<AssistantTicket[]>([]);
+  const [toRevoke, setToRevoke] = useState<AssistantTicket | null>(null);
+  const [revoking, setRevoking] = useState(false);
+
+  async function load() {
+    // Sans droit d'export, la route répond 404 : on ne l'appelle pas.
+    if (isExport && !canOpen) return;
+    try {
+      const res = await fetch(baseUrl);
+      if (res.ok) setTickets(await res.json());
+    } catch {
+      // liste indisponible : la section reste telle quelle
+    }
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- chargement des tickets au montage
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chargement unique par événement
+  }, [eventId]);
+
+  async function revoke() {
+    if (!toRevoke) return;
+    setRevoking(true);
+    try {
+      const res = await fetch(`${baseUrl}/${toRevoke.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast.error(body?.error ?? "Impossible de révoquer ce ticket.");
+      } else {
+        toast.success("Ticket révoqué.");
+      }
+      setToRevoke(null);
+      await load();
+    } finally {
+      setRevoking(false);
+    }
+  }
+
+  if (tickets.length === 0 && !canOpen) return null;
+
+  const num = (t: AssistantTicket, key: string) => (typeof t[key] === "number" ? (t[key] as number) : 0);
+
+  return (
+    <section className="rounded-lg border border-line bg-surface p-4 space-y-3">
+      <h2 className="text-base font-semibold text-ink">
+        {isExport ? "Exports par l\u2019assistant" : "Imports par l\u2019assistant"}
+      </h2>
+      {canOpen && (
+        <p className="text-sm text-ink-muted">
+          {isExport
+            ? "Ouvrez un ticket d\u2019export depuis votre assistant IA connecté à Koinonia, puis lancez le script sur votre PC pour télécharger les photos validées."
+            : "Ouvrez un ticket d\u2019import depuis votre assistant IA connecté à Koinonia, puis lancez le script sur votre PC."}{" "}
+          <a href={scriptPath} download className="text-brand-text underline">
+            {isExport ? "Télécharger le script d\u2019export" : "Télécharger le script d\u2019import"}
+          </a>
+        </p>
+      )}
+      <ul className="space-y-2">
+        {tickets.map((t) => (
+          <li key={t.id} className="flex flex-col gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 space-y-1 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-ink break-words">{t.author.name ?? "—"}</span>
+                <StatusChip tone={t.state === "ACTIVE" ? "success" : "warning"}>
+                  {t.state === "ACTIVE" ? "Actif" : "Plafond atteint"}
+                </StatusChip>
+              </div>
+              <p className="text-ink-muted">
+                Ouvert le {formatParis(t.createdAt)} · expire le {formatParis(t.expiresAt)}
+              </p>
+              {isExport ? (
+                <p className="text-ink-muted">
+                  {num(t, "served")} servies / {t.maxFiles}
+                  {num(t, "written") > 0 && ` · ${num(t, "written")} écrites`}
+                  {num(t, "present") > 0 && ` · ${num(t, "present")} déjà présentes`}
+                  {num(t, "errors") > 0 && ` · ${num(t, "errors")} erreurs`}
+                </p>
+              ) : (
+                <p className="text-ink-muted">
+                  {num(t, "received")} reçues / {t.maxFiles}
+                  {num(t, "duplicates") > 0 && ` · ${num(t, "duplicates")} doublons`}
+                  {num(t, "rejected") > 0 && ` · ${num(t, "rejected")} refusées`}
+                </p>
+              )}
+            </div>
+            <Button type="button" variant="secondary" className="min-h-[44px] w-full sm:w-auto" onClick={() => setToRevoke(t)}>
+              Révoquer
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <ConfirmModal
+        open={toRevoke !== null}
+        title={isExport ? "Révoquer ce ticket d\u2019export ?" : "Révoquer ce ticket d\u2019import ?"}
+        message={
+          isExport
+            ? "Le script ne pourra plus télécharger de photos avec ce ticket. Les fichiers déjà écrits sur le PC restent en place."
+            : "Le script ne pourra plus envoyer de photos avec ce ticket. Les photos déjà reçues sont conservées."
+        }
+        confirmLabel="Révoquer"
+        confirmingLabel="Révocation…"
+        confirming={revoking}
+        onConfirm={revoke}
+        onCancel={() => setToRevoke(null)}
+      />
+    </section>
+  );
 }
 
 // ─── Upload zone ──────────────────────────────────────────────────────────────
@@ -524,12 +665,20 @@ export default function MediaEventDetail({
   thumbnailUrls: initialThumbnailUrls,
   canUpload,
   canManage,
+  canImport,
+  importScriptPath,
+  canExport,
+  exportScriptPath,
 }: {
   readonly event: MediaEvent;
   readonly churchId: string;
   readonly thumbnailUrls: Record<string, string>;
   readonly canUpload: boolean;
   readonly canManage: boolean;
+  readonly canImport: boolean;
+  readonly importScriptPath: string;
+  readonly canExport: boolean;
+  readonly exportScriptPath: string;
 }) {
   const router = useRouter();
   const [event, setEvent] = useState(initialEvent);
@@ -928,6 +1077,9 @@ export default function MediaEventDetail({
           )}
         </div>
       </div>
+
+      <AssistantTicketsSection kind="import" eventId={event.id} canOpen={canImport} scriptPath={importScriptPath} />
+      <AssistantTicketsSection kind="export" eventId={event.id} canOpen={canExport} scriptPath={exportScriptPath} />
 
       {/* ── Lightbox ──────────────────────────────────────────── */}
       {lightboxIndex !== null && (

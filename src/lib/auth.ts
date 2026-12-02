@@ -720,26 +720,55 @@ export async function isCommunicationMember(session: Session, churchId: string):
 }
 
 /**
- * Socle des gardes média : Super Admin, ou rôle dans l'église portant `permission`, ou
- * appartenance d'équipe vérifiée par `isTeamMember` (évaluée seulement à défaut de permission).
+ * Socle des gardes média, en prédicat à session (spec 095) : Super Admin, ou rôle dans
+ * l'église portant `permission`, ou appartenance d'équipe vérifiée par `isTeamMember`
+ * (évaluée seulement à défaut de permission). Sert aussi à une session reconstruite hors
+ * navigateur (assistant IA, ticket d'import — ADR-0035).
  */
+export async function canMediaGate(
+  session: Session,
+  churchId: string,
+  permission: string,
+  isTeamMember: (session: Session) => Promise<boolean>
+): Promise<boolean> {
+  if (session.user.isSuperAdmin) return true;
+
+  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
+  if (roles.length === 0) return false;
+
+  const { rolePermissions } = await import("./registry");
+  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
+
+  return userPerms.has(permission) || (await isTeamMember(session));
+}
+
 async function requireMediaGate(
   churchId: string,
   permission: string,
   isTeamMember: (session: Session) => Promise<boolean>
 ) {
   const session = await requireAuth();
-  if (session.user.isSuperAdmin) return session;
-
-  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  if (roles.length === 0) throw forbiddenError();
-
-  const { rolePermissions } = await import("./registry");
-  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
-
-  if (userPerms.has(permission) || (await isTeamMember(session))) return session;
-
+  if (await canMediaGate(session, churchId, permission, isTeamMember)) return session;
   throw forbiddenError();
+}
+
+/** Lecture des ressources média d'une activité : `media:view`, équipe de l'activité ou Communication. */
+export function canMediaView(session: Session, churchId: string, domain: MediaDomain): Promise<boolean> {
+  return canMediaGate(session, churchId, "media:view", async (s) =>
+    (await isMediaTeamMember(s, churchId, domain)) || isCommunicationMember(s, churchId)
+  );
+}
+
+/** Envoi et création de ressources média : `media:upload`, équipe de l'activité ou Communication. */
+export function canMediaUpload(session: Session, churchId: string, domain: MediaDomain): Promise<boolean> {
+  return canMediaGate(session, churchId, "media:upload", async (s) =>
+    (await isMediaTeamMember(s, churchId, domain)) || isCommunicationMember(s, churchId)
+  );
+}
+
+/** Validation et rejet : `media:review` ou équipe de l'activité (pas la Communication). */
+export function canMediaReview(session: Session, churchId: string, domain: MediaDomain): Promise<boolean> {
+  return canMediaGate(session, churchId, "media:review", (s) => isMediaTeamMember(s, churchId, domain));
 }
 
 /**
@@ -749,9 +778,9 @@ async function requireMediaGate(
  *         OU membre COMMUNICATION (vue uniquement, les deux activités).
  */
 export async function requireMediaAccess(churchId: string, domain: MediaDomain) {
-  return requireMediaGate(churchId, "media:view", async (session) =>
-    (await isMediaTeamMember(session, churchId, domain)) || isCommunicationMember(session, churchId)
-  );
+  const session = await requireAuth();
+  if (await canMediaView(session, churchId, domain)) return session;
+  throw forbiddenError();
 }
 
 /**
@@ -761,9 +790,9 @@ export async function requireMediaAccess(churchId: string, domain: MediaDomain) 
  *         OU membre COMMUNICATION.
  */
 export async function requireMediaUploadAccess(churchId: string, domain: MediaDomain) {
-  return requireMediaGate(churchId, "media:upload", async (session) =>
-    (await isMediaTeamMember(session, churchId, domain)) || isCommunicationMember(session, churchId)
-  );
+  const session = await requireAuth();
+  if (await canMediaUpload(session, churchId, domain)) return session;
+  throw forbiddenError();
 }
 
 /**
@@ -780,7 +809,9 @@ export async function requireMediaManageAccess(churchId: string, domain: MediaDo
  * La team Communication n'a pas ce droit.
  */
 export async function requireMediaReviewAccess(churchId: string, domain: MediaDomain) {
-  return requireMediaGate(churchId, "media:review", (session) => isMediaTeamMember(session, churchId, domain));
+  const session = await requireAuth();
+  if (await canMediaReview(session, churchId, domain)) return session;
+  throw forbiddenError();
 }
 
 /**
@@ -865,28 +896,46 @@ export async function hasValidGalleryGrant(userId: string, churchId: string): Pr
 }
 
 /**
+ * Niveau d'accès à la galerie médias (spec 080), en prédicat à session : `"full"` pour
+ * Super Admin, `media:view`, équipes Photos / Production Média / Communication et Ministre de
+ * ces équipes ; `"grant"` pour le seul accès nominatif valide ; `null` sinon. Sans rôle dans
+ * l'église, aucun accès — pas même nominatif (compte sorti de l'église).
+ */
+async function mediaGalleryLevel(session: Session, churchId: string): Promise<"full" | "grant" | null> {
+  if (session.user.isSuperAdmin) return "full";
+  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
+  if (roles.length === 0) return null;
+  const { rolePermissions } = await import("./registry");
+  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
+  if (userPerms.has("media:view")) return "full";
+  const team =
+    (await isMediaTeamMember(session, churchId, "PHOTOS")) ||
+    (await isMediaTeamMember(session, churchId, "VISUELS")) ||
+    (await isCommunicationMember(session, churchId)) ||
+    (await isMediaMinister(session, churchId));
+  if (team) return "full";
+  if (await hasValidGalleryGrant(session.user.id, churchId)) return "grant";
+  return null;
+}
+
+/**
+ * Accès à la galerie médias, à session (spec 096) : même règle que `requireMediaGalleryAccess`.
+ * Sert à une session reconstruite hors navigateur (assistant IA, ticket d'export — ADR-0035).
+ */
+export async function canMediaGallery(session: Session, churchId: string): Promise<boolean> {
+  return (await mediaGalleryLevel(session, churchId)) !== null;
+}
+
+/**
  * Accès à la galerie médias (spec 080) : `media:view`, équipes Photos / Production Média /
  * Communication, Ministre de ces équipes, ou accès nominatif valide. `grantOnly` est vrai
  * quand seul l'accès nominatif s'applique : lecture et téléchargement, jamais de partage.
  */
 export async function requireMediaGalleryAccess(churchId: string): Promise<{ session: Session; grantOnly: boolean }> {
   const session = await requireAuth();
-  if (session.user.isSuperAdmin) return { session, grantOnly: false };
-
-  // Sans rôle dans l'église, aucun accès — pas même nominatif (compte sorti de l'église).
-  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  if (roles.length === 0) throw forbiddenError();
-  const { rolePermissions } = await import("./registry");
-  const userPerms = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
-  if (userPerms.has("media:view")) return { session, grantOnly: false };
-  const team =
-    (await isMediaTeamMember(session, churchId, "PHOTOS")) ||
-    (await isMediaTeamMember(session, churchId, "VISUELS")) ||
-    (await isCommunicationMember(session, churchId)) ||
-    (await isMediaMinister(session, churchId));
-  if (team) return { session, grantOnly: false };
-  if (await hasValidGalleryGrant(session.user.id, churchId)) return { session, grantOnly: true };
-  throw forbiddenError();
+  const level = await mediaGalleryLevel(session, churchId);
+  if (!level) throw forbiddenError();
+  return { session, grantOnly: level === "grant" };
 }
 
 /**

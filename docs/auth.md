@@ -298,6 +298,19 @@ d'autre n'accepte ce jeton.
   brouillon, images retraitées).
 - Révocation : par la personne (« Mon profil › Assistants connectés »), par l'Admin de l'église
   (`church:settings`), ou en coupant la fonction (Super Admin pour l'instance, Admin pour l'église).
+- **Jeton délégué hors session** (spec 095, [ADR-0035](adr/0035-jeton-delegue-hors-session.md)) :
+  quatrième mode d'appel, pour l'import de photos par script. Le ticket `kmi_` est émis par une
+  action MCP confirmée (rendu une seule fois, empreinte SHA-256 seule en base), vaut 6 h, 2 000
+  photos et **un seul** événement médias, et n'ouvre que `POST /api/media/import/{sign,confirm}`
+  (publiques au manifeste, `Authorization: Bearer`, jamais dans l'adresse ni les journaux). À chaque
+  appel, la session de l'auteur est reconstruite (`buildSessionForUser`) et les droits de l'écran
+  (dépôt et validation des photos) sont réévalués dans l'église de l'événement, avec la fonction
+  active et la connexion émettrice non révoquée ; révocable par l'auteur et par `media:manage`.
+  **Export** (spec 096) : ticket `kme_` distinct (ses propres tables, jamais accepté à l'import et
+  inversement), 6 h, 2 000 photos distinctes, un événement ; n'ouvre que
+  `POST /api/media/export/{list,sign,done}`. Droits réévalués à chaque appel : accès Galerie
+  (`canMediaGallery`) dans l'église de l'événement, photo validée à l'appel, adresses de
+  téléchargement signées de 5 min. Socle commun `authorizeDelegatedTicket`.
 
 ---
 

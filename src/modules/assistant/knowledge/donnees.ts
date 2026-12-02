@@ -446,4 +446,18 @@ export const DONNEES: readonly KnowledgeEntry[] = [
     dataQuestion: "reports.get",
     screens: [paths.admin.reports()],
   },
+  {
+    key: "D34",
+    kind: "data",
+    title: "Événements médias photos",
+    questions: ["Événements médias photos", "quels événements photos existent", "liste des événements médias", "où en sont les photos des cultes", "photos en attente de validation par événement"],
+    answer: "Événements médias de l'église :",
+    href: paths.media.events(),
+    hrefLabel: "Photos",
+    audience: { predicates: ["mediaPhotosViewer"] },
+    otherwise: reserved("à l'équipe Photos, à la Communication et à l'administration"),
+    dataQuestion: "media.events",
+    screens: [paths.media.events()],
+    module: "media",
+  },
 ];

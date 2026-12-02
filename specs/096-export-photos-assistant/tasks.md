@@ -1,0 +1,34 @@
+# Tâches — Export de photos piloté par un assistant IA (096)
+
+- **Spec** : `./spec.md` · **Plan** : `./plan.md`
+- **Statut** : Terminé
+
+## Tâches
+
+### 1. Données
+- [x] **T1** — Enum `MediaExportItemStatus`, modèles `MediaExportTicket` / `MediaExportItem`, migration additive `096_media_export`
+
+### 2. Socle
+- [x] **T2** — `canMediaGallery(session, churchId)` ; `requireMediaGalleryAccess` réécrite dessus *(`src/lib/auth.ts`)*
+- [x] **T3** — Socle commun `authorizeDelegatedTicket` ; `_ticket.ts` de l'import branché dessus, comportement inchangé
+- [x] **T4** — Storage : `getObjectSize`, adresse GET signée 5 min
+- [x] **T5** — Service `export-tickets.ts` (création `kme_`, état, quota distinct, signature, suivi, révocation, statut, exportables, maintenance) ; cron existante appelle aussi la maintenance export
+
+### 3. API
+- [x] **T6** — `POST /api/media/export/{list,sign,done}` + contrats, déclarées `public` POST
+- [x] **T7** — `GET /api/media-events/[id]/export-tickets`, `DELETE …/[ticketId]` + contrats
+
+### 4. Assistant
+- [x] **T8** — Prédicat `mediaPhotosExporter`, « exportables » dans `media.events`, actions `media_export_ticket_*`, `media_export_status`, `revoke_media_export_ticket_*`, libellés
+
+### 5. Script & UI
+- [x] **T9** [P] — `public/outils/koinonia-export-photos.ps1` + test statique + essai Windows PowerShell 5.1
+- [x] **T10** [P] — Section « Exports par l'assistant » sur la page de l'événement
+
+### 6. Tests & docs
+- [x] **T11** — Tests du plan
+- [x] **T12** — ADR-0035 (paragraphe Export), CLAUDE.md, `docs/auth.md`, exploitation, fiche assistant, guide, CHANGELOG, `npm run openapi`
+
+## Vérification finale
+- [x] `npm run typecheck`, `npm run lint`, `npm run lint:boundaries`, `npm run test` (build : CI)
+- [x] PR vers `main`, CI verte, déploiement en recette

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.48.0",
+    "version": "1.49.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -26619,6 +26619,186 @@
         }
       }
     },
+    "/api/media-events/{id}/export-tickets": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Tickets d'export actifs d'un événement médias",
+        "description": "**Accès** : toute personne connectée — accès à la galerie médias dans l'église de l'événement (`media:view`, équipes médias, Ministre médias, accès nominatif).\n\nTickets d'export ni révoqués ni expirés (épuisés compris), les plus récents d'abord (spec 096). Accès à la galerie médias dans l'église de l'événement, sinon 404. `media:manage` (par rôle dans l'église de l'événement) voit tous les tickets, les autres seulement les leurs. `served` = photos distinctes servies ; `written`, `present`, `errors` = résultats rapportés par le script. Le jeton n'est jamais rendu.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`[{ id, author: { id, name }, createdAt, expiresAt, maxFiles, served, written, present, errors, state }]`, `state` ∈ `ACTIVE | EXHAUSTED`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/media-events/{id}/export-tickets/{ticketId}": {
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Révocation d'un ticket d'export",
+        "description": "**Accès** : permission `media:manage` — par rôle dans l'église de l'événement ; ou auteur du ticket.\n\nEffet immédiat sur les appels suivants du script ; les fichiers déjà écrits restent sur le PC (spec 096). Ticket d'un autre événement : 404. Idempotent. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "media:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "ticketId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ revoked: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/media-events/{id}/import-tickets": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Tickets d'import actifs d'un événement médias",
+        "description": "**Accès** : permission `media:view` — dans l'église de l'événement ; ou équipe Photos, ou membre de la Communication.\n\nTickets ni révoqués ni expirés (épuisés compris), les plus récents d'abord (spec 095). `media:manage` (par rôle dans l'église de l'événement) voit tous les tickets, les autres seulement les leurs. Le jeton n'est jamais rendu.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "media:view",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`[{ id, author: { id, name }, createdAt, expiresAt, maxFiles, received, processed, duplicates, rejected, state }]`, `state` ∈ `ACTIVE | EXHAUSTED`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/media-events/{id}/import-tickets/{ticketId}": {
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Révocation d'un ticket d'import",
+        "description": "**Accès** : permission `media:manage` — par rôle dans l'église de l'événement ; ou auteur du ticket.\n\nEffet immédiat sur les envois suivants ; les photos déjà importées restent (spec 095). Ticket d'un autre événement : 404. Idempotent. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "media:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "ticketId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ revoked: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/media-events/{id}/photos": {
       "get": {
         "tags": [
@@ -26838,7 +27018,7 @@
           "media"
         ],
         "summary": "Confirmation du dépôt d'une photo",
-        "description": "**Accès** : permission `media:upload` — dans l'église de l'événement ; ou équipe Photos, ou membre de la Communication.\n\nRécupère le fichier déposé en quarantaine, le traite (original et miniature) et crée la photo au statut `PENDING`. Fichier absent de la quarantaine : 400. Suite de `POST .../photos/sign`.",
+        "description": "**Accès** : permission `media:upload` — dans l'église de l'événement ; ou équipe Photos, ou membre de la Communication.\n\nRécupère le fichier déposé en quarantaine, contrôle son contenu réel (format JPEG, PNG ou WebP lu sur le contenu, taille réelle ≤ 50 Mo), le traite (original et miniature) et crée la photo au statut `PENDING`. Fichier absent de la quarantaine ou contenu refusé : 400 avec le motif ; la quarantaine est supprimée dans tous les cas. Suite de `POST .../photos/sign`.",
         "security": [
           {
             "session": []
@@ -27845,6 +28025,145 @@
         }
       }
     },
+    "/api/media/export/done": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Résultat d'une photo exportée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nLe script rapporte le sort d'une photo servie par `POST /api/media/export/sign` : écrite (`WRITTEN`), déjà présente à l'identique dans le dossier (`PRESENT`) ou en erreur (`ERROR`, motif). Mêmes contrôles du ticket et des droits de l'auteur. Photo jamais servie par ce ticket : 404. Idempotent (le dernier résultat l'emporte).",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photoId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "WRITTEN",
+                      "PRESENT",
+                      "ERROR"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                },
+                "required": [
+                  "photoId",
+                  "status"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/export/list": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Photos validées d'un événement, pour le script d'export",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nRoute du script d'export (spec 096, ADR-0035). En-tête `Authorization: Bearer kme_…` obligatoire (jamais dans l'adresse) : 401 s'il manque, si le ticket est inconnu ou d'un autre sens (`kmi_…`) ; 403 si le ticket est révoqué, expiré, ou si l'auteur n'a plus accès à la galerie médias dans l'église de l'événement (assistant coupé, connexion révoquée compris) ; 429 au-delà du débit (par IP et par ticket). Rend une page de 200 photos `APPROVED` de l'événement du ticket, triées par date d'envoi puis identifiant. `filename` est le nom proposé (extension `.jpg`, l'original stocké étant un JPEG ré-encodé) et `size` la taille déclarée à l'envoi (indicative : la taille exacte est rendue par `sign`). Curseur illisible : 400.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cursor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ photos: [{ photoId, filename, size }], nextCursor?, total }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/export/sign": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Adresse de téléchargement d'une photo exportée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'export `kme_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nSuite de `POST /api/media/export/list`, mêmes contrôles du ticket et des droits de l'auteur. La photo doit appartenir à l'événement du ticket et être validée (`APPROVED`) **au moment de l'appel**, sinon 404 « Photo indisponible ». Le quota du ticket compte les photos distinctes servies : redemander une photo déjà servie (reprise, adresse expirée) ne consomme rien ; une nouvelle photo au-delà du plafond : 403 « Ticket épuisé ». Rend une adresse GET signée (5 min) vers l'original, sa taille exacte en octets (à vérifier après téléchargement) et le nom proposé (`.jpg`).",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "photoId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "photoId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ url, size, filename }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
     "/api/media/files/{id}": {
       "get": {
         "tags": [
@@ -28388,6 +28707,108 @@
                 "schema": {}
               }
             }
+          }
+        }
+      }
+    },
+    "/api/media/import/confirm": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Confirmation d'une photo importée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'import `kmi_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nSuite de `POST /api/media/import/sign`, mêmes contrôles du ticket et des droits de l'auteur. L'élément doit appartenir au ticket (404 sinon). Le contenu réel est contrôlé (JPEG, PNG ou WebP, 50 Mo au plus, empreinte égale à celle annoncée) puis traité comme un envoi depuis l'écran ; la photo est créée **validée** (`APPROVED`), au nom de l'auteur du ticket. La quarantaine est supprimée dans tous les cas.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "itemId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "itemId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"PROCESSED\", photoId }`, `{ status: \"DUPLICATE\" }` ou `{ status: \"REJECTED\", reason }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/media/import/sign": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Adresse de dépôt d'une photo importée par ticket",
+        "description": "**Accès** : public, sans session — ticket d'import `kmi_…` en en-tête ; droits de l'auteur réévalués à chaque appel.\n\nRoute du script d'import (spec 095, ADR-0035). En-tête `Authorization: Bearer kmi_…` obligatoire (jamais dans l'adresse) : 401 s'il manque ou si le ticket est inconnu ; 403 si le ticket est révoqué, expiré, épuisé, ou si l'auteur n'a plus le droit d'envoyer et de valider des photos dans l'église de l'événement (assistant coupé, connexion révoquée compris) ; 429 au-delà du débit (par IP et par ticket). Vérifie le type (JPEG, PNG, WebP) et la taille annoncés (50 Mo au plus). Même empreinte déjà présente dans l'événement ou déjà traitée pour ce ticket : `DUPLICATE`, sans consommer le quota. Élément déjà reçu : nouvelle adresse (reprise). Sinon une place est prise sur le quota et une adresse PUT signée (5 min) vers la quarantaine est rendue.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[A-Fa-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "size",
+                  "sha256"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ status: \"UPLOAD\", itemId, url, headers }` ou `{ status: \"DUPLICATE\" }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
           }
         }
       }

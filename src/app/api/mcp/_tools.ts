@@ -46,6 +46,8 @@ export const MCP_TOOLS: Readonly<Record<string, { permissions?: string[] } | nul
   // Collectes (spec 090) : état et avancement seulement, jamais une valeur saisie ni un fichier.
   "campaigns.list": null,
   "campaigns.progress": null,
+  // Photos d'événements (spec 095) : noms, dates, identifiants et compteurs, jamais une photo.
+  "media.events": null,
 };
 
 /** Nom d'outil MCP d'une clé de question : « planning.myNextService » → « planning_myNextService ». */
