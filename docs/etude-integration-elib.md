@@ -1,6 +1,6 @@
 # Étude préalable — Intégration d'eLib (librairie) dans Koinonia
 
-- **Date** : 2026-11-30 (révisée le même jour après les arbitrages)
+- **Date** : 2026-11-30 (révisée le même jour après les arbitrages, puis le 2026-12-02)
 - **Objet** : préparer l'intégration du projet `iccbretagne/eLib` (dossier `../eLib`, commit `9efdd6b`) dans Koinonia
 - **Statut** : étude validée dans ses grandes lignes. Elle sert d'entrée à `/specify`
 - **Demande** : le portage est demandé par l'équipe eLib elle-même. Elle participe à la recette
@@ -40,6 +40,8 @@ La stack est celle de Koinonia. Les fondations, elles, ne sont pas compatibles :
 | 6 | **On reprend tout l'historique**, avec un import **rejouable** jusqu'à la bascule (§5) |
 | 7 | **Genre, tranche d'âge et « STAR » sont conservés sur les ventes** : ce sont des statistiques de suivi des ventes par typologie de population, sans donnée nominative |
 | 8 | Portage demandé par l'équipe eLib : pas de gel à négocier, mais l'équipe doit cesser les évolutions de fond côté eLib et participer à la recette |
+| 9 | Commandes inter-églises : le fournisseur reçoit, par sachet, **le prénom et l'initiale du nom** (« Marie D. ») avec les quantités par titre. Nom complet et téléphone restent dans l'église invitée (2026-12-02) |
+| 10 | **`PublisherWebsite` (recherche Shopify des éditeurs) et le lien Metanoia sont repris tels quels**, dans les premiers lots (2026-12-02) |
 
 ---
 
@@ -123,15 +125,14 @@ Annulation possible tant que la commande n'est pas « Prête ».
   vente. Aucun stock ne bouge hors de ce mouvement.
 - **Règlement** : l'église invitée règle le fournisseur (virement, espèces remises). Ce
   règlement est saisi par le fournisseur et lu par sa trésorerie (§4.5).
-- **Données personnelles** : le détail par fidèle (prénom, nom, téléphone, pour la distribution
-  des sachets) **reste dans l'église invitée**, sur sa commande. Le fournisseur ne reçoit que
-  les quantités par titre et des **libellés de regroupement** (« Sachet 3 », ou un prénom avec
-  l'initiale du nom si l'équipe le juge indispensable : **à confirmer en spec**). Chaque église
-  ne garde ainsi que les données de ses propres fidèles.
+- **Données personnelles** : le détail par fidèle (nom complet, téléphone) **reste dans l'église
+  invitée**, sur sa commande. Le fournisseur ne reçoit que les quantités par titre et, par
+  sachet, **le prénom et l'initiale du nom** (« Marie D. », décision 9). Ces libellés suivent la
+  purge RGPD de la commande (§4.6).
 - **Notifications** (domaine `bookshop`) : commande reçue (fournisseur), commande prête,
   indisponibilités et commande remise (référents invités).
 
-**ADR à rédiger (ADR-0035)** : l'ADR-0010 couvre une **lecture** transverse. Ici, l'église
+**ADR à rédiger (ADR-0036)** : l'ADR-0010 couvre une **lecture** transverse. Ici, l'église
 invitée **crée** un objet que l'église fournisseur traite. C'est une écriture partagée entre
 deux tenants, avec une répartition des données personnelles par côté. Ce motif est nouveau, donc
 il demande son propre ADR, qui s'appuie sur l'ADR-0010.
@@ -336,7 +337,7 @@ Compléments :
 
 | Lot | Contenu | Dépend de |
 |---|---|---|
-| 0 | Spec, ADR-0035 (partage et commandes entre églises), manifeste, permissions et matrice, fonction `LIBRAIRIE`, entrées de navigation | — |
+| 0 | Spec, ADR-0036 (partage et commandes entre églises), manifeste, permissions et matrice, fonction `LIBRAIRIE`, entrées de navigation | — |
 | 1 | Catalogue, origines, stock à partie double (réceptions, ajustements, inventaire), couvertures S3, tests portés d'eLib | 0 |
 | 2 | **Import rejouable** et mode reprise : catalogue et stock d'abord, puis tout l'historique au fil des lots (le script grandit avec le schéma) | 1 |
 | 3 | Caisse : sessions, ventes multi-paiements, FIFO, sommes dues, typologie, validation de journée, plein écran | 1 |
@@ -355,11 +356,10 @@ après coup ne casse rien.
 
 ## 8. Points encore ouverts (à trancher dans la spec)
 
-1. Le niveau de détail transmis au fournisseur pour préparer les sachets d'une commande
-   inter-églises : libellé de regroupement seul, ou prénom avec l'initiale du nom.
+1. ~~Détail transmis au fournisseur pour les sachets~~ : tranché, décision 9.
 2. Le geste « Changer de vendeur » sur le PC de caisse partagé.
 3. La disponibilité indicative montrée aux églises invitées : seuils de « stock faible ».
-4. Le sort de `PublisherWebsite` (recherche Shopify des éditeurs) et du lien Metanoia : à
-   garder tels quels, ou à simplifier.
+4. ~~Sort de `PublisherWebsite` et du lien Metanoia~~ : tranché, décision 10.
 5. La source effective des données : v1 SQLite ou JSON v2. Le pipeline (§5.1) couvre les deux,
-   mais il faut connaître le point de départ pour planifier la recette.
+   mais il faut connaître le point de départ pour planifier la recette. **À demander à l'équipe
+   eLib avant le lot 2** ; cela ne bloque pas la spec.
