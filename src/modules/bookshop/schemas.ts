@@ -317,3 +317,12 @@ export const storefrontSettingsSchema = z.object({
 });
 export type StorefrontSettingsInput = z.infer<typeof storefrontSettingsSchema>;
 
+// ─── Lot 6 : scanner sur téléphone ────────────────────────────────────────────
+
+export const basketLinesSchema = z
+  .array(z.object({ bookId: id, quantity: z.number().int().min(1).max(999) }))
+  .min(1, "Panier vide")
+  .max(100);
+export const basketInputSchema = z.object({ lines: basketLinesSchema });
+export type BasketInput = z.infer<typeof basketInputSchema>;
+

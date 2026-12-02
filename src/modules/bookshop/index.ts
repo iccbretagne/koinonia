@@ -45,3 +45,4 @@ export * from "./services/treasury";
 export * from "./services/stats";
 export * from "./services/reservations";
 export * from "./services/storefront";
+export * from "./services/baskets";

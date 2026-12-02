@@ -653,6 +653,12 @@ renommé spec 052) :
   disponible ». L'équipe est prévenue (domaine `bookshop`) **sans le nom du client**, jamais
   journalisé non plus. Tâche cron `bookshop-reservations` : réservations closes depuis 365 jours
   anonymisées
+- Lot 6 (scanner sur téléphone) : écran `scanner/` (`sell`), sans appairage d'appareil — le
+  téléphone est connecté au compte du bénévole. Lecture caméra par `BarcodeDetector`, à défaut
+  `@zxing/library` chargé à la demande (`src/lib/barcode-scanner.ts`). Trois modes : **Panier**
+  (envoyé à la caisse et enregistré en base, `bookshop_baskets` ; la caisse l'interroge toutes les
+  3 s et le **prend** par prise conditionnelle, une seule caisse ; plus proposé après 24 h, supprimé
+  après 7 jours), **Stock** (par origine) et **Réception** (route du lot 1, relecture inchangée)
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   proposé) se greffent sans changer ces droits

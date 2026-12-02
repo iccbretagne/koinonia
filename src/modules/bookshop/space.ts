@@ -6,6 +6,7 @@ export type BookshopCapability = "view" | "sell" | "manage" | "treasury" | "orde
 
 export type BookshopScreen =
   | "caisse"
+  | "scanner"
   | "catalogue"
   | "stock"
   | "ventes"
@@ -30,6 +31,7 @@ interface ScreenDef {
  */
 export const BOOKSHOP_SCREENS: Readonly<Record<BookshopScreen, ScreenDef>> = {
   caisse: { title: "Caisse", href: () => paths.bookshop.caisse(), lot: 3, can: (a) => a.sell },
+  scanner: { title: "Scanner", href: () => paths.bookshop.scanner(), lot: 6, can: (a) => a.sell },
   catalogue: { title: "Catalogue", href: () => paths.bookshop.catalogue(), lot: 1, can: (a) => a.view },
   stock: { title: "Stock", href: () => paths.bookshop.stock(), lot: 1, can: (a) => a.view },
   ventes: { title: "Ventes", href: () => paths.bookshop.ventes(), lot: 3, can: (a) => a.view },
