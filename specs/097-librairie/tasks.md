@@ -141,3 +141,13 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L5-9** Page publique `/librairie/[churchSlug]` — `src/app/librairie/`
 - [x] **L5-10** Tests (services, routes publiques et d'équipe)
 - [x] **L5-11** Docs (CLAUDE.md, auth, database, guide) ; manifeste 0.5.0 ; vérification complète
+
+## Lot 6 — Scanner sur téléphone
+
+- [x] **L6-1** Schéma + migration `097_bookshop_baskets` — `prisma/`
+- [x] **L6-2** Dépendance `@zxing/library` ; lecteur de codes-barres — `src/lib/barcode-scanner.ts`
+- [x] **L6-3** Service paniers (envoi, liste, prise conditionnelle, purge) — `services/baskets.ts`
+- [x] **L6-4** Routes + contrats `baskets`, `baskets/[id]/take` ; `npm run openapi`
+- [x] **L6-5** Écran `scanner/` (Panier, Stock, Réception) ; `paths.bookshop.scanner`, `BOOKSHOP_SCREENS`
+- [x] **L6-6** Caisse : paniers du téléphone (interrogation 3 s, « Prendre »)
+- [x] **L6-7** Tests ; docs (CLAUDE.md, auth, database, guide) ; manifeste 0.6.0 ; vérification

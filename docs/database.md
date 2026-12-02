@@ -2528,6 +2528,12 @@ Lot 5 (réservations et vitrine), migration additive `20261205090000_097_booksho
 - **`bookshop_settings`** : une ligne par église, `storefrontEnabled` (coupé par défaut),
   `storefrontIntro`.
 
+Lot 6 (scanner sur téléphone), migration additive `20261206090000_097_bookshop_baskets` :
+
+- **`bookshop_baskets`** : panier envoyé du téléphone à la caisse — `createdById`, `lines` (JSON
+  `[{ bookId, quantity }]`, validé à l'envoi), `takenAt`/`takenById` (prise conditionnelle). Plus
+  proposé après 24 h, supprimé après 7 jours par la tâche cron `bookshop-reservations`.
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

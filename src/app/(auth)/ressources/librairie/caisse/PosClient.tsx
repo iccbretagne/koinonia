@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, LogOut, Minus, Plus, Trash2, UserRoundCog, X } from "lucide-react";
+import { BookOpen, LogOut, Minus, Plus, Smartphone, Trash2, UserRoundCog, X } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
 import EmptyState from "@/components/ui/EmptyState";
@@ -13,7 +13,7 @@ import SearchInput from "@/components/ui/SearchInput";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
-import type { BookshopSessionView } from "@/modules/bookshop";
+import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
 import { BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
@@ -193,6 +193,22 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
       </section>
 
       <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label="Panier">
+        <PhoneBaskets
+          byId={byId}
+          onTake={(lines) => {
+            setCart((c) => {
+              const next = [...c];
+              for (const l of lines) {
+                if (!byId.has(l.bookId)) continue;
+                const i = next.findIndex((x) => x.bookId === l.bookId);
+                if (i >= 0) next[i] = { ...next[i], quantity: next[i].quantity + l.quantity };
+                else next.push({ ...l, discountPct: 0 });
+              }
+              return next;
+            });
+            setLast(null);
+          }}
+        />
         {reserved && (
           <div className="flex items-center gap-2 rounded-control bg-info-soft p-2 text-info">
             <span className="flex-1">Remise de la réservation de {reserved.label}</span>
@@ -434,3 +450,57 @@ function CloseModal({ session, onClose }: { readonly session: BookshopSessionVie
     </Modal>
   );
 }
+
+/**
+ * Paniers envoyés du téléphone (spec 097, lot 6) : interrogés toutes les 3 s ; « Prendre » les
+ * ajoute au panier de la caisse (une seule caisse peut prendre un panier).
+ */
+function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: string }>; readonly onTake: (lines: { bookId: string; quantity: number }[]) => void }) {
+  const { call, busy } = useBookshopApi();
+  const [baskets, setBaskets] = useState<BookshopBasketView[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/bookshop/baskets", { cache: "no-store" });
+        if (res.ok && alive) setBaskets(await res.json());
+      } catch {
+        // hors connexion : on réessaie au prochain tour
+      }
+    };
+    void load();
+    const timer = setInterval(load, 3000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  if (!baskets.length) return null;
+  return (
+    <ul className="flex flex-col gap-1" aria-label="Paniers du téléphone">
+      {baskets.map((b) => (
+        <li key={b.id} className="flex items-center gap-2 rounded-control bg-info-soft p-2 text-info">
+          <Smartphone aria-hidden="true" className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate" title={b.lines.map((l) => byId.get(l.bookId)?.title).filter(Boolean).join(", ")}>
+            Panier de {b.by} : {b.count} livre{b.count > 1 ? "s" : ""}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={async () => {
+              const res = await call<{ lines: { bookId: string; quantity: number }[] }>(`/api/bookshop/baskets/${b.id}/take`, { method: "POST" });
+              setBaskets((x) => x.filter((y) => y.id !== b.id));
+              if (res) onTake(res.lines);
+            }}
+          >
+            Prendre
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+

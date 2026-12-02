@@ -440,6 +440,15 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 
+  {
+    name: "Scanner de la librairie",
+    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres (ou saisissez-le). Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
+    category: "Librairie",
+    screenshotTitle: "Scanner de la librairie",
+    screenshotFile: "guide-librairie-scanner.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

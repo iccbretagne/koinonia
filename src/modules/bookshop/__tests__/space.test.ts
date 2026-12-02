@@ -8,7 +8,7 @@ const titles = (c: Caps) => bookshopCards(c).map((card) => card.title);
 describe("cartes de l'accueil Librairie (spec 097, lot 0)", () => {
   it("toutes les cartes, dans l'ordre, pour l'Admin", () => {
     expect(titles(caps({ view: true, sell: true, manage: true, treasury: true, order: true }))).toEqual([
-      "Caisse", "Catalogue", "Stock", "Ventes", "Réservations", "Commandes", "Trésorerie", "Statistiques", "Paramètres",
+      "Caisse", "Scanner", "Catalogue", "Stock", "Ventes", "Réservations", "Commandes", "Trésorerie", "Statistiques", "Paramètres",
     ]);
   });
 
@@ -20,9 +20,9 @@ describe("cartes de l'accueil Librairie (spec 097, lot 0)", () => {
     expect(titles(caps({ view: true, treasury: true }))).toEqual(["Catalogue", "Stock", "Ventes", "Trésorerie", "Statistiques"]);
   });
 
-  it("membre de l'équipe : caisse, consultation, réservations, commandes — ni trésorerie ni paramètres", () => {
+  it("membre de l'équipe : caisse, scanner, consultation, réservations, commandes — ni trésorerie ni paramètres", () => {
     expect(titles(caps({ view: true, sell: true, order: true }))).toEqual([
-      "Caisse", "Catalogue", "Stock", "Ventes", "Réservations", "Commandes", "Statistiques",
+      "Caisse", "Scanner", "Catalogue", "Stock", "Ventes", "Réservations", "Commandes", "Statistiques",
     ]);
   });
 

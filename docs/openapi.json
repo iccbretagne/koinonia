@@ -10048,6 +10048,148 @@
         }
       }
     },
+    "/api/bookshop/baskets": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Paniers envoyés du téléphone",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante (équipe librairie comprise).\n\nPaniers non pris de l'église, envoyés depuis moins de 24 h, les plus anciens d'abord (20 au plus). La caisse les interroge toutes les 3 s.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "200": {
+            "description": "`[{ id, createdAt, by, lines, count }]`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Envoyer un panier à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante.\n\nLivres actifs du catalogue (100 lignes au plus). Enregistré en base : il survit à un redémarrage.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "bookId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 999
+                        }
+                      },
+                      "required": [
+                        "bookId",
+                        "quantity"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "required": [
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/baskets/{id}/take": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Prendre un panier à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église du panier.\n\nPrise conditionnelle : une seule caisse le charge. Déjà pris ou envoyé depuis plus de 24 h : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ lines: [{ bookId, quantity }] }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/books": {
       "get": {
         "tags": [

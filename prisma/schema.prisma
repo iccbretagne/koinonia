@@ -174,6 +174,7 @@ model Church {
   bookshopDailySyncs     BookshopDailySync[]
   bookshopReservations   BookshopReservation[]
   bookshopSettings       BookshopSettings?
+  bookshopBaskets        BookshopBasket[]
 
   @@map("churches")
 }
@@ -321,6 +322,8 @@ model User {
   bookshopSessionsValidated   BookshopCashSession[]  @relation("BookshopSessionValidatedBy")
   bookshopSales               BookshopSale[]         @relation("BookshopSaleSeller")
   bookshopReservations        BookshopReservation[]  @relation("BookshopReservationBy")
+  bookshopBaskets             BookshopBasket[]       @relation("BookshopBasketBy")
+  bookshopBasketsTaken        BookshopBasket[]       @relation("BookshopBasketTakenBy")
   bookshopSettlements         BookshopSettlement[]   @relation("BookshopSettlementBy")
   bookshopCashMovements       BookshopCashMovement[] @relation("BookshopCashMovementBy")
 
@@ -5613,4 +5616,26 @@ model BookshopSettings {
   church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
 
   @@map("bookshop_settings")
+}
+
+// ─── Librairie, lot 6 : scanner sur téléphone (spec 097) ──────────────────────
+
+/// Panier constitué au téléphone et envoyé à la caisse. Pris une seule fois (`takenAt`) ; non pris,
+/// il n'est plus proposé après 24 h et supprimé après 7 jours.
+model BookshopBasket {
+  id          String    @id @default(cuid())
+  churchId    String
+  createdById String
+  /// `[{ bookId, quantity }]`, validé par Zod à l'envoi.
+  lines       Json
+  createdAt   DateTime  @default(now())
+  takenAt     DateTime?
+  takenById   String?
+
+  church    Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  createdBy User   @relation("BookshopBasketBy", fields: [createdById], references: [id], onDelete: Cascade)
+  takenBy   User?  @relation("BookshopBasketTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, takenAt, createdAt])
+  @@map("bookshop_baskets")
 }

@@ -13,6 +13,7 @@ import { sendEmail } from "@/lib/email";
 import { notifyUsers, notifyUsersWithRole } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
 import { RESERVATION_RETENTION_DAYS, type ReservationInput, type ReservationUpdate } from "../schemas";
+import { purgeBaskets } from "./baskets";
 import { stockOverview } from "./stock";
 
 const OPEN: BookshopReservationStatus[] = ["PENDING", "READY"];
@@ -216,3 +217,9 @@ export async function anonymizeReservations(now = new Date()) {
   });
   return { anonymized: res.count };
 }
+
+/** Tâche cron quotidienne de la librairie : anonymisation des réservations, purge des paniers. */
+export async function runBookshopMaintenance(now = new Date()) {
+  return { ...(await anonymizeReservations(now)), ...(await purgeBaskets(now)) };
+}
+

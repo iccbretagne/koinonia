@@ -540,3 +540,60 @@ catégories), routes (garde, église de l'objet, mois clôturé).
 
 Services (transitions, prise conditionnelle à la remise, anonymisation, destinataires), route
 publique (Turnstile, consentement, vitrine coupée ⇒ 404, débit), routes d'équipe (gardes).
+
+---
+
+# Lot 6 — Scanner sur téléphone
+
+## Vérification de conformité (constitution)
+
+- [x] Migration additive (`097_bookshop_baskets`)
+- [x] Routes gardées par `requireBookshop` (`sell`), église de l'objet ; aucun accès hors session
+- [x] Écran déclaré (`BOOKSHOP_SCREENS`, `paths.bookshop.scanner`) sous le préfixe existant
+- [x] Réception par la route existante (`POST /api/bookshop/receipts`, règles du lot 1 inchangées)
+
+## Approche
+
+Pas d'appairage d'appareil comme dans eLib : le téléphone est **connecté au compte** du bénévole
+(application installée), qui scanne sous son nom. Écran `scanner/` à trois modes :
+
+- **Panier** : chaque code lu ajoute le livre (ou +1) ; « Envoyer à la caisse » enregistre un
+  **panier envoyé** en base (survit à un redémarrage). La caisse interroge toutes les 3 s les
+  paniers en attente de l'église, les montre (« Paniers du téléphone ») et « Prendre » charge le
+  panier et le marque pris, par **prise conditionnelle** (deux caisses ne prennent pas le même).
+- **Stock** : le livre lu, son stock total et par origine, son prix.
+- **Réception** : le livre lu, origine, quantité ⇒ `POST /api/bookshop/receipts` (l'équipe déclare,
+  un responsable relit — inchangé).
+
+## Modèle de données
+
+- **`BookshopBasket`** : `churchId`, `createdById`, `lines` (JSON `[{ bookId, quantity }]`, 100 au
+  plus, validé par Zod), `createdAt`, `takenAt?`, `takenById?`. Un panier non pris depuis 24 h
+  n'est plus proposé ; il est supprimé après 7 jours par la tâche cron quotidienne de la
+  librairie (`bookshop-reservations`, qui anonymise aussi les réservations).
+
+## Lecture des codes
+
+`src/lib/barcode-scanner.ts` : `BarcodeDetector` (EAN-13, EAN-8, UPC-A, Code 128) quand le
+navigateur l'a, sinon **`@zxing/library`** (Apache-2.0) chargé à la demande (Safari iOS). Même
+anti-rebond que le lecteur de QR de la billetterie. Saisie manuelle du code toujours possible.
+
+## API
+
+| Route | Méthodes | Capacité |
+|---|---|---|
+| `/api/bookshop/baskets` | GET (en attente, 24 h), POST (envoyer) | `sell` |
+| `/api/bookshop/baskets/[id]/take` | POST (prise conditionnelle) | `sell` |
+
+## Décisions & alternatives écartées
+
+- **Pas d'appairage** (jeton d'appareil eLib) : le compte connecté suffit et garde la traçabilité.
+- **Interrogation toutes les 3 s** plutôt qu'un canal temps réel : aucune infrastructure nouvelle,
+  « quelques secondes » tenues.
+- `@zxing/library` plutôt qu'un fichier copié (eLib) : dépendance déclarée, mise à jour par
+  Dependabot, chargée seulement sans `BarcodeDetector`.
+
+## Tests
+
+Services (envoi, prise conditionnelle, fenêtre de 24 h, purge), routes (gardes), lecture des codes
+(validation EAN, anti-rebond).
