@@ -60,6 +60,7 @@ const everything: NavigationInput = {
   hasAbsences: true,
   hasAvailability: true,
   hasRooms: true,
+  hasBookshop: true,
   hasAccounting: true,
   hasAccountingManage: true,
   hasAccountingStats: true,
@@ -112,6 +113,8 @@ describe("navigation — sous-pages nommées", () => {
     expect(last("/evenements/billetterie/x1/controle")).toBe("Contrôle d'entrée");
     expect(last("/profile/assistants")).toBe("Assistants connectés");
     expect(last("/ressources/salles/checklists")).toBe("Contrôle des mains courantes");
+    expect(last("/ressources/librairie/caisse")).toBe("Caisse");
+    expect(buildBreadcrumb(spaces, "/ressources/librairie/stock").map((c) => c.label)).toEqual(["Ressources", "Librairie", "Stock"]);
   });
 
   it("sous-pages nommées par leur objet : détails, créations, pages hors espace", () => {
@@ -140,6 +143,12 @@ describe("navigation — sous-pages nommées", () => {
     expect(last("/mcp/autoriser")).toBe("Connecter un assistant IA");
     expect(buildBreadcrumb(spaces, "/planning/departements/statistiques", "d1").map((c) => c.label)).toEqual(["Planning", "Louange", "Son", "Statistiques du département"]);
     expect(buildBreadcrumb(spaces, "/planning/departements", "d1").at(-1)?.label).toBe("Son");
+  });
+
+  it("Librairie (spec 097) : dans Ressources après Salles, seulement avec hasBookshop", () => {
+    const resources = (input: NavigationInput) => buildSpaces(input).find((sp) => sp.key === "resources")?.pages.map((p) => p.label);
+    expect(resources(everything)?.slice(0, 2)).toEqual(["Salles", "Librairie"]);
+    expect(resources({ ...everything, hasBookshop: false })).not.toContain("Librairie");
   });
 
   it("chaque page connectée hors redirection a un fil d'Ariane", () => {

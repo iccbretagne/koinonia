@@ -103,6 +103,8 @@ function world({
   prismaMock.church.findUnique.mockResolvedValue({ name: "Rennes", primaryColor: "#123456" , logos: [] } as never);
   prismaMock.church.findMany.mockResolvedValue([{ id: "church-P", name: "Pastorale" }] as never);
   prismaMock.department.findMany.mockImplementation((async (args: { where: { function?: unknown } }) => {
+    // Librairie (spec 097) : seuls les départements de cette fonction comptent.
+    if (args.where.function === "LIBRAIRIE") return serviceDepts.filter((d) => d.function === "LIBRAIRIE");
     if (args.where.function) return serviceDepts;
     return [
       { id: "d-a", name: "Accueil", ministry: { name: "Service" } },
@@ -223,6 +225,8 @@ describe("AuthLayout — props de navigation", () => {
       // Écrans ajoutés par la spec 094.
       "/personnes/integration/guide",
       "/personnes/portail-accueil",
+      // Écran ajouté par la spec 097 (librairie).
+      "/ressources/librairie",
       "/demandes",
       // Vue pastorale = filtre de la navigation commune : Familles (site externe) en fait partie.
       ...(isPastoralReader ? ["/evenements/comptes-rendus", "/finances/demandes", "/evenements", props.famillesUrl as string] : []),

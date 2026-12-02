@@ -371,6 +371,16 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 
+  // ── Librairie ────────────────────────────────────────────────────────────
+  {
+    name: "Librairie",
+    description: "La librairie de l'église (Ressources › Librairie) rejoint Koinonia par étapes et remplacera eLib : caisse, catalogue, stock, ventes, réservations, commandes des autres églises, trésorerie et statistiques. L'accueil ne montre que les écrans auxquels vous avez droit. Les Admins gèrent tout ; la Secrétaire consulte et commande ; le Comptable consulte et tient la trésorerie de la librairie. L'équipe est le département de fonction « Librairie » : ses membres (STAR compris) vendent, consultent et commandent, ses responsables et adjoints gèrent la librairie. Le Ministre du ministère n'y gagne rien d'office.",
+    category: "Librairie",
+    screenshotTitle: "Accueil de la librairie",
+    screenshotFile: "guide-librairie.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

@@ -6,7 +6,7 @@ Contexte pour les agents IA travaillant sur ce projet.
 
 **Koinonia** est une application web de gestion opérationnelle pour églises : planning de
 service, événements et comptes rendus, discipolat, demandes internes et communication, audio des
-cultes, médias, salles, comptabilité et agenda pastoral.
+cultes, médias, salles, librairie, comptabilité et agenda pastoral.
 Elle remplace une organisation éclatée entre groupes WhatsApp et tableaux Excel par une source de
 vérité unique, avec un accès adapté à chaque rôle.
 Conçue pour ICC Bretagne, adaptable à toute église structurée en ministères et départements.
@@ -75,6 +75,7 @@ koinonia/
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
 │   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
+│   │   ├── bookshop/            # Librairie (spec 097, réintégration d'eLib) : droits, équipe LIBRAIRIE, accueil
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
 │   │       ├── services/        # Depot, sequences, publication, tokens, acces
@@ -95,7 +96,7 @@ koinonia/
 │   │   │   │                    #   audio/ (onglets ecouter/production/parametres, spec 021)
 │   │   │   ├── personnes/       # star/ (fiches STAR), discipolat/, integration/, candidatures/, mes-membres/
 │   │   │   ├── pastoral/        # agenda/, planification/, suivi/ (RDV pastoral, nouveaux convertis)
-│   │   │   ├── ressources/      # salles/, offres/ (emploi)
+│   │   │   ├── ressources/      # salles/, librairie/ (spec 097), offres/ (emploi)
 │   │   │   ├── plateforme/      # Super Admin : eglises/, api/, app-icon/, assistant/, backups/, mcp/, site-domains/
 │   │   │   ├── profile/         # Mon profil et ses sous-pages (notifications, assistants, candidature…)
 │   │   │   ├── guide/           # Guide utilisateur par role
@@ -437,6 +438,11 @@ Compt = Comptable.
 | `rooms:view` | x | x | x | x | x | | | | | |
 | `rooms:reserve` | x | x | x | x | x | | | | | |
 | `rooms:manage` | x | x | | | | | | | | |
+| `bookshop:view` | x | x | x | | | | | | | x |
+| `bookshop:sell` | x | x | | | | | | | | |
+| `bookshop:manage` | x | x | | | | | | | | |
+| `bookshop:treasury` | x | x | | | | | | | | x |
+| `bookshop:order` | x | x | x | | | | | | | |
 | `serving:manage` | x | x | | | | | | | | |
 | `jobs:view`/`post`/`seek`/`freelance` | x | x | x | x | x | x | x | x | x | x |
 | `jobs:manage` | x | x | x | | | | | | | |
@@ -597,6 +603,24 @@ renommé spec 052) :
   « avance personnelle » (`createLinkedExpenseReport`, justificatif copié, ouverte à l'auteur même
   STAR), avances de budget versées au département Navette **lues** comme entrées du registre, et
   notes de frais de la Navette hors registre ajoutables par la compta
+
+**Spécificités du module librairie** (spec 097, lot 0 — réintégration d'eLib) — désactivable
+(`ENABLED_MODULES`) :
+- Entrée « Librairie » de l'espace Ressources (`/ressources/librairie`), accueil à cartes filtré
+  par **capacités** (`getBookshopAccess`, `@/modules/bookshop/auth`) ; une seule carte ⇒
+  redirection ; sans aucune capacité, ou pour un écran non autorisé ⇒ **404** (`notFound`),
+  l'existence de la librairie n'est pas révélée. La carte et la garde de l'écran lisent la même
+  table (`BOOKSHOP_SCREENS`)
+- Permissions : `bookshop:view` (SA, Ad, Sec, Compt), `bookshop:sell` et `bookshop:manage` (SA,
+  Ad), `bookshop:treasury` (SA, Ad, Compt), `bookshop:order` (SA, Ad, Sec)
+- **Équipe librairie** = membres (fiche STAR liée) d'un département de fonction `LIBRAIRIE` et ses
+  responsables/adjoints (`user_departments`), quel que soit le rôle, STAR compris (ADR-0014) :
+  l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus. **Le Ministre du
+  ministère n'y gagne rien** (contrairement à la navette). Composer ce département est une
+  décision de sécurité (accès à la caisse)
+- Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
+  réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
+  proposé) se greffent sans changer ces droits
 
 **Spécificités du module trésorerie** (spec 076) — extension de la comptabilité, désactivable
 seule (`ENABLED_MODULES`) :
