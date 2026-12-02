@@ -53,6 +53,11 @@ const FUNCTION_ACCESS: Partial<Record<DeptFunction, FunctionAccessEntry>> = {
   COMMUNICATION: { module: "media", label: "Espace Communication & Production — Réseaux sociaux" },
   PHOTOS: { module: "media", label: "Espace Communication & Production — Photos" },
   NAVETTE: { module: "shuttle", label: "Navette : déclarer les dépenses du budget, demander le remboursement de ses avances" },
+  LIBRAIRIE: {
+    module: "bookshop",
+    label: "Librairie : vendre, réceptionner, consulter le stock et commander",
+    headLabel: "Gérer la librairie (catalogue, ajustements, validation des journées, partages)",
+  },
   VIE_DES_STAR: {
     module: "serving",
     label: "Candidatures au service : étude, affectation et suivi des fiches",

@@ -1,7 +1,7 @@
 # Spec — Librairie (réintégration d'eLib)
 
 - **Numéro** : 097
-- **Statut** : En revue
+- **Statut** : Validée — lot 0 implémenté
 - **Créée le** : 2026-12-02
 - **Branche suggérée** : `feat/librairie` (feature longue, sous-PRs par lot)
 - **Entrée** : [étude préalable](../../docs/etude-integration-elib.md), décisions 1 à 10
@@ -270,5 +270,5 @@ donne accès à la caisse.
 - Stock faible : **seuil unique** par librairie fournisseur (tranché le 2026-12-02, lot 7).
 - `[À CLARIFIER: Source des données d'eLib à reprendre — base v1 ou export v2. Ne bloque pas le
   lot 0 ; à confirmer auprès de l'équipe eLib avant le lot 2.]`
-- Le plan du lot 7 rédige l'**ADR-0036** (commande créée par une église et traitée par une autre,
+- L'**ADR-0036** est rédigé au lot 0 en statut *Proposé* et accepté au plan du lot 7 (commande créée par une église et traitée par une autre,
   avec répartition des données personnelles par côté), appuyé sur l'ADR-0010.

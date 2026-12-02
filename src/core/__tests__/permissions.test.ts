@@ -23,6 +23,7 @@ import { servingModule } from "@/modules/serving/manifest";
 import { formsModule } from "@/modules/forms/manifest";
 import { campaignsModule } from "@/modules/campaigns/manifest";
 import { portalModule } from "@/modules/portal/manifest";
+import { bookshopModule } from "@/modules/bookshop/manifest";
 import type { Role } from "@/generated/prisma/client";
 
 /**
@@ -54,6 +55,7 @@ const ALL_MODULES = [
   formsModule,
   campaignsModule,
   portalModule,
+  bookshopModule,
 ];
 
 /** Les 10 rôles de l'enum Prisma `Role`. */
@@ -100,6 +102,11 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "audio:upload",
     "audio:view",
     "availability:settings",
+    "bookshop:manage",
+    "bookshop:order",
+    "bookshop:sell",
+    "bookshop:treasury",
+    "bookshop:view",
     "campaigns:manage",
     "care:delete",
     "care:qualify",
@@ -162,6 +169,11 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "audio:upload",
     "audio:view",
     "availability:settings",
+    "bookshop:manage",
+    "bookshop:order",
+    "bookshop:sell",
+    "bookshop:treasury",
+    "bookshop:view",
     "campaigns:manage",
     "care:delete",
     "care:qualify",
@@ -217,6 +229,8 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "audio:upload",
     "audio:view",
     "availability:settings",
+    "bookshop:order",
+    "bookshop:view",
     "care:view",
     "departments:view",
     "discipleship:export",
@@ -330,6 +344,8 @@ const EXPECTED_MATRIX: Record<Role, string[]> = {
     "accounting:stats",
     "accounting:view",
     "audio:listen",
+    "bookshop:treasury",
+    "bookshop:view",
     "giving:manage",
     "jobs:freelance",
     "jobs:post",
@@ -347,12 +363,13 @@ function buildFullRegistry() {
 }
 
 describe("buildRolePermissions", () => {
-  it("couvre les 22 modules du registry", () => {
+  it("couvre les 23 modules du registry", () => {
     expect(ALL_MODULES.map((m) => m.name).sort()).toEqual([
       "accounting",
       "agenda",
       "assistant",
       "audio",
+      "bookshop",
       "campaigns",
       "care",
       "core",

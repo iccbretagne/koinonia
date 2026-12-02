@@ -122,6 +122,8 @@ export interface NavigationInput {
   /** « Disponibilités » : tout compte lié à une fiche STAR (spec 058). */
   readonly hasAvailability?: boolean;
   readonly hasRooms?: boolean;
+  /** Librairie (spec 097) : `bookshop:*` ou équipe LIBRAIRIE dans l'église courante. */
+  readonly hasBookshop?: boolean;
   /** `accounting:view` : le Ministre et le Resp. département passent par « Mes demandes ». */
   readonly hasAccounting?: boolean;
   /** `accounting:manage` : « Demandes comptables » dans Finances. */
@@ -401,10 +403,11 @@ function requestPagesFor(input: NavigationInput): NavPage[] {
   return requests;
 }
 
-/** Ressources : salles, offres (une seule entrée) et Familles (site externe, visible pour tous). */
+/** Ressources : salles, librairie, offres (une seule entrée) et Familles (site externe, visible pour tous). */
 function resourcePagesFor(input: NavigationInput): NavPage[] {
   const resources: NavPage[] = [];
   if (input.hasRooms) resources.push({ href: paths.rooms(), label: "Salles" });
+  if (input.hasBookshop) resources.push({ href: paths.bookshop(), label: "Librairie" });
   if (input.hasJobs) resources.push(jobsPage(input));
   if (input.famillesUrl) resources.push({ href: input.famillesUrl, label: "Familles", external: true });
   return resources;

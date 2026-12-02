@@ -1,0 +1,81 @@
+# Tâches — Librairie, lot 0 (socle)
+
+- **Spec** : `./spec.md` · **Plan** : `./plan.md`
+- **Statut** : Terminé (lot 0)
+
+> Tâches **ordonnées** et **vérifiables**. Les tâches `[P]` sont parallélisables.
+> Lot 0 : aucune migration, aucune route API.
+
+## Prérequis
+
+- [x] Branche de base `feat/librairie` ; sous-branche `feat/librairie-lot0` (PR vers `feat/librairie`)
+- [x] Migration Prisma : sans objet
+
+## Tâches
+
+### 1. Module et droits
+
+- [x] **T1** — Manifeste `bookshop` : 5 permissions, `dependsOn`, `routes.authenticated`
+      *(fichier : `src/modules/bookshop/manifest.ts`)*
+- [x] **T2** — Enregistrer le manifeste *(fichier : `src/lib/manifests.ts`)*
+- [x] **T3** [P] — Fonction `LIBRAIRIE` : constante et libellé *(fichier : `src/lib/department-functions.ts`)*
+- [x] **T4** — `getBookshopAccess`, `hasBookshopAccess`, `isBookshopVisible`, `requireBookshopPage`
+      (Ministre exclu, 404 sans droit) *(fichier : `src/modules/bookshop/auth.ts`)*
+- [x] **T5** — `BOOKSHOP_SCREENS` et `bookshopCards` (pur) *(fichier : `src/modules/bookshop/space.ts`)*
+- [x] **T6** — Index du module *(fichier : `src/modules/bookshop/index.ts`)*
+
+### 2. Adresses et navigation
+
+- [x] **T7** — Écrans `bookshop` + 9 sous-écrans dans `SCREENS`, `SCREEN_META`, `paths`
+      *(fichier : `src/lib/paths.ts`)*
+- [x] **T8** — `hasBookshop` dans `NavigationInput` et entrée « Librairie » de Ressources
+      *(fichier : `src/lib/navigation.ts`)*
+- [x] **T9** — Calcul de `hasBookshop` via `isBookshopVisible` *(fichier : `src/lib/navigation-input.ts`)*
+
+### 3. UI
+
+- [x] **T10** — Accueil à cartes (0 carte → 404, 1 → redirection) *(fichier : `src/app/(auth)/ressources/librairie/page.tsx`)*
+- [x] **T11** — Écran d'attente partagé + 9 sous-pages gardées
+      *(fichiers : `src/app/(auth)/ressources/librairie/_components/ComingSoon.tsx`, `…/{caisse,catalogue,stock,ventes,reservations,commandes,tresorerie,statistiques,parametres}/page.tsx`)*
+- [x] **T12** [P] — Icônes des cartes Librairie *(fichier : `src/components/SpaceHome.tsx`)*
+- [x] **T13** [P] — Carte `LIBRAIRIE` dans l'écran des fonctions *(fichier : `src/app/(auth)/admin/departments/functions/DeptFunctionsClient.tsx`)*
+- [x] **T14** [P] — Entrée `LIBRAIRIE` de la vue d'ensemble des accès *(fichier : `src/lib/access-overview.ts`)*
+- [x] **T15** [P] — Guide par rôle : Librairie pour Admin, Secrétaire, Comptable, et l'équipe *(fichier : `src/components/GuideContent.tsx`)*
+
+### 4. Documentation
+
+- [x] **T16** [P] — ADR-0036 *Proposé* + index *(fichiers : `docs/adr/0036-commandes-entre-eglises.md`, `docs/adr/README.md`)*
+- [x] **T17** [P] — Matrice et spécificités Librairie *(fichiers : `CLAUDE.md`, `docs/auth.md`)*
+
+### 5. Tests
+
+- [x] **T18** — `getBookshopAccess` : profils de la spec, Ministre exclu, autre église ignorée
+      *(fichier : `src/modules/bookshop/__tests__/auth.test.ts`)*
+- [x] **T19** [P] — `bookshopCards` par profil ; cohérence cartes/écrans *(fichier : `src/modules/bookshop/__tests__/space.test.ts`)*
+- [x] **T20** [P] — Navigation : « Librairie » dans Ressources selon `hasBookshop` *(fichier : `src/lib/__tests__/navigation*.test.ts`)*
+- [x] **T21** — Matrice figée et listes de modules *(fichiers : `src/core/__tests__/permissions.test.ts`, `module-routes*.test.ts`, `proxy-modules.test.ts`)*
+
+## Couverture des critères d'acceptation (lot 0)
+
+| Critère | Tâches |
+|---|---|
+| Fonction « Librairie » attribuable | T3, T13 |
+| Membre / responsable voit l'entrée (bureau et mobile) | T4, T8, T9, T18, T20 |
+| Admin / Secrétaire / Comptable la voient sans équipe | T1, T4, T18 |
+| Autres rôles : ni navigation, ni ⌘K, adresse → 404 | T4, T10, T11, T18, T20 |
+| Ministre du ministère exclu | T4, T18 |
+| Cartes selon droits ; une carte → redirection | T5, T10, T19 |
+| Retrait du département → perte d'accès | T4 (évalué à chaque requête), T18 |
+| Droits évalués dans l'église courante | T4, T18 |
+| Module désactivé → rien, adresses 404 | T1, T4, T21 |
+| Guide et matrice documentés | T15, T17 |
+
+## Vérification finale
+
+- [ ] `npm run typecheck`
+- [ ] `npm run lint`
+- [ ] `npm run lint:boundaries`
+- [ ] `npm run test`
+- [ ] `npm run openapi` sans changement (aucune route API)
+- [ ] Tous les critères d'acceptation du lot 0 satisfaits
+- [ ] PR `feat/librairie-lot0` → `feat/librairie`

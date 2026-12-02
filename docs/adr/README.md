@@ -62,6 +62,7 @@ Statuts possibles : `Proposé`, `Accepté`, `Rejeté`, `Déprécié`, `Remplacé
 | [0033](0033-architecture-information-par-metier.md) | Architecture de l'information par métier, adresses par espace et politique de redirection | Accepté |
 | [0034](0034-moteur-de-pages-partage.md) | Un moteur de pages publiques partagé entre sites d'événement et portail d'accueil | Accepté |
 | [0035](0035-jeton-delegue-hors-session.md) | Jeton délégué hors session, borné à une capacité et réévalué à chaque appel | Accepté |
+| [0036](0036-commandes-entre-eglises.md) | Commandes entre églises : un objet créé par un tenant et traité par un autre | Proposé |
 
 ## Note sur les ADR 0001–0003
 

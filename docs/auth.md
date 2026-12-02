@@ -618,6 +618,20 @@ dont est issu un suivi.
 | `rooms:reserve` | x | x | x | x | x | | | | | |
 | `rooms:manage` | x | x | | | | | | | | |
 
+#### Module `bookshop` (librairie, spec 097)
+
+| Permission | SA | Ad | Sec | Min | RD | FD | Rep | STAR | RSP | Compt |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `bookshop:view` | x | x | x | | | | | | | x |
+| `bookshop:sell` | x | x | | | | | | | | |
+| `bookshop:manage` | x | x | | | | | | | | |
+| `bookshop:treasury` | x | x | | | | | | | | x |
+| `bookshop:order` | x | x | x | | | | | | | |
+
+L'équipe (fonction de département `LIBRAIRIE`) obtient en plus, par appartenance, consulter,
+vendre et commander ; ses responsables et adjoints gèrent. Voir « Spécificités du module
+librairie » ci-dessous.
+
 #### Module `serving` (candidatures au service, spec 077)
 
 | Permission | SA | Ad | Sec | Min | RD | FD | Rep | STAR | RSP | Compt |
@@ -848,6 +862,24 @@ renommé spec 052) :
   « avance personnelle » (`createLinkedExpenseReport`, justificatif copié, ouverte à l'auteur même
   STAR), avances de budget versées au département Navette **lues** comme entrées du registre, et
   notes de frais de la Navette hors registre ajoutables par la compta
+
+**Spécificités du module librairie** (spec 097, lot 0 — réintégration d'eLib) — désactivable
+(`ENABLED_MODULES`) :
+- Entrée « Librairie » de l'espace Ressources (`/ressources/librairie`), accueil à cartes filtré
+  par **capacités** (`getBookshopAccess`, `@/modules/bookshop/auth`) ; une seule carte ⇒
+  redirection ; sans aucune capacité, ou pour un écran non autorisé ⇒ **404** (`notFound`),
+  l'existence de la librairie n'est pas révélée. La carte et la garde de l'écran lisent la même
+  table (`BOOKSHOP_SCREENS`)
+- Permissions : `bookshop:view` (SA, Ad, Sec, Compt), `bookshop:sell` et `bookshop:manage` (SA,
+  Ad), `bookshop:treasury` (SA, Ad, Compt), `bookshop:order` (SA, Ad, Sec)
+- **Équipe librairie** = membres (fiche STAR liée) d'un département de fonction `LIBRAIRIE` et ses
+  responsables/adjoints (`user_departments`), quel que soit le rôle, STAR compris (ADR-0014) :
+  l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus. **Le Ministre du
+  ministère n'y gagne rien** (contrairement à la navette). Composer ce département est une
+  décision de sécurité (accès à la caisse)
+- Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
+  réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
+  proposé) se greffent sans changer ces droits
 
 **Spécificités du module trésorerie** (spec 076) — extension de la comptabilité, désactivable
 seule (`ENABLED_MODULES`) :

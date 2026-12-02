@@ -1,12 +1,20 @@
 import Link from "next/link";
 import {
   AudioLines,
+  BookmarkCheck,
+  BookOpen,
   Camera,
+  ChartColumn,
   Headphones,
   Image as ImageIcon,
   LayoutGrid,
   Megaphone,
+  Package,
+  Receipt,
+  ShoppingCart,
   SlidersHorizontal,
+  Truck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -23,6 +31,16 @@ const CARD_ICONS: { prefix: string; icon: LucideIcon }[] = [
   { prefix: paths.audio.ecouter(), icon: Headphones },
   { prefix: paths.audio.production(), icon: AudioLines },
   { prefix: paths.audio.parametres(), icon: SlidersHorizontal },
+  // Librairie (spec 097)
+  { prefix: paths.bookshop.caisse(), icon: ShoppingCart },
+  { prefix: paths.bookshop.catalogue(), icon: BookOpen },
+  { prefix: paths.bookshop.stock(), icon: Package },
+  { prefix: paths.bookshop.ventes(), icon: Receipt },
+  { prefix: paths.bookshop.reservations(), icon: BookmarkCheck },
+  { prefix: paths.bookshop.commandes(), icon: Truck },
+  { prefix: paths.bookshop.tresorerie(), icon: Wallet },
+  { prefix: paths.bookshop.statistiques(), icon: ChartColumn },
+  { prefix: paths.bookshop.parametres(), icon: SlidersHorizontal },
 ];
 
 export function cardIcon(href: string): LucideIcon {
