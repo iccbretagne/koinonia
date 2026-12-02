@@ -1,0 +1,69 @@
+/**
+ * Vitrine publique de la librairie (spec 097, lot 5) : `/librairie/<église>`, sans connexion.
+ * Coupée par défaut ; une église inconnue ou une vitrine coupée donnent la même réponse (`null`).
+ * Le public ne voit jamais de quantité : « disponible » ou « sur commande ».
+ */
+import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
+import type { StorefrontSettingsInput } from "../schemas";
+import { readCover } from "./catalog";
+import { stockOverview } from "./stock";
+
+export async function getBookshopSettings(churchId: string) {
+  const row = await prisma.bookshopSettings.findUnique({ where: { churchId }, select: { storefrontEnabled: true, storefrontIntro: true } });
+  return { storefrontEnabled: row?.storefrontEnabled ?? false, storefrontIntro: row?.storefrontIntro ?? null };
+}
+
+export async function saveBookshopSettings(churchId: string, input: StorefrontSettingsInput, userId: string) {
+  await prisma.bookshopSettings.upsert({
+    where: { churchId },
+    create: { churchId, ...input, updatedById: userId },
+    update: { ...input, updatedById: userId },
+  });
+  await logAudit({ userId, churchId, action: "UPDATE", entityType: "BookshopSettings", entityId: churchId, details: { ...input } });
+  return getBookshopSettings(churchId);
+}
+
+/** Église dont la vitrine est active, ou `null` (même réponse pour toute raison). */
+export async function storefrontChurch(slug: string) {
+  const church = await prisma.church.findUnique({ where: { slug }, select: { id: true, name: true, slug: true, bookshopSettings: { select: { storefrontEnabled: true, storefrontIntro: true } } } });
+  if (!church?.bookshopSettings?.storefrontEnabled) return null;
+  return { id: church.id, name: church.name, slug: church.slug, intro: church.bookshopSettings.storefrontIntro };
+}
+
+export async function publicStorefront(slug: string) {
+  const church = await storefrontChurch(slug);
+  if (!church) return null;
+  const [books, stock] = await Promise.all([
+    prisma.bookshopBook.findMany({
+      where: { churchId: church.id, active: true },
+      select: { id: true, title: true, subtitle: true, author: true, category: true, price: true, isPack: true, coverKey: true },
+      orderBy: { title: "asc" },
+    }),
+    stockOverview(church.id),
+  ]);
+  const total = new Map(stock.map((s) => [s.bookId, s.total]));
+  return {
+    church,
+    books: books.map((b) => ({
+      id: b.id,
+      title: b.title,
+      subtitle: b.subtitle,
+      author: b.author,
+      category: b.category,
+      price: Number(b.price),
+      isPack: b.isPack,
+      hasCover: !!b.coverKey,
+      available: (total.get(b.id) ?? 0) > 0,
+    })),
+  };
+}
+export type BookshopStorefrontView = NonNullable<Awaited<ReturnType<typeof publicStorefront>>>;
+
+/** Couverture servie au public : vitrine active et livre actif seulement. */
+export async function publicCover(slug: string, bookId: string): Promise<Buffer | null> {
+  const church = await storefrontChurch(slug);
+  if (!church) return null;
+  const book = await prisma.bookshopBook.findFirst({ where: { id: bookId, churchId: church.id, active: true }, select: { id: true } });
+  return book ? readCover(church.id, bookId) : null;
+}

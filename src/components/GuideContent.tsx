@@ -431,6 +431,15 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
   },
 
+  {
+    name: "Réservations de la librairie",
+    description: "Librairie › Réservations : prendre une réservation au comptoir (nom, téléphone ou email, livres), voir celles arrivées par la vitrine, prévenir le client quand c'est prêt (email automatique s'il en a donné un, sinon l'appeler), puis « Remettre à la caisse » : la caisse s'ouvre avec le panier et la vente clôt la réservation. Une réservation ne bloque pas le stock ; « À commander » signale un livre manquant. Les coordonnées sont effacées 365 jours après la clôture. Les responsables activent aussi la vitrine publique (adresse /librairie/…) et son texte d'accueil.",
+    category: "Librairie",
+    screenshotTitle: "Réservations de la librairie",
+    screenshotFile: "guide-librairie-reservations.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

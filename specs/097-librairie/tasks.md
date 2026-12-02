@@ -127,3 +127,17 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L4-10** — Docs
 
 Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/librairie`.
+
+## Lot 5 — Réservations et vitrine publique
+
+- [x] **L5-1** Schéma + migration `097_bookshop_reservations` (`BookshopReservation`, lignes, `BookshopSettings`) — `prisma/`
+- [x] **L5-2** Schémas Zod (réservation comptoir, publique, mise à jour, réglages ; `reservationId` de vente) — `src/modules/bookshop/schemas.ts`
+- [x] **L5-3** Service réservations : liste, création, transitions, emails client, équipe prévenue, anonymisation — `services/reservations.ts`
+- [x] **L5-4** Remise : `createSale` passe la réservation `SERVED` dans la transaction — `services/sales.ts`
+- [x] **L5-5** Vitrine : réglages, catalogue public, couverture publique — `services/storefront.ts`
+- [x] **L5-6** Routes + contrats (équipe, réglages, publiques) ; manifeste (`routes.public`, `notificationDomains`) ; `npm run openapi`
+- [x] **L5-7** Tâche cron `bookshop-reservations` — `src/app/api/cron/route.ts`
+- [x] **L5-8** Écran Réservations + bloc Vitrine ; caisse `?reservation=` — `src/app/(auth)/ressources/librairie/`
+- [x] **L5-9** Page publique `/librairie/[churchSlug]` — `src/app/librairie/`
+- [x] **L5-10** Tests (services, routes publiques et d'équipe)
+- [x] **L5-11** Docs (CLAUDE.md, auth, database, guide) ; manifeste 0.5.0 ; vérification complète

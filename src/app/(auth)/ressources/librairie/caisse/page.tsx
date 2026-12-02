@@ -1,7 +1,7 @@
 import { signOut } from "@/lib/auth";
 import { paths } from "@/lib/paths";
 import { forgetPushDeviceOnSignOut } from "@/lib/push/sign-out";
-import { currentSession, sessionEventChoices, stockOverview, listBooks } from "@/modules/bookshop";
+import { currentSession, getReservation, sessionEventChoices, stockOverview, listBooks } from "@/modules/bookshop";
 import { requireBookshopPage } from "@/modules/bookshop/auth";
 import PosClient from "./PosClient";
 
@@ -15,8 +15,17 @@ async function switchSeller() {
   await signOut({ redirectTo: `/?next=${encodeURIComponent(paths.bookshop.caisse())}` });
 }
 
-export default async function Page() {
+/** Réservation à remettre (`?reservation=`) : de cette église et encore ouverte, sinon ignorée. */
+async function reservationToServe(churchId: string, id: string | undefined) {
+  if (!id) return null;
+  const r = await getReservation(churchId, id).catch(() => null);
+  if (!r || (r.status !== "PENDING" && r.status !== "READY")) return null;
+  return { id: r.id, label: r.customerName, lines: r.lines.map((l) => ({ bookId: l.bookId, quantity: l.quantity })) };
+}
+
+export default async function Page({ searchParams }: { readonly searchParams: Promise<{ reservation?: string }> }) {
   const { churchId, access, session: auth } = await requireBookshopPage("caisse");
+  const reservation = await reservationToServe(churchId, (await searchParams).reservation);
   const [session, books, stock, events] = await Promise.all([currentSession(churchId), listBooks(churchId, { active: true }), stockOverview(churchId), sessionEventChoices(churchId)]);
   const stockOf = new Map(stock.map((s) => [s.bookId, s.total]));
   return (
@@ -29,6 +38,7 @@ export default async function Page() {
       books={books.map((b) => ({ id: b.id, code: b.code, title: b.title, author: b.author, price: b.price, isPack: b.isPack, stock: stockOf.get(b.id) ?? 0 }))}
       switchSeller={switchSeller}
       canManage={access.manage}
+      reservation={reservation}
     />
   );
 }

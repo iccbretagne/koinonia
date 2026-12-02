@@ -2518,6 +2518,16 @@ Lot 4 (trésorerie), migration additive `20261204090000_097_bookshop_treasury` :
 - `treasury_categories.system` gagne `BOOKSHOP_IN` et `BOOKSHOP_OUT` (créées à la première
   reprise dans une église déjà initialisée).
 
+Lot 5 (réservations et vitrine), migration additive `20261205090000_097_bookshop_reservations` :
+
+- **`bookshop_reservations`** : `source` (`COUNTER`, `ONLINE`), `status` (`PENDING`, `READY`,
+  `SERVED`, `CANCELLED`), `customerName`, `email`, `phone`, `note`, `consentAt` (vitrine),
+  `readyAt`, `closedAt`, `saleId` (unique, vente de la remise), `anonymizedAt` (365 jours après
+  `closedAt`, par la tâche cron `bookshop-reservations`).
+- **`bookshop_reservation_lines`** : `bookId`, `quantity`.
+- **`bookshop_settings`** : une ligne par église, `storefrontEnabled` (coupé par défaut),
+  `storefrontIntro`.
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

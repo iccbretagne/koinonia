@@ -9,7 +9,7 @@ const { createSale, closeSession } = await import("../services/sales");
 const team = { id: "u-team", manage: false };
 const KEY = "6f1c1f3e-8a4b-4c2d-9e3f-1a2b3c4d5e6f";
 const book = { id: "b1", title: "Livre", price: 10, isPack: false, active: true, packItems: [] };
-const input = (over: object = {}) => ({ idempotencyKey: KEY, lines: [{ bookId: "b1", quantity: 2, discountPct: 0 }], payments: [{ method: "CASH" as const, amount: 20 }], buyerGender: null, buyerAge: null, buyerStar: null, note: null, ...over });
+const input = (over: object = {}) => ({ idempotencyKey: KEY, lines: [{ bookId: "b1", quantity: 2, discountPct: 0 }], payments: [{ method: "CASH" as const, amount: 20 }], buyerGender: null, buyerAge: null, buyerStar: null, note: null, reservationId: null, ...over });
 
 function stock(available: number) {
   prismaMock.bookshopReceipt.groupBy.mockResolvedValue([{ bookId: "b1", originId: "o1", _sum: { quantity: available } }]);
@@ -52,6 +52,20 @@ describe("ventes de la librairie (spec 097, lot 3)", () => {
     const data = prismaMock.bookshopSale.create.mock.calls[0][0].data;
     expect(data).toMatchObject({ sessionId: "cs1", sellerId: "u-team", total: 20 });
     expect(data.lines.create[0].allocations.create).toEqual([{ churchId: "c1", bookId: "b1", originId: "o1", quantity: 2, revenue: 20, reversePct: 30, due: 6 }]);
+  });
+
+  it("remise d'une réservation : passée « Remise » dans la transaction ; déjà close ⇒ 409", async () => {
+    stock(5);
+    prismaMock.bookshopSale.create.mockResolvedValue({ id: "s1" });
+    prismaMock.bookshopSale.findFirst.mockResolvedValue(null);
+    prismaMock.bookshopReservation.updateMany.mockResolvedValue({ count: 1 });
+    await createSale("c1", input({ reservationId: "r1" }), team).catch(() => undefined);
+    const call = prismaMock.bookshopReservation.updateMany.mock.calls[0][0];
+    expect(call.where).toEqual({ id: "r1", churchId: "c1", status: { in: ["PENDING", "READY"] } });
+    expect(call.data).toMatchObject({ status: "SERVED", saleId: "s1" });
+
+    prismaMock.bookshopReservation.updateMany.mockResolvedValue({ count: 0 });
+    await expect(createSale("c1", input({ reservationId: "r1" }), team)).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("même clé d'idempotence : la vente existante est rendue, rien n'est recréé", async () => {

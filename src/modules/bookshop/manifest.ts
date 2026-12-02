@@ -13,12 +13,14 @@ import { defineModule } from "@/core/module-registry";
  */
 export const bookshopModule = defineModule({
   name: "bookshop",
-  version: "0.4.0",
+  version: "0.5.0",
   dependsOn: ["core", "planning"],
 
   routes: {
     authenticated: [{ path: "/ressources/librairie" }],
     api: [{ path: "/api/bookshop" }],
+    // Vitrine publique (lot 5) : page sans connexion, réservation et couvertures.
+    public: [{ path: "/librairie" }, { path: "/api/bookshop/public" }],
   },
 
   permissions: {
@@ -33,4 +35,14 @@ export const bookshopModule = defineModule({
     // Commander auprès d'une église fournisseur
     "bookshop:order": ["SUPER_ADMIN", "ADMIN", "SECRETARY"],
   },
+
+  notificationDomains: [
+    {
+      key: "bookshop",
+      label: "Librairie",
+      description: "Réservations reçues depuis la vitrine publique de la librairie.",
+      defaultEmail: true,
+      visibleWith: ["bookshop:sell", "bookshop:manage"],
+    },
+  ],
 });

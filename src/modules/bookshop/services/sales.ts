@@ -349,6 +349,14 @@ export async function createSale(churchId: string, input: SaleInput, actor: Stoc
         },
         select: { id: true },
       });
+      if (input.reservationId) {
+        // Remise d'une réservation (lot 5) : prise conditionnelle, sinon rien n'est vendu.
+        const served = await tx.bookshopReservation.updateMany({
+          where: { id: input.reservationId, churchId, status: { in: ["PENDING", "READY"] } },
+          data: { status: "SERVED", saleId: sale.id, closedAt: new Date() },
+        });
+        if (served.count !== 1) throw new ApiError(409, "Réservation déjà remise ou annulée");
+      }
       return sale.id;
     });
   } catch (e) {
@@ -358,7 +366,7 @@ export async function createSale(churchId: string, input: SaleInput, actor: Stoc
     }
     throw e;
   }
-  await logAudit({ userId: actor.id, churchId, action: "CREATE", entityType: "BookshopSale", entityId: saleId, details: { total: fromCents(totalCents), lines: input.lines, payments: input.payments } });
+  await logAudit({ userId: actor.id, churchId, action: "CREATE", entityType: "BookshopSale", entityId: saleId, details: { total: fromCents(totalCents), lines: input.lines, payments: input.payments, reservationId: input.reservationId } });
   return getSale(churchId, saleId);
 }
 
