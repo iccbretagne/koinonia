@@ -597,3 +597,88 @@ anti-rebond que le lecteur de QR de la billetterie. Saisie manuelle du code touj
 
 Services (envoi, prise conditionnelle, fenêtre de 24 h, purge), routes (gardes), lecture des codes
 (validation EAN, anti-rebond).
+
+---
+
+# Lot 7 — Partage du catalogue et commandes entre églises
+
+## Vérification de conformité (constitution)
+
+- [x] ADR-0036 **accepté** à ce plan (objet à deux églises qui font foi, chacune pour son côté)
+- [x] Migration additive (`097_bookshop_orders`) ; `bookshop_sales.sessionId` devient facultatif
+  (une remise de commande n'a pas de session de caisse)
+- [x] Gardes : côté invité `requireBookshop("order", église invitée de la commande)` + partage
+  actif pour créer/envoyer ; côté fournisseur `requireBookshop("manage", église fournisseur de la
+  commande)`. Le catalogue partagé est lu sous la garde de l'église **invitée** et du partage :
+  aucune évaluation de droits dans l'église fournisseur (non-contamination, ADR-0010)
+- [x] Données personnelles par côté : nom complet et téléphone jamais sélectionnés côté
+  fournisseur (`label` « Marie D. » seulement)
+
+## Modèle de données
+
+- **`BookshopCatalogShare`** : `supplierChurchId`, `clientChurchId` (unique ensemble),
+  `createdById`, `revokedAt?`, `revokedById?`. Redonner un partage révoqué le réactive.
+- **`BookshopSettings.lowStockThreshold`** (Int, 3 par défaut) : seuil unique « stock faible ».
+- **`BookshopOrder`** : `supplierChurchId`, `clientChurchId`, `status` (`DRAFT`, `SENT`,
+  `RECEIVED`, `PREPARING`, `READY`, `DELIVERED`, `SETTLED`, `CANCELLED`), `note`, `createdById`,
+  dates de chaque étape, `closedAt`, `saleId` (unique, vente de la remise), `settledMethod`,
+  `anonymizedAt`.
+- **`BookshopOrderBag`** (sachet) : `fullName`, `phone` (côté invité), `label` (« Marie D. »,
+  seul champ lu par le fournisseur), `position`.
+- **`BookshopOrderLine`** : `bagId`, `bookId` (livre du fournisseur), `quantity`, `unavailable`.
+- **`BookshopSale.clientChurchId?`** : église cliente d'une vente de commande.
+
+## Règles
+
+- Créer, modifier (brouillon seulement) ou envoyer : partage actif, livres actifs du fournisseur.
+  Annuler : invité, tant que la commande n'est pas « Prête ».
+- Fournisseur : Reçue → En préparation (lignes « Indisponible », quantité par ligne) → Prête
+  (notifie l'invité, indisponibilités comprises) → Remise : **une vente** dans l'église
+  fournisseur (`createOrderSale`, même allocation et sommes dues que toute vente, idempotente par
+  `order:<id>`, sans session, sans règlement) → Réglée : un règlement (moyen) égal au total est
+  ajouté à la vente, ce qui l'intègre à la trésorerie de la librairie.
+- Révocation du partage : plus de nouvelle commande ni d'envoi ; les commandes envoyées restent
+  traitables.
+- Disponibilité indicative : `> seuil` disponible, `1..seuil` stock faible, `0` sur commande ;
+  jamais la quantité.
+- Notifications (domaine `bookshop`, sans nom) : commande envoyée → équipe du fournisseur (à
+  défaut Admins) ; partage donné → Admins de l'invité ; prête et remise → auteur et équipe de
+  l'invité.
+- Purge : commandes closes (Réglée, Annulée) depuis 365 jours anonymisées (nom, téléphone,
+  libellé) par la tâche cron quotidienne de la librairie.
+
+## API
+
+| Route | Méthodes | Garde |
+|---|---|---|
+| `/api/bookshop/shares` | GET, POST (donner) | `manage` (église courante, fournisseur) |
+| `/api/bookshop/shares/[id]` | DELETE (retirer) | `manage` (église fournisseur du partage) |
+| `/api/bookshop/catalogs` | GET (fournisseurs ouverts à l'église courante) | `order` |
+| `/api/bookshop/catalogs/[supplierId]` | GET (catalogue, disponibilité indicative) | `order` + partage actif |
+| `/api/bookshop/catalogs/[supplierId]/covers/[bookId]` | GET | `order` + partage actif |
+| `/api/bookshop/orders` | GET (mes commandes), POST (brouillon) | `order` |
+| `/api/bookshop/orders/[id]` | GET, PUT (brouillon), PATCH (`send`, `cancel`) | `order`, église invitée de la commande |
+| `/api/bookshop/orders/incoming` | GET (commandes reçues) | `manage` |
+| `/api/bookshop/orders/[id]/supply` | GET, PATCH (`receive`, `prepare`, `unavailable`, `ready`, `deliver`, `settle`) | `manage`, église fournisseur de la commande |
+
+Le seuil se règle avec la vitrine (`PUT /api/bookshop/settings`).
+
+## UI
+
+Écran `commandes/` (lot 0, gardé `manage || order`), en onglets selon les capacités : **Commander**
+(`order` : catalogues partagés, composition par sachets, mes commandes), **Reçues** (`manage` :
+file, détail, gestes du cycle), **Partages** (`manage` : églises invitées, seuil).
+
+## Décisions & alternatives écartées
+
+- Routes séparées par côté plutôt qu'une garde qui devine le côté : un compte Admin des deux
+  églises agit sans ambiguïté, et l'église de chaque côté est lue sur la commande.
+- Vente sans session plutôt qu'exiger une caisse ouverte pour remettre une commande : la remise a
+  lieu hors des heures de caisse ; le règlement arrive plus tard.
+- Pas de copie de la commande dans l'autre église (ADR-0036).
+
+## Tests
+
+Disponibilité indicative ; libellé « Prénom I. » ; cycle et transitions interdites ; partage
+révoqué ; données personnelles absentes du côté fournisseur ; remise = vente (allocation, client),
+règlement ; gardes des routes (église de chaque côté, non-contamination) ; anonymisation.

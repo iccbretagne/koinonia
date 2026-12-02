@@ -659,9 +659,21 @@ renommé spec 052) :
   (envoyé à la caisse et enregistré en base, `bookshop_baskets` ; la caisse l'interroge toutes les
   3 s et le **prend** par prise conditionnelle, une seule caisse ; plus proposé après 24 h, supprimé
   après 7 jours), **Stock** (par origine) et **Réception** (route du lot 1, relecture inchangée)
+- Lot 7 (commandes entre églises, [ADR-0036](docs/adr/0036-commandes-entre-eglises.md), accepté) :
+  la librairie fournisseur (`manage`) **partage son catalogue** avec une église invitée (octroi
+  dirigé, journalisé, révocable, Admins de l'invitée prévenus) et règle un **seuil unique** de
+  stock faible. L'invitée (`order` : Admin, Secrétaire, son équipe Librairie — sans librairie
+  propre) lit le catalogue actif avec une disponibilité **indicative** (jamais de quantité,
+  d'origine, de vente ni de trésorerie), sous la garde de **sa** église : aucun droit évalué chez
+  le fournisseur. Elle compose par **sachets** (nom complet et téléphone **restent chez elle** ;
+  le fournisseur ne lit que « Marie D. »), envoie, annule tant que ce n'est pas « Prête ». Routes
+  propres à chaque côté (`/orders/[id]` invitée, `/orders/[id]/supply` fournisseur), église lue sur
+  la commande. Reçue → En préparation (indisponibles) → Prête → **Remise = une vente** chez le
+  fournisseur (`createOrderSale`, sans session ni règlement, `clientChurchId`) → Réglée (règlement
+  ajouté, repris par la trésorerie de la librairie). Commandes closes anonymisées après 365 jours
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
-  proposé) se greffent sans changer ces droits
+  accepté) se greffent sans changer ces droits
 
 **Spécificités du module trésorerie** (spec 076) — extension de la comptabilité, désactivable
 seule (`ENABLED_MODULES`) :

@@ -1,6 +1,6 @@
 # ADR-0036 — Commandes entre églises : un objet créé par un tenant et traité par un autre
 
-- **Statut** : Proposé (rédigé au lot 0 de la spec 097, à accepter au plan du lot 7)
+- **Statut** : Accepté (plan du lot 7 de la spec 097, 2026-12-02)
 - **Date** : 2026-12-02
 
 ## Contexte
@@ -28,8 +28,9 @@ fidèles de l'église invitée (nom, téléphone, pour la distribution des sache
 3. **Une commande a deux côtés, et chaque côté a son église qui fait foi.** Le côté invité
    (brouillon, envoi, annulation avant « Prête ») est évalué dans l'église invitée ; le côté
    fournisseur (réception, préparation, indisponibilités, remise, règlement) dans l'église
-   fournisseur. La garde du module (`requireBookshopOrderAccess`) détermine le côté de
-   l'appelant à partir de la commande, jamais du contexte d'église affiché.
+   fournisseur. Chaque route est propre à un côté (`/orders/…` pour l'invité,
+   `/orders/…/supply` pour le fournisseur) et sa garde évalue l'église **de ce côté, lue sur la
+   commande**, jamais le contexte d'église affiché.
 4. **Données personnelles réparties par côté.** Le détail nominatif complet (nom, téléphone)
    reste stocké et lisible **dans l'église invitée seulement**. Le fournisseur ne reçoit que les
    quantités par titre et, par sachet, le prénom et l'initiale du nom. Ces libellés suivent la

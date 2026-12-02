@@ -218,8 +218,9 @@ export async function anonymizeReservations(now = new Date()) {
   return { anonymized: res.count };
 }
 
-/** Tâche cron quotidienne de la librairie : anonymisation des réservations, purge des paniers. */
+/** Tâche cron quotidienne de la librairie : anonymisation des réservations et commandes, purge des paniers. */
 export async function runBookshopMaintenance(now = new Date()) {
-  return { ...(await anonymizeReservations(now)), ...(await purgeBaskets(now)) };
+  const { anonymizeOrders } = await import("./orders");
+  return { ...(await anonymizeReservations(now)), ...(await purgeBaskets(now)), ...(await anonymizeOrders(now)) };
 }
 
