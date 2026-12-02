@@ -12,12 +12,20 @@ const svc = {
   createReceipt: vi.fn(),
   bookChurchId: vi.fn(),
   getBook: vi.fn(),
+  saleChurchId: vi.fn(),
+  sessionChurchId: vi.fn(),
+  createSale: vi.fn(),
+  refundSale: vi.fn(),
+  validateSession: vi.fn(),
 };
 vi.mock("@/modules/bookshop", () => svc);
 
 const adjReview = await import("../adjustments/[id]/route");
 const adjustments = await import("../adjustments/route");
 const book = await import("../books/[id]/route");
+const sales = await import("../sales/route");
+const refund = await import("../sales/[id]/refund/route");
+const validate = await import("../sessions/[id]/validate/route");
 
 const ok = (manage: boolean) => ({ session: { user: { id: "u1" } }, churchId: "church-obj", access: { view: true, sell: true, manage } });
 const req = (body?: unknown, method = "POST") => new Request("http://x/api/bookshop", { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
@@ -55,5 +63,26 @@ describe("routes de la librairie (spec 097, lot 1)", () => {
     expect(requireCurrentBookshop).toHaveBeenCalledWith(["sell", "manage"]);
     expect(svc.declareAdjustment).toHaveBeenCalledWith("church-obj", expect.objectContaining({ delta: -1 }), { id: "u1", manage: false });
     expect((await adjustments.POST(req({ bookId: "b1", originId: "o1", delta: 0, reason: "DAMAGE" }))).status).toBe(400);
+  });
+
+  it("vente : équipe ou gestion dans l'église courante, vendeur = compte connecté ; règlements validés", async () => {
+    requireCurrentBookshop.mockResolvedValue(ok(false));
+    svc.createSale.mockResolvedValue({ id: "s1" });
+    const body = { idempotencyKey: "6f1c1f3e-8a4b-4c2d-9e3f-1a2b3c4d5e6f", lines: [{ bookId: "b1", quantity: 1 }], payments: [{ method: "CASH", amount: 10 }] };
+    expect((await sales.POST(req(body))).status).toBe(201);
+    expect(requireCurrentBookshop).toHaveBeenCalledWith(["sell", "manage"]);
+    expect(svc.createSale).toHaveBeenCalledWith("church-obj", expect.objectContaining({ idempotencyKey: body.idempotencyKey }), { id: "u1", manage: false });
+    expect((await sales.POST(req({ ...body, payments: [] }))).status).toBe(400);
+    expect((await sales.POST(req({ ...body, idempotencyKey: "pas-un-uuid" }))).status).toBe(400);
+  });
+
+  it("avoir et validation : église de l'objet ; validation réservée à la gestion", async () => {
+    svc.saleChurchId.mockResolvedValue(null);
+    expect((await refund.POST(req({ idempotencyKey: "6f1c1f3e-8a4b-4c2d-9e3f-1a2b3c4d5e6f", lines: [{ lineId: "l1", quantity: 1 }], method: "CASH" }), ctx("x"))).status).toBe(404);
+    svc.sessionChurchId.mockResolvedValue("church-obj");
+    requireBookshop.mockResolvedValue(ok(true));
+    svc.validateSession.mockResolvedValue({ id: "cs1", status: "VALIDATED" });
+    expect((await validate.POST(req(), ctx("cs1"))).status).toBe(200);
+    expect(requireBookshop).toHaveBeenCalledWith("manage", "church-obj");
   });
 });

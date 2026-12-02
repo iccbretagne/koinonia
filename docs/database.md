@@ -2472,7 +2472,7 @@ créneau, sans message au candidat. Elle envoie aussi les rappels d'entretien de
 ### Module Librairie (`bookshop`)
 
 Spec 097, lot 1. Migration additive `20261202180000_097_bookshop_catalog`. Le stock n'est jamais
-stocké : par livre et par origine, Σ réceptions + Σ ajustements `APPLIED` (− ventes, lot 3).
+stocké : par livre et par origine, Σ réceptions + Σ ajustements `APPLIED` − allocations de vente (avoirs compris, lot 3).
 
 - **`bookshop_origins`** : origine du stock (`OWN` fonds propre, `CONSIGNMENT` dépôt-vente), nom
   unique par église, `reversePct` (part due à l'origine), `priority` (1 = vendue en premier),
@@ -2488,6 +2488,23 @@ stocké : par livre et par origine, Σ réceptions + Σ ajustements `APPLIED` (�
   `CORRECTION`), `status` (`PENDING`, `APPLIED`, `REJECTED`), déclarant et relecteur.
 - **`bookshop_publisher_sites`** : boutique en ligne d'un éditeur (`publisher` unique par église,
   `url` https, `engine` `shopify`, `active`), interrogée par la recherche ISBN.
+
+
+Lot 3 (caisse), migration additive `20261203090000_097_bookshop_sales` :
+
+- **`bookshop_cash_sessions`** : session de caisse (`status` `OPEN`/`CLOSED`/`VALIDATED`,
+  `openingCash`, `countedCash`, `expectedCash`, `discrepancy` + motif, événement facultatif).
+  `openChurchId` (unique, nul hors session ouverte) garantit **une seule session ouverte** par
+  église.
+- **`bookshop_sales`** : vente ou avoir (`refundOfId`), immuable, `sellerId`, `total`,
+  `idempotencyKey` unique par église, typologie anonyme de l'acheteur (`buyerGender`,
+  `buyerAge`, `buyerStar`).
+- **`bookshop_sale_lines`** : livre ou pack, `quantity` (négative pour un avoir,
+  `refundOfLineId`), `unitPrice`, `discountPct`, `total`.
+- **`bookshop_sale_allocations`** : répartition d'une ligne par (livre, origine, part) :
+  `quantity`, `revenue`, `reversePct` et `due` figés ; leur somme est déduite du stock.
+- **`bookshop_sale_payments`** : règlements (`CASH`, `CARD`, `WERO`, `CHECK`, `TRANSFER`,
+  `OTHER`), somme = total au centime.
 
 ## Seed (données initiales)
 

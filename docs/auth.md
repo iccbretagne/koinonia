@@ -884,6 +884,14 @@ renommé spec 052) :
   passent par `requireBookshop(capacité, église)` : 404 sans aucune capacité, 403 si la capacité
   manque ; l'église qui fait foi est celle de l'objet. Recherche ISBN par `safeFetchJson` (garde
   SSRF), suggestions jamais enregistrées d'office
+- Lot 3 (caisse) : **une session de caisse ouverte** par église (fond de caisse, événement
+  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » déconnecte et
+  ramène à la caisse). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
+  exemplaires sont pris par priorité d'origine puis réceptions les plus anciennes, sous verrou,
+  avec la part due figée par allocation (`bookshop_sale_allocations`). Une erreur se corrige par
+  un **avoir** : l'équipe dans la session ouverte, un responsable (`manage`) aussi sur une
+  session passée. Clôture par l'équipe (écart d'espèces ⇒ motif), validation de la journée par
+  un responsable
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
   proposé) se greffent sans changer ces droits

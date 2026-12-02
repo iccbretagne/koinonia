@@ -39,3 +39,5 @@ export {
   type StockActor,
 } from "./services/stock";
 export { lookupBook, parseIsbn, type BookSuggestion } from "./services/lookup";
+export * from "./services/sales";
+export { prorateCents, pickOrigins, allocateLine, allocateRefund, lineTotalCents } from "./services/allocation";

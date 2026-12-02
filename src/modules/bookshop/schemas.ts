@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BookshopAdjustmentReason, BookshopOriginKind } from "@/generated/prisma/enums";
+import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopOriginKind, BookshopPaymentMethod } from "@/generated/prisma/enums";
 
 /**
  * Schémas purs de la librairie (spec 097), partagés par les contrats d'API (ADR-0023) et les
@@ -135,3 +135,62 @@ export const publisherSiteInputSchema = z.object({
 });
 export const publisherSiteUpdateSchema = publisherSiteInputSchema.partial();
 export type PublisherSiteInput = z.infer<typeof publisherSiteInputSchema>;
+
+// ─── Caisse (lot 3) ───────────────────────────────────────────────────────────
+
+export const PAYMENT_METHODS = ["CASH", "CARD", "WERO", "CHECK", "TRANSFER", "OTHER"] as const satisfies readonly BookshopPaymentMethod[];
+export const PAYMENT_METHOD_LABEL: Record<BookshopPaymentMethod, string> = {
+  CASH: "Espèces",
+  CARD: "Carte",
+  WERO: "Wero",
+  CHECK: "Chèque",
+  TRANSFER: "Virement",
+  OTHER: "Autre",
+};
+export const BUYER_GENDERS = ["FEMALE", "MALE"] as const satisfies readonly BookshopBuyerGender[];
+export const BUYER_GENDER_LABEL: Record<BookshopBuyerGender, string> = { FEMALE: "Femme", MALE: "Homme" };
+export const BUYER_AGES = ["UNDER_18", "AGE_18_25", "AGE_26_35", "AGE_36_50", "AGE_51_65", "OVER_65"] as const satisfies readonly BookshopBuyerAge[];
+export const BUYER_AGE_LABEL: Record<BookshopBuyerAge, string> = {
+  UNDER_18: "Moins de 18 ans",
+  AGE_18_25: "18–25 ans",
+  AGE_26_35: "26–35 ans",
+  AGE_36_50: "36–50 ans",
+  AGE_51_65: "51–65 ans",
+  OVER_65: "Plus de 65 ans",
+};
+
+const payments = z
+  .array(z.object({ method: z.enum(PAYMENT_METHODS), amount: euros.refine((v) => v > 0, "Montant positif attendu") }))
+  .min(1, "Au moins un règlement")
+  .max(6);
+
+export const sessionOpenSchema = z.object({
+  openingCash: euros,
+  eventId: id.nullish().transform((v) => v ?? null),
+});
+export const sessionCloseSchema = z.object({ countedCash: euros, reason: optionalText(500) });
+
+export const saleInputSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  lines: z
+    .array(z.object({ bookId: id, quantity: z.number().int().min(1).max(999), discountPct: percent.default(0) }))
+    .min(1, "Panier vide")
+    .max(100),
+  payments,
+  buyerGender: z.enum(BUYER_GENDERS).nullish().transform((v) => v ?? null),
+  buyerAge: z.enum(BUYER_AGES).nullish().transform((v) => v ?? null),
+  buyerStar: z.boolean().nullish().transform((v) => v ?? null),
+  note: optionalText(500),
+});
+
+export const refundInputSchema = z.object({
+  idempotencyKey: z.string().uuid(),
+  lines: z.array(z.object({ lineId: id, quantity: z.number().int().min(1).max(999) })).min(1).max(100),
+  method: z.enum(PAYMENT_METHODS),
+  note: optionalText(500),
+});
+
+export type SessionOpenInput = z.infer<typeof sessionOpenSchema>;
+export type SessionCloseInput = z.infer<typeof sessionCloseSchema>;
+export type SaleInput = z.infer<typeof saleInputSchema>;
+export type RefundInput = z.infer<typeof refundInputSchema>;
