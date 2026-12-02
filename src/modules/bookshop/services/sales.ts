@@ -44,9 +44,9 @@ async function sessionTotals(sessionIds: string[]) {
   ]);
   const out = new Map<string, { sales: number; revenue: number; byMethod: Record<string, number> }>();
   for (const id of sessionIds) out.set(id, { sales: 0, revenue: 0, byMethod: {} });
-  for (const s of sales) Object.assign(out.get(s.sessionId)!, { sales: s._count._all, revenue: n(s._sum.total) });
+  for (const s of sales) Object.assign(out.get(s.sessionId!)!, { sales: s._count._all, revenue: n(s._sum.total) });
   for (const p of payments) {
-    const t = out.get(p.sale.sessionId)!;
+    const t = out.get(p.sale.sessionId!)!;
     t.byMethod[p.method] = fromCents(toCents(t.byMethod[p.method] ?? 0) + toCents(n(p.amount)));
   }
   return out;
@@ -276,22 +276,15 @@ const allocationData = (churchId: string, a: Allocation) => ({
   due: fromCents(a.due),
 });
 
-/**
- * Vente : vendeur = compte connecté, session ouverte de l'église, règlements = total au centime.
- * Renvoyée deux fois (même `idempotencyKey`), elle n'est enregistrée qu'une fois.
- */
-export async function createSale(churchId: string, input: SaleInput, actor: StockActor) {
-  const already = await existingSale(churchId, input.idempotencyKey);
-  if (already) return already;
-  const session = await openSessionOf(churchId);
-
-  const ids = [...new Set(input.lines.map((l) => l.bookId))];
+/** Lignes d'une vente : livres actifs de l'église, prix catalogue, composants d'un pack. */
+async function prepareLines(churchId: string, input: { bookId: string; quantity: number; discountPct: number }[]) {
+  const ids = [...new Set(input.map((l) => l.bookId))];
   const books = await prisma.bookshopBook.findMany({
     where: { id: { in: ids }, churchId },
     select: { id: true, title: true, price: true, isPack: true, active: true, packItems: { select: { bookId: true, quantity: true, book: { select: { price: true } } } } },
   });
   const byId = new Map(books.map((b) => [b.id, b]));
-  const lines = input.lines.map((l) => {
+  const lines = input.map((l) => {
     const b = byId.get(l.bookId);
     if (!b) throw new ApiError(400, "Livre introuvable dans le catalogue");
     if (!b.active) throw new ApiError(409, `« ${b.title} » est retiré du catalogue`);
@@ -301,53 +294,82 @@ export async function createSale(churchId: string, input: SaleInput, actor: Stoc
       : [{ bookId: b.id, perUnit: 1, weight: 1 }];
     return { ...l, book: b, unitPrice: n(b.price), cents: lineTotalCents(n(b.price), l.quantity, l.discountPct), components };
   });
-  const totalCents = lines.reduce((a, l) => a + l.cents, 0);
+  return { books, lines, totalCents: lines.reduce((a, l) => a + l.cents, 0) };
+}
+type Prepared = Awaited<ReturnType<typeof prepareLines>>;
+
+/**
+ * Écrit une vente sous verrou des livres : exemplaires pris par priorité d'origine, part due
+ * figée par allocation. `data` porte le reste (session, vendeur, règlements, client…).
+ */
+async function writeSale(
+  tx: Prisma.TransactionClient,
+  churchId: string,
+  { books, lines, totalCents }: Prepared,
+  data: Omit<Prisma.BookshopSaleUncheckedCreateInput, "churchId" | "total" | "lines">
+) {
+  const componentIds = lines.flatMap((l) => l.components.map((c) => c.bookId));
+  await lockBooks(tx, componentIds);
+  const { stock, consume } = await originStock(tx, churchId, [...new Set(componentIds)]);
+  const planned = lines.map((l) => {
+    try {
+      const allocs = allocateLine(l.cents, l.quantity, l.components, stock);
+      consume(allocs);
+      return allocs;
+    } catch (e) {
+      if (e instanceof InsufficientStock) {
+        const title = books.find((b) => b.id === e.bookId)?.title ?? l.book.title;
+        throw new ApiError(409, `Stock insuffisant : « ${title} » (${Math.max(0, e.available)} en stock)`);
+      }
+      throw e;
+    }
+  });
+  return tx.bookshopSale.create({
+    data: {
+      ...data,
+      churchId,
+      total: fromCents(totalCents),
+      lines: {
+        create: lines.map((l, i) => ({
+          bookId: l.bookId,
+          quantity: l.quantity,
+          unitPrice: l.unitPrice,
+          discountPct: l.discountPct,
+          total: fromCents(l.cents),
+          allocations: { create: planned[i].map((a) => allocationData(churchId, a)) },
+        })),
+      },
+    },
+    select: { id: true },
+  });
+}
+
+/**
+ * Vente : vendeur = compte connecté, session ouverte de l'église, règlements = total au centime.
+ * Renvoyée deux fois (même `idempotencyKey`), elle n'est enregistrée qu'une fois.
+ */
+export async function createSale(churchId: string, input: SaleInput, actor: StockActor) {
+  const already = await existingSale(churchId, input.idempotencyKey);
+  if (already) return already;
+  const session = await openSessionOf(churchId);
+
+  const prepared = await prepareLines(churchId, input.lines);
+  const { totalCents } = prepared;
   const paid = input.payments.reduce((a, p) => a + toCents(p.amount), 0);
   if (paid !== totalCents) throw new ApiError(400, `Les règlements (${fromCents(paid).toFixed(2)} €) ne font pas le total (${fromCents(totalCents).toFixed(2)} €)`);
 
-  const componentIds = lines.flatMap((l) => l.components.map((c) => c.bookId));
   let saleId: string;
   try {
     saleId = await prisma.$transaction(async (tx) => {
-      await lockBooks(tx, componentIds);
-      const { stock, consume } = await originStock(tx, churchId, [...new Set(componentIds)]);
-      const planned = lines.map((l) => {
-        try {
-          const allocs = allocateLine(l.cents, l.quantity, l.components, stock);
-          consume(allocs);
-          return allocs;
-        } catch (e) {
-          if (e instanceof InsufficientStock) {
-            const title = books.find((b) => b.id === e.bookId)?.title ?? l.book.title;
-            throw new ApiError(409, `Stock insuffisant : « ${title} » (${Math.max(0, e.available)} en stock)`);
-          }
-          throw e;
-        }
-      });
-      const sale = await tx.bookshopSale.create({
-        data: {
-          churchId,
-          sessionId: session.id,
-          sellerId: actor.id,
-          total: fromCents(totalCents),
-          idempotencyKey: input.idempotencyKey,
-          buyerGender: input.buyerGender,
-          buyerAge: input.buyerAge,
-          buyerStar: input.buyerStar,
-          note: input.note,
-          lines: {
-            create: lines.map((l, i) => ({
-              bookId: l.bookId,
-              quantity: l.quantity,
-              unitPrice: l.unitPrice,
-              discountPct: l.discountPct,
-              total: fromCents(l.cents),
-              allocations: { create: planned[i].map((a) => allocationData(churchId, a)) },
-            })),
-          },
-          payments: { create: input.payments.map((p) => ({ method: p.method, amount: p.amount })) },
-        },
-        select: { id: true },
+      const sale = await writeSale(tx, churchId, prepared, {
+        sessionId: session.id,
+        sellerId: actor.id,
+        idempotencyKey: input.idempotencyKey,
+        buyerGender: input.buyerGender,
+        buyerAge: input.buyerAge,
+        buyerStar: input.buyerStar,
+        note: input.note,
+        payments: { create: input.payments.map((p) => ({ method: p.method, amount: p.amount })) },
       });
       if (input.reservationId) {
         // Remise d'une réservation (lot 5) : prise conditionnelle, sinon rien n'est vendu.
@@ -368,6 +390,41 @@ export async function createSale(churchId: string, input: SaleInput, actor: Stoc
   }
   await logAudit({ userId: actor.id, churchId, action: "CREATE", entityType: "BookshopSale", entityId: saleId, details: { total: fromCents(totalCents), lines: input.lines, payments: input.payments, reservationId: input.reservationId } });
   return getSale(churchId, saleId);
+}
+
+/**
+ * Remise d'une commande d'église (lot 7, ADR-0036) : une vente dans l'église fournisseur, sans
+ * session ni règlement (le règlement vient à « Réglée »), l'église cliente en client. Même
+ * allocation et mêmes sommes dues que toute vente. `inTx` passe la commande « Remise » dans la
+ * même transaction ; idempotente par `order:<id>`.
+ */
+export async function createOrderSale(
+  churchId: string,
+  order: { id: string; clientChurchId: string; clientName: string; lines: { bookId: string; quantity: number }[] },
+  userId: string,
+  inTx: (tx: Prisma.TransactionClient, saleId: string) => Promise<void>
+) {
+  const prepared = await prepareLines(churchId, order.lines.map((l) => ({ ...l, discountPct: 0 })));
+  const saleId = await prisma.$transaction(async (tx) => {
+    const sale = await writeSale(tx, churchId, prepared, {
+      sellerId: userId,
+      clientChurchId: order.clientChurchId,
+      idempotencyKey: `order:${order.id}`,
+      note: `Commande d'église — ${order.clientName}`.slice(0, 500),
+    });
+    await inTx(tx, sale.id);
+    return sale.id;
+  });
+  await logAudit({ userId, churchId, action: "CREATE", entityType: "BookshopSale", entityId: saleId, details: { total: fromCents(prepared.totalCents), orderId: order.id, clientChurchId: order.clientChurchId } });
+  return { saleId, total: fromCents(prepared.totalCents) };
+}
+
+/** Règlement d'une vente de commande (lot 7) : un règlement égal au total. */
+export async function settleOrderSale(tx: Prisma.TransactionClient, saleId: string, method: Prisma.BookshopSalePaymentCreateManyInput["method"]) {
+  const sale = await tx.bookshopSale.findUnique({ where: { id: saleId }, select: { total: true, _count: { select: { payments: true } } } });
+  if (!sale) throw new ApiError(404, "Vente introuvable");
+  if (sale._count.payments) throw new ApiError(409, "Vente déjà réglée");
+  await tx.bookshopSalePayment.create({ data: { saleId, method, amount: sale.total } });
 }
 
 /**

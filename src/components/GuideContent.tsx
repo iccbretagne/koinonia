@@ -449,6 +449,15 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 
+  {
+    name: "Commandes entre églises",
+    description: "Librairie › Commandes. Église invitée (Admin, Secrétaire, équipe Librairie) : onglet Commander, « Nouvelle commande » auprès d'une librairie qui vous partage son catalogue, un sachet par fidèle (nom complet, téléphone facultatif, livres) ; enregistrez le brouillon puis « Envoyer à la librairie ». La librairie ne reçoit que le prénom et l'initiale du nom. Vous êtes prévenu quand la commande est prête (avec ses indisponibilités) puis remise ; annulation possible tant qu'elle n'est pas prête. Librairie fournisseur (responsables) : onglet Reçues pour marquer reçue, préparer, déclarer des indisponibilités, marquer prête, remettre (une vente est enregistrée) puis réglée ; onglet Partages pour ouvrir ou retirer votre catalogue à une église et régler le seuil « stock faible ».",
+    category: "Librairie",
+    screenshotTitle: "Commandes entre églises",
+    screenshotFile: "guide-librairie-commandes.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

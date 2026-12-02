@@ -314,6 +314,8 @@ export const reservationQuerySchema = z.object({ status: z.enum(RESERVATION_STAT
 export const storefrontSettingsSchema = z.object({
   storefrontEnabled: z.boolean(),
   storefrontIntro: optionalText(2000),
+  /** Lot 7 : seuil unique « stock faible » montré aux églises invitées. */
+  lowStockThreshold: z.number().int().min(0).max(1000).optional(),
 });
 export type StorefrontSettingsInput = z.infer<typeof storefrontSettingsSchema>;
 
@@ -325,4 +327,71 @@ export const basketLinesSchema = z
   .max(100);
 export const basketInputSchema = z.object({ lines: basketLinesSchema });
 export type BasketInput = z.infer<typeof basketInputSchema>;
+
+// ─── Lot 7 : partage du catalogue et commandes entre églises (ADR-0036) ───────
+
+export const ORDER_STATUSES = ["DRAFT", "SENT", "RECEIVED", "PREPARING", "READY", "DELIVERED", "SETTLED", "CANCELLED"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  DRAFT: "Brouillon",
+  SENT: "Envoyée",
+  RECEIVED: "Reçue",
+  PREPARING: "En préparation",
+  READY: "Prête",
+  DELIVERED: "Remise à l'église",
+  SETTLED: "Réglée",
+  CANCELLED: "Annulée",
+};
+/** Statuts où l'église invitée peut encore annuler. */
+export const ORDER_CANCELLABLE: readonly OrderStatus[] = ["DRAFT", "SENT", "RECEIVED", "PREPARING"];
+export const ORDER_RETENTION_DAYS = 365;
+
+export type Availability = "available" | "low" | "on_order";
+export const AVAILABILITY_LABEL: Record<Availability, string> = { available: "Disponible", low: "Stock faible", on_order: "Sur commande" };
+
+/** Disponibilité indicative : jamais la quantité (seuil unique du fournisseur). */
+export function availabilityOf(stock: number, threshold: number): Availability {
+  if (stock <= 0) return "on_order";
+  return stock <= threshold ? "low" : "available";
+}
+
+/** Libellé lu par le fournisseur : prénom et initiale du nom (« Marie D. »). */
+export function bagLabel(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "Sachet";
+  const first = parts[0].slice(0, 40);
+  const last = parts.length > 1 ? parts[parts.length - 1] : "";
+  return last ? `${first} ${last[0].toUpperCase()}.` : first;
+}
+
+export const shareInputSchema = z.object({ clientChurchId: id });
+
+export const orderInputSchema = z.object({
+  supplierChurchId: id,
+  note: optionalText(1000),
+  bags: z
+    .array(
+      z.object({
+        fullName: z.string().trim().min(1, "Nom du fidèle requis").max(200),
+        phone: z.string().trim().max(40).nullish().transform((v) => v || null),
+        lines: z.array(z.object({ bookId: id, quantity: z.number().int().min(1).max(99) })).min(1, "Sachet vide").max(50),
+      })
+    )
+    .min(1, "Au moins un sachet")
+    .max(200),
+});
+export type OrderInput = z.infer<typeof orderInputSchema>;
+export const orderUpdateSchema = orderInputSchema.omit({ supplierChurchId: true });
+export type OrderUpdate = z.infer<typeof orderUpdateSchema>;
+
+export const orderClientActionSchema = z.object({ action: z.enum(["send", "cancel"]) });
+export const orderSupplyActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("receive") }),
+  z.object({ action: z.literal("prepare") }),
+  z.object({ action: z.literal("unavailable"), lines: z.array(z.object({ lineId: id, unavailable: z.number().int().min(0).max(99) })).min(1).max(2000) }),
+  z.object({ action: z.literal("ready") }),
+  z.object({ action: z.literal("deliver") }),
+  z.object({ action: z.literal("settle"), method: z.enum(PAYMENT_METHODS) }),
+]);
+export type OrderSupplyAction = z.infer<typeof orderSupplyActionSchema>;
 

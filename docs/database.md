@@ -2534,6 +2534,20 @@ Lot 6 (scanner sur téléphone), migration additive `20261206090000_097_bookshop
   `[{ bookId, quantity }]`, validé à l'envoi), `takenAt`/`takenById` (prise conditionnelle). Plus
   proposé après 24 h, supprimé après 7 jours par la tâche cron `bookshop-reservations`.
 
+Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_bookshop_orders` :
+
+- **`bookshop_catalog_shares`** : octroi fournisseur → invitée (`supplierChurchId`,
+  `clientChurchId` uniques ensemble, `revokedAt`).
+- **`bookshop_orders`** : deux églises (`supplierChurchId`, `clientChurchId`), `status` (`DRAFT`,
+  `SENT`, `RECEIVED`, `PREPARING`, `READY`, `DELIVERED`, `SETTLED`, `CANCELLED`), dates d'étape,
+  `saleId` (unique, vente de la remise), `settledMethod`, `closedAt`, `anonymizedAt`.
+- **`bookshop_order_bags`** : sachet d'un fidèle — `fullName`, `phone` (lus côté invitée seulement),
+  `label` (« Marie D. », seul champ lu par le fournisseur).
+- **`bookshop_order_lines`** : `bagId`, `bookId` (livre du fournisseur), `quantity`, `unavailable`.
+- `bookshop_sales.sessionId` devient facultatif (remise d'une commande hors caisse) et
+  `bookshop_sales.clientChurchId` désigne l'église cliente ; `bookshop_settings.lowStockThreshold`
+  (3 par défaut).
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

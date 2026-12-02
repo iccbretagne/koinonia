@@ -10832,6 +10832,127 @@
         }
       }
     },
+    "/api/bookshop/catalogs": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Librairies qui partagent leur catalogue",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église courante, invitée ; aucun droit n'est évalué dans l'église fournisseur.\n\nÉglises fournisseurs dont le partage est actif envers l'église courante (ADR-0036).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "responses": {
+          "200": {
+            "description": "`[{ id, name }]`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/catalogs/{supplierId}": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Catalogue partagé d'une librairie",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église courante, invitée, et partage actif.\n\nLivres actifs du fournisseur, prix, packs et disponibilité **indicative** (`available`, `low`, `on_order`, seuil unique du fournisseur) — jamais de quantité, d'origine, de vente ni de trésorerie. Sans partage actif : 404.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "supplierId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ supplier, books: [{ id, title, author, price, isPack, packItems, hasCover, availability }] }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/catalogs/{supplierId}/covers/{bookId}": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Couverture d'un livre du catalogue partagé",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église courante, invitée, et partage actif.\n\nImage WebP d'un livre actif du fournisseur ; partage actif seulement, sinon 404.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "supplierId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "bookId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image `image/webp`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/daily-sync/{date}": {
       "put": {
         "tags": [
@@ -11033,6 +11154,600 @@
         "responses": {
           "200": {
             "description": "`{ isbn, suggestions }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/orders": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Commandes de l'église",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église courante, invitée.\n\nCommandes passées par l'église courante à des librairies partagées (200 plus récentes), sachets nominatifs compris.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "responses": {
+          "200": {
+            "description": "`[{ id, status, supplier, books, unavailable, total, titles, bags: [{ fullName, phone, label, lines }] }]`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Composer une commande (brouillon)",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église courante, invitée.\n\nPar sachet : nom complet, téléphone, livres. Partage actif et livres actifs du fournisseur exigés. Le nom complet et le téléphone ne sortent jamais de l'église invitée ; le fournisseur ne lit que « Prénom I. ». Journal sans nom.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "supplierChurchId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 1000
+                  },
+                  "bags": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 40
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "bookId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99
+                              }
+                            },
+                            "required": [
+                              "bookId",
+                              "quantity"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 50
+                        }
+                      },
+                      "required": [
+                        "fullName",
+                        "lines"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "supplierChurchId",
+                  "bags"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/orders/{id}": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Commande (côté invité)",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église **invitée** de la commande (ADR-0036).\n\nSachets nominatifs compris.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Modifier un brouillon de commande",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église **invitée** de la commande (ADR-0036).\n\nRemplace les sachets ; brouillon seulement (sinon 409).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 1000
+                  },
+                  "bags": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fullName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 40
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "bookId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              "quantity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 99
+                              }
+                            },
+                            "required": [
+                              "bookId",
+                              "quantity"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 50
+                        }
+                      },
+                      "required": [
+                        "fullName",
+                        "lines"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "bags"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Envoyer ou annuler une commande",
+        "description": "**Accès** : permission `bookshop:order` — dans l'église **invitée** de la commande (ADR-0036).\n\n`send` : brouillon → Envoyée, partage actif exigé ; l'équipe du fournisseur est prévenue. `cancel` : tant que la commande n'est pas « Prête » (sinon 409).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:order",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "send",
+                      "cancel"
+                    ]
+                  }
+                },
+                "required": [
+                  "action"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/orders/{id}/supply": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Commande (côté fournisseur)",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église **fournisseur** de la commande (ADR-0036).\n\nQuantités par titre et sachets au libellé « Prénom I. » ; jamais de nom complet ni de téléphone. Un brouillon répond 404.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Traiter une commande reçue",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église **fournisseur** de la commande (ADR-0036).\n\n`receive` (Envoyée → Reçue), `prepare` (→ En préparation), `unavailable` (exemplaires indisponibles par ligne), `ready` (→ Prête, l'église invitée est prévenue), `deliver` (Prête → Remise : **une vente** dans l'église fournisseur, sans session ni règlement, l'église invitée en client — stock, sommes dues et statistiques comme toute vente), `settle` (Remise → Réglée : un règlement égal au total, selon le moyen). Transition interdite : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "receive"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "prepare"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "unavailable"
+                        ]
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "lineId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "unavailable": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            }
+                          },
+                          "required": [
+                            "lineId",
+                            "unavailable"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 2000
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "lines"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "ready"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "deliver"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "settle"
+                        ]
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "CARD",
+                          "WERO",
+                          "CHECK",
+                          "TRANSFER",
+                          "OTHER"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "method"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "La commande",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/orders/incoming": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Commandes reçues d'autres églises",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante, fournisseur.\n\nCommandes envoyées à la librairie de l'église courante (jamais les brouillons) : quantités par titre et, par sachet, le libellé « Prénom I. » seulement — ni nom complet ni téléphone.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "responses": {
+          "200": {
+            "description": "`[{ id, status, client, books, unavailable, total, titles, bags: [{ label, lines }] }]`",
             "content": {
               "application/json": {
                 "schema": {}
@@ -12551,7 +13266,7 @@
           "bookshop"
         ],
         "summary": "Réglages de la librairie",
-        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante (responsables de l'équipe librairie compris).\n\nVitrine publique (`/librairie/<église>`, coupée par défaut) et son texte d'accueil.",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante (responsables de l'équipe librairie compris).\n\nVitrine publique (`/librairie/<église>`, coupée par défaut), son texte d'accueil, et le seuil « stock faible » montré aux églises invitées (lot 7).",
         "security": [
           {
             "session": []
@@ -12560,7 +13275,7 @@
         "x-access": "bookshop:manage",
         "responses": {
           "200": {
-            "description": "`{ storefrontEnabled, storefrontIntro }`",
+            "description": "`{ storefrontEnabled, storefrontIntro, lowStockThreshold }`",
             "content": {
               "application/json": {
                 "schema": {}
@@ -12600,6 +13315,11 @@
                     "type": "string",
                     "nullable": true,
                     "maxLength": 2000
+                  },
+                  "lowStockThreshold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
                   }
                 },
                 "required": [
@@ -12611,7 +13331,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{ storefrontEnabled, storefrontIntro }`",
+            "description": "`{ storefrontEnabled, storefrontIntro, lowStockThreshold }`",
             "content": {
               "application/json": {
                 "schema": {}
@@ -12729,6 +13449,129 @@
           }
         ],
         "x-access": "bookshop:treasury",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/shares": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Partages du catalogue",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante, fournisseur.\n\nÉglises invitées à qui la librairie ouvre son catalogue (actifs et retirés), et églises à qui le donner (ADR-0036).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "responses": {
+          "200": {
+            "description": "`{ shares: [{ id, client, createdAt, revokedAt, createdBy }], churches: [{ id, name }] }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Partager le catalogue avec une église",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante, fournisseur.\n\nOctroi dirigé, journalisé ; redonné, il se réactive. Les Admins de l'église invitée sont prévenus. N'ouvre que la lecture du catalogue actif (disponibilité indicative) et la commande.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientChurchId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "clientChurchId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/shares/{id}": {
+      "delete": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Retirer un partage du catalogue",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église fournisseur du partage.\n\nJournalisé. Plus de nouvelle commande ni d'envoi ; les commandes envoyées restent traitables jusqu'à leur clôture.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
         "parameters": [
           {
             "schema": {

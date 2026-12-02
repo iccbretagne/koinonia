@@ -10,8 +10,8 @@ import { readCover } from "./catalog";
 import { stockOverview } from "./stock";
 
 export async function getBookshopSettings(churchId: string) {
-  const row = await prisma.bookshopSettings.findUnique({ where: { churchId }, select: { storefrontEnabled: true, storefrontIntro: true } });
-  return { storefrontEnabled: row?.storefrontEnabled ?? false, storefrontIntro: row?.storefrontIntro ?? null };
+  const row = await prisma.bookshopSettings.findUnique({ where: { churchId }, select: { storefrontEnabled: true, storefrontIntro: true, lowStockThreshold: true } });
+  return { storefrontEnabled: row?.storefrontEnabled ?? false, storefrontIntro: row?.storefrontIntro ?? null, lowStockThreshold: row?.lowStockThreshold ?? 3 };
 }
 
 export async function saveBookshopSettings(churchId: string, input: StorefrontSettingsInput, userId: string) {

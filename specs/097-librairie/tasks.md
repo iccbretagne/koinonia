@@ -151,3 +151,12 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L6-5** Écran `scanner/` (Panier, Stock, Réception) ; `paths.bookshop.scanner`, `BOOKSHOP_SCREENS`
 - [x] **L6-6** Caisse : paniers du téléphone (interrogation 3 s, « Prendre »)
 - [x] **L6-7** Tests ; docs (CLAUDE.md, auth, database, guide) ; manifeste 0.6.0 ; vérification
+
+## Lot 7 — Partage du catalogue et commandes entre églises
+
+- [x] **L7-1** ADR-0036 accepté ; schéma + migration `097_bookshop_orders`
+- [x] **L7-2** Schémas Zod (partage, commande, gestes, seuil)
+- [x] **L7-3** Services : partages, catalogue partagé, commandes (deux côtés), vente de commande, anonymisation
+- [x] **L7-4** Routes + contrats ; `npm run openapi`
+- [x] **L7-5** Écran `commandes/` (Commander, Reçues, Partages) ; seuil dans les réglages
+- [x] **L7-6** Tests ; docs (CLAUDE.md, auth, database, guide) ; manifeste 0.7.0 ; vérification
