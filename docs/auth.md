@@ -901,6 +901,17 @@ renommé spec 052) :
   via `src/app/api/bookshop/_treasury.ts`) ; les ventes ne le sont jamais. **Statistiques**
   (`view`) : CA net, par jour, livre, origine, moyen, typologie, stock dormant (90 jours),
   export XLSX et rapport A4 imprimé
+- Lot 5 (réservations et vitrine) : l'équipe (`sell`) prend une **réservation** au comptoir (nom,
+  email ou téléphone, livres) ; elle ne bloque **aucun stock** (l'écran signale « À commander »).
+  « Disponible » prévient le client par email (`sendEmail` direct, sans compte) ; « Remettre à la
+  caisse » ouvre la caisse avec le panier, et la vente (`reservationId`) passe la réservation
+  « Remise » **dans sa transaction** (déjà close ⇒ 409). **Vitrine publique** `/librairie/<slug>`
+  (`routes.public`, coupée par défaut, activée par `manage`) : catalogue actif, « disponible » ou
+  « sur commande » sans quantité, réservation avec email, **consentement daté** obligatoire,
+  Turnstile, 5 par heure et par IP ; vitrine coupée ou église inconnue : même « page non
+  disponible ». L'équipe est prévenue (domaine `bookshop`) **sans le nom du client**, jamais
+  journalisé non plus. Tâche cron `bookshop-reservations` : réservations closes depuis 365 jours
+  anonymisées
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
   proposé) se greffent sans changer ces droits

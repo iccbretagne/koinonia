@@ -43,3 +43,5 @@ export * from "./services/sales";
 export { prorateCents, pickOrigins, allocateLine, allocateRefund, lineTotalCents } from "./services/allocation";
 export * from "./services/treasury";
 export * from "./services/stats";
+export * from "./services/reservations";
+export * from "./services/storefront";

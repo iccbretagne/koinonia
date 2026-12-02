@@ -52,6 +52,8 @@ interface Props {
   readonly salesHref: string;
   readonly canManage: boolean;
   readonly switchSeller: () => Promise<void>;
+  /** Remise d'une réservation (lot 5) : panier prérempli, la vente la passe « Remise ». */
+  readonly reservation?: { id: string; label: string; lines: { bookId: string; quantity: number }[] } | null;
 }
 
 /** Caisse plein écran (spec 097, lot 3) : douchette = saisie + Entrée ; F2 recherche, F9 encaisser, Échap vider. */
@@ -100,10 +102,11 @@ function OpenSession({ events, salesHref }: { readonly events: Props["events"]; 
   );
 }
 
-function Register({ session, books, canManage }: Props & { readonly session: BookshopSessionView }) {
+function Register({ session, books, canManage, reservation }: Props & { readonly session: BookshopSessionView }) {
   const { call, busy } = useBookshopApi();
   const [q, setQ] = useState("");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => (reservation ? reservation.lines.filter((l) => books.some((b) => b.id === l.bookId)).map((l) => ({ ...l, discountPct: 0 })) : []));
+  const [reserved, setReserved] = useState(reservation ?? null);
   const [paying, setPaying] = useState(false);
   const [closing, setClosing] = useState(false);
   const [last, setLast] = useState<{ total: number; change: number } | null>(null);
@@ -146,6 +149,7 @@ function Register({ session, books, canManage }: Props & { readonly session: Boo
         setPaying(true);
       } else if (e.key === "Escape" && !q) {
         setCart([]);
+        setReserved(null);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -189,6 +193,14 @@ function Register({ session, books, canManage }: Props & { readonly session: Boo
       </section>
 
       <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label="Panier">
+        {reserved && (
+          <div className="flex items-center gap-2 rounded-control bg-info-soft p-2 text-info">
+            <span className="flex-1">Remise de la réservation de {reserved.label}</span>
+            <Button variant="ghost" size="sm" onClick={() => setReserved(null)}>
+              Détacher
+            </Button>
+          </div>
+        )}
         {last && (
           <p role="status" className="rounded-control bg-success-soft p-2 text-success">
             Vente enregistrée : {euro(last.total)}
@@ -230,7 +242,15 @@ function Register({ session, books, canManage }: Props & { readonly session: Boo
             Encaisser (F9)
           </Button>
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" disabled={!cart.length} onClick={() => setCart([])}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!cart.length}
+              onClick={() => {
+                setCart([]);
+                setReserved(null);
+              }}
+            >
               Vider le panier
             </Button>
             <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setClosing(true)} disabled={cart.length > 0}>
@@ -249,10 +269,11 @@ function Register({ session, books, canManage }: Props & { readonly session: Boo
             focusSearch();
           }}
           onPay={async (payload, change) => {
-            const ok = await call("/api/bookshop/sales", { method: "POST", json: { ...payload, lines: cart } });
+            const ok = await call("/api/bookshop/sales", { method: "POST", json: { ...payload, lines: cart, reservationId: reserved?.id ?? null } });
             if (ok) {
               setLast({ total: total / 100, change });
               setCart([]);
+              setReserved(null);
               setPaying(false);
               setTimeout(() => focusSearch(), 0);
             }

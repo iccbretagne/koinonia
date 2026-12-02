@@ -212,6 +212,9 @@ export const prismaMock = {
   bookshopSettlement: createModelMock(),
   bookshopCashMovement: createModelMock(),
   bookshopDailySync: createModelMock(),
+  bookshopReservation: createModelMock(),
+  bookshopReservationLine: createModelMock(),
+  bookshopSettings: createModelMock(),
   $queryRaw: vi.fn(),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   $transaction: vi.fn((arg: any) => (Array.isArray(arg) ? Promise.all(arg) : arg(prismaMock))),

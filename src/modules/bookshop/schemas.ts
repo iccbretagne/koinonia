@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopCashChannel, BookshopCashMovementType, BookshopOriginKind, BookshopPaymentMethod } from "@/generated/prisma/enums";
+import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopCashChannel, BookshopCashMovementType, BookshopOriginKind, BookshopPaymentMethod, BookshopReservationSource, BookshopReservationStatus } from "@/generated/prisma/enums";
 
 /**
  * Schémas purs de la librairie (spec 097), partagés par les contrats d'API (ADR-0023) et les
@@ -181,6 +181,8 @@ export const saleInputSchema = z.object({
   buyerAge: z.enum(BUYER_AGES).nullish().transform((v) => v ?? null),
   buyerStar: z.boolean().nullish().transform((v) => v ?? null),
   note: optionalText(500),
+  /** Remise d'une réservation (lot 5) : la vente la passe « Remise » dans la même transaction. */
+  reservationId: id.nullish().transform((v) => v ?? null),
 });
 
 export const refundInputSchema = z.object({
@@ -250,3 +252,68 @@ export const statsQuerySchema = z
   .object({ du: isoDate.optional(), au: isoDate.optional() })
   .refine((q) => !q.du || !q.au || q.du <= q.au, { message: "Période invalide", path: ["au"] });
 export type StatsQuery = z.infer<typeof statsQuerySchema>;
+
+// ─── Lot 5 : réservations et vitrine publique ─────────────────────────────────
+
+export const RESERVATION_STATUSES = ["PENDING", "READY", "SERVED", "CANCELLED"] as const satisfies readonly BookshopReservationStatus[];
+export const RESERVATION_STATUS_LABEL: Record<BookshopReservationStatus, string> = {
+  PENDING: "En attente",
+  READY: "Disponible",
+  SERVED: "Remise",
+  CANCELLED: "Annulée",
+};
+export const RESERVATION_SOURCE_LABEL: Record<BookshopReservationSource, string> = { COUNTER: "Comptoir", ONLINE: "Vitrine" };
+/** Conservation des données d'une réservation close, en jours (spec 097). */
+export const RESERVATION_RETENTION_DAYS = 365;
+
+const reservationLines = z
+  .array(z.object({ bookId: id, quantity: z.number().int().min(1).max(20) }))
+  .min(1, "Au moins un livre")
+  .max(20, "20 livres au plus");
+const customerName = z.string().trim().min(1, "Nom requis").max(120);
+const email = z
+  .string()
+  .trim()
+  .max(254)
+  .nullish()
+  .transform((v) => v || null)
+  .refine((v) => v === null || z.string().email().safeParse(v).success, "Email invalide");
+const phone = z
+  .string()
+  .trim()
+  .max(40)
+  .nullish()
+  .transform((v) => v || null);
+
+/** Réservation prise au comptoir : un email ou un téléphone. */
+export const reservationInputSchema = z
+  .object({ customerName, email, phone, note: optionalText(1000), lines: reservationLines })
+  .refine((v) => v.email || v.phone, { message: "Un email ou un téléphone", path: ["phone"] });
+export type ReservationInput = z.infer<typeof reservationInputSchema>;
+
+/** Réservation depuis la vitrine : email obligatoire, consentement explicite, anti-robot. */
+export const publicReservationSchema = z.object({
+  customerName,
+  email: z.string().trim().email("Email invalide").max(254),
+  phone,
+  note: optionalText(1000),
+  lines: reservationLines,
+  consent: z.literal(true, { error: "Consentement requis" }),
+  turnstileToken: z.string().min(1).max(4096),
+});
+export type PublicReservationInput = z.infer<typeof publicReservationSchema>;
+
+export const reservationUpdateSchema = z.object({
+  status: z.enum(["PENDING", "READY", "CANCELLED"]).optional(),
+  note: optionalText(1000).optional(),
+});
+export type ReservationUpdate = z.infer<typeof reservationUpdateSchema>;
+
+export const reservationQuerySchema = z.object({ status: z.enum(RESERVATION_STATUSES).optional() });
+
+export const storefrontSettingsSchema = z.object({
+  storefrontEnabled: z.boolean(),
+  storefrontIntro: optionalText(2000),
+});
+export type StorefrontSettingsInput = z.infer<typeof storefrontSettingsSchema>;
+

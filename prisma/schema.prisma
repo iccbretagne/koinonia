@@ -172,6 +172,8 @@ model Church {
   bookshopSettlements    BookshopSettlement[]
   bookshopCashMovements  BookshopCashMovement[]
   bookshopDailySyncs     BookshopDailySync[]
+  bookshopReservations   BookshopReservation[]
+  bookshopSettings       BookshopSettings?
 
   @@map("churches")
 }
@@ -318,6 +320,7 @@ model User {
   bookshopSessionsClosed      BookshopCashSession[]  @relation("BookshopSessionClosedBy")
   bookshopSessionsValidated   BookshopCashSession[]  @relation("BookshopSessionValidatedBy")
   bookshopSales               BookshopSale[]         @relation("BookshopSaleSeller")
+  bookshopReservations        BookshopReservation[]  @relation("BookshopReservationBy")
   bookshopSettlements         BookshopSettlement[]   @relation("BookshopSettlementBy")
   bookshopCashMovements       BookshopCashMovement[] @relation("BookshopCashMovementBy")
 
@@ -5225,13 +5228,14 @@ model BookshopBook {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  church      Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  packItems   BookshopPackItem[]       @relation("BookshopPack")
-  inPacks     BookshopPackItem[]       @relation("BookshopPackComponent")
-  receipts    BookshopReceipt[]
-  adjustments BookshopAdjustment[]
-  saleLines   BookshopSaleLine[]
-  allocations BookshopSaleAllocation[]
+  church           Church                    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  packItems        BookshopPackItem[]        @relation("BookshopPack")
+  inPacks          BookshopPackItem[]        @relation("BookshopPackComponent")
+  receipts         BookshopReceipt[]
+  adjustments      BookshopAdjustment[]
+  saleLines        BookshopSaleLine[]
+  allocations      BookshopSaleAllocation[]
+  reservationLines BookshopReservationLine[]
 
   @@unique([churchId, code])
   @@index([churchId, active])
@@ -5392,13 +5396,14 @@ model BookshopSale {
   note           String?              @db.VarChar(500)
   createdAt      DateTime             @default(now())
 
-  church   Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  session  BookshopCashSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  seller   User?                 @relation("BookshopSaleSeller", fields: [sellerId], references: [id], onDelete: SetNull)
-  refundOf BookshopSale?         @relation("BookshopSaleRefund", fields: [refundOfId], references: [id], onDelete: Restrict)
-  refunds  BookshopSale[]        @relation("BookshopSaleRefund")
-  lines    BookshopSaleLine[]
-  payments BookshopSalePayment[]
+  church      Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  session     BookshopCashSession   @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  seller      User?                 @relation("BookshopSaleSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  refundOf    BookshopSale?         @relation("BookshopSaleRefund", fields: [refundOfId], references: [id], onDelete: Restrict)
+  refunds     BookshopSale[]        @relation("BookshopSaleRefund")
+  lines       BookshopSaleLine[]
+  payments    BookshopSalePayment[]
+  reservation BookshopReservation?
 
   @@unique([churchId, idempotencyKey])
   @@index([sessionId])
@@ -5537,4 +5542,75 @@ model BookshopDailySync {
 
   @@unique([churchId, date])
   @@map("bookshop_daily_syncs")
+}
+
+// ─── Librairie, lot 5 : réservations et vitrine publique (spec 097) ──────────
+
+enum BookshopReservationSource {
+  COUNTER
+  ONLINE
+}
+
+enum BookshopReservationStatus {
+  PENDING
+  READY
+  SERVED
+  CANCELLED
+}
+
+/// Réservation d'un fidèle (comptoir ou vitrine). Ne bloque aucun stock ; devient une vente à la
+/// remise (`saleId`). Anonymisée 365 jours après sa clôture (`anonymizedAt`).
+model BookshopReservation {
+  id           String                    @id @default(cuid())
+  churchId     String
+  source       BookshopReservationSource
+  status       BookshopReservationStatus @default(PENDING)
+  customerName String                    @db.VarChar(120)
+  email        String?                   @db.VarChar(254)
+  phone        String?                   @db.VarChar(40)
+  note         String?                   @db.VarChar(1000)
+  consentAt    DateTime?
+  readyAt      DateTime?
+  closedAt     DateTime?
+  saleId       String?                   @unique
+  createdById  String?
+  anonymizedAt DateTime?
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  church    Church                    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  sale      BookshopSale?             @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  createdBy User?                     @relation("BookshopReservationBy", fields: [createdById], references: [id], onDelete: SetNull)
+  lines     BookshopReservationLine[]
+
+  @@index([churchId, status, createdAt])
+  @@index([closedAt, anonymizedAt])
+  @@map("bookshop_reservations")
+}
+
+model BookshopReservationLine {
+  id            String @id @default(cuid())
+  reservationId String
+  bookId        String
+  quantity      Int
+
+  reservation BookshopReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  book        BookshopBook        @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId])
+  @@index([bookId])
+  @@map("bookshop_reservation_lines")
+}
+
+/// Réglages de la librairie d'une église (vitrine publique, coupée par défaut).
+model BookshopSettings {
+  churchId          String   @id
+  storefrontEnabled Boolean  @default(false)
+  storefrontIntro   String?  @db.Text
+  updatedById       String?
+  updatedAt         DateTime @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@map("bookshop_settings")
 }

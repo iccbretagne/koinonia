@@ -462,3 +462,81 @@ masquée, filtres cachés), sans page dédiée.
 
 Calculs purs (dû, soldes), stats (agrégats, dormant), reprises trésorerie (`registry.has`,
 catégories), routes (garde, église de l'objet, mois clôturé).
+
+---
+
+# Lot 5 — Réservations et vitrine publique
+
+## Vérification de conformité (constitution)
+
+- [x] Migration additive (`097_bookshop_reservations`), aucune donnée existante touchée
+- [x] Routes d'équipe gardées par `requireBookshop` (`sell`, `manage` pour la vitrine), église de
+  l'objet ; routes publiques déclarées dans `routes.public` (`/librairie`, `/api/bookshop/public`)
+- [x] Public : Turnstile, débit limité, consentement daté, même « page non disponible » pour toute
+  raison (église inconnue, vitrine coupée)
+- [x] Zod dans `schemas.ts`, contrats, `npm run openapi`
+- [x] Aucun nom de client dans une notification ni dans `logAudit` (identifiant et nombre de livres)
+- [x] Notifications : domaine `bookshop` (`notificationDomains` du manifeste) pour l'équipe ;
+  `sendEmail` direct au client (sans compte, liste blanche)
+
+## Modèle de données
+
+- **`BookshopReservation`** : `source` (`COUNTER` comptoir, `ONLINE` vitrine), `status`
+  (`PENDING` en attente, `READY` disponible — client prévenu, `SERVED` remise, `CANCELLED`),
+  `customerName`, `email?`, `phone?` (au moins un), `note?`, `consentAt?` (vitrine : obligatoire),
+  `readyAt?`, `closedAt?` (remise ou annulation), `saleId?` (unique : la vente de la remise),
+  `createdById?`, `anonymizedAt?`.
+- **`BookshopReservationLine`** : `bookId`, `quantity` (> 0).
+- **`BookshopSettings`** (une ligne par église) : `storefrontEnabled` (coupé par défaut),
+  `storefrontIntro?` (texte simple).
+
+## Règles
+
+- **Pas de stock bloqué** : une réservation n'immobilise rien ; l'écran montre si le stock couvre
+  chaque ligne (« Disponible » / « À commander »). Comme eLib ; un blocage obligerait à libérer à
+  chaque annulation et fausserait l'inventaire.
+- **Prévenir** (`READY`) : email au client s'il en a donné un (gabarit simple, nom de l'église,
+  livres, sans lien) ; sinon l'équipe l'appelle (téléphone affiché). Repasser en attente est permis.
+- **Remise** : « Remettre à la caisse » ouvre la caisse avec le panier de la réservation ; la vente
+  porte `reservationId` et la passe `SERVED` (`saleId`, `closedAt`) **dans la même transaction**,
+  par prise conditionnelle (déjà servie ou annulée ⇒ 409, rien n'est vendu).
+- **Vitrine** `/librairie/<slug>` : catalogue actif (titre, auteur, prix, couverture, « disponible »
+  ou « sur commande », jamais de quantité), panier, formulaire (nom, email obligatoire, téléphone
+  facultatif, note), information sur les données (365 jours après clôture) et **case de
+  consentement obligatoire**. Turnstile, 5 réservations par heure et par adresse IP, 20 livres au
+  plus. L'équipe est prévenue (domaine `bookshop`, sans nom) ; le client reçoit un accusé.
+- **Couvertures publiques** : `GET /api/bookshop/public/<slug>/covers/<bookId>` seulement si la
+  vitrine est active et le livre actif.
+- **Anonymisation** : tâche cron `bookshop-reservations` quotidienne : réservations closes depuis
+  365 jours ⇒ nom « Client anonymisé », email, téléphone et note effacés, `anonymizedAt`. Le journal
+  (`logAudit`) ne contient jamais de nom : il est anonyme par construction.
+
+## API
+
+| Route | Méthodes | Capacité |
+|---|---|---|
+| `/api/bookshop/reservations` | GET, POST | `sell` |
+| `/api/bookshop/reservations/[id]` | GET, PATCH (statut, note, contact) | `sell` |
+| `/api/bookshop/settings` | GET, PUT | `manage` |
+| `/api/bookshop/public/[churchSlug]/reservations` | POST | public |
+| `/api/bookshop/public/[churchSlug]/covers/[bookId]` | GET | public |
+| `/api/bookshop/sales` (POST) | `reservationId` facultatif | `sell` |
+
+## UI
+
+- `reservations/` : filtres par état, nouvelle réservation (comptoir), actions Prévenir, Remettre à
+  la caisse, Annuler ; bloc « Vitrine publique » (`manage`) : interrupteur, texte, adresse à copier.
+- Caisse : `?reservation=<id>` charge le panier et l'indique en tête.
+- `/librairie/[churchSlug]` : page publique (coquille `PublicShell`).
+
+## Décisions & alternatives écartées
+
+- Réservation **sans blocage de stock** (voir Règles).
+- **Email obligatoire en ligne** : c'est le seul canal pour prévenir sans compte ; au comptoir, un
+  téléphone suffit.
+- Anonymiser plutôt que supprimer : les volumes restent dans les statistiques.
+
+## Tests
+
+Services (transitions, prise conditionnelle à la remise, anonymisation, destinataires), route
+publique (Turnstile, consentement, vitrine coupée ⇒ 404, débit), routes d'équipe (gardes).
