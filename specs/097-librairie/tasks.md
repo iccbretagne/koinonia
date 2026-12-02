@@ -99,3 +99,16 @@
 - [x] **L1-11** — Docs (`docs/auth.md`, `CLAUDE.md`, `docs/database.md`, guide)
 
 Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/librairie`.
+
+## Lot 3 — Caisse
+
+- [x] **L3-1** — Schéma + migration `097_bookshop_sales` *(`prisma/schema.prisma`, `prisma/migrations/`)*
+- [x] **L3-2** — Schémas Zod vente, session, avoir *(`schemas.ts`)*
+- [x] **L3-3** — Répartition pure *(`services/allocation.ts`)*
+- [x] **L3-4** — Stock : déduire les ventes *(`services/stock.ts`)*
+- [x] **L3-5** — Services sessions, ventes, avoirs *(`services/sales.ts`)*
+- [x] **L3-6** — Routes API + contrats + `npm run openapi`
+- [x] **L3-7** — Écran Caisse (plein écran, clavier, douchette, changer de vendeur)
+- [x] **L3-8** — Écran Ventes (sessions, clôture, validation, avoir)
+- [x] **L3-9** — Tests répartition, services, routes
+- [x] **L3-10** — Docs (`docs/auth.md`, `CLAUDE.md`, `docs/database.md`, guide)

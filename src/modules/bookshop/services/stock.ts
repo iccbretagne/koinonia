@@ -1,6 +1,6 @@
 /**
  * Stock de la librairie (spec 097, lot 1). Le stock **se constate** : par livre et par origine,
- * Σ réceptions + Σ ajustements appliqués (− Σ ventes à partir du lot 3). Rien n'est stocké ;
+ * Σ réceptions + Σ ajustements appliqués − Σ ventes (avoirs déduits). Rien n'est stocké ;
  * une erreur se corrige par un ajustement, jamais en réécrivant une réception.
  */
 import { Prisma } from "@/generated/prisma/client";
@@ -16,20 +16,23 @@ export interface StockActor {
   manage: boolean;
 }
 
-type Db = Pick<typeof prisma, "bookshopReceipt" | "bookshopAdjustment">;
+type Db = Pick<typeof prisma, "bookshopReceipt" | "bookshopAdjustment" | "bookshopSaleAllocation">;
 
 const key = (bookId: string, originId: string) => `${bookId}:${originId}`;
 
 /** Quantités en stock par `livre:origine`. */
 export async function stockLevels(churchId: string, bookIds?: string[], db: Db = prisma): Promise<Map<string, number>> {
   const scope = { churchId, ...(bookIds ? { bookId: { in: bookIds } } : {}) };
-  const [receipts, adjustments] = await Promise.all([
+  const [receipts, adjustments, sold] = await Promise.all([
     db.bookshopReceipt.groupBy({ by: ["bookId", "originId"], where: scope, _sum: { quantity: true } }),
     db.bookshopAdjustment.groupBy({ by: ["bookId", "originId"], where: { ...scope, status: "APPLIED" }, _sum: { delta: true } }),
+    // Ventes (positives) et avoirs (négatifs).
+    db.bookshopSaleAllocation.groupBy({ by: ["bookId", "originId"], where: scope, _sum: { quantity: true } }),
   ]);
   const levels = new Map<string, number>();
   for (const r of receipts) levels.set(key(r.bookId, r.originId), (levels.get(key(r.bookId, r.originId)) ?? 0) + (r._sum.quantity ?? 0));
   for (const a of adjustments) levels.set(key(a.bookId, a.originId), (levels.get(key(a.bookId, a.originId)) ?? 0) + (a._sum.delta ?? 0));
+  for (const v of sold ?? []) levels.set(key(v.bookId, v.originId), (levels.get(key(v.bookId, v.originId)) ?? 0) - (v._sum.quantity ?? 0));
   return levels;
 }
 

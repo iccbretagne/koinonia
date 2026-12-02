@@ -279,3 +279,97 @@ refus d'un stock négatif, relecture, inventaire (écarts → ajustements), réc
 part figée ; recherche ISBN (fournisseurs simulés, garde SSRF de `safeFetchJson`) ; routes :
 404 sans capacité, 403 capacité insuffisante, église de l'objet, Zod ; contrats et
 `openapi.json` ; exhaustivité des routes.
+
+---
+
+# Lot 3 — Caisse
+
+- **Mis à jour le** : 2026-12-02 · **Branche** : `feat/librairie-lot3` (PR vers `feat/librairie`)
+
+## Vérification de conformité (constitution)
+
+- [x] **Frontières** : `bookshop` n'importe aucun autre module (l'événement du culte est lu en
+      base, jamais via `planning`)
+- [x] **Sécurité** : `requireBookshop` comme au lot 1 ; église de l'objet pour les routes `[id]`
+- [x] **Validation** Zod (`schemas.ts`), contrats, `npm run openapi`
+- [x] **Migration** additive `097_bookshop_sales`
+- [x] **UI** : composants `src/components/ui` ; caisse utilisable au clavier et à la douchette
+
+## Modèle de données
+
+| Table | Rôle | Points clés |
+|---|---|---|
+| `bookshop_cash_sessions` | Session de caisse | `openingCash`, ouvreur, `eventId` facultatif (événement de l'église), `status` (`OPEN`, `CLOSED`, `VALIDATED`), `openChurchId` **unique** (= `churchId` tant qu'ouverte, sinon `NULL` : une seule session ouverte par église, garanti par la base), clôture (`expectedCash`, `countedCash`, `discrepancy`, `discrepancyReason`, clôtureur), validation (valideur, date) |
+| `bookshop_sales` | Vente ou avoir | session, vendeur (`sellerId`, compte connecté), `total`, `idempotencyKey` (unique par église), typologie facultative (`buyerGender`, `buyerAge`, `buyerStar`), `refundOfId` (avoir : renvoie à la vente d'origine), note |
+| `bookshop_sale_lines` | Lignes | livre ou pack, `quantity` (négative pour un avoir), `unitPrice`, `discountPct`, `total` |
+| `bookshop_sale_allocations` | Répartition | ligne, **livre** (composant pour un pack), origine, `quantity`, `revenue`, `reversePct`, `due` (somme due à l'origine) |
+| `bookshop_sale_payments` | Règlements | `method` (`CASH`, `CARD`, `WERO`, `CHECK`, `TRANSFER`, `OTHER`), `amount` (négatif pour un avoir) |
+
+**Stock** = réceptions + ajustements appliqués − Σ `allocations.quantity` (un avoir rend du
+stock). `stockLevels` intègre les allocations : le contrôle « jamais négatif » des ajustements
+en tient compte.
+
+## Répartition (`services/allocation.ts`, pur)
+
+Pour chaque livre vendu (un pack se décompose en ses livres, son prix réparti au prorata du prix
+catalogue des composants par la méthode du plus fort reste, en centimes) : origines par
+`priority` croissante ; dans une origine, les **réceptions les plus anciennes d'abord** (la part
+`reversePct` est celle de la réception consommée ; au-delà des réceptions — ajustement positif —
+la part de la dernière réception, à défaut celle de l'origine). Recette d'une allocation au
+prorata des quantités (plus fort reste) ; `due = revenue × reversePct`, arrondi au centime.
+Stock insuffisant : vente refusée (409) avec le livre en cause. Tout le calcul se fait sous
+verrou `FOR UPDATE` des livres concernés.
+
+## Règles
+
+- **Session** : ouvrir (`sell`), fond de caisse ≥ 0 ; une seule ouverte par église (409 sinon).
+  Clôture (`sell`) : espèces comptées, `expectedCash = fond + Σ règlements CASH`, écart ≠ 0 ⇒
+  motif obligatoire. Validation de la journée (`manage`) : `CLOSED` → `VALIDATED`.
+- **Vente** (`sell`, session ouverte) : lignes (livre ou pack actif, quantité ≥ 1, remise
+  0–100 %), règlements dont la somme = total (au centime). Vendeur = compte connecté.
+  `idempotencyKey` (UUID du client) : une vente renvoyée rend la vente déjà enregistrée.
+- **Immuable** : aucune modification ni suppression. **Avoir** : lignes et quantités à rendre
+  (≤ ce qui reste non rendu), stock rendu aux **mêmes** origines et parts que la vente d'origine,
+  règlement de remboursement ; dans la session ouverte. Droit : `manage`, ou `sell` si la vente
+  d'origine appartient à la session ouverte.
+- **Changer de vendeur** (décision du 2026-12-02) : bouton de la caisse → déconnexion puis
+  connexion, retour direct à la caisse ; la session reste ouverte.
+
+## API
+
+| Route | Méthodes | Capacité |
+|---|---|---|
+| `sessions` | GET (liste), POST (ouvrir) | view / sell |
+| `sessions/current` | GET (session ouverte + totaux) | view |
+| `sessions/[id]` | GET (détail, ventes, totaux par moyen) | view |
+| `sessions/[id]/close` | POST `{ countedCash, reason }` | sell |
+| `sessions/[id]/validate` | POST | manage |
+| `sales` | GET (`sessionId`, `from`, `to`), POST (vente) | view / sell |
+| `sales/[id]` | GET | view |
+| `sales/[id]/refund` | POST (avoir) | sell (session ouverte) / manage |
+
+## UI
+
+- **Caisse** (`/ressources/librairie/caisse`) : plein écran (couvre la navigation), champ
+  « Scanner ou rechercher » toujours prêt (douchette = saisie + Entrée), panier (quantités,
+  remise, retrait), total, typologie facultative, encaissement multi-règlements (rendu monnaie
+  calculé pour les espèces), raccourcis `F2` recherche, `F9` encaisser, `Échap` vider.
+  Sans session ouverte : formulaire d'ouverture. Boutons « Clôturer » et « Changer de vendeur ».
+- **Ventes** (`/ressources/librairie/ventes`) : sessions (état, totaux, écart, valider),
+  ventes d'une session (vendeur, lignes, règlements), avoir.
+
+## Décisions & alternatives écartées
+
+- **Une session ouverte par église** (colonne unique) — *Pourquoi* : « plusieurs bénévoles dans
+  la même session » ; empêche deux caisses parallèles mal clôturées.
+- **Pas de lots de stock** (eLib `Lot`) : les réceptions servent de lots pour la part due,
+  le stock reste par (livre, origine).
+- **Écarté** : annulation de vente — remplacée par l'avoir (spec).
+- **Écarté** : `TPE à régulariser` d'eLib — relève de la trésorerie (lot 4).
+
+## Tests
+
+Répartition (priorité, ancienneté, pack au prorata, plus fort reste, stock insuffisant) ;
+services : idempotence, somme des règlements, session unique, clôture avec écart et motif,
+validation, avoir (quantités restantes, mêmes origines, droits) ; stock déduit des ventes ;
+routes (gardes, église de l'objet).
