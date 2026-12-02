@@ -138,29 +138,35 @@ model Church {
   // Campagnes de collecte (spec 090)
   campaigns                      Campaign[]
 
-  serviceWithdrawals    ServiceWithdrawal[]
+  serviceWithdrawals     ServiceWithdrawal[]
   // Page publique « Donner » (spec 065)
-  givingPage            GivingPage?
-  logos                 ChurchLogo[]
-  shuttleEntries        ShuttleEntry[]
-  shuttleRentals        ShuttleRental[]
-  shuttleSettings       ShuttleSettings?
-  treasuryAccounts      TreasuryAccount[]
-  assistantSetting      AssistantChurchSetting?
-  treasuryCategories    TreasuryCategory[]
-  treasuryPurposes      TreasuryPurpose[]
-  treasuryEntries       TreasuryEntry[]
-  treasuryCollections   TreasuryCollection[]
-  treasuryCheques       TreasuryCheque[]
-  treasuryClosures      TreasuryClosure[]
-  treasuryBudgets       TreasuryBudget[]
-  ticketingEvents       TicketingEvent[]
+  givingPage             GivingPage?
+  logos                  ChurchLogo[]
+  shuttleEntries         ShuttleEntry[]
+  shuttleRentals         ShuttleRental[]
+  shuttleSettings        ShuttleSettings?
+  treasuryAccounts       TreasuryAccount[]
+  assistantSetting       AssistantChurchSetting?
+  treasuryCategories     TreasuryCategory[]
+  treasuryPurposes       TreasuryPurpose[]
+  treasuryEntries        TreasuryEntry[]
+  treasuryCollections    TreasuryCollection[]
+  treasuryCheques        TreasuryCheque[]
+  treasuryClosures       TreasuryClosure[]
+  treasuryBudgets        TreasuryBudget[]
+  ticketingEvents        TicketingEvent[]
   // Messages système (spec 071)
-  systemMessages        SystemMessage[]
+  systemMessages         SystemMessage[]
   // Candidatures au service (spec 077)
-  servingApplications   ServingApplication[]
-  servingSettings       ServingSettings?
-  servingInterviewSlots ServingInterviewSlot[]
+  servingApplications    ServingApplication[]
+  servingSettings        ServingSettings?
+  servingInterviewSlots  ServingInterviewSlot[]
+  // Librairie (spec 097)
+  bookshopOrigins        BookshopOrigin[]
+  bookshopBooks          BookshopBook[]
+  bookshopReceipts       BookshopReceipt[]
+  bookshopAdjustments    BookshopAdjustment[]
+  bookshopPublisherSites BookshopPublisherSite[]
 
   @@map("churches")
 }
@@ -298,6 +304,11 @@ model User {
 
   availabilityEntries   AvailabilityResponse[] @relation("AvailabilityEnteredBy")
   servingInterviewSlots ServingInterviewSlot[] @relation("ServingInterviewer")
+
+  // Librairie (spec 097)
+  bookshopReceipts            BookshopReceipt[]    @relation("BookshopReceiptBy")
+  bookshopAdjustmentsDeclared BookshopAdjustment[] @relation("BookshopAdjustmentBy")
+  bookshopAdjustmentsReviewed BookshopAdjustment[] @relation("BookshopAdjustmentReviewer")
 
   @@map("users")
 }
@@ -5132,4 +5143,156 @@ model IntegrationGuideAsset {
 enum IntegrationGuideAssetKind {
   IMAGE
   PDF
+}
+
+// ─── Module librairie (spec 097) ──────────────────────────────────
+
+enum BookshopOriginKind {
+  OWN
+  CONSIGNMENT
+}
+
+enum BookshopAdjustmentReason {
+  DAMAGE
+  LOSS
+  GIFT
+  INVENTORY
+  CORRECTION
+}
+
+enum BookshopAdjustmentStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+/// Origine de stock : fonds propre ou dépôt-vente, avec la part due à l'origine.
+model BookshopOrigin {
+  id         String             @id @default(cuid())
+  churchId   String
+  name       String             @db.VarChar(120)
+  kind       BookshopOriginKind
+  /// Part du prix de vente due à l'origine, en pourcentage (0 à 100).
+  reversePct Decimal            @db.Decimal(5, 2)
+  /// 1 = vendue en premier.
+  priority   Int                @default(1)
+  archivedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  church      Church               @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  receipts    BookshopReceipt[]
+  adjustments BookshopAdjustment[]
+
+  @@unique([churchId, name])
+  @@map("bookshop_origins")
+}
+
+model BookshopBook {
+  id            String   @id @default(cuid())
+  churchId      String
+  /// ISBN, EAN ou code interne ; unique dans l'église quand il est renseigné.
+  code          String?  @db.VarChar(32)
+  title         String   @db.VarChar(255)
+  subtitle      String?  @db.VarChar(255)
+  author        String?  @db.VarChar(255)
+  publisher     String?  @db.VarChar(120)
+  category      String?  @db.VarChar(60)
+  description   String?  @db.Text
+  price         Decimal  @db.Decimal(10, 2)
+  minStock      Int      @default(2)
+  isPack        Boolean  @default(false)
+  active        Boolean  @default(true)
+  coverKey      String?  @db.VarChar(512)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  church      Church               @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  packItems   BookshopPackItem[]   @relation("BookshopPack")
+  inPacks     BookshopPackItem[]   @relation("BookshopPackComponent")
+  receipts    BookshopReceipt[]
+  adjustments BookshopAdjustment[]
+
+  @@unique([churchId, code])
+  @@index([churchId, active])
+  @@map("bookshop_books")
+}
+
+model BookshopPackItem {
+  packId   String
+  bookId   String
+  quantity Int    @default(1)
+
+  pack BookshopBook @relation("BookshopPack", fields: [packId], references: [id], onDelete: Cascade)
+  book BookshopBook @relation("BookshopPackComponent", fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@id([packId, bookId])
+  @@map("bookshop_pack_items")
+}
+
+/// Réception de stock : immuable, une erreur se corrige par un ajustement.
+model BookshopReceipt {
+  id          String   @id @default(cuid())
+  churchId    String
+  bookId      String
+  originId    String
+  date        DateTime @db.Date
+  quantity    Int
+  unitCost    Decimal? @db.Decimal(10, 2)
+  /// Part due à l'origine, figée au moment de la réception.
+  reversePct  Decimal  @db.Decimal(5, 2)
+  note        String?  @db.VarChar(500)
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  church    Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  book      BookshopBook   @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin    BookshopOrigin @relation(fields: [originId], references: [id], onDelete: Restrict)
+  createdBy User?          @relation("BookshopReceiptBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([bookId, originId])
+  @@map("bookshop_receipts")
+}
+
+model BookshopAdjustment {
+  id           String                   @id @default(cuid())
+  churchId     String
+  bookId       String
+  originId     String
+  delta        Int
+  reason       BookshopAdjustmentReason
+  note         String?                  @db.VarChar(500)
+  status       BookshopAdjustmentStatus
+  declaredById String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?                  @db.VarChar(500)
+  createdAt    DateTime                 @default(now())
+
+  church     Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  book       BookshopBook   @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin     BookshopOrigin @relation(fields: [originId], references: [id], onDelete: Restrict)
+  declaredBy User?          @relation("BookshopAdjustmentBy", fields: [declaredById], references: [id], onDelete: SetNull)
+  reviewedBy User?          @relation("BookshopAdjustmentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, status])
+  @@index([bookId, originId])
+  @@map("bookshop_adjustments")
+}
+
+/// Boutique en ligne d'un éditeur, interrogée pour les fiches et couvertures (décision 10).
+model BookshopPublisherSite {
+  id        String   @id @default(cuid())
+  churchId  String
+  publisher String   @db.VarChar(120)
+  url       String   @db.VarChar(255)
+  engine    String   @default("shopify") @db.VarChar(20)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, publisher])
+  @@map("bookshop_publisher_sites")
 }

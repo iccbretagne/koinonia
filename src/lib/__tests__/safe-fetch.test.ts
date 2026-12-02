@@ -1,7 +1,7 @@
 /** Tests — garde SSRF du téléchargement d'images : adresses, schéma, redirections, taille, épinglage. Aucun réseau réel. */
 import { describe, it, expect, vi } from "vitest";
 import { EventEmitter } from "node:events";
-import { isPublicIp, safeFetchImage, safeFetchPdf, type FetchDeps } from "../safe-fetch";
+import { isPublicIp, safeFetchImage, safeFetchJson, safeFetchPdf, type FetchDeps } from "../safe-fetch";
 
 describe("isPublicIp", () => {
   it.each([
@@ -116,5 +116,15 @@ describe("safeFetchPdf : même garde que pour une image", () => {
     await expect(safeFetchPdf(url, deps(PUBLIC, { headers: pdf }), limits)).resolves.toBeInstanceOf(Buffer);
     await expect(safeFetchPdf(url, deps(PUBLIC), limits)).rejects.toThrow(/document PDF/);
     await expect(safeFetchPdf(url, deps(PUBLIC, { headers: { ...pdf, "content-length": "2048" } }), limits)).rejects.toThrow(/Document trop lourd/);
+  });
+});
+
+describe("safeFetchJson", () => {
+  it("analyse une réponse JSON, sous la même garde (réseau privé refusé)", async () => {
+    const json = (body: string, type = "application/json; charset=utf-8") => deps(PUBLIC, { headers: { "content-type": type }, chunks: [Buffer.from(body)] });
+    await expect(safeFetchJson("https://exemple.org/a.json", json('{"ok":true}'), limits)).resolves.toEqual({ ok: true });
+    await expect(safeFetchJson("https://exemple.org/a.json", json("{pas du json"), limits)).rejects.toThrow(/illisible/);
+    await expect(safeFetchJson("https://exemple.org/a.json", json("<html>", "text/html"), limits)).rejects.toMatchObject({ statusCode: 400 });
+    await expect(safeFetchJson("https://10.0.0.1/a.json", json("{}"), limits)).rejects.toThrow(/réseau privé/);
   });
 });

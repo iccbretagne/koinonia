@@ -877,6 +877,13 @@ renommé spec 052) :
   l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus. **Le Ministre du
   ministère n'y gagne rien** (contrairement à la navette). Composer ce département est une
   décision de sécurité (accès à la caisse)
+- Lot 1 (catalogue et stock) : le **catalogue** (livres, packs, couvertures, origines, boutiques
+  d'éditeurs) est réservé à `bookshop:manage` (et aux responsables de l'équipe) ; l'équipe
+  réceptionne, déclare des ajustements et fait l'inventaire (`sell`), qui attendent la relecture
+  d'un responsable — ceux d'un responsable s'appliquent d'office. Les routes `/api/bookshop/*`
+  passent par `requireBookshop(capacité, église)` : 404 sans aucune capacité, 403 si la capacité
+  manque ; l'église qui fait foi est celle de l'objet. Recherche ISBN par `safeFetchJson` (garde
+  SSRF), suggestions jamais enregistrées d'office
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
   proposé) se greffent sans changer ces droits

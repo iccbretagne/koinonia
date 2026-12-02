@@ -1,0 +1,137 @@
+import { z } from "zod";
+import type { BookshopAdjustmentReason, BookshopOriginKind } from "@/generated/prisma/enums";
+
+/**
+ * Schémas purs de la librairie (spec 097), partagés par les contrats d'API (ADR-0023) et les
+ * écrans. Les montants se saisissent en euros (deux décimales au plus).
+ */
+
+export const ORIGIN_KINDS = ["OWN", "CONSIGNMENT"] as const satisfies readonly BookshopOriginKind[];
+export const ORIGIN_KIND_LABEL: Record<BookshopOriginKind, string> = {
+  OWN: "Fonds propre",
+  CONSIGNMENT: "Dépôt-vente",
+};
+
+export const ADJUSTMENT_REASONS = ["DAMAGE", "LOSS", "GIFT", "INVENTORY", "CORRECTION"] as const satisfies readonly BookshopAdjustmentReason[];
+export const ADJUSTMENT_REASON_LABEL: Record<BookshopAdjustmentReason, string> = {
+  DAMAGE: "Casse",
+  LOSS: "Perte",
+  GIFT: "Don",
+  INVENTORY: "Inventaire",
+  CORRECTION: "Correction",
+};
+
+const text = (max: number) => z.string().trim().max(max);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullish()
+    .transform((v) => (v ? v : null));
+const euros = z
+  .number()
+  .finite()
+  .min(0)
+  .max(100_000)
+  .transform((v) => Math.round(v * 100) / 100);
+const percent = z.number().finite().min(0).max(100);
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ");
+const id = z.string().min(1).max(64);
+
+/** Code-barres, ISBN ou code interne : lettres, chiffres, tirets et espaces (retirés). */
+export const bookCodeSchema = z
+  .string()
+  .trim()
+  .max(40)
+  .transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
+  .refine((v) => /^[0-9A-Z]{0,32}$/.test(v), "Code invalide (lettres et chiffres, 32 au plus)");
+
+export const originInputSchema = z.object({
+  name: text(120).min(1, "Nom obligatoire"),
+  kind: z.enum(ORIGIN_KINDS),
+  reversePct: percent,
+  priority: z.number().int().min(1).max(99),
+});
+export const originUpdateSchema = originInputSchema.partial().extend({ archived: z.boolean().optional() });
+export type OriginInput = z.infer<typeof originInputSchema>;
+export type OriginUpdate = z.infer<typeof originUpdateSchema>;
+
+export const bookInputSchema = z.object({
+  code: bookCodeSchema.nullish().transform((v) => (v ? v : null)),
+  title: text(255).min(1, "Titre obligatoire"),
+  subtitle: optionalText(255),
+  author: optionalText(255),
+  publisher: optionalText(120),
+  category: optionalText(60),
+  description: optionalText(5000),
+  price: euros,
+  minStock: z.number().int().min(0).max(9999),
+  isPack: z.boolean(),
+});
+export const bookUpdateSchema = bookInputSchema.partial().extend({ active: z.boolean().optional() });
+export type BookInput = z.infer<typeof bookInputSchema>;
+export type BookUpdate = z.infer<typeof bookUpdateSchema>;
+
+export const packInputSchema = z.object({
+  items: z
+    .array(z.object({ bookId: id, quantity: z.number().int().min(1).max(99) }))
+    .max(50)
+    .refine((items) => new Set(items.map((i) => i.bookId)).size === items.length, "Un livre apparaît deux fois"),
+});
+export type PackInput = z.infer<typeof packInputSchema>;
+
+export const coverUrlSchema = z.object({ url: z.string().url().max(2000) });
+
+export const receiptInputSchema = z.object({
+  bookId: id,
+  originId: id,
+  date: isoDate,
+  quantity: z.number().int().min(1).max(100_000),
+  unitCost: euros.nullish().transform((v) => (v === undefined ? null : v)),
+  note: optionalText(500),
+});
+export type ReceiptInput = z.infer<typeof receiptInputSchema>;
+
+export const adjustmentInputSchema = z.object({
+  bookId: id,
+  originId: id,
+  delta: z
+    .number()
+    .int()
+    .min(-100_000)
+    .max(100_000)
+    .refine((v) => v !== 0, "La quantité ne peut pas être nulle"),
+  reason: z.enum(ADJUSTMENT_REASONS),
+  note: optionalText(500),
+});
+export type AdjustmentInput = z.infer<typeof adjustmentInputSchema>;
+
+export const adjustmentReviewSchema = z.object({
+  decision: z.enum(["apply", "reject"]),
+  note: optionalText(500),
+});
+export type AdjustmentReview = z.infer<typeof adjustmentReviewSchema>;
+
+export const inventoryInputSchema = z.object({
+  counts: z
+    .array(z.object({ bookId: id, originId: id, counted: z.number().int().min(0).max(100_000) }))
+    .min(1)
+    .max(2000),
+  note: optionalText(500),
+});
+export type InventoryInput = z.infer<typeof inventoryInputSchema>;
+
+export const publisherSiteInputSchema = z.object({
+  publisher: text(120).min(1, "Éditeur obligatoire"),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(255)
+    .refine((v) => v.startsWith("https://"), "Adresse en https uniquement")
+    .transform((v) => v.replace(/\/+$/, "")),
+  active: z.boolean().default(true),
+});
+export const publisherSiteUpdateSchema = publisherSiteInputSchema.partial();
+export type PublisherSiteInput = z.infer<typeof publisherSiteInputSchema>;

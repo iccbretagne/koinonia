@@ -380,6 +380,22 @@ const FEATURES: Feature[] = [
     screenshotFile: "guide-librairie.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
   },
+  {
+    name: "Catalogue de la librairie",
+    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Les autres lecteurs consultent les fiches.",
+    category: "Librairie",
+    screenshotTitle: "Catalogue de la librairie",
+    screenshotFile: "guide-librairie-catalogue.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+  {
+    name: "Stock de la librairie",
+    description: "Le stock se constate (Librairie › Stock) : réceptions, ajustements et, bientôt, ventes, par livre et par origine (fonds propre ou dépôt-vente, dont la part due est figée à la réception). Une réception ne se modifie plus : une erreur se corrige par un ajustement motivé (casse, perte, don, inventaire, correction). Les ajustements et l'inventaire de l'équipe attendent la relecture d'un responsable ; ceux d'un responsable s'appliquent d'office, sans jamais rendre le stock négatif. Le repère « Stock faible » suit le seuil de chaque livre.",
+    category: "Librairie",
+    screenshotTitle: "Stock de la librairie",
+    screenshotFile: "guide-librairie-stock.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
 
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {

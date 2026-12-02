@@ -1,3 +1,41 @@
 export { bookshopModule } from "./manifest";
 export { BOOKSHOP_SCREENS, bookshopCards, type BookshopCapability, type BookshopScreen } from "./space";
 export type { BookshopAccess } from "./auth";
+export {
+  bookChurchId,
+  catalogSuggestions,
+  createBook,
+  deleteCover,
+  getBook,
+  listBooks,
+  readCover,
+  setCover,
+  setCoverFromUrl,
+  setPackItems,
+  updateBook,
+  type BookshopBookView,
+} from "./services/catalog";
+export {
+  createOrigin,
+  createPublisherSite,
+  deletePublisherSite,
+  listOrigins,
+  listPublisherSites,
+  originChurchId,
+  publisherSiteChurchId,
+  updateOrigin,
+  updatePublisherSite,
+  type BookshopOriginView,
+} from "./services/settings";
+export {
+  adjustmentChurchId,
+  applyInventory,
+  createReceipt,
+  declareAdjustment,
+  listAdjustments,
+  listReceipts,
+  reviewAdjustment,
+  stockOverview,
+  type StockActor,
+} from "./services/stock";
+export { lookupBook, parseIsbn, type BookSuggestion } from "./services/lookup";

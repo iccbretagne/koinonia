@@ -2469,6 +2469,26 @@ conservation la photo, puis la ligne et ses notifications ; un rendez-vous à ve
 créneau, sans message au candidat. Elle envoie aussi les rappels d'entretien de la veille, les
 « issues à noter », les relances « À planifier » et les invitations aux nouveaux créneaux.
 
+### Module Librairie (`bookshop`)
+
+Spec 097, lot 1. Migration additive `20261202180000_097_bookshop_catalog`. Le stock n'est jamais
+stocké : par livre et par origine, Σ réceptions + Σ ajustements `APPLIED` (− ventes, lot 3).
+
+- **`bookshop_origins`** : origine du stock (`OWN` fonds propre, `CONSIGNMENT` dépôt-vente), nom
+  unique par église, `reversePct` (part due à l'origine), `priority` (1 = vendue en premier),
+  `archivedAt`.
+- **`bookshop_books`** : `code` (ISBN ou code-barres, unique par église), titre, auteur, éditeur,
+  catégorie, `price`, `minStock` (seuil « stock faible »), `isPack`, `active`, `coverKey` (WebP
+  ≤ 640 px sous `bookshop/<churchId>/covers/`).
+- **`bookshop_pack_items`** : composition d'un pack (`packId`, `bookId`, `quantity`), jamais de
+  pack dans un pack.
+- **`bookshop_receipts`** : réception **immuable** (`date`, `quantity`, `unitCost`, `reversePct`
+  figée depuis l'origine, `createdById`).
+- **`bookshop_adjustments`** : `delta` signé, `reason` (`DAMAGE`, `LOSS`, `GIFT`, `INVENTORY`,
+  `CORRECTION`), `status` (`PENDING`, `APPLIED`, `REJECTED`), déclarant et relecteur.
+- **`bookshop_publisher_sites`** : boutique en ligne d'un éditeur (`publisher` unique par église,
+  `url` https, `engine` `shopify`, `active`), interrogée par la recherche ISBN.
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import { notFound } from "next/navigation";
 import type { PrismaClient } from "@/generated/prisma/client";
+import { ApiError } from "@/lib/errors";
 import { getCurrentChurchId, requireAuth } from "@/lib/auth";
 import { DEPT_FN } from "@/lib/department-functions";
 import { BOOKSHOP_SCREENS, type BookshopCapability, type BookshopScreen } from "./space";
@@ -95,4 +96,28 @@ export async function requireBookshopPage(screen?: BookshopScreen) {
   const allowed = screen ? BOOKSHOP_SCREENS[screen].can(access) : hasBookshopAccess(access);
   if (!allowed) notFound();
   return { session, churchId, access };
+}
+
+/**
+ * Garde d'API dans l'église `churchId` (église courante, ou **celle de l'objet** pour une route
+ * qui en vise un). Sans aucune capacité : 404 (la librairie n'est pas révélée) ; capacité
+ * insuffisante : 403.
+ */
+export async function requireBookshop(capability: BookshopCapability | readonly BookshopCapability[], churchId: string) {
+  const session = await requireAuth();
+  const { registry } = await import("@/lib/registry");
+  if (!registry.has("bookshop")) throw new ApiError(404, "Introuvable");
+  const access = await getBookshopAccess(session, churchId);
+  if (!hasBookshopAccess(access)) throw new ApiError(404, "Introuvable");
+  const wanted = typeof capability === "string" ? [capability] : capability;
+  if (!wanted.some((c) => access[c])) throw new ApiError(403, "Droits insuffisants");
+  return { session, churchId, access };
+}
+
+/** Même garde, dans l'église courante. Plusieurs capacités : l'une d'elles suffit. */
+export async function requireCurrentBookshop(capability: BookshopCapability | readonly BookshopCapability[]) {
+  const session = await requireAuth();
+  const churchId = await getCurrentChurchId(session);
+  if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
+  return requireBookshop(capability, churchId);
 }
