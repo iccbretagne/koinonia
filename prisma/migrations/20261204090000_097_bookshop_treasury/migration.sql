@@ -1,5 +1,3 @@
-Loaded Prisma config from prisma.config.ts.
-
 -- AlterTable
 ALTER TABLE `treasury_categories` MODIFY `system` ENUM('SPECIAL_OFFERING', 'DEPOSIT', 'EXPENSE_REPORTS', 'SHUTTLE', 'BOOKSHOP_IN', 'BOOKSHOP_OUT') NULL;
 
