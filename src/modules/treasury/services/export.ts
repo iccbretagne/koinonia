@@ -12,7 +12,7 @@ import { getReports } from "./reports";
 
 type Workbook = import("exceljs").Workbook;
 
-const SOURCE_LABEL = { treasury: "", accounting: "Repris de la comptabilité", shuttle: "Repris de la navette" } as const;
+const SOURCE_LABEL = { treasury: "", accounting: "Repris de la comptabilité", shuttle: "Repris de la navette", bookshop: "Repris de la librairie" } as const;
 
 function receiptFileName(l: LedgerLine, ext: string) {
   const account = l.accountName.replace(/[^\p{L}\p{N}]+/gu, "-");

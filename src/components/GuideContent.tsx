@@ -414,6 +414,23 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
   },
 
+  {
+    name: "Trésorerie de la librairie",
+    description: "Librairie › Trésorerie : soldes de la caisse de la librairie en espèces et en Wero, somme due à chaque origine (la part figée à chaque vente, moins les reversements) avec « Reverser », remises (dépôt en banque, remise à l'église) et apports, et le lien Metanoia de chaque journée. Une remise « Remis sur » un compte de l'église ou un reversement « Payé depuis » un compte apparaît tout seul dans la trésorerie de l'église, sans double saisie ; un mois clôturé n'y accepte plus de changement.",
+    category: "Librairie",
+    screenshotTitle: "Trésorerie de la librairie",
+    screenshotFile: "guide-librairie-tresorerie.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "edit" },
+  },
+  {
+    name: "Statistiques de la librairie",
+    description: "Librairie › Statistiques, sur la période choisie : chiffre d'affaires net (avoirs déduits), nombre de ventes, panier moyen, meilleures ventes, ventes par jour, par origine, par moyen de paiement et par typologie d'acheteur (genre, âge, STAR, sans nom), et stock dormant (aucune vente depuis 90 jours). « Export tableur » produit un classeur ; « Rapport A4 » imprime la page.",
+    category: "Librairie",
+    screenshotTitle: "Statistiques de la librairie",
+    screenshotFile: "guide-librairie-statistiques.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

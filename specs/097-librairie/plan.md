@@ -373,3 +373,92 @@ Répartition (priorité, ancienneté, pack au prorata, plus fort reste, stock in
 services : idempotence, somme des règlements, session unique, clôture avec écart et motif,
 validation, avoir (quantités restantes, mêmes origines, droits) ; stock déduit des ventes ;
 routes (gardes, église de l'objet).
+
+---
+
+# Lot 4 — Trésorerie de la librairie et statistiques
+
+## Vérification de conformité (constitution)
+
+- [x] Migration additive (`097_bookshop_treasury`), aucune donnée existante touchée
+- [x] Routes gardées par `requireBookshop` / `requireCurrentBookshop` (`treasury` ou `view`), église de l'objet
+- [x] Zod dans `schemas.ts`, contrats `contract.ts`, `npm run openapi`
+- [x] Frontières : `bookshop` n'importe jamais `treasury` ; la trésorerie **lit** les tables de la
+  librairie (ADR-0027, comme la navette) derrière `registry.has("bookshop")`
+- [x] Montants en centimes dans les calculs, `Decimal` en base
+
+## Modèle de données
+
+- **`BookshopSettlement`** (reversement à une origine) : `originId`, `date`, `amount` > 0,
+  `method` (`CASH`, `WERO`, `TRANSFER`, `OTHER`), `treasuryAccountId?` (« Payé depuis » un compte
+  de trésorerie de l'église ; absent = payé depuis la caisse de la librairie), `note`,
+  `createdById`, `deletedAt`/`deletedById` (suppression logique).
+- **`BookshopCashMovement`** : `date`, `type` (`REMIT` remise — dépôt en banque ou remise à la
+  trésorerie, sort de la librairie ; `TOP_UP` apport), `channel` (`CASH`, `WERO`), `amount` > 0,
+  `treasuryAccountId?` (« Remis sur » : la remise entre dans ce compte de l'église), `note`,
+  `createdById`, suppression logique.
+- **`BookshopDailySync`** (lien Metanoia, repris tel quel d'eLib) : `(churchId, date)` unique,
+  `externalRef`, `externalUrl` (https), `note`, `updatedById`.
+- Trésorerie : `TreasuryCategorySystem` gagne `BOOKSHOP_IN` (« Librairie », entrée) et
+  `BOOKSHOP_OUT` (« Reversements de la librairie », sortie) ; `getSystemCategory` crée une
+  catégorie système manquante (églises déjà initialisées).
+
+## Calculs (`services/treasury.ts`)
+
+- **Dû par origine** = Σ `due` des allocations (avoirs déduits) − Σ reversements non supprimés.
+- **Solde de la librairie par canal** (espèces, Wero) = Σ règlements de ventes du canal (avoirs
+  compris) + Σ écarts de clôture (espèces) + Σ apports − Σ remises − Σ reversements payés depuis
+  la caisse sur ce canal. Carte, chèque, virement : encaissés hors librairie, seulement montrés.
+- **Journées** : recette par jour et par moyen, avec la référence Metanoia du jour.
+
+## Reprise dans la trésorerie de l'église (ADR-0027)
+
+`src/modules/treasury/services/reprises.ts` lit, si `registry.has("bookshop")` :
+- les remises avec `treasuryAccountId` ⇒ **entrée** « Librairie » sur ce compte ;
+- les reversements avec `treasuryAccountId` ⇒ **sortie** « Reversements de la librairie ».
+Lecture seule, `source: "bookshop"`, lien vers l'écran Trésorerie de la librairie. Le compte est
+posé et vérifié par la couche `src/app` (`src/app/api/bookshop/_treasury.ts`) : compte actif de
+l'église, `assertTreasuryDateOpen` sur la date (et sur l'ancienne à la suppression) — seulement
+si le module `treasury` est actif. Les ventes elles-mêmes ne sont **jamais** reprises
+(pas de double comptage : l'argent entre dans la trésorerie quand il y est remis).
+
+## Statistiques (`services/stats.ts`)
+
+Sur une période (défaut : 30 derniers jours) : chiffre d'affaires net, nombre de ventes, panier
+moyen ; par jour, par livre (meilleures ventes, quantités et CA), par origine (CA et dû), par
+moyen de paiement, par typologie (genre, âge, STAR, « non renseigné ») ; **stock dormant** : en
+stock, aucune vente depuis 90 jours. Exports : classeur XLSX (`exceljs`, une feuille par
+rubrique) et **rapport A4** : l'écran lui-même imprimé (CSS d'impression existant, A4, navigation
+masquée, filtres cachés), sans page dédiée.
+
+## API
+
+| Route | Méthodes | Capacité |
+|---|---|---|
+| `/api/bookshop/treasury` | GET (synthèse) | `treasury` |
+| `/api/bookshop/settlements`, `/[id]` | POST, DELETE | `treasury` |
+| `/api/bookshop/cash-movements`, `/[id]` | POST, DELETE | `treasury` |
+| `/api/bookshop/daily-sync/[date]` | PUT | `treasury` |
+| `/api/bookshop/stats` | GET | `view` |
+| `/api/bookshop/stats/export` | GET (XLSX) | `view` |
+
+## UI
+
+- `tresorerie/` : soldes par canal, dû par origine avec « Reverser », mouvements (remise,
+  apport), reversements, journées avec lien Metanoia ; « Remis sur » / « Payé depuis » proposés
+  seulement si le module trésorerie est actif.
+- `statistiques/` : période (`?du=&au=`), indicateurs, tableaux, export XLSX, rapport A4 (impression
+  de l'écran).
+
+## Décisions & alternatives écartées
+
+- **Règlements des églises clientes** : reportés au lot 7 (ils naissent des commandes).
+- **Ventes non reprises une à une** dans la trésorerie de l'église : on reprend les remises,
+  seul moment où l'argent y entre ; reprendre les ventes doublerait les montants.
+- Mouvements et reversements **supprimables logiquement** (journalisé, mois clôturé respecté)
+  plutôt qu'immuables : c'est le registre de la librairie, pas une pièce de caisse.
+
+## Tests
+
+Calculs purs (dû, soldes), stats (agrégats, dormant), reprises trésorerie (`registry.has`,
+catégories), routes (garde, église de l'objet, mois clôturé).

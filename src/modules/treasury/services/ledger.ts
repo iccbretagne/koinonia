@@ -19,7 +19,7 @@ import { ensureDefaults } from "./defaults";
  * « Transfert ». Dans les deux cas : ouverture + entrées − sorties = clôture.
  */
 
-export type LedgerSource = "treasury" | "accounting" | "shuttle";
+export type LedgerSource = "treasury" | "accounting" | "shuttle" | "bookshop";
 
 export interface LedgerLine {
   id: string;

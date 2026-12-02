@@ -2506,6 +2506,18 @@ Lot 3 (caisse), migration additive `20261203090000_097_bookshop_sales` :
 - **`bookshop_sale_payments`** : règlements (`CASH`, `CARD`, `WERO`, `CHECK`, `TRANSFER`,
   `OTHER`), somme = total au centime.
 
+Lot 4 (trésorerie), migration additive `20261204090000_097_bookshop_treasury` :
+
+- **`bookshop_settlements`** : reversement à une origine (`date`, `amount`, `method`,
+  `treasuryAccountId` « Payé depuis » un compte de l'église ou nul = caisse de la librairie),
+  suppression logique (`deletedAt`, `deletedById`).
+- **`bookshop_cash_movements`** : `REMIT` (remise, sort de la librairie ; `treasuryAccountId`
+  « Remis sur ») ou `TOP_UP` (apport), canal `CASH`/`WERO`, suppression logique.
+- **`bookshop_daily_syncs`** : lien Metanoia par `(churchId, date)` (`externalRef`,
+  `externalUrl`, `note`).
+- `treasury_categories.system` gagne `BOOKSHOP_IN` et `BOOKSHOP_OUT` (créées à la première
+  reprise dans une église déjà initialisée).
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

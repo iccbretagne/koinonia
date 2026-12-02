@@ -169,6 +169,9 @@ model Church {
   bookshopPublisherSites BookshopPublisherSite[]
   bookshopCashSessions   BookshopCashSession[]
   bookshopSales          BookshopSale[]
+  bookshopSettlements    BookshopSettlement[]
+  bookshopCashMovements  BookshopCashMovement[]
+  bookshopDailySyncs     BookshopDailySync[]
 
   @@map("churches")
 }
@@ -308,13 +311,15 @@ model User {
   servingInterviewSlots ServingInterviewSlot[] @relation("ServingInterviewer")
 
   // Librairie (spec 097)
-  bookshopReceipts            BookshopReceipt[]     @relation("BookshopReceiptBy")
-  bookshopAdjustmentsDeclared BookshopAdjustment[]  @relation("BookshopAdjustmentBy")
-  bookshopAdjustmentsReviewed BookshopAdjustment[]  @relation("BookshopAdjustmentReviewer")
-  bookshopSessionsOpened      BookshopCashSession[] @relation("BookshopSessionOpenedBy")
-  bookshopSessionsClosed      BookshopCashSession[] @relation("BookshopSessionClosedBy")
-  bookshopSessionsValidated   BookshopCashSession[] @relation("BookshopSessionValidatedBy")
-  bookshopSales               BookshopSale[]        @relation("BookshopSaleSeller")
+  bookshopReceipts            BookshopReceipt[]      @relation("BookshopReceiptBy")
+  bookshopAdjustmentsDeclared BookshopAdjustment[]   @relation("BookshopAdjustmentBy")
+  bookshopAdjustmentsReviewed BookshopAdjustment[]   @relation("BookshopAdjustmentReviewer")
+  bookshopSessionsOpened      BookshopCashSession[]  @relation("BookshopSessionOpenedBy")
+  bookshopSessionsClosed      BookshopCashSession[]  @relation("BookshopSessionClosedBy")
+  bookshopSessionsValidated   BookshopCashSession[]  @relation("BookshopSessionValidatedBy")
+  bookshopSales               BookshopSale[]         @relation("BookshopSaleSeller")
+  bookshopSettlements         BookshopSettlement[]   @relation("BookshopSettlementBy")
+  bookshopCashMovements       BookshopCashMovement[] @relation("BookshopCashMovementBy")
 
   @@map("users")
 }
@@ -3991,6 +3996,8 @@ enum TreasuryCategorySystem {
   DEPOSIT
   EXPENSE_REPORTS
   SHUTTLE
+  BOOKSHOP_IN
+  BOOKSHOP_OUT
 }
 
 /// Compte de trésorerie de l'église (caisse, coffre, compte en ligne…). Son solde n'est jamais
@@ -4007,12 +4014,14 @@ model TreasuryAccount {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  church               Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  entries              TreasuryEntry[]
-  collections          TreasuryCollection[]
-  payments             FinancialPayment[]
-  justificationReturns FinancialJustification[]
-  shuttleEntries       ShuttleEntry[]
+  church                Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  entries               TreasuryEntry[]
+  collections           TreasuryCollection[]
+  payments              FinancialPayment[]
+  justificationReturns  FinancialJustification[]
+  shuttleEntries        ShuttleEntry[]
+  bookshopSettlements   BookshopSettlement[]
+  bookshopCashMovements BookshopCashMovement[]
 
   @@unique([churchId, name])
   @@map("treasury_accounts")
@@ -5191,6 +5200,7 @@ model BookshopOrigin {
   receipts    BookshopReceipt[]
   adjustments BookshopAdjustment[]
   allocations BookshopSaleAllocation[]
+  settlements BookshopSettlement[]
 
   @@unique([churchId, name])
   @@map("bookshop_origins")
@@ -5448,4 +5458,83 @@ model BookshopSalePayment {
 
   @@index([saleId])
   @@map("bookshop_sale_payments")
+}
+
+/// Mouvement de la caisse de la librairie (spec 097, lot 4) : remise (sort de la librairie) ou apport.
+enum BookshopCashMovementType {
+  REMIT
+  TOP_UP
+}
+
+enum BookshopCashChannel {
+  CASH
+  WERO
+}
+
+/// Reversement à une origine de stock (spec 097, lot 4). « Payé depuis » un compte de trésorerie
+/// de l'église, ou depuis la caisse de la librairie. Suppression logique, journalisée.
+model BookshopSettlement {
+  id                String                @id @default(cuid())
+  churchId          String
+  originId          String
+  date              DateTime              @db.Date
+  amount            Decimal               @db.Decimal(10, 2)
+  method            BookshopPaymentMethod
+  treasuryAccountId String?
+  note              String?               @db.Text
+  createdById       String?
+  createdAt         DateTime              @default(now())
+  deletedAt         DateTime?
+  deletedById       String?
+
+  church          Church           @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  origin          BookshopOrigin   @relation(fields: [originId], references: [id], onDelete: Restrict)
+  treasuryAccount TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("BookshopSettlementBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([originId])
+  @@index([treasuryAccountId])
+  @@map("bookshop_settlements")
+}
+
+/// Remise (dépôt en banque, remise à la trésorerie) ou apport sur la caisse de la librairie.
+model BookshopCashMovement {
+  id                String                   @id @default(cuid())
+  churchId          String
+  date              DateTime                 @db.Date
+  type              BookshopCashMovementType
+  channel           BookshopCashChannel
+  amount            Decimal                  @db.Decimal(10, 2)
+  treasuryAccountId String?
+  note              String?                  @db.Text
+  createdById       String?
+  createdAt         DateTime                 @default(now())
+  deletedAt         DateTime?
+  deletedById       String?
+
+  church          Church           @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  treasuryAccount TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("BookshopCashMovementBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([treasuryAccountId])
+  @@map("bookshop_cash_movements")
+}
+
+/// Lien Metanoia (repris d'eLib) : référence de la vente du jour dans l'outil externe.
+model BookshopDailySync {
+  id          String   @id @default(cuid())
+  churchId    String
+  date        DateTime @db.Date
+  externalRef String?  @db.VarChar(100)
+  externalUrl String?  @db.VarChar(500)
+  note        String?  @db.Text
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, date])
+  @@map("bookshop_daily_syncs")
 }

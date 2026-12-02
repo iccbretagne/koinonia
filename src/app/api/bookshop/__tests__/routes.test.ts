@@ -17,7 +17,14 @@ const svc = {
   createSale: vi.fn(),
   refundSale: vi.fn(),
   validateSession: vi.fn(),
+  settlementLink: vi.fn(),
+  deleteSettlement: vi.fn(),
+  createCashMovement: vi.fn(),
 };
+let treasuryActive = true;
+vi.mock("@/lib/registry", () => ({ registry: { has: (m: string) => m !== "treasury" || treasuryActive } }));
+const treasury = { assertTreasuryDateOpen: vi.fn(), getActiveTreasuryAccount: vi.fn() };
+vi.mock("@/modules/treasury", () => treasury);
 vi.mock("@/modules/bookshop", () => svc);
 
 const adjReview = await import("../adjustments/[id]/route");
@@ -26,6 +33,8 @@ const book = await import("../books/[id]/route");
 const sales = await import("../sales/route");
 const refund = await import("../sales/[id]/refund/route");
 const validate = await import("../sessions/[id]/validate/route");
+const settlement = await import("../settlements/[id]/route");
+const movements = await import("../cash-movements/route");
 
 const ok = (manage: boolean) => ({ session: { user: { id: "u1" } }, churchId: "church-obj", access: { view: true, sell: true, manage } });
 const req = (body?: unknown, method = "POST") => new Request("http://x/api/bookshop", { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { "Content-Type": "application/json" } });
@@ -84,5 +93,31 @@ describe("routes de la librairie (spec 097, lot 1)", () => {
     svc.validateSession.mockResolvedValue({ id: "cs1", status: "VALIDATED" });
     expect((await validate.POST(req(), ctx("cs1"))).status).toBe(200);
     expect(requireBookshop).toHaveBeenCalledWith("manage", "church-obj");
+  });
+
+  it("remise sur un compte de l'église : compte actif et mois ouvert ; trésorerie désactivée ⇒ 400", async () => {
+    treasuryActive = true;
+    requireCurrentBookshop.mockResolvedValue(ok(false));
+    svc.createCashMovement.mockResolvedValue({ id: "m1" });
+    const body = { date: "2026-11-30", type: "REMIT", channel: "CASH", amount: 120, treasuryAccountId: "acc" };
+    expect((await movements.POST(req(body))).status).toBe(201);
+    expect(requireCurrentBookshop).toHaveBeenCalledWith("treasury");
+    expect(treasury.getActiveTreasuryAccount).toHaveBeenCalledWith("church-obj", "acc");
+    expect(treasury.assertTreasuryDateOpen).toHaveBeenCalled();
+    treasury.assertTreasuryDateOpen.mockRejectedValueOnce(new ApiError(409, "Mois clôturé"));
+    expect((await movements.POST(req(body))).status).toBe(409);
+    treasuryActive = false;
+    expect((await movements.POST(req(body))).status).toBe(400);
+    expect((await movements.POST(req({ ...body, type: "TOP_UP" }))).status).toBe(400);
+    treasuryActive = true;
+  });
+
+  it("suppression d'un reversement repris : mois clôturé ⇒ 409, rien n'est supprimé", async () => {
+    svc.settlementLink.mockResolvedValue({ churchId: "church-obj", date: "2026-10-03", treasuryAccountId: "acc" });
+    requireBookshop.mockResolvedValue(ok(true));
+    treasury.assertTreasuryDateOpen.mockRejectedValueOnce(new ApiError(409, "Mois clôturé"));
+    expect((await settlement.DELETE(req(undefined, "DELETE"), ctx("s1"))).status).toBe(409);
+    expect(requireBookshop).toHaveBeenCalledWith("treasury", "church-obj");
+    expect(svc.deleteSettlement).not.toHaveBeenCalled();
   });
 });

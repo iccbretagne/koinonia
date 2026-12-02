@@ -7,7 +7,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 const logAudit = vi.fn();
 vi.mock("@/lib/audit", () => ({ logAudit: (...a: unknown[]) => logAudit(...a) }));
 let shuttleEnabled = true;
-vi.mock("@/lib/registry", () => ({ registry: { has: (m: string) => m !== "shuttle" || shuttleEnabled } }));
+let bookshopEnabled = true;
+vi.mock("@/lib/registry", () => ({ registry: { has: (m: string) => (m === "shuttle" ? shuttleEnabled : m === "bookshop" ? bookshopEnabled : true) } }));
 const listTreasuryPayments = vi.fn();
 const listTreasuryReturns = vi.fn();
 vi.mock("@/modules/accounting", () => ({ listTreasuryPayments: (...a: unknown[]) => listTreasuryPayments(...a), listTreasuryReturns: (...a: unknown[]) => listTreasuryReturns(...a) }));
@@ -17,12 +18,20 @@ const { compareBudget, splitAnnual, actualByCategory, setBudget } = await import
 const { computeReports } = await import("../services/reports");
 
 const accounts = [{ id: "caisse", name: "Caisse principale", kind: "CASH" as const, openingBalance: 0, openingDate: "2026-01-01", archived: false, sortOrder: 0 }];
-const system = { EXPENSE_REPORTS: { id: "ndf", name: "Notes de frais et avances", system: "EXPENSE_REPORTS" }, SHUTTLE: { id: "nav", name: "Navette", system: "SHUTTLE" } };
+const system = {
+  EXPENSE_REPORTS: { id: "ndf", name: "Notes de frais et avances", system: "EXPENSE_REPORTS" },
+  SHUTTLE: { id: "nav", name: "Navette", system: "SHUTTLE" },
+  BOOKSHOP_IN: { id: "lib-in", name: "Librairie", system: "BOOKSHOP_IN" },
+  BOOKSHOP_OUT: { id: "lib-out", name: "Reversements de la librairie", system: "BOOKSHOP_OUT" },
+};
 
 describe("reprises par lecture (spec 076, ADR-0027)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     shuttleEnabled = true;
+    bookshopEnabled = true;
+    prismaMock.bookshopCashMovement.findMany.mockResolvedValue([]);
+    prismaMock.bookshopSettlement.findMany.mockResolvedValue([]);
     prismaMock.treasuryCategory.count.mockResolvedValue(17);
     prismaMock.treasuryCategory.findFirst.mockImplementation(async ({ where }: { where: { system: keyof typeof system } }) => system[where.system]);
     prismaMock.shuttleEntry.findMany.mockResolvedValue([
@@ -33,6 +42,21 @@ describe("reprises par lecture (spec 076, ADR-0027)", () => {
       { id: "p2", treasuryAccountId: "caisse", releasedAt: new Date("2026-10-10T00:00:00Z"), releasedAmount: null, amount: 200, request: { id: "r2", label: "Carburant", type: "BUDGET_ADVANCE", department: { function: "NAVETTE" } } },
     ]);
     listTreasuryReturns.mockResolvedValue([]);
+  });
+
+  it("librairie : une remise sur un compte est une entrée, un reversement payé depuis un compte une sortie (spec 097, lot 4)", async () => {
+    prismaMock.bookshopCashMovement.findMany.mockResolvedValue([{ id: "m1", treasuryAccountId: "caisse", amount: 120, date: new Date("2026-11-02T00:00:00Z"), channel: "CASH", note: null, createdAt: new Date("2026-11-02T10:00:00Z") }]);
+    prismaMock.bookshopSettlement.findMany.mockResolvedValue([{ id: "s1", treasuryAccountId: "caisse", amount: 80, date: new Date("2026-11-03T00:00:00Z"), method: "TRANSFER", note: null, createdAt: new Date("2026-11-03T10:00:00Z"), origin: { name: "Cité Royale" } }]);
+    const lines = (await loadRepriseLines("church-1", accounts)).filter((l: RawLine) => l.source === "bookshop");
+    expect(lines).toEqual([
+      expect.objectContaining({ id: "bookshop-remit:m1", direction: "IN", amount: 120, categoryId: "lib-in", method: "CASH", date: "2026-11-02" }),
+      expect.objectContaining({ id: "bookshop-settlement:s1", direction: "OUT", amount: 80, categoryId: "lib-out", method: "TRANSFER", label: "Reversement à Cité Royale" }),
+    ]);
+    expect(prismaMock.bookshopCashMovement.findMany.mock.calls[0][0].where).toMatchObject({ churchId: "church-1", type: "REMIT", deletedAt: null, treasuryAccountId: { not: null } });
+    bookshopEnabled = false;
+    vi.clearAllMocks();
+    expect((await loadRepriseLines("church-1", accounts)).some((l: RawLine) => l.source === "bookshop")).toBe(false);
+    expect(prismaMock.bookshopSettlement.findMany).not.toHaveBeenCalled();
   });
 
   it("un reliquat d'avance rendu sur une caisse est une entrée reprise, liée à sa demande (spec 078)", async () => {

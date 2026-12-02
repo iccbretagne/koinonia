@@ -41,3 +41,5 @@ export {
 export { lookupBook, parseIsbn, type BookSuggestion } from "./services/lookup";
 export * from "./services/sales";
 export { prorateCents, pickOrigins, allocateLine, allocateRefund, lineTotalCents } from "./services/allocation";
+export * from "./services/treasury";
+export * from "./services/stats";
