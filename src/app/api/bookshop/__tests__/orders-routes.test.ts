@@ -5,6 +5,7 @@ const requireCurrentBookshop = vi.fn();
 vi.mock("@/modules/bookshop/auth", () => ({ requireBookshop, requireCurrentBookshop }));
 vi.mock("@/lib/rate-limit", () => ({ requireRateLimit: vi.fn(), RATE_LIMIT_MUTATION: {} }));
 const svc = {
+  assertBookshopWritable: vi.fn(),
   orderSides: vi.fn(),
   getClientOrder: vi.fn(),
   clientOrderAction: vi.fn(),

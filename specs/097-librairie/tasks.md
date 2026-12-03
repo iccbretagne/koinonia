@@ -160,3 +160,12 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L7-4** Routes + contrats ; `npm run openapi`
 - [x] **L7-5** Écran `commandes/` (Commander, Reçues, Partages) ; seuil dans les réglages
 - [x] **L7-6** Tests ; docs (CLAUDE.md, auth, database, guide) ; manifeste 0.7.0 ; vérification
+
+## Lot 2 — Reprise des données d'eLib
+
+- [x] **L2-1** Migration `097_bookshop_import` : état de reprise, noms historiques, âges eLib
+- [x] **L2-2** Analyseur du dump, correspondances et contrôles (`services/elib/`, purs)
+- [x] **L2-3** Import par remplacement, essai à blanc, bascule (`services/elib/apply.ts`)
+- [x] **L2-4** Mode reprise : écritures refusées (gardes partagées, réservation publique), bandeau
+- [x] **L2-5** Script `scripts/097-import-elib.ts` + `build:scripts` + runbook
+- [x] **L2-6** Tests ; docs (CLAUDE.md, auth, database, guide) ; essai sur l'export réel en local

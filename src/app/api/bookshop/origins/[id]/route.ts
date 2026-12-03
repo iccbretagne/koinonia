@@ -7,7 +7,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const access = await forObject(await originChurchId(id), "manage", "Origine introuvable");
-    limit(request, access);
+    await limit(request, access);
     const input = originUpdateSchema.parse(await request.json());
     return successResponse(await updateOrigin(access.churchId, id, input, userOf(access)));
   } catch (error) {

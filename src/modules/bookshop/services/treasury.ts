@@ -65,6 +65,7 @@ const movementSelect = {
   createdAt: true,
   treasuryAccount: { select: { name: true } },
   createdBy: { select: { name: true } },
+  createdByName: true,
 } as const;
 
 export async function treasuryOverview(churchId: string, { days = 60, now = new Date() } = {}) {
@@ -148,7 +149,7 @@ export async function treasuryOverview(churchId: string, { days = 60, now = new 
       amount: Number(m.amount),
       note: m.note,
       treasuryAccount: m.treasuryAccount?.name ?? null,
-      createdBy: m.createdBy?.name ?? null,
+      createdBy: m.createdBy?.name ?? m.createdByName ?? null,
     })),
     days: daysOut,
   };

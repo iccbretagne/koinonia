@@ -24,7 +24,7 @@ export async function PUT(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await guard(id);
-    limit(request, access);
+    await limit(request, access);
     const input = orderUpdateSchema.parse(await request.json());
     return successResponse(await updateOrder(access.churchId, id, input, userOf(access)));
   } catch (error) {
@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await guard(id);
-    limit(request, access);
+    await limit(request, access);
     const { action } = orderClientActionSchema.parse(await request.json());
     return successResponse(await clientOrderAction(access.churchId, id, action, userOf(access)));
   } catch (error) {

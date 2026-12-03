@@ -4,7 +4,8 @@ const requireBookshop = vi.fn();
 const requireCurrentBookshop = vi.fn();
 vi.mock("@/modules/bookshop/auth", () => ({ requireBookshop, requireCurrentBookshop }));
 vi.mock("@/lib/rate-limit", () => ({ requireRateLimit: vi.fn(), RATE_LIMIT_MUTATION: {} }));
-const svc = { pendingBaskets: vi.fn(), sendBasket: vi.fn(), basketChurchId: vi.fn(), takeBasket: vi.fn() };
+const svc = {
+  assertBookshopWritable: vi.fn(), pendingBaskets: vi.fn(), sendBasket: vi.fn(), basketChurchId: vi.fn(), takeBasket: vi.fn() };
 vi.mock("@/modules/bookshop", () => svc);
 
 const list = await import("../baskets/route");

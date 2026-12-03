@@ -2547,6 +2547,12 @@ Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_booksh
 - `bookshop_sales.sessionId` devient facultatif (remise d'une commande hors caisse) et
   `bookshop_sales.clientChurchId` désigne l'église cliente ; `bookshop_settings.lowStockThreshold`
   (3 par défaut).
+- Reprise d'eLib (lot 2) : `bookshop_settings.importStatus` (`IMPORTING` = mode reprise,
+  `SWITCHED` = bascule prononcée, vide = librairie jamais reprise), `importedAt`, `importReport`
+  (résumé du dernier contrôle), `switchedAt`, `switchedById` ; noms historiques des vendeurs
+  eLib sans compte (`bookshop_sales.sellerName`, `bookshop_cash_sessions.openedByName` /
+  `closedByName`, `bookshop_cash_movements.createdByName`) ; âges `YOUNG_ADULT` et `ADULT`
+  (repris d'eLib, jamais proposés à la caisse).
 
 ## Seed (données initiales)
 

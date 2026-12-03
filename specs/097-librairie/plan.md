@@ -682,3 +682,93 @@ file, détail, gestes du cycle), **Partages** (`manage` : églises invitées, se
 Disponibilité indicative ; libellé « Prénom I. » ; cycle et transitions interdites ; partage
 révoqué ; données personnelles absentes du côté fournisseur ; remise = vente (allocation, client),
 règlement ; gardes des routes (église de chaque côté, non-contamination) ; anonymisation.
+
+---
+
+# Lot 2 — Reprise des données d'eLib
+
+## Source
+
+Export remis par l'équipe eLib le 2026-12-03 : **dump MariaDB/MySQL** (`elib-database.mysql.sql`,
+« eLib Database Handover Export », généré depuis `data/elib-store.json`, donc le modèle v2). Une
+instruction `INSERT` par ligne avec ses colonnes nommées. C'est ce fichier que lit l'import (pas
+de passage par le JSON) ; un analyseur pur le convertit en structure typée.
+
+Volumes du premier export : 3 origines, 98 livres (8 packs), 117 réceptions, 1 ajustement,
+0 session, 95 ventes, 124 lignes, 146 allocations, 96 paiements, 0 reversement, 2 mouvements,
+22 liens Metanoia, 3 réservations, 1 site d'éditeur, 3 vendeurs ; journal, appareils et demandes
+de relecture vides.
+
+## Vérification de conformité (constitution)
+
+- [x] Migration additive (`097_bookshop_import`) : état de reprise sur `bookshop_settings`, noms
+  historiques (vendeur, ouverture et clôture de caisse, mouvement), deux tranches d'âge eLib
+- [x] Aucune route nouvelle : l'import et la bascule sont un **script d'opérateur**
+  (`scripts/097-import-elib.ts`, essai à blanc par défaut), comme la réécriture 092
+- [x] Mode reprise appliqué côté serveur sur **toute** écriture de la librairie de l'église
+  (gardes partagées des routes `/api/bookshop/*`, réservation publique) : 409
+- [x] Aucun compte fictif ; correspondance vendeur → compte donnée à la main (`--seller`)
+- [x] Données réelles jamais commitées : tests sur un échantillon synthétique
+
+## Modèle de données
+
+- `BookshopSettings` : `importStatus` (`IMPORTING` = mode reprise, `SWITCHED` = bascule faite,
+  absent = librairie jamais reprise), `importedAt`, `importReport` (JSON : résumé du dernier
+  contrôle), `switchedAt`, `switchedById`.
+- `BookshopSale.sellerName`, `BookshopCashSession.openedByName`/`closedByName`,
+  `BookshopCashMovement.createdByName` : prénom historique quand aucun compte ne correspond.
+- `BookshopBuyerAge` + `YOUNG_ADULT`, `ADULT` (« Jeune adulte », « Adulte » d'eLib, décision du
+  2026-12-03) : repris tels quels, jamais proposés par la caisse.
+
+## Règles
+
+- **Rejouable par remplacement** : chaque passage, dans une transaction, efface les données de
+  librairie de l'église puis recrée tout depuis l'export. C'est sûr parce que le mode reprise
+  interdit toute saisie dans Koinonia : il n'y a rien d'autre à préserver. Les couvertures déjà
+  téléchargées sont rattachées de nouveau (même code et même titre) au lieu d'être refaites.
+- **Premier passage** sur une église qui a déjà des données de librairie (recette des lots 1 à
+  7) : refusé, sauf `--purge-existing` explicite. Après la bascule : refusé.
+- **Essai à blanc** (défaut) : tout l'import et les contrôles s'exécutent dans une transaction
+  annulée à la fin ; rien n'est écrit, le rapport est produit.
+- **Correspondances** : `owners` → origines (`locale` → `OWN` ; toute autre origine, maison mère comprise, →
+  `CONSIGNMENT`) ; `books`/`pack_items` → catalogue (tome ajouté au titre, série en sous-titre
+  si vide) ; `lots` → réceptions (part de l'origine si la réception n'en a pas) ;
+  `adjustments` → ajustements appliqués ; `sales` → ventes (jour eLib à midi, heure de Paris ;
+  idempotence `elib:<id>` ; moment de culte ajouté à la note) ; `sale_lines`, `allocations`
+  (**importées telles quelles**, jamais recalculées), `sale_payments` (CB → carte, Espèces,
+  Wero, sinon Autre) ; `settlements` ; `cash_movements` (`DEPOSIT` → remise, sinon apport) ;
+  `daily_sales_sync` → liens Metanoia ; `reservations` → réservations au comptoir (titre libre
+  en note quand le livre n'est pas désigné) ; `publisher_websites` → sites d'éditeurs.
+  Non repris : `dropdown_options` et `app_settings` (sans équivalent), `devices` (sans objet),
+  `audit_logs` et `review_requests` (vides ; comptés au rapport).
+- **Codes en double** (décision du 2026-12-03) : le premier livre garde le code, les autres sont
+  repris sans code ; chaque doublon est une anomalie **bloquante** pour la bascule, à corriger
+  dans eLib.
+- **Contrôles** (rapport JSON et Markdown à chaque passage, résumé dans `importReport`) : nombre
+  de lignes par table ; stock par livre et par origine ; chiffre d'affaires par jour ; dû par
+  origine et par jour ; reversements cumulés et solde dû par origine (dont Cité Royale) ; écarts
+  d'arrondi Float → centimes listés un par un. Bloquants : tout écart de total, code en double,
+  demande de relecture en attente, vente dont les paiements ne couvrent pas les lignes.
+- **Bascule** (`--switch --by <email>`) : dernier import, contrôles sans anomalie bloquante,
+  puis `SWITCHED` et `logAudit`. Ensuite le script refuse tout passage pour cette église.
+
+## UI
+
+Bandeau « Mode reprise » en tête des écrans de la librairie (layout) : consultation seulement,
+date du dernier passage et état des contrôles. Le vendeur historique s'affiche quand la vente n'a
+pas de compte.
+
+## Décisions & alternatives écartées
+
+- Remplacement complet plutôt que la table de correspondance `bookshop_import_refs` de l'étude
+  (§5.2) : même résultat (pas de doublon, ajout du nouveau) sans table ni règle de mise à jour
+  ligne à ligne, puisque rien d'autre n'est saisi pendant la reprise.
+- Script plutôt qu'un écran d'import : l'opération est rare, faite par l'opérateur avec le
+  fichier de l'équipe eLib ; le bandeau suffit pour la recette.
+- Lecture du dump SQL plutôt que du JSON : c'est le format remis ; un seul analyseur.
+
+## Tests
+
+Analyseur (échappements, `NULL`, nombres) ; correspondances ; contrôles sur un échantillon
+synthétique (stock, dû, arrondis, doublons bloquants) ; remplacement (ordre d'effacement, refus
+après bascule ou sur données existantes) ; mode reprise (écriture refusée, lecture permise).

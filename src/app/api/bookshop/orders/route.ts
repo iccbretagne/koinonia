@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const access = await current("order");
-    limit(request, access);
+    await limit(request, access);
     const input = orderInputSchema.parse(await request.json());
     return successResponse(await createOrder(access.churchId, input, userOf(access)), 201);
   } catch (error) {

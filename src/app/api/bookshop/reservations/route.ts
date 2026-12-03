@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const access = await current("sell");
-    limit(request, access);
+    await limit(request, access);
     const input = reservationInputSchema.parse(await request.json());
     return successResponse(await createReservation(access.churchId, input, { source: "COUNTER", userId: userOf(access) }), 201);
   } catch (error) {

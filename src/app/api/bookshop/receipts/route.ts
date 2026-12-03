@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const access = await current(STOCK_WRITE);
-    limit(request, access);
+    await limit(request, access);
     const input = receiptInputSchema.parse(await request.json());
     return successResponse(await createReceipt(access.churchId, input, actorOf(access)), 201);
   } catch (error) {

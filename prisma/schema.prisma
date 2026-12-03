@@ -5359,6 +5359,9 @@ enum BookshopBuyerAge {
   AGE_36_50
   AGE_51_65
   OVER_65
+  /// Libellés d'eLib repris tels quels (lot 2), jamais proposés par la caisse.
+  YOUNG_ADULT
+  ADULT
 }
 
 /// Session de caisse de la librairie (spec 097, lot 3).
@@ -5371,12 +5374,14 @@ model BookshopCashSession {
   status            BookshopSessionStatus @default(OPEN)
   openingCash       Decimal               @db.Decimal(10, 2)
   openedById        String?
+  openedByName      String?               @db.VarChar(120)
   openedAt          DateTime              @default(now())
   expectedCash      Decimal?              @db.Decimal(10, 2)
   countedCash       Decimal?              @db.Decimal(10, 2)
   discrepancy       Decimal?              @db.Decimal(10, 2)
   discrepancyReason String?               @db.VarChar(500)
   closedById        String?
+  closedByName      String?               @db.VarChar(120)
   closedAt          DateTime?
   validatedById     String?
   validatedAt       DateTime?
@@ -5399,6 +5404,8 @@ model BookshopSale {
   /// Session de caisse ; absente pour la remise d'une commande d'église (lot 7).
   sessionId      String?
   sellerId       String?
+  /// Prénom du vendeur eLib quand aucun compte ne correspond (reprise, lot 2).
+  sellerName     String?              @db.VarChar(120)
   /// Église cliente d'une vente de commande (lot 7, ADR-0036).
   clientChurchId String?
   total          Decimal              @db.Decimal(10, 2)
@@ -5530,6 +5537,7 @@ model BookshopCashMovement {
   treasuryAccountId String?
   note              String?                  @db.Text
   createdById       String?
+  createdByName     String?                  @db.VarChar(120)
   createdAt         DateTime                 @default(now())
   deletedAt         DateTime?
   deletedById       String?
@@ -5619,14 +5627,25 @@ model BookshopReservationLine {
 }
 
 /// Réglages de la librairie d'une église (vitrine publique, coupée par défaut).
+enum BookshopImportStatus {
+  IMPORTING
+  SWITCHED
+}
+
 model BookshopSettings {
-  churchId          String   @id
-  storefrontEnabled Boolean  @default(false)
-  storefrontIntro   String?  @db.Text
+  churchId          String                @id
+  storefrontEnabled Boolean               @default(false)
+  storefrontIntro   String?               @db.Text
   /// Seuil unique « stock faible » montré aux églises invitées (lot 7).
-  lowStockThreshold Int      @default(3)
+  lowStockThreshold Int                   @default(3)
+  /// Reprise d'eLib (lot 2) : IMPORTING = mode reprise (aucune saisie), SWITCHED = bascule faite.
+  importStatus      BookshopImportStatus?
+  importedAt        DateTime?
+  importReport      Json?
+  switchedAt        DateTime?
+  switchedById      String?
   updatedById       String?
-  updatedAt         DateTime @updatedAt
+  updatedAt         DateTime              @updatedAt
 
   church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
 

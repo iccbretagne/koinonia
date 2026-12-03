@@ -8,7 +8,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const { id } = await params;
     const link = await settlementLink(id);
     const access = await forObject(link?.churchId ?? null, "treasury", "Reversement introuvable");
-    limit(request, access);
+    await limit(request, access);
     await assertRemovable(link!);
     await deleteSettlement(access.churchId, id, userOf(access));
     return successResponse({ ok: true });

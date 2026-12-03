@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const access = await current("manage");
-    limit(request, access);
+    await limit(request, access);
     const input = bookInputSchema.parse(await request.json());
     return successResponse(await createBook(access.churchId, input, userOf(access)), 201);
   } catch (error) {
