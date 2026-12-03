@@ -4,7 +4,7 @@ import { requireBookshopPage } from "@/modules/bookshop/auth";
 import StockClient from "./StockClient";
 
 export default async function Page() {
-  const { churchId, access } = await requireBookshopPage("stock");
+  const { churchId, access, writable } = await requireBookshopPage("stock");
   const [stock, origins, receipts, adjustments, books] = await Promise.all([
     stockOverview(churchId),
     listOrigins(churchId),
@@ -21,8 +21,8 @@ export default async function Page() {
         receipts={receipts}
         adjustments={adjustments}
         books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: b.title, code: b.code, active: b.active }))}
-        canWrite={access.sell || access.manage}
-        canManage={access.manage}
+        canWrite={writable && (access.sell || access.manage)}
+        canManage={writable && access.manage}
       />
     </div>
   );

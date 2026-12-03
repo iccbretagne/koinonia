@@ -29,3 +29,14 @@ export async function assertBookshopWritable(churchId: string): Promise<void> {
   const s = await prisma.bookshopSettings.findUnique({ where: { churchId }, select: { importStatus: true } });
   if (s?.importStatus === "IMPORTING") throw new ApiError(409, IMPORT_MODE_MESSAGE);
 }
+
+/**
+ * Ce qui reste à faire avant la bascule, dit en clair pour l'équipe (bandeau du mode reprise) :
+ * écarts de totaux et anomalies bloquantes sont autant de points à corriger dans eLib.
+ */
+export function importBannerText(report: BookshopImportState["report"]): string | null {
+  if (!report) return null;
+  const points = report.differences + report.blocking;
+  if (report.ok || points === 0) return "Données conformes, prêtes pour la bascule.";
+  return `${points} point${points > 1 ? "s" : ""} à corriger dans eLib avant la bascule.`;
+}

@@ -15,6 +15,7 @@ import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopTreasuryView } from "@/modules/bookshop";
 import { CASH_CHANNELS, CASH_CHANNEL_LABEL, MOVEMENT_TYPES, MOVEMENT_TYPE_LABEL, PAYMENT_METHOD_LABEL, SETTLEMENT_METHODS } from "@/modules/bookshop/schemas";
+import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 type Account = { id: string; name: string };
@@ -30,6 +31,7 @@ const TABS = [
 
 export default function TreasuryClient({ data, accounts }: { readonly data: BookshopTreasuryView; readonly accounts: Account[] }) {
   const { call, busy } = useBookshopApi();
+  const writable = useBookshopWritable();
   const [tab, setTab] = useState("origines");
   const [settling, setSettling] = useState<{ id: string; name: string; remaining: number } | null>(null);
   const [moving, setMoving] = useState(false);
@@ -64,11 +66,15 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
               { header: "Reversé", align: "right", accessor: (o) => euro(o.settled) },
               { header: "Reste dû", align: "right", accessor: (o) => <strong className={o.remaining > 0 ? "text-ink" : "text-ink-muted"}>{euro(o.remaining)}</strong> },
             ]}
-            actions={(o) => (
-              <Button size="sm" variant="secondary" onClick={() => setSettling(o)}>
-                Reverser
-              </Button>
-            )}
+            actions={
+              writable
+                ? (o) => (
+                    <Button size="sm" variant="secondary" onClick={() => setSettling(o)}>
+                      Reverser
+                    </Button>
+                  )
+                : undefined
+            }
             emptyState={<EmptyState size="sm" title="Aucune origine" />}
           />
           <h2 className="font-display text-lg font-semibold text-ink">Reversements</h2>
@@ -81,7 +87,7 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
               { header: "Payé depuis", accessor: (s) => s.treasuryAccount ?? `Caisse de la librairie (${PAYMENT_METHOD_LABEL[s.method]})`, hideOnMobile: true },
               { header: "Note", accessor: (s) => s.note ?? "", hideOnMobile: true },
             ]}
-            actions={(s) => <IconButton icon={Trash2} aria-label={`Supprimer le reversement du ${fmt(s.date)}`} size="sm" disabled={busy} onClick={() => setRemoving({ url: `/api/bookshop/settlements/${s.id}`, what: "ce reversement" })} />}
+            actions={writable ? (s) => <IconButton icon={Trash2} aria-label={`Supprimer le reversement du ${fmt(s.date)}`} size="sm" disabled={busy} onClick={() => setRemoving({ url: `/api/bookshop/settlements/${s.id}`, what: "ce reversement" })} /> : undefined}
             emptyState={<EmptyState size="sm" title="Aucun reversement" />}
           />
         </div>
@@ -92,9 +98,11 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
       <TabPanel idBase="bookshop-treasury" value="caisse">
         <div className="flex flex-col gap-4">
           <div>
-            <Button variant="primary" onClick={() => setMoving(true)}>
-              Remise ou apport
-            </Button>
+            <WriteGate>
+              <Button variant="primary" onClick={() => setMoving(true)}>
+                Remise ou apport
+              </Button>
+            </WriteGate>
           </div>
           <p className="text-sm text-ink-muted">Le solde compte les ventes (avoirs déduits), les écarts de clôture, les apports, moins les remises et les reversements payés depuis la caisse. Une remise sur un compte de l&apos;église apparaît dans sa trésorerie.</p>
           <DataTable
@@ -107,7 +115,7 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
               { header: "Remis sur", accessor: (m) => m.treasuryAccount ?? "—", hideOnMobile: true },
               { header: "Note", accessor: (m) => m.note ?? "", hideOnMobile: true },
             ]}
-            actions={(m) => <IconButton icon={Trash2} aria-label={`Supprimer le mouvement du ${fmt(m.date)}`} size="sm" disabled={busy} onClick={() => setRemoving({ url: `/api/bookshop/cash-movements/${m.id}`, what: "ce mouvement" })} />}
+            actions={writable ? (m) => <IconButton icon={Trash2} aria-label={`Supprimer le mouvement du ${fmt(m.date)}`} size="sm" disabled={busy} onClick={() => setRemoving({ url: `/api/bookshop/cash-movements/${m.id}`, what: "ce mouvement" })} /> : undefined}
             emptyState={<EmptyState size="sm" title="Aucun mouvement" />}
           />
         </div>
@@ -139,11 +147,15 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
                 ),
             },
           ]}
-          actions={(d) => (
-            <Button size="sm" variant="ghost" onClick={() => setSyncing(d)}>
-              Lien Metanoia
-            </Button>
-          )}
+          actions={
+            writable
+              ? (d) => (
+                  <Button size="sm" variant="ghost" onClick={() => setSyncing(d)}>
+                    Lien Metanoia
+                  </Button>
+                )
+              : undefined
+          }
           emptyState={<EmptyState size="sm" title="Aucune vente sur les 60 derniers jours" />}
         />
       </TabPanel>

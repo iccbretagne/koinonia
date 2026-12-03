@@ -95,7 +95,10 @@ export async function requireBookshopPage(screen?: BookshopScreen) {
   const access = await getBookshopAccess(session, churchId);
   const allowed = screen ? BOOKSHOP_SCREENS[screen].can(access) : hasBookshopAccess(access);
   if (!allowed) notFound();
-  return { session, churchId, access };
+  // Mode reprise (lot 2) : l'écran ne propose aucun geste d'écriture (refusé en 409 sinon).
+  const { bookshopImportState } = await import("./services/import-mode");
+  const writable = !(await bookshopImportState(churchId)).importing;
+  return { session, churchId, access, writable };
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Copy, Minus, Plus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Minus, Plus, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import DataTable from "@/components/ui/DataTable";
@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/Toast";
 import { paths } from "@/lib/paths";
 import type { BookshopReservationView } from "@/modules/bookshop";
 import { RESERVATION_SOURCE_LABEL, RESERVATION_STATUS_LABEL } from "@/modules/bookshop/schemas";
+import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { useBookshopApi } from "../_components/useBookshopApi";
 
 type Book = { id: string; title: string; author: string | null; code: string | null };
@@ -36,6 +37,7 @@ export default function ReservationsClient({ reservations, status, books, storef
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState<BookshopReservationView | null>(null);
   const filter = (status ?? "OPEN") as Filter;
+  const writable = useBookshopWritable();
   const patch = (r: BookshopReservationView, json: object, success: string) => call(`/api/bookshop/reservations/${r.id}`, { method: "PATCH", json }, success);
 
   return (
@@ -55,9 +57,13 @@ export default function ReservationsClient({ reservations, status, books, storef
             { value: "CANCELLED", label: "Annulées" },
           ]}
         />
-        <Button variant="primary" className="md:ml-auto" onClick={() => setCreating(true)}>
-          <Plus aria-hidden="true" className="size-4" /> Nouvelle réservation
-        </Button>
+        <div className="md:ml-auto">
+          <WriteGate>
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" className="size-4" /> Nouvelle réservation
+            </Button>
+          </WriteGate>
+        </div>
       </div>
 
       <DataTable
@@ -75,7 +81,11 @@ export default function ReservationsClient({ reservations, status, books, storef
           },
           {
             header: "Livres",
-            accessor: (r) => (
+            accessor: (r) =>
+              // Réservation reprise d'eLib sans livre désigné : le titre noté tient lieu de ligne.
+              r.lines.length === 0 ? (
+                <span className="text-sm italic text-ink-muted">{r.note ?? "—"}</span>
+              ) : (
               <ul className="flex flex-col gap-0.5">
                 {r.lines.map((l) => (
                   <li key={l.id} className="flex flex-wrap items-center gap-1 text-sm">
@@ -87,13 +97,13 @@ export default function ReservationsClient({ reservations, status, books, storef
                   </li>
                 ))}
               </ul>
-            ),
+              ),
           },
           { header: "État", accessor: (r) => <StatusChip tone={TONE[r.status]}>{RESERVATION_STATUS_LABEL[r.status]}</StatusChip> },
           { header: "Reçue", hideOnMobile: true, accessor: (r) => `${fmt(r.createdAt)} · ${RESERVATION_SOURCE_LABEL[r.source]}` },
         ]}
         actions={(r) =>
-          r.status === "PENDING" || r.status === "READY" ? (
+          writable && (r.status === "PENDING" || r.status === "READY") ? (
             <Menu
               label={`Actions pour la réservation de ${r.customerName}`}
               size="sm"
@@ -206,14 +216,15 @@ function StorefrontBlock({ storefront }: { readonly storefront: NonNullable<Stor
   const toast = useToast();
   const [enabled, setEnabled] = useState(storefront.storefrontEnabled);
   const [intro, setIntro] = useState(storefront.storefrontIntro ?? "");
+  const writable = useBookshopWritable();
   const dirty = enabled !== storefront.storefrontEnabled || intro !== (storefront.storefrontIntro ?? "");
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4" aria-labelledby="storefront-title">
       <h2 id="storefront-title" className="font-display text-lg font-semibold text-ink">
         Vitrine publique
       </h2>
-      <Switch checked={enabled} onChange={setEnabled} label="Vitrine en ligne" description="Le catalogue actif est visible sans connexion, avec « disponible » ou « sur commande » (jamais de quantité), et chacun peut réserver." />
-      <Textarea label="Texte d'accueil" value={intro} onChange={(e) => setIntro(e.target.value)} rows={2} hint="Horaires, lieu de retrait…" />
+      <Switch checked={enabled} onChange={setEnabled} disabled={!writable} label="Vitrine en ligne" description="Le catalogue actif est visible sans connexion, avec « disponible » ou « sur commande » (jamais de quantité), et chacun peut réserver." />
+      <Textarea label="Texte d'accueil" value={intro} onChange={(e) => setIntro(e.target.value)} readOnly={!writable} rows={2} hint="Horaires, lieu de retrait…" />
       <div className="flex flex-wrap items-center gap-2">
         <code className="rounded-control bg-surface-sunken px-2 py-1 text-sm text-ink">{storefront.path}</code>
         <Button
@@ -226,9 +237,14 @@ function StorefrontBlock({ storefront }: { readonly storefront: NonNullable<Stor
         >
           <Copy aria-hidden="true" className="size-4" /> Copier l&apos;adresse
         </Button>
-        <Button variant="primary" size="sm" className="ml-auto" disabled={busy || !dirty} onClick={() => call("/api/bookshop/settings", { method: "PUT", json: { storefrontEnabled: enabled, storefrontIntro: intro || null } }, "Vitrine enregistrée")}>
-          Enregistrer
-        </Button>
+        <a href={storefront.path} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text hover:underline">
+          <ExternalLink aria-hidden="true" className="size-4" /> Ouvrir la vitrine
+        </a>
+        <WriteGate quiet>
+          <Button variant="primary" size="sm" className="ml-auto" disabled={busy || !dirty} onClick={() => call("/api/bookshop/settings", { method: "PUT", json: { storefrontEnabled: enabled, storefrontIntro: intro || null } }, "Vitrine enregistrée")}>
+            Enregistrer
+          </Button>
+        </WriteGate>
       </div>
     </section>
   );

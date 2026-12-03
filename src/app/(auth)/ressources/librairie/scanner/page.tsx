@@ -1,10 +1,12 @@
 import PageHeader from "@/components/ui/PageHeader";
 import { listBooks, listOrigins, stockOverview } from "@/modules/bookshop";
 import { requireBookshopPage } from "@/modules/bookshop/auth";
+import ImportUnavailable from "../_components/ImportUnavailable";
 import ScannerClient from "./ScannerClient";
 
 export default async function Page() {
-  const { churchId } = await requireBookshopPage("scanner");
+  const { churchId, writable } = await requireBookshopPage("scanner");
+  if (!writable) return <ImportUnavailable title="Scanner" />;
   const [books, stock, origins] = await Promise.all([listBooks(churchId, { active: true }), stockOverview(churchId), listOrigins(churchId, { includeArchived: false })]);
   const stockOf = new Map(stock.map((s) => [s.bookId, s]));
   return (

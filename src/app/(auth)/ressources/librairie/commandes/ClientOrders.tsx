@@ -14,6 +14,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopClientOrderView, BookshopSharedCatalogView } from "@/modules/bookshop";
 import { AVAILABILITY_LABEL, ORDER_CANCELLABLE } from "@/modules/bookshop/schemas";
+import { WriteGate } from "../_components/BookshopMode";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 import { OrderStatusChip } from "./OrdersClient";
 
@@ -31,9 +32,11 @@ export default function ClientOrders({ suppliers, orders }: { readonly suppliers
     <div className="flex flex-col gap-4">
       {suppliers.length ? (
         <div>
-          <Button variant="primary" onClick={() => setComposing({})}>
-            Nouvelle commande
-          </Button>
+          <WriteGate>
+            <Button variant="primary" onClick={() => setComposing({})}>
+              Nouvelle commande
+            </Button>
+          </WriteGate>
         </div>
       ) : (
         <Alert tone="info">Aucune librairie ne partage son catalogue avec votre église pour l&apos;instant.</Alert>
@@ -100,6 +103,7 @@ function OrderModal({ order, onClose, onEdit }: { readonly order: BookshopClient
           </div>
         ))}
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+          <WriteGate>
           {order.status === "DRAFT" && (
             <>
               <Button variant="secondary" onClick={onEdit}>
@@ -115,6 +119,7 @@ function OrderModal({ order, onClose, onEdit }: { readonly order: BookshopClient
               Annuler la commande
             </Button>
           )}
+          </WriteGate>
         </div>
       </div>
       <ConfirmModal

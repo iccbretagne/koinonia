@@ -8,6 +8,7 @@ import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import type { BookshopSupplierOrderView } from "@/modules/bookshop";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 import { OrderStatusChip } from "./OrdersClient";
 
@@ -43,6 +44,7 @@ export default function IncomingOrders({ orders }: { readonly orders: BookshopSu
 function SupplyModal({ order, onClose }: { readonly order: BookshopSupplierOrderView; readonly onClose: () => void }) {
   const { call, busy } = useBookshopApi();
   const [method, setMethod] = useState("TRANSFER");
+  const writable = useBookshopWritable();
   const editable = ["SENT", "RECEIVED", "PREPARING"].includes(order.status);
   const [unavailable, setUnavailable] = useState<Record<string, string>>(() => Object.fromEntries(order.bags.flatMap((b) => b.lines.map((l) => [l.id, String(l.unavailable)]))));
   const act = (json: unknown, success: string) => call(`/api/bookshop/orders/${order.id}/supply`, { method: "PATCH", json }, success);
@@ -102,7 +104,7 @@ function SupplyModal({ order, onClose }: { readonly order: BookshopSupplierOrder
               </ul>
             </div>
           ))}
-          {editable && (
+          {editable && writable && (
             <Button
               variant="secondary"
               disabled={busy || !changed.length}
@@ -114,6 +116,7 @@ function SupplyModal({ order, onClose }: { readonly order: BookshopSupplierOrder
         </section>
 
         <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+          <WriteGate>
           {order.status === "SENT" && (
             <Button variant="secondary" disabled={busy} onClick={() => act({ action: "receive" }, "Commande reçue")}>
               Marquer reçue
@@ -142,6 +145,7 @@ function SupplyModal({ order, onClose }: { readonly order: BookshopSupplierOrder
               </Button>
             </>
           )}
+          </WriteGate>
         </div>
       </div>
     </Modal>

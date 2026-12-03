@@ -10,6 +10,7 @@ import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import { ORIGIN_KINDS, ORIGIN_KIND_LABEL } from "@/modules/bookshop/schemas";
 import type { BookshopOriginView } from "@/modules/bookshop";
+import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { useBookshopApi } from "../_components/useBookshopApi";
 
 interface Site {
@@ -31,6 +32,7 @@ export default function SettingsClient({ origins, sites }: { readonly origins: B
 
 function Origins({ origins }: { readonly origins: BookshopOriginView[] }) {
   const { call, busy } = useBookshopApi();
+  const writable = useBookshopWritable();
   const [editing, setEditing] = useState<BookshopOriginView | "new" | null>(null);
   const [form, setForm] = useState({ name: "", kind: "OWN", reversePct: "0", priority: "1" });
   const open = (o: BookshopOriginView | "new") => {
@@ -48,9 +50,11 @@ function Origins({ origins }: { readonly origins: BookshopOriginView[] }) {
         <h2 id="bookshop-origins" className="font-display text-lg font-semibold text-ink">
           Origines du stock
         </h2>
-        <Button variant="primary" onClick={() => open("new")}>
-          Nouvelle origine
-        </Button>
+        <WriteGate quiet>
+          <Button variant="primary" onClick={() => open("new")}>
+            Nouvelle origine
+          </Button>
+        </WriteGate>
       </div>
       <p className="text-sm text-ink-muted">Fonds propre de la librairie, ou dépôt-vente d&apos;un éditeur ou d&apos;une église. La part due à l&apos;origine est figée à chaque réception ; la priorité décide de l&apos;origine vendue en premier.</p>
       <DataTable
@@ -62,7 +66,7 @@ function Origins({ origins }: { readonly origins: BookshopOriginView[] }) {
           { header: "Priorité", align: "right", accessor: (o) => o.priority },
           { header: "", accessor: (o) => (o.archived ? <StatusChip tone="neutral">Archivée</StatusChip> : null) },
         ]}
-        actions={(o) => (
+        actions={writable ? (o) => (
           <span className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => open(o)}>
               Modifier
@@ -71,7 +75,7 @@ function Origins({ origins }: { readonly origins: BookshopOriginView[] }) {
               {o.archived ? "Réactiver" : "Archiver"}
             </Button>
           </span>
-        )}
+        ) : undefined}
         emptyState={<EmptyState size="sm" title="Aucune origine" description="Déclarez au moins le fonds propre de la librairie avant la première réception." />}
       />
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Nouvelle origine" : "Modifier l'origine"}>
@@ -98,6 +102,7 @@ function Origins({ origins }: { readonly origins: BookshopOriginView[] }) {
 
 function Sites({ sites }: { readonly sites: Site[] }) {
   const { call, busy } = useBookshopApi();
+  const writable = useBookshopWritable();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ publisher: "", url: "https://" });
   async function save() {
@@ -113,9 +118,11 @@ function Sites({ sites }: { readonly sites: Site[] }) {
         <h2 id="bookshop-sites" className="font-display text-lg font-semibold text-ink">
           Boutiques d&apos;éditeurs
         </h2>
-        <Button variant="secondary" onClick={() => setOpen(true)}>
-          Ajouter une boutique
-        </Button>
+        <WriteGate quiet>
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            Ajouter une boutique
+          </Button>
+        </WriteGate>
       </div>
       <p className="text-sm text-ink-muted">Boutiques en ligne (Shopify) consultées en premier par la recherche par ISBN, pour retrouver fiche, prix et couverture.</p>
       <DataTable
@@ -125,7 +132,7 @@ function Sites({ sites }: { readonly sites: Site[] }) {
           { header: "Adresse", accessor: (s) => s.url },
           { header: "", accessor: (s) => (s.active ? null : <StatusChip tone="neutral">Désactivée</StatusChip>) },
         ]}
-        actions={(s) => (
+        actions={writable ? (s) => (
           <span className="flex gap-2">
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => call(`/api/bookshop/publisher-sites/${s.id}`, { method: "PATCH", json: { active: !s.active } }, s.active ? "Boutique désactivée" : "Boutique activée")}>
               {s.active ? "Désactiver" : "Activer"}
@@ -134,7 +141,7 @@ function Sites({ sites }: { readonly sites: Site[] }) {
               Supprimer
             </Button>
           </span>
-        )}
+        ) : undefined}
         emptyState={<EmptyState size="sm" title="Aucune boutique" />}
       />
       <Modal open={open} onClose={() => setOpen(false)} title="Ajouter une boutique">

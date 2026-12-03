@@ -8,6 +8,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import type { BookshopSharesView } from "@/modules/bookshop";
+import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { useBookshopApi } from "../_components/useBookshopApi";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
@@ -15,6 +16,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
 /** Partages du catalogue et seuil « stock faible » (fournisseur). */
 export default function SharesPanel({ shares, settings }: { readonly shares: BookshopSharesView; readonly settings: { storefrontEnabled: boolean; storefrontIntro: string | null; lowStockThreshold: number } }) {
   const { call, busy } = useBookshopApi();
+  const writable = useBookshopWritable();
   const [clientChurchId, setClientChurchId] = useState("");
   const [threshold, setThreshold] = useState(String(settings.lowStockThreshold));
   const [revoking, setRevoking] = useState<{ id: string; name: string } | null>(null);
@@ -37,7 +39,7 @@ export default function SharesPanel({ shares, settings }: { readonly shares: Boo
             { header: "Par", accessor: (s) => s.createdBy ?? "—", hideOnMobile: true },
           ]}
           actions={(s) =>
-            s.revokedAt ? null : (
+            s.revokedAt || !writable ? null : (
               <Button variant="ghost" size="sm" onClick={() => setRevoking({ id: s.id, name: s.client.name })}>
                 Retirer
               </Button>
@@ -58,9 +60,11 @@ export default function SharesPanel({ shares, settings }: { readonly shares: Boo
             onChange={(e) => setClientChurchId(e.target.value)}
             options={shares.churches.filter((c) => !active.has(c.id)).map((c) => ({ value: c.id, label: c.name }))}
           />
-          <Button type="submit" variant="primary" disabled={busy || !clientChurchId}>
-            Partager
-          </Button>
+          <WriteGate>
+            <Button type="submit" variant="primary" disabled={busy || !clientChurchId}>
+              Partager
+            </Button>
+          </WriteGate>
         </form>
       </section>
 
@@ -76,9 +80,11 @@ export default function SharesPanel({ shares, settings }: { readonly shares: Boo
           }}
         >
           <Input label="Exemplaires ou moins" type="number" inputMode="numeric" min={0} value={threshold} onChange={(e) => setThreshold(e.target.value)} hint="Au-delà : « disponible » ; à zéro : « sur commande »." />
-          <Button type="submit" variant="secondary" disabled={busy || !(Number.isInteger(t) && t >= 0)}>
-            Enregistrer
-          </Button>
+          <WriteGate>
+            <Button type="submit" variant="secondary" disabled={busy || !(Number.isInteger(t) && t >= 0)}>
+              Enregistrer
+            </Button>
+          </WriteGate>
         </form>
       </section>
 
