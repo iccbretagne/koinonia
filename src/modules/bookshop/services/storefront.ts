@@ -24,16 +24,22 @@ export async function saveBookshopSettings(churchId: string, input: StorefrontSe
   return getBookshopSettings(churchId);
 }
 
-/** Église dont la vitrine est active, ou `null` (même réponse pour toute raison). */
-export async function storefrontChurch(slug: string) {
+/**
+ * Église dont la vitrine est active, ou `null` (même réponse pour toute raison). `preview` :
+ * vitrine coupée ou en mode reprise lue quand même — réservé à l'aperçu d'un responsable, dont
+ * le droit est vérifié par l'appelant.
+ */
+export async function storefrontChurch(slug: string, preview = false) {
   const church = await prisma.church.findUnique({ where: { slug }, select: { id: true, name: true, slug: true, bookshopSettings: { select: { storefrontEnabled: true, storefrontIntro: true, importStatus: true } } } });
   // Mode reprise (lot 2) : la vitrine n'existe pas encore pour le public.
-  if (!church?.bookshopSettings?.storefrontEnabled || church.bookshopSettings.importStatus === "IMPORTING") return null;
-  return { id: church.id, name: church.name, slug: church.slug, intro: church.bookshopSettings.storefrontIntro };
+  if (!church) return null;
+  const s = church.bookshopSettings;
+  if (!preview && (!s?.storefrontEnabled || s.importStatus === "IMPORTING")) return null;
+  return { id: church.id, name: church.name, slug: church.slug, intro: s?.storefrontIntro ?? null };
 }
 
-export async function publicStorefront(slug: string) {
-  const church = await storefrontChurch(slug);
+export async function publicStorefront(slug: string, preview = false) {
+  const church = await storefrontChurch(slug, preview);
   if (!church) return null;
   const [books, stock] = await Promise.all([
     prisma.bookshopBook.findMany({
@@ -62,8 +68,8 @@ export async function publicStorefront(slug: string) {
 export type BookshopStorefrontView = NonNullable<Awaited<ReturnType<typeof publicStorefront>>>;
 
 /** Couverture servie au public : vitrine active et livre actif seulement. */
-export async function publicCover(slug: string, bookId: string): Promise<Buffer | null> {
-  const church = await storefrontChurch(slug);
+export async function publicCover(slug: string, bookId: string, preview = false): Promise<Buffer | null> {
+  const church = await storefrontChurch(slug, preview);
   if (!church) return null;
   const book = await prisma.bookshopBook.findFirst({ where: { id: bookId, churchId: church.id, active: true }, select: { id: true } });
   return book ? readCover(church.id, bookId) : null;

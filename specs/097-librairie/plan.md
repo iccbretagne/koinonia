@@ -772,3 +772,11 @@ pas de compte.
 Analyseur (échappements, `NULL`, nombres) ; correspondances ; contrôles sur un échantillon
 synthétique (stock, dû, arrondis, doublons bloquants) ; remplacement (ordre d'effacement, refus
 après bascule ou sur données existantes) ; mode reprise (écriture refusée, lecture permise).
+
+### Amendement (2026-12-03) — aperçu de la vitrine
+
+Décision de recette : un responsable de la librairie (`manage`) voit la vitrine `/librairie/<slug>`
+même coupée ou en mode reprise, avec un bandeau « Aperçu » et sans réservation possible
+(`canPreviewStorefront`, `src/app/librairie/[churchSlug]/_preview.ts` ; `storefrontChurch(slug,
+true)`). Couvertures servies en `private, no-store` dans ce cas. Tout autre visiteur reçoit
+toujours la même « page non disponible » ; la route de réservation publique n'est pas ouverte.
