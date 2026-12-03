@@ -4,7 +4,7 @@ import { prismaMock } from "@/__mocks__/prisma";
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 
-const { createSale, closeSession } = await import("../services/sales");
+const { createSale, closeSession, listSales, countSalesOutsideSession } = await import("../services/sales");
 
 const team = { id: "u-team", manage: false };
 const KEY = "6f1c1f3e-8a4b-4c2d-9e3f-1a2b3c4d5e6f";
@@ -80,5 +80,16 @@ describe("ventes de la librairie (spec 097, lot 3)", () => {
     prismaMock.bookshopSale.groupBy.mockResolvedValue([]);
     prismaMock.bookshopSalePayment.findMany.mockResolvedValue([]);
     await expect(closeSession("c1", "cs1", { countedCash: 45, reason: null }, "u1")).rejects.toMatchObject({ statusCode: 400 });
+  });
+
+  it("liste les ventes hors session (reprise d'eLib, commandes) quand sessionId vaut null", async () => {
+    prismaMock.bookshopSale.findMany.mockResolvedValue([]);
+    await listSales("c1", { sessionId: null });
+    expect(prismaMock.bookshopSale.findMany.mock.calls[0][0].where).toEqual({ churchId: "c1", sessionId: null });
+    await listSales("c1");
+    expect(prismaMock.bookshopSale.findMany.mock.calls[1][0].where).toEqual({ churchId: "c1" });
+    prismaMock.bookshopSale.count.mockResolvedValue(95);
+    await expect(countSalesOutsideSession("c1")).resolves.toBe(95);
+    expect(prismaMock.bookshopSale.count).toHaveBeenCalledWith({ where: { churchId: "c1", sessionId: null } });
   });
 });
