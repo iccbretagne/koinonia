@@ -225,10 +225,15 @@ export async function getSale(churchId: string, id: string) {
   return serializeSale(s, await refundedByLine(s.lines.map((l) => l.id)));
 }
 
-export async function listSales(churchId: string, { sessionId, take = 300 }: { sessionId?: string; take?: number } = {}) {
-  const rows = await prisma.bookshopSale.findMany({ where: { churchId, ...(sessionId ? { sessionId } : {}) }, select: saleSelect, orderBy: { createdAt: "desc" }, take });
+/** `sessionId: null` = ventes hors session (reprise d'eLib, commandes entre églises). */
+export async function listSales(churchId: string, { sessionId, take = 300 }: { sessionId?: string | null; take?: number } = {}) {
+  const rows = await prisma.bookshopSale.findMany({ where: { churchId, ...(sessionId !== undefined ? { sessionId } : {}) }, select: saleSelect, orderBy: { createdAt: "desc" }, take });
   const refunded = await refundedByLine(rows.flatMap((r) => r.lines.map((l) => l.id)));
   return rows.map((r) => serializeSale(r, refunded));
+}
+
+export function countSalesOutsideSession(churchId: string) {
+  return prisma.bookshopSale.count({ where: { churchId, sessionId: null } });
 }
 
 async function openSessionOf(churchId: string) {

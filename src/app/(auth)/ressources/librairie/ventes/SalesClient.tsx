@@ -14,6 +14,7 @@ import Textarea from "@/components/ui/Textarea";
 import type { BookshopSaleView, BookshopSessionView } from "@/modules/bookshop";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
+import { OUTSIDE_SESSION } from "./_outside";
 
 const STATUS = { OPEN: { tone: "info", label: "Ouverte" }, CLOSED: { tone: "warning", label: "À valider" }, VALIDATED: { tone: "success", label: "Validée" } } as const;
 const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
@@ -22,6 +23,7 @@ const methods = (s: BookshopSaleView) => s.payments.map((p) => `${PAYMENT_METHOD
 export default function SalesClient({
   sessions,
   selectedId,
+  outsideCount,
   sales,
   openSessionId,
   canSell,
@@ -29,6 +31,7 @@ export default function SalesClient({
 }: {
   readonly sessions: BookshopSessionView[];
   readonly selectedId: string | null;
+  readonly outsideCount: number;
   readonly sales: BookshopSaleView[];
   readonly openSessionId: string | null;
   readonly canSell: boolean;
@@ -39,7 +42,8 @@ export default function SalesClient({
   const { call, busy } = useBookshopApi();
   const [refunding, setRefunding] = useState<BookshopSaleView | null>(null);
   const selected = sessions.find((s) => s.id === selectedId) ?? null;
-  if (!sessions.length) return <EmptyState icon={Receipt} title="Aucune session de caisse" description="Les sessions apparaissent ici dès l'ouverture de la caisse." />;
+  const outside = selectedId === OUTSIDE_SESSION;
+  if (!sessions.length && !outsideCount) return <EmptyState icon={Receipt} title="Aucune session de caisse" description="Les sessions apparaissent ici dès l'ouverture de la caisse." />;
   // L'équipe fait un avoir dans la session ouverte ; un responsable aussi sur une session passée.
   const canRefund = (s: BookshopSaleView) => !s.refundOfId && !!openSessionId && (canManage || (canSell && s.sessionId === openSessionId)) && s.lines.some((l) => l.quantity - l.refunded > 0);
   return (
@@ -48,9 +52,13 @@ export default function SalesClient({
         label="Session"
         value={selectedId ?? ""}
         onChange={(e) => router.push(`${pathname}?session=${encodeURIComponent(e.target.value)}`)}
-        options={sessions.map((s) => ({ value: s.id, label: `${when(s.openedAt)}${s.event ? ` — ${s.event.title}` : ""} — ${STATUS[s.status].label} — ${euro(s.revenue)}` }))}
+        options={[
+          ...sessions.map((s) => ({ value: s.id, label: `${when(s.openedAt)}${s.event ? ` — ${s.event.title}` : ""} — ${STATUS[s.status].label} — ${euro(s.revenue)}` })),
+          ...(outsideCount ? [{ value: OUTSIDE_SESSION, label: `Hors session — ${outsideCount} vente${outsideCount > 1 ? "s" : ""}` }] : []),
+        ]}
         className="md:w-[32rem]"
       />
+      {outside && <p className="text-sm text-ink-muted">Ventes enregistrées sans session de caisse : historique repris d&apos;eLib et commandes remises à d&apos;autres églises.</p>}
       {selected && (
         <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4" aria-label="Session">
           <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +107,7 @@ export default function SalesClient({
       <DataTable
         data={sales}
         columns={[
-          { header: "Heure", accessor: (s) => new Date(s.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) },
+          { header: outside ? "Date" : "Heure", accessor: (s) => (outside ? when(s.createdAt) : new Date(s.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })) },
           {
             header: "Livres",
             primary: true,
@@ -131,7 +139,7 @@ export default function SalesClient({
             </Button>
           ) : null
         }
-        emptyState={<EmptyState size="sm" title="Aucune vente dans cette session" />}
+        emptyState={<EmptyState size="sm" title={outside ? "Aucune vente hors session" : "Aucune vente dans cette session"} />}
       />
       {refunding && <RefundModal sale={refunding} onClose={() => setRefunding(null)} />}
     </div>
