@@ -780,3 +780,45 @@ même coupée ou en mode reprise, avec un bandeau « Aperçu » et sans réserva
 (`canPreviewStorefront`, `src/app/librairie/[churchSlug]/_preview.ts` ; `storefrontChurch(slug,
 true)`). Couvertures servies en `private, no-store` dans ce cas. Tout autre visiteur reçoit
 toujours la même « page non disponible » ; la route de réservation publique n'est pas ouverte.
+
+## Lot 8a — Ajustements d'ergonomie (audit de recette)
+
+### Vérification de conformité (constitution)
+
+- [x] Aucune migration, aucune route, aucune permission nouvelle : écrans seulement
+- [x] Mode reprise toujours appliqué côté serveur (409, lot 2) ; l'écran ne fait que ne plus
+  proposer le geste
+- [x] Composants du design system (`Button`, `SegmentedControl`, `StatusChip`, `Alert`), tokens
+  sémantiques ; vérification mobile (360 px) et ordinateur
+
+### Règles
+
+- **Écriture possible** : `requireBookshopPage` renvoie en plus `writable` (= pas en mode
+  reprise, `bookshopImportState`). Chaque page passe à son composant client ses droits
+  d'écriture **et** `writable` (`canManage && writable`…) ; les écrans de saisie pure (caisse,
+  scanner) affichent à la place un `EmptyState` « Indisponible pendant la reprise », avec un lien
+  vers la consultation (ventes, stock). Lien de l'accueil inchangé : les cartes restent, pour la
+  consultation.
+- **Bandeau** : « Mode reprise depuis eLib. Consultation seulement jusqu'à la bascule. » puis
+  « N point(s) à corriger dans eLib avant la bascule » (anomalies bloquantes) ou « Données
+  conformes, prêtes pour la bascule », et la date du dernier passage. Écarts de totaux comptés
+  avec les points à corriger.
+- **Catalogue** : la page charge `stockOverview(churchId)` (déjà utilisé par l'écran Stock, packs
+  calculés par composants) et passe `stock[bookId] = { total, low }`. Colonne « Stock » avec
+  pastille « Stock faible » ; `Select` de catégorie (catégories présentes). Sur téléphone :
+  l'état n'apparaît que pour un livre retiré.
+- **Vignette sans couverture** : composant local `BookThumb` (catalogue) et équivalent dans la
+  vitrine : fond `surface-sunken`, titre en petites capitales tronqué à 3 lignes, mêmes
+  dimensions que la couverture. Pas de couleur générée (tokens seulement).
+- **Réservations** : colonne « Livres » = lignes, sinon la note (titre libre repris d'eLib) en
+  italique.
+- **Caisse** : en-tête sur deux lignes sous 640 px (nom complet du vendeur sous le titre) ;
+  bouton « Changer de vendeur » en `IconButton` avec libellé accessible sous 640 px.
+- **Statistiques** : `SegmentedControl` de raccourcis qui fixent `du`/`au` dans l'adresse ;
+  « Depuis le début » = date de la première vente (`bookshopStats` l'expose : `firstSaleAt`).
+
+### Tests
+
+`requireBookshopPage` (`writable`) ; libellé du bandeau (fonction pure : conformes / N points) ;
+`firstSaleAt` des statistiques. Vérification visuelle avec la reprise eLib en local (captures
+ordinateur et 360 px), en mode reprise puis hors mode reprise.

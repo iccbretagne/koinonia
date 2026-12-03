@@ -198,6 +198,27 @@ donne accès à la caisse.
 - L'équipe eLib recette sur des données réimportées, puis la bascule est prononcée (lot 2).
   La bascule n'attend pas le lot 7.
 
+### Lot 8a — Ajustements d'ergonomie (audit de recette du 2026-12-03)
+
+Audit des écrans après la reprise des données réelles d'eLib (ordinateur et téléphone) :
+
+- **Mode reprise lisible** : le bandeau dit en clair ce qui reste à faire (« 4 points à corriger
+  dans eLib avant la bascule ») plutôt que des compteurs techniques. Pendant la reprise, aucun
+  bouton d'écriture n'est proposé (ouvrir la caisse, nouveau livre, reverser, nouvelle
+  réservation, réception, ajustement, commande…) : à la place, la mention « Indisponible
+  pendant la reprise ». Rien n'aboutit plus à un refus après coup.
+- **Catalogue** : le stock disponible de chaque livre est visible dans la liste, avec un filtre
+  par catégorie. Sur téléphone, chaque livre tient sur une carte compacte (couverture, titre,
+  auteur, prix, stock) ; un champ vide n'est pas affiché.
+- **Couverture absente** : le catalogue et la vitrine montrent à la place une
+  vignette avec le titre, plutôt qu'une icône générique.
+- **Réservations** : quand le livre réservé n'est pas désigné dans le catalogue (réservation
+  reprise d'eLib), le titre noté est affiché dans la colonne « Livres ».
+- **Caisse sur téléphone** : l'en-tête montre le nom complet du vendeur, et « Changer de
+  vendeur » tient sur une ligne.
+- **Statistiques** : des raccourcis de période (ce mois, les 12 derniers mois, depuis le début)
+  rendent l'historique repris visible en un geste.
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -251,6 +272,20 @@ donne accès à la caisse.
       client n'apparaît dans une notification ni dans l'historique.
 - [ ] Les flux de la librairie apparaissent dans la trésorerie de l'église sans double saisie et
       ne peuvent pas être datés dans un mois clôturé.
+
+### Lot 8a
+
+- [ ] Pendant la reprise, aucun écran de la librairie ne propose un geste d'écriture ; le
+      bandeau indique en clair le nombre de points à corriger avant la bascule.
+- [ ] La liste du catalogue montre le stock de chaque livre et se filtre par catégorie ; sur
+      téléphone, aucune ligne vide (« État ») n'est affichée.
+- [ ] Un livre sans couverture est représenté par une vignette portant son titre (catalogue
+      et vitrine).
+- [ ] Une réservation reprise sans livre désigné montre le titre noté dans « Livres ».
+- [ ] Sur un écran de 360 px, l'en-tête de la caisse montre le nom complet du vendeur et le
+      bouton « Changer de vendeur » sur une ligne.
+- [ ] Les statistiques proposent les raccourcis « Ce mois », « 12 derniers mois » et « Depuis
+      le début ».
 
 ## Hors périmètre
 
