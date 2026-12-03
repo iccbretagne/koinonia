@@ -98,7 +98,7 @@ test("vitrine : un livre ajouté se réserve sans compte, en Mosaïque et en Lis
   await visitor.goto(address as string);
   await expect(visitor.getByRole("heading", { level: 1, name: "Librairie" })).toBeVisible();
   await visitor.getByRole("button", { name: "Essai e2e", exact: true }).click();
-  await expect(visitor.getByText(title)).toBeVisible();
+  await expect(visitor.getByRole("button", { name: new RegExp(title) }).first()).toBeVisible();
   await expect(visitor.getByText("Sur commande").first()).toBeVisible();
   await scan(visitor, "vitrine/mosaique");
   await noHorizontalScroll(visitor, "vitrine mosaïque");
