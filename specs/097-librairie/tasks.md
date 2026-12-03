@@ -170,17 +170,18 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L2-5** Script `scripts/097-import-elib.ts` + `build:scripts` + runbook
 - [x] **L2-6** Tests ; docs (CLAUDE.md, auth, database, guide) ; essai sur l'export réel en local
 
-## Lot 8a — Ajustements d'ergonomie (audit de recette)
+## Lot 8a — Ergonomie d'une librairie : vue client et vue gestionnaire
 
-- [ ] **L8a-1** `requireBookshopPage` → `writable` ; libellé du bandeau en clair (fonction pure)
-- [ ] **L8a-2** Pages : droits d'écriture combinés à `writable` (catalogue, stock, ventes,
-      réservations, trésorerie, commandes, paramètres) ; caisse et scanner « Indisponible
-      pendant la reprise »
-- [ ] **L8a-3** [P] Catalogue : colonne Stock, filtre catégorie, carte mobile compacte, vignette
-      sans couverture
-- [ ] **L8a-4** [P] Vitrine : vignette sans couverture
-- [ ] **L8a-5** [P] Réservations : note affichée quand aucun livre n'est désigné
-- [ ] **L8a-6** [P] Caisse : en-tête mobile (nom complet, bouton compact)
-- [ ] **L8a-7** [P] Statistiques : raccourcis de période, `firstSaleAt`
-- [ ] **L8a-8** Tests ; captures ordinateur et 360 px avec la reprise ; docs (CLAUDE.md lot 8a,
+- [ ] **L8a-1** `requireBookshopPage` → `writable` ; `importBannerText` ; pages combinées à
+      `writable` ; caisse et scanner « Indisponible pendant la reprise »
+- [ ] **L8a-2** `bookCompleteness` (pur) ; `publicStorefront` : résumé, éditeur, ISBN ;
+      `firstSaleAt`
+- [ ] **L8a-3** `BookCover` (vignette sans couverture)
+- [ ] **L8a-4** Vitrine : en-tête, recherche, pastilles, « Disponibles seulement », Mosaïque /
+      Liste, fiche du livre, panier toujours accessible
+- [ ] **L8a-5** Catalogue : Tableau / Couvertures, filtres catégorie / état / complétude, stock,
+      tri, carte mobile compacte
+- [ ] **L8a-6** [P] Réservations (note) ; caisse (en-tête mobile) ; statistiques (raccourcis)
+- [ ] **L8a-7** Tests unitaires ; `e2e/librairie.spec.ts` (axe ordinateur et mobile, 404 STAR)
+- [ ] **L8a-8** Captures ordinateur et 360 px avec la reprise (clair et sombre) ; docs (CLAUDE.md,
       guide) ; typecheck, lint, lint:boundaries, test

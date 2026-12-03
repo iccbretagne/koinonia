@@ -198,26 +198,48 @@ donne accès à la caisse.
 - L'équipe eLib recette sur des données réimportées, puis la bascule est prononcée (lot 2).
   La bascule n'attend pas le lot 7.
 
-### Lot 8a — Ajustements d'ergonomie (audit de recette du 2026-12-03)
+### Lot 8a — Ergonomie d'une librairie : vue client et vue gestionnaire (audit du 2026-12-03)
 
-Audit des écrans après la reprise des données réelles d'eLib (ordinateur et téléphone) :
+Audit des écrans après la reprise des données réelles d'eLib (ordinateur et téléphone), et
+reprise de la conception d'eLib là où elle servait bien ses utilisateurs. La librairie a **deux
+publics** : le **client** (la vitrine, un lieu où l'on flâne et choisit un livre) et le
+**gestionnaire** (l'équipe, qui tient un fonds). Chacun a sa vue, toutes deux dans l'identité
+visuelle de Koinonia.
+
+**Vue client — la vitrine**
+
+- En-tête au nom de l'église, grande zone de recherche (titre, auteur, ISBN) et **catégories en
+  pastilles** ; « Disponibles seulement » à cocher ; nombre d'ouvrages affichés.
+- **Deux modes de vue**, comme dans eLib : **Mosaïque** (couvertures en grand, l'objet livre
+  d'abord) et **Liste** (vignette, titre, auteur, catégorie, extrait du résumé, prix). Le mode
+  choisi est retenu sur l'appareil.
+- Chaque livre montre sa couverture — à défaut, une **vignette portant son titre** —, sa
+  catégorie, son auteur (« Pack » pour un pack), son prix et « Disponible » ou « Sur commande »
+  (jamais de quantité, règle du lot 5). Un clic ouvre la **fiche du livre** (résumé complet,
+  éditeur, ISBN) d'où l'on réserve.
+- Le **panier de réservation** est toujours accessible (compteur en haut, panneau latéral sur
+  ordinateur, feuille du bas sur téléphone) au lieu d'une section en bas de page.
+
+**Vue gestionnaire — le catalogue**
+
+- **Deux modes de vue** : **Tableau** (code, titre et auteur, catégorie, prix, stock, état ; tri
+  par colonne) et **Couvertures** (grille, pour repérer d'un coup d'œil les fiches sans
+  couverture). Mode retenu sur l'appareil.
+- Filtres : recherche, **catégorie**, **état** (actifs, packs, retirés) et **complétude**, repris
+  d'eLib : à compléter, sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé, prix à
+  0 €. Chaque fiche incomplète porte un repère « À compléter ».
+- Stock disponible de chaque livre, avec la pastille « Stock faible ». Sur téléphone, une carte
+  compacte par livre (couverture, titre, auteur, prix, stock), sans champ vide.
+
+**Reprise et autres écrans**
 
 - **Mode reprise lisible** : le bandeau dit en clair ce qui reste à faire (« 4 points à corriger
-  dans eLib avant la bascule ») plutôt que des compteurs techniques. Pendant la reprise, aucun
-  bouton d'écriture n'est proposé (ouvrir la caisse, nouveau livre, reverser, nouvelle
-  réservation, réception, ajustement, commande…) : à la place, la mention « Indisponible
-  pendant la reprise ». Rien n'aboutit plus à un refus après coup.
-- **Catalogue** : le stock disponible de chaque livre est visible dans la liste, avec un filtre
-  par catégorie. Sur téléphone, chaque livre tient sur une carte compacte (couverture, titre,
-  auteur, prix, stock) ; un champ vide n'est pas affiché.
-- **Couverture absente** : le catalogue et la vitrine montrent à la place une
-  vignette avec le titre, plutôt qu'une icône générique.
-- **Réservations** : quand le livre réservé n'est pas désigné dans le catalogue (réservation
-  reprise d'eLib), le titre noté est affiché dans la colonne « Livres ».
-- **Caisse sur téléphone** : l'en-tête montre le nom complet du vendeur, et « Changer de
-  vendeur » tient sur une ligne.
-- **Statistiques** : des raccourcis de période (ce mois, les 12 derniers mois, depuis le début)
-  rendent l'historique repris visible en un geste.
+  dans eLib avant la bascule »). Aucun bouton d'écriture n'est proposé pendant la reprise ; à la
+  place, « Indisponible pendant la reprise ». Rien n'aboutit plus à un refus après coup.
+- **Réservations** : quand le livre réservé n'est pas désigné (réservation reprise d'eLib), le
+  titre noté s'affiche dans « Livres ».
+- **Caisse sur téléphone** : nom complet du vendeur, « Changer de vendeur » sur une ligne.
+- **Statistiques** : raccourcis « Ce mois », « 12 derniers mois », « Depuis le début ».
 
 ### Lots 9 et suivants
 
@@ -275,17 +297,25 @@ Audit des écrans après la reprise des données réelles d'eLib (ordinateur et 
 
 ### Lot 8a
 
+- [ ] La vitrine propose les modes Mosaïque et Liste, retenus sur l'appareil ; recherche,
+      pastilles de catégorie et « Disponibles seulement » filtrent la liste ; aucune quantité
+      n'est affichée.
+- [ ] Un livre sans couverture est représenté par une vignette portant son titre (vitrine et
+      catalogue).
+- [ ] La fiche d'un livre de la vitrine montre résumé, éditeur et ISBN, et permet de réserver ;
+      le panier est accessible depuis tout l'écran, sur ordinateur et sur téléphone.
+- [ ] Le catalogue propose les modes Tableau et Couvertures ; il se filtre par catégorie, état
+      et complétude, montre le stock de chaque livre et se trie par colonne.
 - [ ] Pendant la reprise, aucun écran de la librairie ne propose un geste d'écriture ; le
       bandeau indique en clair le nombre de points à corriger avant la bascule.
-- [ ] La liste du catalogue montre le stock de chaque livre et se filtre par catégorie ; sur
-      téléphone, aucune ligne vide (« État ») n'est affichée.
-- [ ] Un livre sans couverture est représenté par une vignette portant son titre (catalogue
-      et vitrine).
 - [ ] Une réservation reprise sans livre désigné montre le titre noté dans « Livres ».
 - [ ] Sur un écran de 360 px, l'en-tête de la caisse montre le nom complet du vendeur et le
       bouton « Changer de vendeur » sur une ligne.
 - [ ] Les statistiques proposent les raccourcis « Ce mois », « 12 derniers mois » et « Depuis
       le début ».
+- [ ] Les écrans de la librairie et la vitrine (deux modes) passent le contrôle d'accessibilité
+      du harnais de bout en bout (WCAG 2 A et AA), sur ordinateur et sur téléphone ; un STAR sans
+      lien avec la librairie y reçoit « introuvable ».
 
 ## Hors périmètre
 
