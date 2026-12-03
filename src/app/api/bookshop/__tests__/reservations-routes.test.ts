@@ -18,6 +18,8 @@ const svc = {
   publicCover: vi.fn(),
 };
 vi.mock("@/modules/bookshop", () => svc);
+const canPreviewStorefront = vi.fn();
+vi.mock("@/app/librairie/[churchSlug]/_preview", () => ({ canPreviewStorefront: (...a: unknown[]) => canPreviewStorefront(...a) }));
 
 const pub = await import("../public/[churchSlug]/reservations/route");
 const cover = await import("../public/[churchSlug]/covers/[bookId]/route");
@@ -68,6 +70,17 @@ describe("vitrine publique de la librairie (spec 097, lot 5)", () => {
     svc.publicCover.mockResolvedValue(Buffer.from("img"));
     const res = await cover.GET(new Request("http://x"), { params: Promise.resolve({ churchSlug: "rennes", bookId: "b1" }) });
     expect(res.headers.get("Content-Type")).toBe("image/webp");
+  });
+
+  it("couverture en aperçu : servie à un responsable seulement, jamais en cache partagé", async () => {
+    const params = { params: Promise.resolve({ churchSlug: "rennes", bookId: "b1" }) };
+    svc.publicCover.mockImplementation(async (_s: string, _b: string, preview?: boolean) => (preview ? Buffer.from("img") : null));
+    canPreviewStorefront.mockResolvedValue(false);
+    expect((await cover.GET(new Request("http://x"), params)).status).toBe(404);
+    canPreviewStorefront.mockResolvedValue(true);
+    const res = await cover.GET(new Request("http://x"), { params: Promise.resolve({ churchSlug: "rennes", bookId: "b1" }) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("équipe : l'église qui fait foi est celle de la réservation (sell)", async () => {

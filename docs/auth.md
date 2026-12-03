@@ -940,6 +940,8 @@ renommé spec 052) :
   indisponible, bandeau sur les écrans. Bascule refusée si un contrôle est en écart ou si une
   anomalie bloquante subsiste (code en double…) ; après elle, la reprise est verrouillée.
   Vendeurs eLib sans compte gardés en prénom historique (`sellerName`, `openedByName`…)
+  ; **aperçu de la vitrine** pour `manage` (coupée ou en reprise : bandeau, réservation
+  désactivée, couvertures `private, no-store`, `canPreviewStorefront`) — le public garde « page non disponible »
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

@@ -10,7 +10,7 @@ type Book = BookshopStorefrontView["books"][number];
 const euro = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const MAX_BOOKS = 20;
 
-export default function StorefrontClient({ churchSlug, churchName, books, siteKey, retentionDays }: { readonly churchSlug: string; readonly churchName: string; readonly books: Book[]; readonly siteKey: string | null; readonly retentionDays: number }) {
+export default function StorefrontClient({ preview = false, churchSlug, churchName, books, siteKey, retentionDays }: { readonly preview?: boolean; readonly churchSlug: string; readonly churchName: string; readonly books: Book[]; readonly siteKey: string | null; readonly retentionDays: number }) {
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<{ bookId: string; quantity: number }[]>([]);
   const [name, setName] = useState("");
@@ -88,15 +88,18 @@ export default function StorefrontClient({ churchSlug, churchName, books, siteKe
                   <span className="font-semibold tabular-nums text-ink">{euro(b.price)}</span>
                   <StatusChip tone={b.available ? "success" : "neutral"}>{b.available ? "Disponible" : "Sur commande"}</StatusChip>
                 </span>
-                <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => add(b.id)} disabled={count >= MAX_BOOKS}>
-                  <Plus aria-hidden="true" className="size-4" /> Réserver
-                </Button>
+                {!preview && (
+                  <Button variant="secondary" size="sm" className="mt-auto self-start" onClick={() => add(b.id)} disabled={count >= MAX_BOOKS}>
+                    <Plus aria-hidden="true" className="size-4" /> Réserver
+                  </Button>
+                )}
               </div>
             </li>
           ))}
         </ul>
       )}
 
+      {!preview && (
       <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4" aria-labelledby="reservation-title">
         <h2 id="reservation-title" className="font-display text-lg font-semibold text-ink">
           Ma réservation {count > 0 ? `(${count} livre${count > 1 ? "s" : ""}, ${euro(total)})` : ""}
@@ -135,6 +138,7 @@ export default function StorefrontClient({ churchSlug, churchName, books, siteKe
           {state === "sending" ? "Envoi…" : "Envoyer ma réservation"}
         </Button>
       </section>
+      )}
     </div>
   );
 }

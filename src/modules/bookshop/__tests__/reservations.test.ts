@@ -14,7 +14,7 @@ const stockOverview = vi.fn();
 vi.mock("../services/stock", () => ({ stockOverview: (...a: unknown[]) => stockOverview(...a) }));
 
 const { createReservation, updateReservation, anonymizeReservations, ANONYMIZED_NAME } = await import("../services/reservations");
-const { publicStorefront, publicCover } = await import("../services/storefront");
+const { publicStorefront, publicCover, storefrontChurch } = await import("../services/storefront");
 
 const input = { customerName: "Marie Dupont", email: "marie@example.org", phone: null, note: null, lines: [{ bookId: "b1", quantity: 2 }] };
 
@@ -92,6 +92,14 @@ describe("vitrine publique (spec 097, lot 5)", () => {
     expect(prismaMock.bookshopBook.findMany).not.toHaveBeenCalled();
     prismaMock.church.findUnique.mockResolvedValue(null);
     expect(await publicStorefront("inconnue")).toBeNull();
+  });
+
+  it("mode reprise : vitrine fermée au public, lisible en aperçu (droit vérifié par l'appelant)", async () => {
+    prismaMock.church.findUnique.mockResolvedValue({ id: "c1", name: "ICC", slug: "rennes", bookshopSettings: { storefrontEnabled: true, storefrontIntro: null, importStatus: "IMPORTING" } });
+    expect(await storefrontChurch("rennes")).toBeNull();
+    expect(await storefrontChurch("rennes", true)).toMatchObject({ id: "c1" });
+    prismaMock.church.findUnique.mockResolvedValue(null);
+    expect(await storefrontChurch("inconnue", true)).toBeNull();
   });
 
   it("vitrine active : livres actifs, disponible ou sur commande, jamais de quantité", async () => {
