@@ -1,8 +1,8 @@
 # Tests E2E (Playwright)
 
 Harnais minimal qui sert à auditer la navigation par
-rôle et l'accessibilité. Il est en lecture seule, sauf `portal.spec.ts` et `guide.spec.ts` qui publient
-le portail d'accueil et le guide du conseiller : à ne lancer que sur une base jetable. Code dans `e2e/`, configuration dans `playwright.config.ts`.
+rôle et l'accessibilité. Il est en lecture seule, sauf `portal.spec.ts`, `guide.spec.ts` et `librairie.spec.ts` qui publient
+le portail d'accueil, le guide du conseiller et un livre sur la vitrine de la librairie : à ne lancer que sur une base jetable. Code dans `e2e/`, configuration dans `playwright.config.ts`.
 
 ## Lancer en local
 
@@ -43,6 +43,7 @@ par le seed, donc `pastoralChurchIds`, comme un vrai pasteur).
 | `a11y.spec.ts` | axe (WCAG 2 A et AA) sur `/accueil` par rôle et viewport, panneau « Plus », palette ; violations connues dans `KNOWN_VIOLATIONS` |
 | `legacy-redirects.spec.ts` | spec 092, lot 4 : ancienne adresse → nouvelle par rôle (307, même origine, sans cache, requête conservée) ; liens publics, pages de compte et méthodes autres que GET/HEAD jamais redirigés ; entrées hostiles |
 | `forbidden.spec.ts` | un STAR sur une URL d'administration : HTTP 403 + page « Accès refusé » commune (`ForbiddenNotice`), à la même adresse |
+| `librairie.spec.ts` | spec 097, lot 8a : librairie absente pour un STAR (404), axe sur chaque écran de la librairie (ordinateur et mobile), catalogue Tableau/Couvertures ; sur ordinateur seulement, un livre ajouté et la vitrine ouverte, consultée sans compte à 390 px en Mosaïque, fiche et Liste |
 | `pastoral-read.spec.ts` | compte `pasteur` : compte rendu et demande comptable en lecture seule (ni action, ni export, ni pièce ouvrable), écrans de gestion en 403 |
 
 ## Sécurité

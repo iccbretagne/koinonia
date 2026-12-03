@@ -780,3 +780,57 @@ même coupée ou en mode reprise, avec un bandeau « Aperçu » et sans réserva
 (`canPreviewStorefront`, `src/app/librairie/[churchSlug]/_preview.ts` ; `storefrontChurch(slug,
 true)`). Couvertures servies en `private, no-store` dans ce cas. Tout autre visiteur reçoit
 toujours la même « page non disponible » ; la route de réservation publique n'est pas ouverte.
+
+## Lot 8a — Ergonomie d'une librairie : vue client et vue gestionnaire
+
+### Vérification de conformité (constitution)
+
+- [x] Aucune migration, aucune permission nouvelle. Une seule donnée publique en plus : le
+  résumé, l'éditeur et l'ISBN d'un livre **actif** dans `publicStorefront` (déjà publics dans
+  eLib ; jamais de quantité, d'origine ni de prix d'achat)
+- [x] Mode reprise toujours appliqué côté serveur (409, lot 2) ; l'écran ne fait que ne plus
+  proposer le geste
+- [x] **Design system** uniquement (ADR-0018) : `SearchInput`, `FilterChip`, `SegmentedControl`,
+  `Switch`, `Select`, `DataTable`, `StatusChip`, `Badge`, `Modal`, `BottomSheet`, `Button`,
+  `IconButton`, `EmptyState`, `Alert` ; tokens sémantiques, aucune couleur en dur ni classe de
+  palette (règle ESLint) ; thème clair et sombre. La conception d'eLib est reprise pour la
+  **structure** (modes de vue, filtres, fiche, panier), jamais pour ses couleurs ni son CSS
+- [x] **Harnais** : `e2e/librairie.spec.ts` (Playwright + axe, projets ordinateur et mobile) ;
+  vérification visuelle 360 px et ordinateur avec la reprise eLib
+
+### Règles
+
+- **Vitrine** (`StorefrontClient`, découpée en `StorefrontHeader`, `BookGrid`, `BookList`,
+  `BookSheet`, `CartPanel`) : recherche `SearchInput`, catégories `FilterChip` (une active,
+  « Toutes »), `Switch` « Disponibles seulement », `SegmentedControl` Mosaïque / Liste, mode
+  dans `localStorage` (`koinonia-bookshop-view`). Fiche du livre en `Modal` (ordinateur) /
+  `BottomSheet` (téléphone). Panier : bouton à compteur fixe dans l'en-tête, panneau en
+  `BottomSheet` sur téléphone et en colonne collante à droite sur ordinateur ; formulaire de
+  réservation inchangé (Turnstile, consentement daté). Aperçu (lot 2) : panier masqué.
+- **Vignette sans couverture** (`BookCover`, partagé vitrine et catalogue, sous
+  `src/components/bookshop/` ou dupliqué si la frontière l'exige) : ratio 2:3, fond
+  `surface-sunken`, bordure `line`, titre en `ink-muted` sur 4 lignes, icône `BookOpen`.
+- **Catalogue** : `SegmentedControl` Tableau / Couvertures (mode dans `localStorage`). La page
+  charge `stockOverview` (packs par composants) → `stock[bookId] = { total, low }`. Filtres
+  `Select` catégorie, état (actifs / packs / retirés / tous) et complétude ; la complétude est une
+  **fonction pure** `bookCompleteness(book)` (`@/modules/bookshop/schemas`) → manques parmi
+  `isbn`, `cover`, `author`, `description`, `price`. Tri : `DataTable` si le tri y existe, sinon
+  tri local par en-tête cliquable accessible (`aria-sort`).
+- **Écriture possible** : `requireBookshopPage` renvoie `writable` (= pas en reprise). Chaque
+  page combine ses droits d'écriture à `writable` ; caisse et scanner affichent un `EmptyState`
+  « Indisponible pendant la reprise » avec liens vers Ventes et Stock.
+- **Bandeau** : fonction pure `importBannerText(report)` → « N point(s) à corriger dans eLib
+  avant la bascule » ou « Données conformes, prêtes pour la bascule ».
+- **Réservations** : « Livres » = lignes, sinon la note en italique.
+- **Caisse** : en-tête sur deux lignes sous 640 px, « Changer de vendeur » en `IconButton`
+  libellé.
+- **Statistiques** : `SegmentedControl` de raccourcis qui fixent `du`/`au` ; « Depuis le
+  début » = `firstSaleAt` exposé par `bookshopStats`.
+
+### Tests
+
+Unitaires : `bookCompleteness`, `importBannerText`, `requireBookshopPage` (`writable`),
+`firstSaleAt`, champs publics de `publicStorefront` (aucune quantité). Bout en bout
+(`e2e/librairie.spec.ts`) : l'Admin crée un livre et ouvre la vitrine ; accueil, catalogue
+(deux modes) et vitrine (deux modes, fiche, panier) passent axe sur ordinateur et mobile ; le
+STAR reçoit 404 sur `/ressources/librairie`.

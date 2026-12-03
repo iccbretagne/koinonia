@@ -60,19 +60,23 @@ interface Props {
 export default function PosClient(props: Props) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg" data-k-bottom-bar>
-      <header className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+      {/* Sur téléphone, le vendeur et « Changer de vendeur » tiennent une seconde ligne : le nom complet reste lisible (lot 8a). */}
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-3 py-2">
         <Link href={props.exitHref} className={buttonClasses("ghost", "sm")}>
           <X aria-hidden="true" className="size-4" /> Quitter
         </Link>
         <h1 className="font-display text-lg font-semibold text-ink">Caisse</h1>
-        <span className="ml-auto truncate text-sm text-ink-muted">
-          Vendeur : <strong className="text-ink">{props.seller}</strong>
-        </span>
-        <form action={props.switchSeller}>
-          <Button type="submit" variant="secondary" size="sm">
-            <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
-          </Button>
-        </form>
+        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+          <span className="min-w-0 flex-1 text-sm text-ink-muted">
+            <span className="sr-only sm:not-sr-only">Vendeur : </span>
+            <strong className="text-ink">{props.seller}</strong>
+          </span>
+          <form action={props.switchSeller} className="shrink-0">
+            <Button type="submit" variant="secondary" size="sm">
+              <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
+            </Button>
+          </form>
+        </div>
       </header>
       {props.session ? <Register {...props} session={props.session} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
     </div>

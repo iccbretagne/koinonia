@@ -398,3 +398,36 @@ export const orderSupplyActionSchema = z.discriminatedUnion("action", [
 ]);
 export type OrderSupplyAction = z.infer<typeof orderSupplyActionSchema>;
 
+
+// ─── Lot 8a : complétude des fiches (vue gestionnaire) ────────────────────────
+
+/** Manques d'une fiche du catalogue, repris des filtres de complétude d'eLib. */
+export const COMPLETENESS_GAPS = ["isbn", "cover", "author", "description", "price"] as const;
+export type CompletenessGap = (typeof COMPLETENESS_GAPS)[number];
+export const COMPLETENESS_GAP_LABEL: Record<CompletenessGap, string> = {
+  isbn: "Sans ISBN",
+  cover: "Sans couverture",
+  author: "Sans auteur ni éditeur",
+  description: "Sans résumé",
+  price: "Prix à 0 €",
+};
+
+/** ISBN-10 ou ISBN-13 (978/979), une fois tirets et espaces retirés. */
+export function isIsbn(code: string | null | undefined): boolean {
+  const c = (code ?? "").replace(/[\s-]/g, "").toUpperCase();
+  return /^97[89]\d{10}$/.test(c) || /^\d{9}[\dX]$/.test(c);
+}
+
+/**
+ * Ce qui manque à une fiche. Un pack n'a ni ISBN ni auteur à renseigner : seuls couverture,
+ * résumé et prix comptent pour lui.
+ */
+export function bookCompleteness(b: { code: string | null; hasCover: boolean; author: string | null; publisher: string | null; description: string | null; price: number; isPack: boolean }): CompletenessGap[] {
+  const gaps: CompletenessGap[] = [];
+  if (!b.isPack && !isIsbn(b.code)) gaps.push("isbn");
+  if (!b.hasCover) gaps.push("cover");
+  if (!b.isPack && !b.author?.trim() && !b.publisher?.trim()) gaps.push("author");
+  if (!b.description?.trim()) gaps.push("description");
+  if (b.price <= 0) gaps.push("price");
+  return gaps;
+}

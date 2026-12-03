@@ -5,7 +5,7 @@ import SalesClient from "./SalesClient";
 import { OUTSIDE_SESSION } from "./_outside";
 
 export default async function Page({ searchParams }: { readonly searchParams: Promise<{ session?: string }> }) {
-  const { churchId, access } = await requireBookshopPage("ventes");
+  const { churchId, access, writable } = await requireBookshopPage("ventes");
   const [sessions, open, outsideCount] = await Promise.all([listSessions(churchId), currentSession(churchId), countSalesOutsideSession(churchId)]);
   const wanted = (await searchParams).session;
   // Ventes sans session (reprise d'eLib, commandes entre églises) : entrée « Hors session ».
@@ -21,8 +21,8 @@ export default async function Page({ searchParams }: { readonly searchParams: Pr
         outsideCount={outsideCount}
         sales={sales}
         openSessionId={open?.id ?? null}
-        canSell={access.sell || access.manage}
-        canManage={access.manage}
+        canSell={writable && (access.sell || access.manage)}
+        canManage={writable && access.manage}
       />
     </div>
   );

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Search, Trash2 } from "lucide-react";
+import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import FileInput from "@/components/ui/FileInput";
 import IconButton from "@/components/ui/IconButton";
@@ -11,6 +12,7 @@ import Select from "@/components/ui/Select";
 import Switch from "@/components/ui/Switch";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBookView, BookSuggestion } from "@/modules/bookshop";
+import { bookCompleteness, COMPLETENESS_GAP_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface Props {
@@ -106,9 +108,16 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
   const candidates = books.filter((b) => !b.isPack && b.id !== book?.id && !pack.some((p) => p.bookId === b.id));
   const titleOf = (id: string) => books.find((b) => b.id === id)?.title ?? "Livre";
 
+  // Manques de la fiche enregistrée (lot 8a), lisibles aussi sur téléphone.
+  const gaps = book ? bookCompleteness(book) : [];
   return (
     <Modal open onClose={onClose} title={book ? (readOnly ? book.title : "Modifier le livre") : "Nouveau livre"} size="lg">
       <div className="flex flex-col gap-4">
+        {gaps.length > 0 && (
+          <Alert tone="warning" title="Fiche à compléter">
+            {gaps.map((g) => COMPLETENESS_GAP_LABEL[g]).join(" · ")}
+          </Alert>
+        )}
         {!readOnly && (
           <div className="flex items-end gap-2">
             <Input label="ISBN ou code-barres" value={form.code} onChange={set("code")} inputMode="numeric" className="flex-1" />

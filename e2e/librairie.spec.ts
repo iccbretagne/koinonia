@@ -1,0 +1,125 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./roles";
+
+/**
+ * Librairie (spec 097, lot 8a) : vue gestionnaire et vue client (vitrine), contrôle
+ * d'accessibilité (axe, WCAG 2 A + AA) sur ordinateur et téléphone. Données fictives seulement.
+ */
+async function scan(page: Page, key: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(
+    violations.map((v) => `${v.id} (${v.impact}) : ${v.nodes.length} élément(s), ex. ${v.nodes[0]?.target.join(" ")}`),
+    `violations axe — ${key}`
+  ).toEqual([]);
+}
+
+async function noHorizontalScroll(page: Page, label: string) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, `défilement horizontal — ${label}`).toBeLessThanOrEqual(0);
+}
+
+test("STAR hors de l'équipe : la librairie n'existe pas pour lui (404)", async ({ asRole }) => {
+  const page = await asRole("star");
+  // Page rendue en flux : le code HTTP est déjà parti, seul le contenu fait foi (notFound()).
+  await page.goto("/ressources/librairie/catalogue");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Page introuvable");
+  await expect(page.getByText("Catalogue", { exact: true })).toHaveCount(0);
+});
+
+const SCREENS = ["", "/catalogue", "/stock", "/ventes", "/reservations", "/statistiques", "/tresorerie", "/commandes", "/parametres"];
+
+for (const screen of SCREENS) {
+  test(`a11y librairie${screen || " (accueil)"}`, async ({ asRole }, info) => {
+    const page = await asRole("admin");
+    await page.goto(`/ressources/librairie${screen}`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await scan(page, `${info.project.name}/librairie${screen}`);
+    await noHorizontalScroll(page, `librairie${screen}`);
+  });
+}
+
+test("navigation : onglets entre écrans, retour à l'accueil de la librairie", async ({ asRole }, info) => {
+  const page = await asRole("admin");
+  await page.goto("/ressources/librairie");
+  // Accueil : une carte par écran, et la vitrine à portée.
+  await expect(page.getByRole("link", { name: /Catalogue/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voir la vitrine" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Écrans de la librairie" })).toHaveCount(0);
+
+  await page.goto("/ressources/librairie/stock");
+  const tabs = page.getByRole("navigation", { name: "Écrans de la librairie" });
+  await expect(tabs.getByRole("link", { name: "Stock" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Statistiques" }).click();
+  await expect(page).toHaveURL(/\/ressources\/librairie\/statistiques$/);
+  await expect(tabs.getByRole("link", { name: "Statistiques" })).toHaveAttribute("aria-current", "page");
+  await scan(page, `${info.project.name}/librairie/onglets`);
+
+  // Retour : lien « Librairie » sur ordinateur, chevron de la barre supérieure sur téléphone.
+  const back = info.project.name === "desktop" ? page.getByRole("main").getByRole("link", { name: "Librairie", exact: true }) : page.getByRole("link", { name: "Retour à Librairie" });
+  await back.click();
+  await expect(page).toHaveURL(/\/ressources\/librairie$/);
+});
+
+test("catalogue : modes Tableau et Couvertures, filtre de complétude", async ({ asRole }, info) => {
+  const page = await asRole("admin");
+  await page.goto("/ressources/librairie/catalogue");
+  await page.getByRole("button", { name: "Couvertures", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Couvertures", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Complétude").selectOption("incomplete");
+  await scan(page, `${info.project.name}/librairie/catalogue-couvertures`);
+  // Le mode choisi est mémorisé sur l'appareil.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Couvertures", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Tableau", exact: true }).click();
+});
+
+/**
+ * Seul parcours qui écrit (un livre et la vitrine de la base jetable) : un seul projet le joue.
+ * La vitrine est ensuite consultée sans compte à 390 px, dans ses deux modes.
+ */
+test("vitrine : un livre ajouté se réserve sans compte, en Mosaïque et en Liste à 390 px", async ({ asRole, browser }, info) => {
+  test.skip(info.project.name !== "desktop");
+  const page = await asRole("admin");
+  const title = `Livre d'essai ${Date.now()}`;
+  const created = await page.request.post("/api/bookshop/books", {
+    data: { code: null, title, author: "Auteur fictif", publisher: "Éditions fictives", category: "Essai e2e", description: "Résumé fictif pour le harnais.", price: 12, minStock: 0, isPack: false },
+  });
+  expect(created.status()).toBe(201);
+  const saved = await page.request.put("/api/bookshop/settings", { data: { storefrontEnabled: true, storefrontIntro: "Retrait le dimanche." } });
+  expect(saved.ok()).toBe(true);
+
+  await page.goto("/ressources/librairie/reservations");
+  const address = await page.getByRole("link", { name: "Ouvrir la vitrine" }).getAttribute("href");
+  expect(address).toContain("/librairie/");
+
+  const anonymous = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR" });
+  const visitor = await anonymous.newPage();
+  await visitor.goto(address as string);
+  await expect(visitor.getByRole("heading", { level: 1, name: "Librairie" })).toBeVisible();
+  await visitor.getByRole("button", { name: "Essai e2e", exact: true }).click();
+  await expect(visitor.getByRole("button", { name: new RegExp(title) }).first()).toBeVisible();
+  await expect(visitor.getByText("Sur commande").first()).toBeVisible();
+  await scan(visitor, "vitrine/mosaique");
+  await noHorizontalScroll(visitor, "vitrine mosaïque");
+
+  // Fiche du livre : résumé, éditeur, et ajout à la réservation.
+  await visitor.getByRole("button", { name: new RegExp(title) }).first().click();
+  const sheet = visitor.getByRole("dialog", { name: title });
+  await expect(sheet.getByText("Éditions fictives")).toBeVisible();
+  await expect(sheet.getByText("Résumé fictif pour le harnais.")).toBeVisible();
+  await scan(visitor, "vitrine/fiche");
+  await sheet.getByRole("button", { name: "Ajouter à ma réservation" }).click();
+  await visitor.keyboard.press("Escape");
+
+  // La réservation reste à portée sur téléphone.
+  await expect(visitor.getByRole("link", { name: /Ma réservation · 1 livre/ })).toBeVisible();
+
+  await visitor.getByRole("button", { name: "Liste", exact: true }).click();
+  await expect(visitor.getByRole("button", { name: "Liste", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await scan(visitor, "vitrine/liste");
+  await noHorizontalScroll(visitor, "vitrine liste");
+
+  expect((await anonymous.cookies()).filter((c) => c.name.includes("session-token"))).toEqual([]);
+  await anonymous.close();
+});

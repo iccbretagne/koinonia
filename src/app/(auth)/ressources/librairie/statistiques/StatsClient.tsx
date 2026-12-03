@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
 import DataTable from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
+import FilterChip from "@/components/ui/FilterChip";
 import Input from "@/components/ui/Input";
 import type { BookshopStatsView } from "@/modules/bookshop";
 import { euro } from "../_components/useBookshopApi";
@@ -37,15 +38,41 @@ function Buckets({ rows, label }: { readonly rows: Bucket[]; readonly label: str
   );
 }
 
-export default function StatsClient({ stats }: { readonly stats: BookshopStatsView }) {
+/** Raccourcis de période (lot 8a), à partir du jour de Paris fourni par le serveur. */
+function shortcuts(today: string, firstSaleDay: string | null) {
+  const d = new Date(`${today}T12:00:00Z`);
+  const month = `${today.slice(0, 7)}-01`;
+  d.setUTCFullYear(d.getUTCFullYear() - 1);
+  d.setUTCDate(d.getUTCDate() + 1);
+  const year = d.toISOString().slice(0, 10);
+  return [
+    { label: "Ce mois", from: month, to: today },
+    { label: "12 derniers mois", from: year, to: today },
+    ...(firstSaleDay ? [{ label: "Depuis le début", from: firstSaleDay, to: today }] : []),
+  ];
+}
+
+export default function StatsClient({ stats, today }: { readonly stats: BookshopStatsView; readonly today: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const [from, setFrom] = useState(stats.period.from);
   const [to, setTo] = useState(stats.period.to);
   const query = `du=${stats.period.from}&au=${stats.period.to}`;
   const s = stats.summary;
+  const go = (du: string, au: string) => {
+    setFrom(du);
+    setTo(au);
+    router.push(`${pathname}?du=${du}&au=${au}`);
+  };
   return (
     <div className="flex flex-col gap-6">
+      <div role="group" aria-label="Périodes" className="flex flex-wrap gap-2 print:hidden">
+        {shortcuts(today, stats.firstSaleDay).map((p) => (
+          <FilterChip key={p.label} pressed={stats.period.from === p.from && stats.period.to === p.to} onClick={() => go(p.from, p.to)}>
+            {p.label}
+          </FilterChip>
+        ))}
+      </div>
       <form
         className="flex flex-wrap items-end gap-3 print:hidden"
         onSubmit={(e) => {

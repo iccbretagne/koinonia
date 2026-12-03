@@ -169,3 +169,24 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L2-4** Mode reprise : écritures refusées (gardes partagées, réservation publique), bandeau
 - [x] **L2-5** Script `scripts/097-import-elib.ts` + `build:scripts` + runbook
 - [x] **L2-6** Tests ; docs (CLAUDE.md, auth, database, guide) ; essai sur l'export réel en local
+
+## Lot 8a — Ergonomie d'une librairie : vue client et vue gestionnaire
+
+- [x] **L8a-1** `requireBookshopPage` → `writable` ; `importBannerText` ; pages combinées à
+      `writable` ; caisse et scanner « Indisponible pendant la reprise »
+- [x] **L8a-2** `bookCompleteness` (pur) ; `publicStorefront` : résumé, éditeur, ISBN ;
+      `firstSaleAt`
+- [x] **L8a-3** `BookCover` (vignette sans couverture)
+- [x] **L8a-4** Vitrine : en-tête, recherche, pastilles, « Disponibles seulement », Mosaïque /
+      Liste, fiche du livre, panier toujours accessible
+- [x] **L8a-5** Catalogue : Tableau / Couvertures, filtres catégorie / état / complétude, stock,
+      tri, carte mobile compacte
+- [x] **L8a-6** [P] Réservations (note) ; caisse (en-tête mobile) ; statistiques (raccourcis)
+- [x] **L8a-7** Tests unitaires ; `e2e/librairie.spec.ts` (axe ordinateur et mobile, 404 STAR)
+- [x] **L8a-8** Captures ordinateur et 360 px avec la reprise (clair et sombre) ; docs (CLAUDE.md,
+      e2e.md ; le guide utilisateur n'a pas encore de page librairie) ; typecheck, lint, lint:boundaries, test
+- [x] **L8a-9** Navigation : onglets entre écrans (`BookshopNav`), retour « Librairie » sur ordinateur,
+  cartes décrites et « Voir la vitrine » sur l'accueil ; test e2e de navigation
+- [x] **L8a-10** Documentation : guide utilisateur (navigation, mode reprise, catalogue, vitrine,
+  statistiques ; liste des captures) et fiches de l'assistant `KB-LIB*` (prédicats de capacité,
+  sans refus), cas d'évaluation

@@ -105,7 +105,7 @@ describe("vitrine publique (spec 097, lot 5)", () => {
   it("vitrine active : livres actifs, disponible ou sur commande, jamais de quantité", async () => {
     prismaMock.church.findUnique.mockResolvedValue({ id: "c1", name: "ICC", slug: "rennes", bookshopSettings: { storefrontEnabled: true, storefrontIntro: "Retrait le dimanche" } });
     prismaMock.bookshopBook.findMany.mockResolvedValueOnce([
-        { id: "b1", title: "A", subtitle: null, author: null, category: null, price: 10, isPack: false, coverKey: "k" },
+        { id: "b1", code: "9782000000001", title: "A", subtitle: null, author: null, publisher: "Éd.", category: null, description: "Résumé", price: 10, isPack: false, coverKey: "k" },
         { id: "b2", title: "B", subtitle: null, author: null, category: null, price: 12, isPack: false, coverKey: null },
       ]);
     stockOverview.mockResolvedValue([{ bookId: "b2", total: 3 }]);
@@ -117,5 +117,8 @@ describe("vitrine publique (spec 097, lot 5)", () => {
       ["b2", true, false],
     ]);
     expect(Object.keys(store!.books[0])).not.toContain("stock");
+    expect(Object.keys(store!.books[0])).not.toContain("total");
+    // Fiche du livre (lot 8a) : résumé, éditeur et ISBN.
+    expect(store!.books[0]).toMatchObject({ code: "9782000000001", publisher: "Éd.", description: "Résumé" });
   });
 });

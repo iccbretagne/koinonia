@@ -68,7 +68,10 @@ describe("statistiques de la librairie (spec 097, lot 4)", () => {
     prismaMock.bookshopReceipt.groupBy.mockResolvedValue([]);
     prismaMock.bookshopAdjustment.groupBy.mockResolvedValue([]);
     prismaMock.bookshopBook.findMany.mockResolvedValue([]);
+    prismaMock.bookshopSale.findFirst.mockResolvedValue({ createdAt: new Date("2025-09-06T22:30:00Z") } as never);
     const s = await bookshopStats("c1", { du: "2026-11-01", au: "2026-11-30" }, new Date("2026-12-01T10:00:00Z"));
+    // « Depuis le début » (lot 8a) : jour de Paris de la première vente.
+    expect(s.firstSaleDay).toBe("2025-09-07");
     expect(s.summary).toEqual({ revenue: 15, refunds: 15, sales: 1, basket: 15 });
     expect(s.books).toEqual([{ bookId: "b1", title: "A", code: null, quantity: 1, revenue: 15 }]);
     expect(s.typology.gender.map((g) => g.key)).toEqual(["FEMALE"]);
