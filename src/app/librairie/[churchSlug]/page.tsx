@@ -32,7 +32,7 @@ export default async function StorefrontPage({ params }: Params) {
     );
   }
   return (
-    <PublicShell eyebrow={store.church.name} title="Librairie" subtitle={store.church.intro ?? undefined}>
+    <PublicShell width="wide" eyebrow={store.church.name} title="Librairie" subtitle={store.church.intro ?? undefined}>
       {preview && (
         <Alert tone="info" title="Aperçu réservé aux responsables de la librairie." className="mb-4">
           La vitrine n&apos;est pas ouverte au public (coupée dans les réglages, ou librairie en mode reprise). Les réservations sont désactivées dans cet aperçu.

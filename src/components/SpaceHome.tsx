@@ -91,6 +91,7 @@ export default function SpaceHome({
               <span className="flex flex-col gap-0.5">
                 <span className="font-display text-[17px] font-semibold leading-6 text-ink">{card.title}</span>
                 {card.team && <span className="text-sm text-ink-muted">{card.team}</span>}
+                {card.description && <span className="text-sm text-ink-muted">{card.description}</span>}
               </span>
               {card.stats && card.stats.length > 0 && (
                 <span className="flex flex-wrap gap-2">

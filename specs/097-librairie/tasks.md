@@ -172,16 +172,18 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 
 ## Lot 8a — Ergonomie d'une librairie : vue client et vue gestionnaire
 
-- [ ] **L8a-1** `requireBookshopPage` → `writable` ; `importBannerText` ; pages combinées à
+- [x] **L8a-1** `requireBookshopPage` → `writable` ; `importBannerText` ; pages combinées à
       `writable` ; caisse et scanner « Indisponible pendant la reprise »
-- [ ] **L8a-2** `bookCompleteness` (pur) ; `publicStorefront` : résumé, éditeur, ISBN ;
+- [x] **L8a-2** `bookCompleteness` (pur) ; `publicStorefront` : résumé, éditeur, ISBN ;
       `firstSaleAt`
-- [ ] **L8a-3** `BookCover` (vignette sans couverture)
-- [ ] **L8a-4** Vitrine : en-tête, recherche, pastilles, « Disponibles seulement », Mosaïque /
+- [x] **L8a-3** `BookCover` (vignette sans couverture)
+- [x] **L8a-4** Vitrine : en-tête, recherche, pastilles, « Disponibles seulement », Mosaïque /
       Liste, fiche du livre, panier toujours accessible
-- [ ] **L8a-5** Catalogue : Tableau / Couvertures, filtres catégorie / état / complétude, stock,
+- [x] **L8a-5** Catalogue : Tableau / Couvertures, filtres catégorie / état / complétude, stock,
       tri, carte mobile compacte
-- [ ] **L8a-6** [P] Réservations (note) ; caisse (en-tête mobile) ; statistiques (raccourcis)
-- [ ] **L8a-7** Tests unitaires ; `e2e/librairie.spec.ts` (axe ordinateur et mobile, 404 STAR)
-- [ ] **L8a-8** Captures ordinateur et 360 px avec la reprise (clair et sombre) ; docs (CLAUDE.md,
-      guide) ; typecheck, lint, lint:boundaries, test
+- [x] **L8a-6** [P] Réservations (note) ; caisse (en-tête mobile) ; statistiques (raccourcis)
+- [x] **L8a-7** Tests unitaires ; `e2e/librairie.spec.ts` (axe ordinateur et mobile, 404 STAR)
+- [x] **L8a-8** Captures ordinateur et 360 px avec la reprise (clair et sombre) ; docs (CLAUDE.md,
+      e2e.md ; le guide utilisateur n'a pas encore de page librairie) ; typecheck, lint, lint:boundaries, test
+- [x] **L8a-9** Navigation : onglets entre écrans (`BookshopNav`), retour « Librairie » sur ordinateur,
+  cartes décrites et « Voir la vitrine » sur l'accueil ; test e2e de navigation

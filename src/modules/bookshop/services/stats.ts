@@ -44,7 +44,7 @@ const out = (map: Map<string, Bucket>) => [...map.values()].map((b) => ({ ...b, 
 export async function bookshopStats(churchId: string, q: StatsQuery, now = new Date()) {
   const period = resolvePeriod(q, now);
   const range = { gte: period.start, lt: period.end };
-  const [sales, origins, allocs, recent, stock] = await Promise.all([
+  const [sales, origins, allocs, recent, stock, first] = await Promise.all([
     prisma.bookshopSale.findMany({
       where: { churchId, createdAt: range },
       select: {
@@ -62,6 +62,8 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
     prisma.bookshopSaleAllocation.groupBy({ by: ["originId"], where: { churchId, line: { sale: { createdAt: range } } }, _sum: { revenue: true, due: true, quantity: true } }),
     prisma.bookshopSaleAllocation.groupBy({ by: ["bookId"], where: { churchId, quantity: { gt: 0 }, line: { sale: { createdAt: { gte: new Date(now.getTime() - DORMANT_DAYS * 86_400_000) } } } }, _sum: { quantity: true } }),
     stockOverview(churchId),
+    // Raccourci « Depuis le début » (lot 8a) : jour de la première vente, reprise d'eLib comprise.
+    prisma.bookshopSale.findFirst({ where: { churchId }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
   ]);
 
   let revenue = 0;
@@ -103,6 +105,7 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
 
   return {
     period: { from: period.from, to: period.to },
+    firstSaleDay: first ? parisParts(first.createdAt).day : null,
     summary: { revenue: fromCents(revenue), refunds: fromCents(refunds), sales: count, basket: count ? fromCents(Math.round(revenue / count)) : 0 },
     byDay: out(byDay).sort((a, b) => a.key.localeCompare(b.key)),
     byMethod: out(byMethod).sort((a, b) => b.revenue - a.revenue),

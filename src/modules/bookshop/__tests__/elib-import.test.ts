@@ -6,7 +6,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 const { parseValues, parseElib } = await import("../services/elib/parse");
 const map = await import("../services/elib/map");
 const { importElib, ImportRefused } = await import("../services/elib/apply");
-const { assertBookshopWritable } = await import("../services/import-mode");
+const { assertBookshopWritable, importBannerText } = await import("../services/import-mode");
 
 /** Jeu fictif : une origine, deux livres, une vente réglée, un reversement. */
 const SQL = [
@@ -118,5 +118,14 @@ describe("mode reprise", () => {
     await expect(assertBookshopWritable("c1")).resolves.toBeUndefined();
     prismaMock.bookshopSettings.findUnique.mockResolvedValue(null);
     await expect(assertBookshopWritable("c1")).resolves.toBeUndefined();
+  });
+});
+
+describe("bandeau de la reprise (lot 8a)", () => {
+  it("dit en clair ce qui reste à corriger avant la bascule", () => {
+    expect(importBannerText(null)).toBeNull();
+    expect(importBannerText({ ok: true, differences: 0, blocking: 0, warnings: 2 })).toBe("Données conformes, prêtes pour la bascule.");
+    expect(importBannerText({ ok: false, differences: 0, blocking: 1, warnings: 0 })).toBe("1 point à corriger dans eLib avant la bascule.");
+    expect(importBannerText({ ok: false, differences: 2, blocking: 1, warnings: 0 })).toBe("3 points à corriger dans eLib avant la bascule.");
   });
 });

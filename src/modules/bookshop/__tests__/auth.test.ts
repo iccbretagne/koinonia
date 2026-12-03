@@ -6,10 +6,11 @@ import { createSession, createSuperAdminSession } from "@/__mocks__/auth";
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(), getCurrentChurchId: vi.fn() }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
 
 
-const { getBookshopAccess, hasBookshopAccess, requireBookshop } = await import("../auth");
-const { requireAuth } = await import("@/lib/auth");
+const { getBookshopAccess, hasBookshopAccess, requireBookshop, requireBookshopPage } = await import("../auth");
+const { requireAuth, getCurrentChurchId } = await import("@/lib/auth");
 
 function session(role: Role, opts: { churchId?: string; departments?: string[]; ministryId?: string | null } = {}): Session {
   const churchId = opts.churchId ?? "church-1";
@@ -109,5 +110,16 @@ describe("accès à la librairie (spec 097, lot 0)", () => {
     vi.mocked(requireAuth).mockResolvedValue(session("SECRETARY"));
     await expect(requireBookshop("manage", "church-1")).rejects.toMatchObject({ statusCode: 403 });
     await expect(requireBookshop(["sell", "order"], "church-1")).resolves.toMatchObject({ churchId: "church-1" });
+  });
+
+  it("garde d'écran : `writable` faux pendant la reprise depuis eLib (lot 8a)", async () => {
+    vi.mocked(requireAuth).mockResolvedValue(session("ADMIN"));
+    vi.mocked(getCurrentChurchId).mockResolvedValue("church-1");
+    prismaMock.bookshopSettings.findUnique.mockResolvedValue({ importStatus: "IMPORTING", importedAt: null, importReport: null } as never);
+    await expect(requireBookshopPage("catalogue")).resolves.toMatchObject({ writable: false });
+    prismaMock.bookshopSettings.findUnique.mockResolvedValue(null);
+    await expect(requireBookshopPage("catalogue")).resolves.toMatchObject({ writable: true });
+    vi.mocked(requireAuth).mockResolvedValue(session("STAR"));
+    await expect(requireBookshopPage("catalogue")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });
