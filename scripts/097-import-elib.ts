@@ -129,4 +129,9 @@ main()
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(async () => {
+    await prisma.$disconnect();
+    // Couvertures et journal passent par le client partagé de l'application (@/lib/prisma),
+    // dont le pool garderait le processus ouvert.
+    process.exit();
+  });
