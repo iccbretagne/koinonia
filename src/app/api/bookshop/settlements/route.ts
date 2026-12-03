@@ -7,7 +7,7 @@ import { resolveTreasuryAccount } from "../_treasury";
 export async function POST(request: Request) {
   try {
     const access = await current("treasury");
-    limit(request, access);
+    await limit(request, access);
     const input = settlementSchema.parse(await request.json());
     await resolveTreasuryAccount(access.churchId, input.treasuryAccountId, input.date);
     return successResponse(await createSettlement(access.churchId, input, userOf(access)), 201);

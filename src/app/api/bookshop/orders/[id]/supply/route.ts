@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await guard(id);
-    limit(request, access);
+    await limit(request, access);
     const input = orderSupplyActionSchema.parse(await request.json());
     return successResponse(await supplyOrderAction(access.churchId, id, input, userOf(access)));
   } catch (error) {

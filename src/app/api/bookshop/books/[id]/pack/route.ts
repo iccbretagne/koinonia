@@ -7,7 +7,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   try {
     const { id } = await params;
     const access = await forObject(await bookChurchId(id), "manage", "Livre introuvable");
-    limit(request, access);
+    await limit(request, access);
     const input = packInputSchema.parse(await request.json());
     return successResponse(await setPackItems(access.churchId, id, input, userOf(access)));
   } catch (error) {

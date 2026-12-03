@@ -19,7 +19,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await forObject(await reservationChurchId(id), "sell", "Réservation introuvable");
-    limit(request, access);
+    await limit(request, access);
     const input = reservationUpdateSchema.parse(await request.json());
     return successResponse(await updateReservation(access.churchId, id, input, userOf(access)));
   } catch (error) {

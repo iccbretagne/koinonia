@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const access = await current("manage");
-    limit(request, access);
+    await limit(request, access);
     const { clientChurchId } = shareInputSchema.parse(await request.json());
     return successResponse(await giveShare(access.churchId, clientChurchId, userOf(access)), 201);
   } catch (error) {

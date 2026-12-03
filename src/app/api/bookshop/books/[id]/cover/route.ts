@@ -24,7 +24,7 @@ export async function PUT(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await forObject(await bookChurchId(id), "manage", "Livre introuvable");
-    limit(request, access);
+    await limit(request, access);
     if ((request.headers.get("content-type") ?? "").startsWith("application/json")) {
       const { url } = coverUrlSchema.parse(await request.json());
       await setCoverFromUrl(access.churchId, id, url, userOf(access));
@@ -46,7 +46,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
   try {
     const { id } = await params;
     const access = await forObject(await bookChurchId(id), "manage", "Livre introuvable");
-    limit(request, access);
+    await limit(request, access);
     await deleteCover(access.churchId, id, userOf(access));
     return successResponse({ ok: true });
   } catch (error) {

@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api-utils";
 import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
 import { requireBookshop, requireCurrentBookshop } from "@/modules/bookshop/auth";
-import type { BookshopCapability } from "@/modules/bookshop";
+import { assertBookshopWritable, type BookshopCapability } from "@/modules/bookshop";
 
 type Access = Awaited<ReturnType<typeof requireBookshop>>;
 
@@ -25,8 +25,13 @@ export const actorOf = ({ session, access }: Access) => ({ id: session.user.id!,
 
 export const userOf = ({ session }: Access) => session.user.id!;
 
-export function limit(request: Request, { session }: Access) {
+/**
+ * Toute écriture de la librairie : débit limité, puis refus pendant la reprise d'eLib (lot 2) —
+ * l'église est celle de la garde, donc celle de l'objet visé.
+ */
+export async function limit(request: Request, { session, churchId }: Access) {
   requireRateLimit(request, { prefix: `bookshop:${session.user.id}`, ...RATE_LIMIT_MUTATION });
+  await assertBookshopWritable(churchId);
 }
 
 /** Booléen de requête : « 1 »/« true » ou « 0 »/« false », sinon absent. */

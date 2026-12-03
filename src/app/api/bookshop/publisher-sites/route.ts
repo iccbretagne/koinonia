@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const access = await current("manage");
-    limit(request, access);
+    await limit(request, access);
     const input = publisherSiteInputSchema.parse(await request.json());
     return successResponse(await createPublisherSite(access.churchId, input, userOf(access)), 201);
   } catch (error) {

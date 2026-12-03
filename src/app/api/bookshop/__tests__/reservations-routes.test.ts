@@ -8,6 +8,7 @@ vi.mock("@/lib/rate-limit", () => ({ requireRateLimit: (...a: unknown[]) => requ
 const verifyTurnstile = vi.fn();
 vi.mock("@/lib/turnstile", () => ({ verifyTurnstile: (...a: unknown[]) => verifyTurnstile(...a) }));
 const svc = {
+  assertBookshopWritable: vi.fn(),
   storefrontChurch: vi.fn(),
   createReservation: vi.fn(),
   acknowledgeOnlineReservation: vi.fn(),

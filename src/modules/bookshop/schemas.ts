@@ -157,6 +157,9 @@ export const BUYER_AGE_LABEL: Record<BookshopBuyerAge, string> = {
   AGE_36_50: "36–50 ans",
   AGE_51_65: "51–65 ans",
   OVER_65: "Plus de 65 ans",
+  // Repris d'eLib (lot 2), jamais proposés par la caisse.
+  YOUNG_ADULT: "Jeune adulte (eLib)",
+  ADULT: "Adulte (eLib)",
 };
 
 const payments = z

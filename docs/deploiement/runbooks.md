@@ -15,6 +15,7 @@ elles se jouent à la main, dans l'ordre indiqué, avec leur retour arrière.
 | Sauvegarde, purge et synchronisation S3 | Maintenance des buckets | [exploitation.md](exploitation.md#scripts-de-maintenance-s3) |
 | Mettre à jour les captures du guide | Évolution de l'interface | [exploitation.md](exploitation.md#captures-du-guide-utilisateur) |
 | Campagne de collecte F9 2026 | Bilan annuel (échéances décembre 2026) | [campagnes-f9-2026.md](../campagnes-f9-2026.md) |
+| Reprise des données d'eLib (spec 097, lot 2) | Mise en service de la librairie d'une église venant d'eLib | [ci-dessous](#reprise-des-données-delib-spec-097-lot-2) |
 
 Règle commune : **sauvegarder la base avant** (`sudo systemctl start koinonia-backup.service`,
 voir [Sauvegardes](exploitation.md#sauvegardes-de-la-base-de-données)), jouer l'opération à blanc
@@ -85,6 +86,44 @@ redirection). Choisir une fenêtre sans événement de billetterie ouvert ce jou
 - La table de redirection est temporaire : elle sera retirée au lot 5, une fois les journaux sans
   hit sur les anciennes adresses.
 
+
+## Reprise des données d'eLib (spec 097, lot 2)
+
+Reprend dans la librairie d'**une** église toutes les données d'eLib (origines, catalogue, stock,
+ventes, caisse, reversements, trésorerie, réservations, liens Metanoia, sites d'éditeurs) depuis
+l'export SQL remis par l'équipe eLib. Le script remplace **toute** la librairie de l'église à
+chaque passage ; il est rejouable tant que la bascule n'est pas prononcée, verrouillé ensuite.
+
+**Données personnelles** : l'export contient noms et téléphones de réservations et prénoms de
+vendeurs. Le déposer sur le serveur hors du dépôt (droits `600`), le supprimer après la bascule,
+ne jamais le commiter ; les rapports (`reports-097/`, ignoré par git) n'en contiennent pas.
+
+1. Sauvegarder la base (règle commune ci-dessus), puis compiler les scripts sur le serveur :
+   `npm run build:scripts` (produit `dist/097-import-elib.mjs`).
+2. **Essai à blanc** (rien n'est écrit, rapport produit) :
+   ```bash
+   node --env-file=.env dist/097-import-elib.mjs --church <slug> --file /chemin/elib.sql \
+     --seller "Prénom=email@exemple.org"   # répétable, vendeurs eLib ayant un compte
+   ```
+   Lire `reports-097/elib-<date>.md` : écarts (doivent être à zéro), anomalies **bloquantes**
+   (codes en double, paiements incohérents, session ouverte, relecture en attente : à corriger
+   dans eLib puis réexporter) et avertissements (arrondis, valeurs inconnues).
+   Une église dont la librairie contient déjà des données de test exige `--purge-existing`.
+3. **Écriture** : même commande avec `--apply`. La librairie passe en **mode reprise** :
+   l'équipe consulte et contrôle, rien ne peut être saisi (409), la vitrine est indisponible.
+   Couvertures eLib : ajouter `--covers --by <email>` (téléchargées par la garde SSRF habituelle,
+   gardées d'un passage à l'autre). Rejouer autant que nécessaire après chaque correction d'eLib.
+4. **Bascule**, le jour J, eLib arrêté et réexporté une dernière fois :
+   ```bash
+   node --env-file=.env dist/097-import-elib.mjs --church <slug> --file /chemin/elib.sql \
+     --seller … --apply --switch --by <email-de-l-admin>
+   ```
+   Refusée (rien n'est écrit) si un écart ou une anomalie bloquante subsiste. Réussie : la
+   librairie est active, la bascule est journalisée, toute nouvelle reprise est refusée.
+
+**Retour arrière** : avant la bascule, rejouer le script (il remplace tout) ou restaurer la
+sauvegarde ; après la bascule, seule la restauration de la sauvegarde ramène l'état antérieur
+(les ventes saisies depuis seraient perdues).
 
 ## Ajouter un runbook
 

@@ -6,7 +6,7 @@ import { actorOf, current, limit, STOCK_WRITE } from "../_shared";
 export async function POST(request: Request) {
   try {
     const access = await current(STOCK_WRITE);
-    limit(request, access);
+    await limit(request, access);
     const input = inventoryInputSchema.parse(await request.json());
     return successResponse(await applyInventory(access.churchId, input, actorOf(access)));
   } catch (error) {

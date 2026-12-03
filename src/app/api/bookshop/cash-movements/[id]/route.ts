@@ -8,7 +8,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const { id } = await params;
     const link = await movementLink(id);
     const access = await forObject(link?.churchId ?? null, "treasury", "Mouvement introuvable");
-    limit(request, access);
+    await limit(request, access);
     await assertRemovable(link!);
     await deleteCashMovement(access.churchId, id, userOf(access));
     return successResponse({ ok: true });

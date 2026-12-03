@@ -671,6 +671,16 @@ renommé spec 052) :
   la commande. Reçue → En préparation (indisponibles) → Prête → **Remise = une vente** chez le
   fournisseur (`createOrderSale`, sans session ni règlement, `clientChurchId`) → Réglée (règlement
   ajouté, repris par la trésorerie de la librairie). Commandes closes anonymisées après 365 jours
+- Lot 2 (reprise d'eLib) : script d'opérateur `scripts/097-import-elib.ts` (essai à blanc par
+  défaut, `--apply`, `--switch --by <email>`, runbook `docs/deploiement/runbooks.md`). Chaque
+  passage **remplace** toute la librairie de l'église dans une transaction puis compare eLib et
+  Koinonia (stock par livre et origine, CA et dû par jour, reversements, nombres, arrondis) ;
+  rapport Markdown/JSON. Tant que la bascule n'est pas prononcée (`bookshop_settings.importStatus
+  = IMPORTING`), la librairie est en **mode reprise** : consultation seulement, toute écriture
+  refusée en 409 (`assertBookshopWritable`, appelée par `limit` de `_shared.ts`), vitrine
+  indisponible, bandeau sur les écrans. Bascule refusée si un contrôle est en écart ou si une
+  anomalie bloquante subsiste (code en double…) ; après elle, la reprise est verrouillée.
+  Vendeurs eLib sans compte gardés en prénom historique (`sellerName`, `openedByName`…)
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

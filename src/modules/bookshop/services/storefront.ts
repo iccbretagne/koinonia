@@ -26,8 +26,9 @@ export async function saveBookshopSettings(churchId: string, input: StorefrontSe
 
 /** Église dont la vitrine est active, ou `null` (même réponse pour toute raison). */
 export async function storefrontChurch(slug: string) {
-  const church = await prisma.church.findUnique({ where: { slug }, select: { id: true, name: true, slug: true, bookshopSettings: { select: { storefrontEnabled: true, storefrontIntro: true } } } });
-  if (!church?.bookshopSettings?.storefrontEnabled) return null;
+  const church = await prisma.church.findUnique({ where: { slug }, select: { id: true, name: true, slug: true, bookshopSettings: { select: { storefrontEnabled: true, storefrontIntro: true, importStatus: true } } } });
+  // Mode reprise (lot 2) : la vitrine n'existe pas encore pour le public.
+  if (!church?.bookshopSettings?.storefrontEnabled || church.bookshopSettings.importStatus === "IMPORTING") return null;
   return { id: church.id, name: church.name, slug: church.slug, intro: church.bookshopSettings.storefrontIntro };
 }
 

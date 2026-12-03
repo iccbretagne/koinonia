@@ -7,7 +7,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   try {
     const { id } = await params;
     const access = await forObject(await adjustmentChurchId(id), "manage", "Ajustement introuvable");
-    limit(request, access);
+    await limit(request, access);
     const review = adjustmentReviewSchema.parse(await request.json());
     return successResponse(await reviewAdjustment(access.churchId, id, review, actorOf(access)));
   } catch (error) {
