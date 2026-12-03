@@ -26,9 +26,9 @@ export default function PublicShell({
             // eslint-disable-next-line @next/next/no-img-element -- logo du site servi par l'API publique
             <img src={logoUrl} alt="" className="mb-2 h-10 w-auto" />
           )}
-          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-on-brand/60">{eyebrow}</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-on-brand">{eyebrow}</p>
           <h1 className="text-xl font-bold text-on-brand">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-on-brand/80">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-sm text-on-brand">{subtitle}</p>}
         </div>
       </header>
       <main className={`mx-auto w-full ${max} flex-1 px-4 py-6`}>{children}</main>
