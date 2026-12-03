@@ -691,7 +691,10 @@ renommé spec 052) :
   `@/modules/bookshop/schemas`), stock et tri. Couverture commune `BookCover`
   (`src/components/bookshop/`). Navigation : onglets entre écrans (`BookshopNav`, même table
   `BOOKSHOP_SCREENS`, absents de l'accueil et de la caisse), lien « Librairie » de retour sur
-  ordinateur, cartes décrites et « Voir la vitrine » sur l'accueil. En mode reprise, aucun geste d'écriture n'est proposé
+  ordinateur, cartes décrites et « Voir la vitrine » sur l'accueil. Guide (`GuideContent`, catégorie Librairie, dont « Vitrine de la librairie ») et
+  fiches de l'assistant (`knowledge/librairie.ts`, `KB-LIB*`) : audiences par **prédicats de
+  capacité** (`bookshopView`/`Sell`/`Manage`/`Treasury`/`Order`, résolus par `getBookshopAccess`
+  dans `_viewer.ts`) et **aucun refus** (`otherwise`), pour ne jamais révéler la librairie En mode reprise, aucun geste d'écriture n'est proposé
   (`writable` de `requireBookshopPage`, `BookshopModeProvider`/`WriteGate`). Harnais
   `e2e/librairie.spec.ts` (axe ordinateur et mobile)
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,

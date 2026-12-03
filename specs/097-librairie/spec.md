@@ -270,7 +270,7 @@ visuelle de Koinonia.
 - [ ] Les droits sont évalués dans l'église courante : un rôle dans une autre église ne donne rien.
 - [ ] Avec la librairie désactivée pour l'instance, aucune entrée n'apparaît et toutes ses adresses
       répondent comme inexistantes.
-- [ ] Le guide utilisateur et la matrice des droits documentés décrivent les nouveaux droits.
+- [x] Le guide utilisateur et la matrice des droits documentés décrivent les nouveaux droits.
 
 ### Lots suivants (critères de haut niveau, affinés au plan de chaque lot)
 

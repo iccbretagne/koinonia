@@ -374,7 +374,7 @@ const FEATURES: Feature[] = [
   // ── Librairie ────────────────────────────────────────────────────────────
   {
     name: "Librairie",
-    description: "La librairie de l'église (Ressources › Librairie) rejoint Koinonia par étapes et remplacera eLib : caisse, catalogue, stock, ventes, réservations, commandes des autres églises, trésorerie et statistiques. L'accueil ne montre que les écrans auxquels vous avez droit. Les Admins gèrent tout ; la Secrétaire consulte et commande ; le Comptable consulte et tient la trésorerie de la librairie. L'équipe est le département de fonction « Librairie » : ses membres (STAR compris) vendent, consultent et commandent, ses responsables et adjoints gèrent la librairie. Le Ministre du ministère n'y gagne rien d'office.",
+    description: "La librairie de l'église (Ressources › Librairie) rejoint Koinonia par étapes et remplacera eLib : caisse, catalogue, stock, ventes, réservations, commandes des autres églises, trésorerie et statistiques. L'accueil ne montre que les écrans auxquels vous avez droit. Les Admins gèrent tout ; la Secrétaire consulte et commande ; le Comptable consulte et tient la trésorerie de la librairie. L'équipe est le département de fonction « Librairie » : ses membres (STAR compris) vendent, consultent et commandent, ses responsables et adjoints gèrent la librairie. Le Ministre du ministère n'y gagne rien d'office. Pour passer d'un écran à l'autre, utilisez les onglets en haut de chaque écran ; « ‹ Librairie » (sur ordinateur) ou la flèche de la barre du haut (sur téléphone) ramène à l'accueil, qui propose aussi « Voir la vitrine » aux responsables. Pendant la reprise depuis eLib, un bandeau l'indique : tout se consulte, mais rien ne se saisit jusqu'à la bascule.",
     category: "Librairie",
     screenshotTitle: "Accueil de la librairie",
     screenshotFile: "guide-librairie.png",
@@ -382,7 +382,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Catalogue de la librairie",
-    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Les autres lecteurs consultent les fiches.",
+    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, catégorie, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), catégorie et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
     category: "Librairie",
     screenshotTitle: "Catalogue de la librairie",
     screenshotFile: "guide-librairie-catalogue.png",
@@ -424,7 +424,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Statistiques de la librairie",
-    description: "Librairie › Statistiques, sur la période choisie : chiffre d'affaires net (avoirs déduits), nombre de ventes, panier moyen, meilleures ventes, ventes par jour, par origine, par moyen de paiement et par typologie d'acheteur (genre, âge, STAR, sans nom), et stock dormant (aucune vente depuis 90 jours). « Export tableur » produit un classeur ; « Rapport A4 » imprime la page.",
+    description: "Librairie › Statistiques, sur la période choisie : chiffre d'affaires net (avoirs déduits), nombre de ventes, panier moyen, meilleures ventes, ventes par jour, par origine, par moyen de paiement et par typologie d'acheteur (genre, âge, STAR, sans nom), et stock dormant (aucune vente depuis 90 jours). Les raccourcis « Ce mois », « 12 derniers mois » et « Depuis le début » règlent la période d'un geste. « Export tableur » produit un classeur ; « Rapport A4 » imprime la page.",
     category: "Librairie",
     screenshotTitle: "Statistiques de la librairie",
     screenshotFile: "guide-librairie-statistiques.png",
@@ -437,6 +437,14 @@ const FEATURES: Feature[] = [
     category: "Librairie",
     screenshotTitle: "Réservations de la librairie",
     screenshotFile: "guide-librairie-reservations.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+  {
+    name: "Vitrine de la librairie",
+    description: "La vitrine publique (adresse /librairie/…, sans compte) présente la librairie comme une vraie boutique : recherche par titre, auteur ou ISBN, rayons, « Disponibles seulement », et deux vues mémorisées sur l'appareil, « Mosaïque » (couvertures) et « Liste ». Un livre ouvre sa fiche (résumé, auteur, éditeur, rayon, ISBN, prix, « Disponible » ou « Sur commande », jamais de quantité) avec « Ajouter à ma réservation ». Le client réserve avec son nom, son email ou son téléphone et son accord daté ; il paie au retrait, la vitrine n'encaisse rien. Sur téléphone, « Ma réservation » reste en bas de l'écran. Les responsables l'activent et rédigent son texte d'accueil dans Réservations, et l'ouvrent depuis « Voir la vitrine » ; coupée ou pendant la reprise, ils en voient un aperçu sans pouvoir réserver, et le public lit « page non disponible ».",
+    category: "Librairie",
+    screenshotTitle: "Vitrine de la librairie",
+    screenshotFile: "guide-librairie-vitrine.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 

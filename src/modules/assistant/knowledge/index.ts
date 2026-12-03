@@ -5,6 +5,7 @@ import { ESPACES } from "./espaces";
 import { EVOLUTIONS } from "./evolutions";
 import { FINANCES } from "./finances";
 import { FIXED } from "./fixed";
+import { LIBRAIRIE } from "./librairie";
 import { MEMBRES_EVENEMENTS, MON_PLANNING, PLANNING_DEPARTEMENT } from "./planning";
 import { PRISE_EN_MAIN } from "./prise-en-main";
 import type { KnowledgeEntry } from "./types";
@@ -21,6 +22,7 @@ export const BUILTIN_ENTRIES: readonly KnowledgeEntry[] = [
   ...DEMANDES,
   ...FINANCES,
   ...ESPACES,
+  ...LIBRAIRIE,
   ...ADMINISTRATION,
   ...PLATEFORME,
   ...EVOLUTIONS,

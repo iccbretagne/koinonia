@@ -236,6 +236,25 @@ fenêtre parasite.
 | 68 | `guide-forms-results.png` | Formulaires : résultats et participation | `secretaire` | `/evenements/formulaires/[id]?onglet=resultats` | quelques réponses confirmées |
 | 69 | `guide-forms-answer.png` | Répondre à un formulaire | `star` | `/f/[église]/[formulaire]` | formulaire publié |
 | 70 | `guide-forms-attendance.png` | Intervenant : inscrits et présence | `star` | `/evenements/formulaires/[id]?onglet=presence` | le compte désigné intervenant, des inscrits confirmés |
+
+### Librairie (11)
+
+Librairie sortie du mode reprise (aucune reprise eLib sur la base de capture), département de
+fonction `LIBRAIRIE` avec un membre ; données fictives seulement.
+
+| # | Fichier | Fonction | Compte | URL | Avant la capture |
+|---|---|---|---|---|---|
+| 71 | `guide-librairie.png` | Librairie | `admin` | `/ressources/librairie` | — |
+| 72 | `guide-librairie-catalogue.png` | Catalogue de la librairie | `admin` | `/ressources/librairie/catalogue` | quelques livres, dont un sans couverture ni résumé |
+| 73 | `guide-librairie-stock.png` | Stock de la librairie | `admin` | `/ressources/librairie/stock` | une réception sur deux origines |
+| 74 | `guide-librairie-caisse.png` | Caisse de la librairie | `admin` | `/ressources/librairie/caisse` | session ouverte, deux livres au panier |
+| 75 | `guide-librairie-ventes.png` | Ventes de la librairie | `admin` | `/ressources/librairie/ventes` | quelques ventes et un avoir |
+| 76 | `guide-librairie-tresorerie.png` | Trésorerie de la librairie | `admin` | `/ressources/librairie/tresorerie` | ventes en espèces et Wero, une remise |
+| 77 | `guide-librairie-statistiques.png` | Statistiques de la librairie | `admin` | `/ressources/librairie/statistiques` | ventes sur plusieurs jours |
+| 78 | `guide-librairie-reservations.png` | Réservations de la librairie | `admin` | `/ressources/librairie/reservations` | une réservation du comptoir et une de la vitrine |
+| 79 | `guide-librairie-vitrine.png` | Vitrine de la librairie | `admin` | `/librairie/[église] (sans compte, 390 px)` | vitrine activée dans Réservations, livres avec couverture et résumé |
+| 80 | `guide-librairie-scanner.png` | Scanner de la librairie | `admin` | `/ressources/librairie/scanner (téléphone)` | — |
+| 81 | `guide-librairie-commandes.png` | Commandes entre églises | `admin` | `/ressources/librairie/commandes` | catalogue partagé avec une autre église, une commande envoyée |
 ---
 
 ## Publication

@@ -187,3 +187,6 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
       e2e.md ; le guide utilisateur n'a pas encore de page librairie) ; typecheck, lint, lint:boundaries, test
 - [x] **L8a-9** Navigation : onglets entre écrans (`BookshopNav`), retour « Librairie » sur ordinateur,
   cartes décrites et « Voir la vitrine » sur l'accueil ; test e2e de navigation
+- [x] **L8a-10** Documentation : guide utilisateur (navigation, mode reprise, catalogue, vitrine,
+  statistiques ; liste des captures) et fiches de l'assistant `KB-LIB*` (prédicats de capacité,
+  sans refus), cas d'évaluation

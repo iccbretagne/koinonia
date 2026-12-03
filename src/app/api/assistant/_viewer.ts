@@ -118,6 +118,17 @@ export async function buildViewer(session: Session, churchId: string): Promise<A
     if (gallery) predicates.push("mediaPhotosExporter");
   }
 
+  if (registry.has("bookshop")) {
+    // Librairie (spec 097) : mêmes capacités que les écrans, équipe Librairie comprise.
+    const { getBookshopAccess } = await import("@/modules/bookshop/auth");
+    const access = await getBookshopAccess(session, churchId).catch(() => null);
+    if (access?.view) predicates.push("bookshopView");
+    if (access?.sell) predicates.push("bookshopSell");
+    if (access?.manage) predicates.push("bookshopManage");
+    if (access?.treasury) predicates.push("bookshopTreasury");
+    if (access?.order) predicates.push("bookshopOrder");
+  }
+
   const churchIds = new Set([...session.user.churchRoles.map((r) => r.churchId), ...(session.user.pastoralChurchIds ?? [])]);
   return {
     userId: session.user.id!,
