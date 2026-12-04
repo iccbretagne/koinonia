@@ -49,13 +49,13 @@ describe("correspondances eLib → Koinonia", () => {
 });
 
 describe("contrôles", () => {
-  it("un code en double est bloquant : le premier livre le garde", () => {
+  it("un code partagé est gardé par chaque livre et signalé sans bloquer", () => {
     const d = parseElib(SQL);
     d.books[1].code = "978-1";
     const { keep, anomalies } = map.codeOwners(d);
     expect(keep.get(1)).toBe("9781");
-    expect(keep.get(2)).toBeNull();
-    expect(anomalies).toEqual([expect.objectContaining({ blocking: true, code: "DUPLICATE_CODE" })]);
+    expect(keep.get(2)).toBe("9781");
+    expect(anomalies).toEqual([expect.objectContaining({ blocking: false, code: "SHARED_CODE" })]);
   });
 
   it("une vente dont les paiements ne couvrent pas les lignes est bloquante", () => {

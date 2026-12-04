@@ -5248,7 +5248,9 @@ model BookshopBook {
   reservationLines BookshopReservationLine[]
   orderLines       BookshopOrderLine[]
 
-  @@unique([churchId, code])
+  /// Un code-barres peut être partagé par plusieurs livres (erreur ou choix d'éditeur, comme dans eLib) :
+  /// la caisse et le scanner demandent alors lequel.
+  @@index([churchId, code])
   @@index([churchId, active])
   @@map("bookshop_books")
 }

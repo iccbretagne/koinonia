@@ -190,3 +190,7 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L8a-10** Documentation : guide utilisateur (navigation, mode reprise, catalogue, vitrine,
   statistiques ; liste des captures) et fiches de l'assistant `KB-LIB*` (prédicats de capacité,
   sans refus), cas d'évaluation
+- [x] **L8a-11** Codes-barres partagés (décision du 2026-12-04) : index simple sur
+  `(churchId, code)` (migration `librairie_codes_partages`), avertissement dans la fiche du livre,
+  choix du livre à la caisse et au scanner, import eLib : code gardé par chaque livre, signalé
+  sans bloquer (`SHARED_CODE`) ; `booksWithCode` (`@/modules/bookshop/schemas`) testé

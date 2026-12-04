@@ -120,25 +120,27 @@ export interface Anomaly {
   message: string;
 }
 
-/** Livres reprenant leur code : le premier (identifiant eLib le plus petit) le garde. */
+/**
+ * Code repris pour chaque livre. Un code peut être partagé par plusieurs livres (erreur ou choix
+ * d'éditeur, accepté par eLib comme par Koinonia) : chacun le garde, et le rapport le signale sans
+ * bloquer la bascule — la caisse et le scanner demandent alors lequel.
+ */
 export function codeOwners(data: ElibData): { keep: Map<number, string | null>; anomalies: Anomaly[] } {
   const keep = new Map<number, string | null>();
-  const seen = new Map<string, number>();
-  const anomalies: Anomaly[] = [];
+  const groups = new Map<string, ElibData["books"]>();
   for (const b of [...data.books].sort((a, z) => a.id - z.id)) {
     const code = normalizeCode(b.code);
-    if (code && seen.has(code)) {
-      keep.set(b.id, null);
-      const first = data.books.find((x) => x.id === seen.get(code))!;
-      anomalies.push({
-        blocking: true,
-        code: "DUPLICATE_CODE",
-        message: `Code ${code} en double : « ${bookTitle(first.title, first.volume)} » (eLib n°${first.id}) le garde, « ${bookTitle(b.title, b.volume)} » (eLib n°${b.id}) est repris sans code`,
-      });
-    } else {
-      keep.set(b.id, code);
-      if (code) seen.set(code, b.id);
-    }
+    keep.set(b.id, code);
+    if (code) groups.set(code, [...(groups.get(code) ?? []), b]);
+  }
+  const anomalies: Anomaly[] = [];
+  for (const [code, books] of groups) {
+    if (books.length < 2) continue;
+    anomalies.push({
+      blocking: false,
+      code: "SHARED_CODE",
+      message: `Code ${code} partagé par ${books.map((b) => `« ${bookTitle(b.title, b.volume)} » (eLib n°${b.id})`).join(", ")} : chacun le garde, la caisse demandera lequel`,
+    });
   }
   return { keep, anomalies };
 }

@@ -12,7 +12,7 @@ import Select from "@/components/ui/Select";
 import Switch from "@/components/ui/Switch";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBookView, BookSuggestion } from "@/modules/bookshop";
-import { bookCompleteness, COMPLETENESS_GAP_LABEL } from "@/modules/bookshop/schemas";
+import { bookCompleteness, booksWithCode, COMPLETENESS_GAP_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface Props {
@@ -110,6 +110,8 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
 
   // Manques de la fiche enregistrée (lot 8a), lisibles aussi sur téléphone.
   const gaps = book ? bookCompleteness(book) : [];
+  // Code partagé : accepté (comme dans eLib), signalé pour éviter une erreur de saisie.
+  const sharing = readOnly ? [] : booksWithCode(books, form.code, book?.id);
   return (
     <Modal open onClose={onClose} title={book ? (readOnly ? book.title : "Modifier le livre") : "Nouveau livre"} size="lg">
       <div className="flex flex-col gap-4">
@@ -125,6 +127,11 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
               <Search aria-hidden="true" className="size-4" /> Chercher
             </Button>
           </div>
+        )}
+        {sharing.length > 0 && (
+          <Alert tone="info" title="Code déjà porté par un autre livre">
+            {sharing.map((b) => `« ${b.title} »`).join(", ")} : vérifiez le code. S&apos;il est bien partagé (choix de l&apos;éditeur), enregistrez : la caisse et le scanner demanderont lequel.
+          </Alert>
         )}
         {found && (
           <div className="flex flex-col gap-2 rounded-card border border-line p-3">
