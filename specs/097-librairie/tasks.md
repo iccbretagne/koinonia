@@ -212,3 +212,6 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
       `StatsClient`
 - [x] **L8b-9** Captures ordinateur (clair) et téléphone (sombre) ; e2e (onglets) ; docs
       (CLAUDE.md, guide, fiche de l'assistant) ; typecheck, lint, lint:boundaries, test
+- [x] **L8b-10** Décision du 2026-12-04 : les responsables et adjoints de l'équipe Librairie
+      tiennent la trésorerie de la librairie (`getBookshopAccess` : `treasury` = permission ou
+      `lead`) ; matrice des rôles inchangée ; docs (CLAUDE.md, auth.md, guide)

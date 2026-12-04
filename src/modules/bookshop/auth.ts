@@ -24,7 +24,8 @@ async function defaultDb(): Promise<Db> {
  * Droits d'un compte sur la librairie de `churchId`, résolus côté serveur à chaque appel : un
  * retrait du département vaut dès la requête suivante. Permissions de rôle dans cette église,
  * plus l'équipe (fonction de département LIBRAIRIE, ADR-0014) : ses membres vendent, consultent
- * et commandent ; ses responsables et adjoints gèrent. Contrairement à la navette, le Ministre du
+ * et commandent ; ses responsables et adjoints gèrent et tiennent la trésorerie (décision du
+ * 2026-12-04). Contrairement à la navette, le Ministre du
  * ministère n'est **pas** compté : la caisse ne s'ouvre qu'à des personnes nommées.
  */
 export async function getBookshopAccess(session: Session, churchId: string, db?: Db): Promise<BookshopAccess> {
@@ -62,7 +63,7 @@ export async function getBookshopAccess(session: Session, churchId: string, db?:
     view: perms.has("bookshop:view") || team,
     sell: perms.has("bookshop:sell") || team,
     manage: perms.has("bookshop:manage") || lead,
-    treasury: perms.has("bookshop:treasury"),
+    treasury: perms.has("bookshop:treasury") || lead,
     order: perms.has("bookshop:order") || team,
     team,
     lead,
