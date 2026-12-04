@@ -698,7 +698,7 @@ renommé spec 052) :
   dans `_viewer.ts`) et **aucun refus** (`otherwise`), pour ne jamais révéler la librairie En mode reprise, aucun geste d'écriture n'est proposé
   (`writable` de `requireBookshopPage`, `BookshopModeProvider`/`WriteGate`). Harnais
   `e2e/librairie.spec.ts` (axe ordinateur et mobile)
-- Lot 8b (tableau de bord, repris d'eLib) : la caisse note le **moment de service** (retenu par
+- Lot 8b (tableau de bord, repris d'eLib) : la caisse note le **moment de service** (libellés déjà employés par l'église d'abord, `momentChoices`, retenu par
   appareil, `BookshopSale.moment`, `SERVICE_MOMENTS`), le genre Couple et les tranches d'eLib
   (`buyerAgeGroup` range les anciennes tranches chiffrées). `bookshopDashboard` (`view`, chargé par
   la page, aucune route) livre un jeu de faits **sans donnée nominative** ; filtres croisés,

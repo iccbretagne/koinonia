@@ -15,7 +15,7 @@ import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
 import { useStoredView } from "@/components/bookshop/useStoredView";
-import { booksWithCode, SERVICE_MOMENTS, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface PosBook {
@@ -47,6 +47,8 @@ const normalize = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 interface Props {
   readonly session: BookshopSessionView | null;
   readonly events: { id: string; title: string; date: string }[];
+  /** Moments de service proposés (`momentChoices` : libellés déjà employés par l'église). */
+  readonly moments: string[];
   readonly books: PosBook[];
   readonly seller: string;
   readonly exitHref: string;
@@ -107,7 +109,7 @@ function OpenSession({ events, salesHref }: { readonly events: Props["events"]; 
   );
 }
 
-function Register({ session, books, canManage, reservation }: Props & { readonly session: BookshopSessionView }) {
+function Register({ session, books, canManage, reservation, moments }: Props & { readonly session: BookshopSessionView }) {
   const { call, busy } = useBookshopApi();
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>(() => (reservation ? reservation.lines.filter((l) => books.some((b) => b.id === l.bookId)).map((l) => ({ ...l, discountPct: 0 })) : []));
@@ -298,6 +300,7 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
       {paying && (
         <PayModal
           total={total}
+          moments={moments}
           busy={busy}
           onClose={() => {
             setPaying(false);
@@ -323,11 +326,13 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
 
 function PayModal({
   total,
+  moments,
   busy,
   onClose,
   onPay,
 }: {
   readonly total: number;
+  readonly moments: string[];
   readonly busy: boolean;
   readonly onClose: () => void;
   readonly onPay: (payload: Record<string, unknown>, change: number) => Promise<boolean>;
@@ -340,7 +345,7 @@ function PayModal({
   const [age, setAge] = useState("");
   const [star, setStar] = useState("");
   // Moment de service mémorisé par appareil, comme dans eLib (lot 8b).
-  const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", SERVICE_MOMENTS, SERVICE_MOMENTS[0]);
+  const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", moments, moments[0]);
   const [note, setNote] = useState("");
   const paid = rows.reduce((a, r) => a + cents(parseAmount(r.amount) || 0), 0);
   const cashCents = rows.filter((r) => r.method === "CASH").reduce((a, r) => a + cents(parseAmount(r.amount) || 0), 0);
@@ -397,8 +402,8 @@ function PayModal({
           <Select
             label="Moment de service"
             value={moment}
-            onChange={(e) => setMoment(e.target.value as (typeof SERVICE_MOMENTS)[number])}
-            options={SERVICE_MOMENTS.map((m) => ({ value: m, label: m }))}
+            onChange={(e) => setMoment(e.target.value)}
+            options={moments.map((m) => ({ value: m, label: m }))}
           />
         </div>
         <fieldset className="grid gap-3 md:grid-cols-3">

@@ -102,6 +102,18 @@ export async function getSession(churchId: string, id: string) {
   return serializeSession(s, (await sessionTotals([s.id])).get(s.id));
 }
 
+/** Moments de service déjà employés par l'église, du plus fréquent au moins fréquent (12 au plus). */
+export async function usedMoments(churchId: string): Promise<string[]> {
+  const rows = await prisma.bookshopSale.groupBy({
+    by: ["moment"],
+    where: { churchId, moment: { not: null } },
+    _count: { _all: true },
+    orderBy: { _count: { moment: "desc" } },
+    take: 12,
+  });
+  return rows.map((r) => r.moment).filter((m): m is string => !!m);
+}
+
 /** Événements de l'église autour d'aujourd'hui, proposés à l'ouverture d'une session. */
 export async function sessionEventChoices(churchId: string, now = new Date()) {
   const day = 24 * 3600 * 1000;

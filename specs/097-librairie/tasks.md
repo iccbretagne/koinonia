@@ -215,3 +215,6 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L8b-10** Décision du 2026-12-04 : les responsables et adjoints de l'équipe Librairie
       tiennent la trésorerie de la librairie (`getBookshopAccess` : `treasury` = permission ou
       `lead`) ; matrice des rôles inchangée ; docs (CLAUDE.md, auth.md, guide)
+- [x] **L8b-11** Retour de recette du 2026-12-04 : la caisse propose les moments déjà employés par
+      l'église (`usedMoments`, `momentChoices`), pour que « 1er Culte (Principal) » repris d'eLib
+      et les ventes saisies dans Koinonia restent dans la même case du tableau de bord
