@@ -698,6 +698,13 @@ renommé spec 052) :
   dans `_viewer.ts`) et **aucun refus** (`otherwise`), pour ne jamais révéler la librairie En mode reprise, aucun geste d'écriture n'est proposé
   (`writable` de `requireBookshopPage`, `BookshopModeProvider`/`WriteGate`). Harnais
   `e2e/librairie.spec.ts` (axe ordinateur et mobile)
+- Lot 8b (tableau de bord, repris d'eLib) : la caisse note le **moment de service** (retenu par
+  appareil, `BookshopSale.moment`, `SERVICE_MOMENTS`), le genre Couple et les tranches d'eLib
+  (`buyerAgeGroup` range les anciennes tranches chiffrées). `bookshopDashboard` (`view`, chargé par
+  la page, aucune route) livre un jeu de faits **sans donnée nominative** ; filtres croisés,
+  prévision (formules d'eLib), matrice « Data Studio » et export CSV sont calculés côté navigateur
+  (`statistiques/_dashboard.ts`, pur, testé). Couleurs des graphiques : tokens `--series-1…8`
+  (palette validée clair et sombre, couleur d'une origine = son rang), jamais pour du texte
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

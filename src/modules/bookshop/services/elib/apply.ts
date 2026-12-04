@@ -215,6 +215,7 @@ async function write(tx: Tx, churchId: string, data: ElibData, opts: ImportOptio
   // Ventes, lignes, allocations, paiements.
   const linesBySale = new Map<number, typeof data.saleLines>();
   for (const l of data.saleLines) linesBySale.set(l.saleId, [...(linesBySale.get(l.saleId) ?? []), l]);
+  const momentOfSession = new Map(data.sessions.map((x) => [x.id, x.moment]));
   if (data.sales.length)
     await tx.bookshopSale.createMany({
       data: data.sales.map((s) => {
@@ -223,7 +224,9 @@ async function write(tx: Tx, churchId: string, data: ElibData, opts: ImportOptio
         const total = (linesBySale.get(s.id) ?? []).reduce((a, l) => a + toCents(l.qty * l.unitPrice), 0) / 100;
         const gender = buyerGender(s.gender) ?? null;
         const age = buyerAge(s.ageGroup) ?? null;
-        const note = [s.note, s.moment].filter(Boolean).join(" · ").slice(0, 500) || null;
+        const note = s.note?.slice(0, 500) || null;
+        // Moment de service (lot 8b) : celui de la vente, à défaut celui de sa session eLib.
+        const moment = (s.moment ?? (s.sessionId !== null ? momentOfSession.get(s.sessionId) : null))?.trim().slice(0, 60) || null;
         return {
           id,
           churchId,
@@ -235,6 +238,7 @@ async function write(tx: Tx, churchId: string, data: ElibData, opts: ImportOptio
           buyerGender: gender,
           buyerAge: age,
           buyerStar: s.isStar ? true : gender || age ? false : null,
+          moment,
           note,
           createdAt: parisDateTime(s.date.slice(0, 10), "12:00"),
         };

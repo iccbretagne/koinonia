@@ -44,6 +44,9 @@ describe("correspondances eLib → Koinonia", () => {
     expect(map.buyerAge("Adulte")).toBe("ADULT");
     expect(map.buyerGender("Femme")).toBe("FEMALE");
     expect(map.buyerGender("")).toBeNull();
+    expect(map.buyerGender("Couple")).toBe("COUPLE");
+    expect(map.buyerGender("Famille")).toBe("COUPLE");
+    expect(map.buyerAge("Enfant / Ado")).toBe("UNDER_18");
     expect(map.bookTitle("Livre", "2")).toBe("Livre — Tome 2");
   });
 });

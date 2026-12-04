@@ -292,9 +292,12 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "livres qui ne se vendent pas",
       "ventes du mois de la librairie",
       "rapport de la librairie",
+      "croiser les ventes par âge et genre",
+      "ventes par moment de culte",
+      "prévision des ventes de la librairie",
     ],
     answer:
-      "Dans « Statistiques », choisissez la période (raccourcis « Ce mois », « 12 derniers mois », « Depuis le début ») : chiffre d'affaires net des avoirs, nombre de ventes, panier moyen, meilleures ventes, ventes par jour, origine, moyen de paiement et typologie d'acheteur, et stock dormant (aucune vente depuis 90 jours). « Export tableur » produit un classeur, « Rapport A4 » imprime la page.",
+      "Dans « Statistiques », choisissez la période (« Ce mois », « 12 derniers mois », « Depuis le début »). La « Vue d'ensemble » montre chiffre d'affaires, part reversée, marge, stock valorisé, panier moyen, évolution avec prévision, publics (genre, âge, STAR), paiements, catégories, éditeurs, moments de service, jours, coups de cœur, pouls des réceptions et stock faible : cliquer une valeur filtre tout le tableau de bord. « Data Studio » croise deux dimensions (ex. Moment × Âge) et s'exporte en CSV. « Tableaux » garde le détail, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
     href: paths.bookshop.statistiques(),
     hrefLabel: "Statistiques",
     audience: VIEW,

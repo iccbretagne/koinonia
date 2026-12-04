@@ -14,7 +14,8 @@ import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
-import { booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { useStoredView } from "@/components/bookshop/useStoredView";
+import { booksWithCode, SERVICE_MOMENTS, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface PosBook {
@@ -338,6 +339,8 @@ function PayModal({
   const [gender, setGender] = useState("");
   const [age, setAge] = useState("");
   const [star, setStar] = useState("");
+  // Moment de service mémorisé par appareil, comme dans eLib (lot 8b).
+  const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", SERVICE_MOMENTS, SERVICE_MOMENTS[0]);
   const [note, setNote] = useState("");
   const paid = rows.reduce((a, r) => a + cents(parseAmount(r.amount) || 0), 0);
   const cashCents = rows.filter((r) => r.method === "CASH").reduce((a, r) => a + cents(parseAmount(r.amount) || 0), 0);
@@ -357,6 +360,7 @@ function PayModal({
               buyerGender: gender || null,
               buyerAge: age || null,
               buyerStar: star === "" ? null : star === "yes",
+              moment,
               note: note || null,
             },
             change / 100
@@ -389,6 +393,14 @@ function PayModal({
             {change > 0 && <span className="pb-2 font-semibold text-ink">À rendre : {euro(change / 100)}</span>}
           </div>
         )}
+        <div className="md:w-72">
+          <Select
+            label="Moment de service"
+            value={moment}
+            onChange={(e) => setMoment(e.target.value as (typeof SERVICE_MOMENTS)[number])}
+            options={SERVICE_MOMENTS.map((m) => ({ value: m, label: m }))}
+          />
+        </div>
         <fieldset className="grid gap-3 md:grid-cols-3">
           <legend className="mb-1 font-semibold text-ink">Acheteur (facultatif, sans nom, pour les statistiques)</legend>
           <Select label="Genre" value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Non renseigné" options={BUYER_GENDERS.map((g) => ({ value: g, label: BUYER_GENDER_LABEL[g] }))} />

@@ -399,7 +399,7 @@ const FEATURES: Feature[] = [
 
   {
     name: "Caisse de la librairie",
-    description: "La caisse s'ouvre en plein écran (Librairie › Caisse). On ouvre d'abord la session du jour avec le fond de caisse ; chaque bénévole vend ensuite sous son propre compte (« Changer de vendeur » vous déconnecte et ramène à la caisse). Scannez un livre ou cherchez-le (F2), ajustez quantités et remises, puis encaissez (F9) en un ou plusieurs moyens de paiement ; la monnaie à rendre s'affiche. Le genre, la tranche d'âge et « STAR » de l'acheteur sont facultatifs et sans nom. En fin de journée, comptez les espèces et clôturez : un écart demande un motif.",
+    description: "La caisse s'ouvre en plein écran (Librairie › Caisse). On ouvre d'abord la session du jour avec le fond de caisse ; chaque bénévole vend ensuite sous son propre compte (« Changer de vendeur » vous déconnecte et ramène à la caisse). Scannez un livre ou cherchez-le (F2), ajustez quantités et remises, puis encaissez (F9) en un ou plusieurs moyens de paiement ; la monnaie à rendre s'affiche. Le moment de service (« 1er Culte », « 2e Culte »…) est retenu sur l'appareil ; le genre (Femme, Homme, Couple), la tranche d'âge et « STAR » de l'acheteur sont facultatifs et sans nom. En fin de journée, comptez les espèces et clôturez : un écart demande un motif.",
     category: "Librairie",
     screenshotTitle: "Caisse de la librairie",
     screenshotFile: "guide-librairie-caisse.png",
@@ -424,7 +424,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Statistiques de la librairie",
-    description: "Librairie › Statistiques, sur la période choisie : chiffre d'affaires net (avoirs déduits), nombre de ventes, panier moyen, meilleures ventes, ventes par jour, par origine, par moyen de paiement et par typologie d'acheteur (genre, âge, STAR, sans nom), et stock dormant (aucune vente depuis 90 jours). Les raccourcis « Ce mois », « 12 derniers mois » et « Depuis le début » règlent la période d'un geste. « Export tableur » produit un classeur ; « Rapport A4 » imprime la page.",
+    description: "Librairie › Statistiques, sur la période choisie (raccourcis « Ce mois », « 12 derniers mois », « Depuis le début »). « Vue d'ensemble » : chiffre d'affaires, part reversée, marge de l'église, stock valorisé, panier moyen, évolution par origine avec tendance et prévision de la période suivante, publics (genre, âge, STAR), moyens de paiement, catégories, maisons d'édition, moments de service, jours de la semaine, coups de cœur, pouls des réceptions et stock faible avec autonomie. Cliquer une valeur filtre tout le tableau de bord (pastilles « Tout effacer ») ; le filtre « Moment » et la granularité affinent l'évolution. « Data Studio » croise deux dimensions pour une mesure (ex. Moment × Âge), avec export CSV. « Tableaux » garde les tableaux détaillés, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
     category: "Librairie",
     screenshotTitle: "Statistiques de la librairie",
     screenshotFile: "guide-librairie-statistiques.png",

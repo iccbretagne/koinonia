@@ -194,3 +194,21 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
   `(churchId, code)` (migration `librairie_codes_partages`), avertissement dans la fiche du livre,
   choix du livre à la caisse et au scanner, import eLib : code gardé par chaque livre, signalé
   sans bloquer (`SHARED_CODE`) ; `booksWithCode` (`@/modules/bookshop/schemas`) testé
+
+## Lot 8b — Tableau de bord des statistiques (retour de recette du 2026-12-04)
+
+- [x] **L8b-1** Migration `librairie_tableau_de_bord` : `bookshop_sales.moment`, genre `COUPLE`
+- [x] **L8b-2** Schémas : genres et tranches d'eLib, `buyerAgeGroup`, `SERVICE_MOMENTS`,
+      `saleInputSchema.moment` ; `sales.ts` enregistre et rend le moment
+- [x] **L8b-3** Caisse : « Moment de service » mémorisé sur l'appareil, envoyé avec la vente
+- [x] **L8b-4** Reprise eLib : couple/famille, « Enfant / Ado », moment de la vente ou de sa
+      session, note sans moment ; tests
+- [x] **L8b-5** `stats.ts` : typologie d'âge par tranche d'eLib
+- [x] **L8b-6** Service `bookshopDashboard` (faits sans donnée nominative, série de stock,
+      historique mensuel), exporté par l'index
+- [x] **L8b-7** Calculs purs `_dashboard.ts` et tests (indicateurs, filtres, matrice, CSV,
+      évolution, prévision, pouls, stock faible)
+- [x] **L8b-8** Tokens `--series-1…8` (clair, sombre) validés ; `Overview`, `Studio`, onglets de
+      `StatsClient`
+- [x] **L8b-9** Captures ordinateur (clair) et téléphone (sombre) ; e2e (onglets) ; docs
+      (CLAUDE.md, guide, fiche de l'assistant) ; typecheck, lint, lint:boundaries, test

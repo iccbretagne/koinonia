@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Download, Printer } from "lucide-react";
 import Button from "@/components/ui/Button";
@@ -9,7 +9,11 @@ import DataTable from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
 import FilterChip from "@/components/ui/FilterChip";
 import Input from "@/components/ui/Input";
-import type { BookshopStatsView } from "@/modules/bookshop";
+import Tabs, { TabPanel } from "@/components/ui/Tabs";
+import type { BookshopDashboardView, BookshopStatsView } from "@/modules/bookshop";
+import { applyFilters, buildRows, context, type Filters } from "./_dashboard";
+import Overview from "./Overview";
+import Studio from "./Studio";
 import { euro } from "../_components/useBookshopApi";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
@@ -52,13 +56,20 @@ function shortcuts(today: string, firstSaleDay: string | null) {
   ];
 }
 
-export default function StatsClient({ stats, today }: { readonly stats: BookshopStatsView; readonly today: string }) {
+type View = "ensemble" | "studio" | "tableaux";
+
+export default function StatsClient({ stats, dashboard, today }: { readonly stats: BookshopStatsView; readonly dashboard: BookshopDashboardView; readonly today: string }) {
+  const [view, setView] = useState<View>("ensemble");
+  const [filters, setFilters] = useState<Filters>({});
+  const [explode, setExplode] = useState(false);
+  const ctx = useMemo(() => context(dashboard), [dashboard]);
+  const rows = useMemo(() => buildRows(dashboard, explode), [dashboard, explode]);
+  const filtered = useMemo(() => applyFilters(rows, filters, ctx), [rows, filters, ctx]);
   const router = useRouter();
   const pathname = usePathname();
   const [from, setFrom] = useState(stats.period.from);
   const [to, setTo] = useState(stats.period.to);
   const query = `du=${stats.period.from}&au=${stats.period.to}`;
-  const s = stats.summary;
   const go = (du: string, au: string) => {
     setFrom(du);
     setTo(au);
@@ -88,7 +99,14 @@ export default function StatsClient({ stats, today }: { readonly stats: Bookshop
         <a href={`/api/bookshop/stats/export?${query}`} className={buttonClasses("ghost", "md")}>
           <Download aria-hidden="true" className="size-4" /> Export tableur
         </a>
-        <Button variant="ghost" onClick={() => window.print()}>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            // Le rapport A4 imprime les tableaux, comme le « Bilan périodique » d'eLib.
+            setView("tableaux");
+            setTimeout(() => window.print(), 50);
+          }}
+        >
           <Printer aria-hidden="true" className="size-4" /> Rapport A4
         </Button>
       </form>
@@ -96,6 +114,31 @@ export default function StatsClient({ stats, today }: { readonly stats: Bookshop
         Librairie — du {fmt(stats.period.from)} au {fmt(stats.period.to)}
       </p>
 
+      <Tabs
+        ariaLabel="Vues des statistiques"
+        idBase="bookshop-stats"
+        value={view}
+        onChange={setView}
+        className="print:hidden"
+        tabs={[
+          { value: "ensemble", label: "Vue d'ensemble" },
+          { value: "studio", label: "Data Studio" },
+          { value: "tableaux", label: "Tableaux" },
+        ]}
+      />
+      <TabPanel idBase="bookshop-stats" value={view}>
+        {view === "ensemble" && <Overview ctx={ctx} rows={rows} filters={filters} setFilters={setFilters} explode={explode} setExplode={setExplode} />}
+        {view === "studio" && <Studio ctx={ctx} rows={filtered} period={dashboard.period} />}
+        {view === "tableaux" && <Tables stats={stats} />}
+      </TabPanel>
+    </div>
+  );
+}
+
+function Tables({ stats }: { readonly stats: BookshopStatsView }) {
+  const s = stats.summary;
+  return (
+    <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           ["Chiffre d'affaires net", euro(s.revenue)],
