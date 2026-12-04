@@ -629,7 +629,7 @@ dont est issu un suivi.
 | `bookshop:order` | x | x | x | | | | | | | |
 
 L'équipe (fonction de département `LIBRAIRIE`) obtient en plus, par appartenance, consulter,
-vendre et commander ; ses responsables et adjoints gèrent. Voir « Spécificités du module
+vendre et commander ; ses responsables et adjoints gèrent et tiennent la trésorerie. Voir « Spécificités du module
 librairie » ci-dessous.
 
 #### Module `serving` (candidatures au service, spec 077)
@@ -874,7 +874,7 @@ renommé spec 052) :
   Ad), `bookshop:treasury` (SA, Ad, Compt), `bookshop:order` (SA, Ad, Sec)
 - **Équipe librairie** = membres (fiche STAR liée) d'un département de fonction `LIBRAIRIE` et ses
   responsables/adjoints (`user_departments`), quel que soit le rôle, STAR compris (ADR-0014) :
-  l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus. **Le Ministre du
+  l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus et tiennent la trésorerie de la librairie (décision du 2026-12-04). **Le Ministre du
   ministère n'y gagne rien** (contrairement à la navette). Composer ce département est une
   décision de sécurité (accès à la caisse)
 - Lot 1 (catalogue et stock) : le **catalogue** (livres, packs, couvertures, origines, boutiques

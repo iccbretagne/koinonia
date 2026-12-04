@@ -81,7 +81,7 @@ describe("accès à la librairie (spec 097, lot 0)", () => {
 
   it("le responsable (ou adjoint) du département Librairie gère", async () => {
     expect(await access(session("DEPARTMENT_HEAD", { departments: ["dept-lib"] }))).toEqual({
-      view: true, sell: true, manage: true, treasury: false, order: true, team: true, lead: true,
+      view: true, sell: true, manage: true, treasury: true, order: true, team: true, lead: true,
     });
   });
 
