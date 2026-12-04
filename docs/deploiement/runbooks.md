@@ -106,8 +106,9 @@ ne jamais le commiter ; les rapports (`reports-097/`, ignoré par git) n'en cont
      --seller "Prénom=email@exemple.org"   # répétable, vendeurs eLib ayant un compte
    ```
    Lire `reports-097/elib-<date>.md` : écarts (doivent être à zéro), anomalies **bloquantes**
-   (codes en double, paiements incohérents, session ouverte, relecture en attente : à corriger
-   dans eLib puis réexporter) et avertissements (arrondis, valeurs inconnues).
+   (paiements incohérents, session ouverte, relecture en attente : à corriger dans eLib puis
+   réexporter) et avertissements (arrondis, valeurs inconnues, codes-barres partagés par plusieurs
+   livres — normaux, repris tels quels).
    Une église dont la librairie contient déjà des données de test exige `--purge-existing`.
 3. **Écriture** : même commande avec `--apply`. La librairie passe en **mode reprise** :
    l'équipe consulte et contrôle, rien ne peut être saisi (409), la vitrine est indisponible.

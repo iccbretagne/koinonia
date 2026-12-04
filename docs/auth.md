@@ -938,7 +938,8 @@ renommé spec 052) :
   = IMPORTING`), la librairie est en **mode reprise** : consultation seulement, toute écriture
   refusée en 409 (`assertBookshopWritable`, appelée par `limit` de `_shared.ts`), vitrine
   indisponible, bandeau sur les écrans. Bascule refusée si un contrôle est en écart ou si une
-  anomalie bloquante subsiste (code en double…) ; après elle, la reprise est verrouillée.
+  anomalie bloquante subsiste (paiements incohérents…) ; un code-barres partagé par plusieurs
+  livres est repris tel quel et seulement signalé ; après elle, la reprise est verrouillée.
   Vendeurs eLib sans compte gardés en prénom historique (`sellerName`, `openedByName`…)
   ; **aperçu de la vitrine** pour `manage` (coupée ou en reprise : bandeau, réservation
   désactivée, couvertures `private, no-store`, `canPreviewStorefront`) — le public garde « page non disponible »

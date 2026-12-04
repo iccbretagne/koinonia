@@ -192,7 +192,7 @@ Passé *Accepté* au plan du lot 7.
 | Table | Rôle | Points clés |
 |---|---|---|
 | `bookshop_origins` | Origines de stock | `name` unique par église, `kind` (`OWN` fonds propre, `CONSIGNMENT` dépôt-vente), `reversePct` (part due à l'origine, 0–100), `priority` (1 = vendue d'abord), `archivedAt` |
-| `bookshop_books` | Catalogue | `code` (ISBN/EAN/code interne, unique par église si renseigné), titre, sous-titre, auteur, éditeur, catégorie (texte libre, suggestions = valeurs existantes), `price` Decimal(10,2), `minStock`, `isPack`, `active`, `description`, couverture (`coverKey` + `coverVariants`, WebP réencodé) |
+| `bookshop_books` | Catalogue | `code` (ISBN/EAN/code interne, **partageable** par plusieurs livres — décision du 2026-12-04), titre, sous-titre, auteur, éditeur, catégorie (texte libre, suggestions = valeurs existantes), `price` Decimal(10,2), `minStock`, `isPack`, `active`, `description`, couverture (`coverKey` + `coverVariants`, WebP réencodé) |
 | `bookshop_pack_items` | Composition d'un pack | `(packId, bookId)`, `quantity` ; un pack ne contient pas de pack |
 | `bookshop_receipts` | Réceptions | livre, origine, `date`, `quantity` > 0, `unitCost`, `reversePct` **figé** à la réception, note, auteur. **Immuables** : ni modification ni suppression |
 | `bookshop_adjustments` | Ajustements | livre, origine, `delta` ≠ 0, `reason` (`DAMAGE`, `LOSS`, `GIFT`, `INVENTORY`, `CORRECTION`), note, `status` (`PENDING`, `APPLIED`, `REJECTED`), déclarant, relecteur, date et note de relecture |
@@ -741,13 +741,15 @@ de relecture vides.
   en note quand le livre n'est pas désigné) ; `publisher_websites` → sites d'éditeurs.
   Non repris : `dropdown_options` et `app_settings` (sans équivalent), `devices` (sans objet),
   `audit_logs` et `review_requests` (vides ; comptés au rapport).
-- **Codes en double** (décision du 2026-12-03) : le premier livre garde le code, les autres sont
-  repris sans code ; chaque doublon est une anomalie **bloquante** pour la bascule, à corriger
-  dans eLib.
+- **Codes partagés** (décision du 2026-12-04, remplace celle du 2026-12-03) : un code-barres
+  partagé par plusieurs livres est une erreur ou un choix d'éditeur que l'équipe confirme, et
+  qu'eLib accepte ; chaque livre garde son code et le rapport le signale en **avertissement**. Le
+  catalogue n'impose plus de code unique (index simple `(churchId, code)`) : il avertit à la
+  saisie, et la caisse et le scanner demandent lequel quand un code en désigne plusieurs.
 - **Contrôles** (rapport JSON et Markdown à chaque passage, résumé dans `importReport`) : nombre
   de lignes par table ; stock par livre et par origine ; chiffre d'affaires par jour ; dû par
   origine et par jour ; reversements cumulés et solde dû par origine (dont Cité Royale) ; écarts
-  d'arrondi Float → centimes listés un par un. Bloquants : tout écart de total, code en double,
+  d'arrondi Float → centimes listés un par un. Bloquants : tout écart de total,
   demande de relecture en attente, vente dont les paiements ne couvrent pas les lignes.
 - **Bascule** (`--switch --by <email>`) : dernier import, contrôles sans anomalie bloquante,
   puis `SWITCHED` et `logAudit`. Ensuite le script refuse tout passage pour cette église.

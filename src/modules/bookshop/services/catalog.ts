@@ -112,14 +112,7 @@ export async function catalogSuggestions(churchId: string) {
   return { categories: categories.map((c) => c.category!), publishers: publishers.map((p) => p.publisher!) };
 }
 
-async function assertCodeFree(churchId: string, code: string | null | undefined, exceptId?: string) {
-  if (!code) return;
-  const other = await prisma.bookshopBook.findFirst({ where: { churchId, code, ...(exceptId ? { id: { not: exceptId } } : {}) }, select: { title: true } });
-  if (other) throw new ApiError(409, `Ce code est déjà celui de « ${other.title} »`);
-}
-
 export async function createBook(churchId: string, input: BookInput, userId: string) {
-  await assertCodeFree(churchId, input.code);
   const row = await prisma.bookshopBook.create({ data: { churchId, ...input }, select: bookSelect });
   await logAudit({ userId, churchId, action: "CREATE", entityType: "BookshopBook", entityId: row.id, details: { after: input } });
   return serializeBook(row);
@@ -127,7 +120,6 @@ export async function createBook(churchId: string, input: BookInput, userId: str
 
 export async function updateBook(churchId: string, bookId: string, input: BookUpdate, userId: string) {
   const before = await getBook(churchId, bookId);
-  await assertCodeFree(churchId, input.code, bookId);
   if (input.isPack === false && before.packItems.length > 0) throw new ApiError(409, "Videz d'abord la composition du pack");
   if (input.isPack === true && !before.isPack) {
     const used = await prisma.bookshopPackItem.count({ where: { bookId } });

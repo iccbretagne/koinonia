@@ -40,11 +40,24 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format
 const id = z.string().min(1).max(64);
 
 /** Code-barres, ISBN ou code interne : lettres, chiffres, tirets et espaces (retirés). */
+/** Forme comparable d'un code-barres saisi ou scanné (espaces et tirets retirés, majuscules). */
+export const normalizeBookCode = (v: string) => v.trim().replace(/[\s-]/g, "").toUpperCase();
+
+/**
+ * Livres qui portent ce code. Un code peut être partagé (erreur ou choix d'éditeur, comme dans
+ * eLib) : le catalogue l'accepte en avertissant, la caisse et le scanner demandent lequel.
+ */
+export function booksWithCode<T extends { id: string; code: string | null }>(books: readonly T[], raw: string, exceptId?: string): T[] {
+  const code = normalizeBookCode(raw);
+  if (!code) return [];
+  return books.filter((b) => b.id !== exceptId && b.code !== null && normalizeBookCode(b.code) === code);
+}
+
 export const bookCodeSchema = z
   .string()
   .trim()
   .max(40)
-  .transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
+  .transform(normalizeBookCode)
   .refine((v) => /^[0-9A-Z]{0,32}$/.test(v), "Code invalide (lettres et chiffres, 32 au plus)");
 
 export const originInputSchema = z.object({

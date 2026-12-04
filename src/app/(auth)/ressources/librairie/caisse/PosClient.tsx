@@ -14,7 +14,7 @@ import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
-import { BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface PosBook {
@@ -115,6 +115,8 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
   const [closing, setClosing] = useState(false);
   const [last, setLast] = useState<{ total: number; change: number } | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
+  /** Code partagé par plusieurs livres (comme dans eLib) : le vendeur choisit dans la liste. */
+  const [ambiguous, setAmbiguous] = useState<number | null>(null);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
 
   const matches = useMemo(() => {
@@ -128,14 +130,18 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
     setCart((c) => (c.some((l) => l.bookId === bookId) ? c.map((l) => (l.bookId === bookId ? { ...l, quantity: l.quantity + 1 } : l)) : [...c, { bookId, quantity: 1, discountPct: 0 }]));
     setQ("");
     setNotFound(null);
+    setAmbiguous(null);
     setLast(null);
     focusSearch();
   }, []);
 
   function submitSearch() {
-    const code = normalize(q);
-    const exact = books.find((b) => b.code && b.code === code);
-    const pick = exact ?? matches[0];
+    const exact = booksWithCode(books, q);
+    if (exact.length > 1) {
+      setAmbiguous(exact.length);
+      return;
+    }
+    const pick = exact[0] ?? matches[0];
     if (pick) add(pick.id);
     else if (q.trim()) setNotFound(q.trim());
   }
@@ -169,9 +175,17 @@ function Register({ session, books, canManage, reservation }: Props & { readonly
             submitSearch();
           }}
         >
-          <SearchInput id={SEARCH_ID} aria-label="Scanner ou rechercher un livre (F2)" placeholder="Scanner ou rechercher (F2)…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus autoComplete="off" />
+          <SearchInput id={SEARCH_ID} aria-label="Scanner ou rechercher un livre (F2)" placeholder="Scanner ou rechercher (F2)…" value={q} onChange={(e) => {
+              setQ(e.target.value);
+              setAmbiguous(null);
+            }} autoFocus autoComplete="off" />
         </form>
         {notFound && <p className="text-sm text-danger">Aucun livre pour « {notFound} ».</p>}
+        {ambiguous && (
+          <p role="status" className="text-sm font-semibold text-ink">
+            Ce code correspond à {ambiguous} livres : choisissez lequel ajouter.
+          </p>
+        )}
         <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto">
           {matches.map((b) => (
             <li key={b.id}>

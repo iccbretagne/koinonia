@@ -11,11 +11,11 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import { startBarcodeScanner } from "@/lib/barcode-scanner";
+import { booksWithCode } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 type Book = { id: string; code: string | null; title: string; author: string | null; price: number; isPack: boolean; stock: number; byOrigin: { originId: string; name: string; quantity: number }[] };
 type Mode = "panier" | "stock" | "reception";
-const normalize = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 function buzz() {
@@ -34,31 +34,43 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
   const [manual, setManual] = useState("");
   const [current, setCurrent] = useState<Book | null>(null);
   const [unknown, setUnknown] = useState<string | null>(null);
+  /** Code partagé par plusieurs livres (comme dans eLib) : on demande lequel. */
+  const [choices, setChoices] = useState<Book[] | null>(null);
   const [cart, setCart] = useState<{ bookId: string; quantity: number }[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const byCode = useMemo(() => new Map(books.filter((b) => b.code).map((b) => [normalize(b.code!), b])), [books]);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const modeRef = useRef(mode);
   useEffect(() => {
     modeRef.current = mode;
   }, [mode]);
 
+  const select = useCallback((book: Book) => {
+    buzz();
+    setUnknown(null);
+    setChoices(null);
+    setCurrent(book);
+    if (modeRef.current === "panier") setCart((c) => (c.some((l) => l.bookId === book.id) ? c.map((l) => (l.bookId === book.id ? { ...l, quantity: l.quantity + 1 } : l)) : [...c, { bookId: book.id, quantity: 1 }]));
+  }, []);
   const onCode = useCallback(
     (raw: string) => {
-      const book = byCode.get(normalize(raw));
-      if (!book) {
+      const found = booksWithCode(books, raw);
+      if (found.length === 0) {
         setUnknown(raw);
         setCurrent(null);
+        setChoices(null);
         return;
       }
-      buzz();
-      setUnknown(null);
-      setCurrent(book);
-      if (modeRef.current === "panier") setCart((c) => (c.some((l) => l.bookId === book.id) ? c.map((l) => (l.bookId === book.id ? { ...l, quantity: l.quantity + 1 } : l)) : [...c, { bookId: book.id, quantity: 1 }]));
+      if (found.length > 1) {
+        buzz();
+        setUnknown(null);
+        setCurrent(null);
+        setChoices(found);
+        return;
+      }
+      select(found[0]);
     },
-    [byCode]
+    [books, select]
   );
-
   useEffect(() => {
     if (!camera || !videoRef.current) return;
     let stop: (() => void) | null = null;
@@ -89,6 +101,7 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
           setMode(m);
           setCurrent(null);
           setUnknown(null);
+          setChoices(null);
         }}
         options={[
           { value: "panier", label: "Panier" },
@@ -121,6 +134,20 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
           <p role="status" className="text-sm text-danger">
             Aucun livre actif pour le code {unknown}.
           </p>
+        )}
+        {choices && (
+          <div role="group" aria-label="Livres portant ce code" className="flex flex-col gap-1 rounded-card border border-line bg-surface p-2">
+            <p className="px-1 text-sm font-semibold text-ink">Ce code correspond à {choices.length} livres : lequel ?</p>
+            {choices.map((b) => (
+              <button key={b.id} type="button" onClick={() => select(b)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control p-2 text-left hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus">
+                <span className="flex flex-col">
+                  <span className="font-semibold text-ink">{b.title}</span>
+                  {b.author && <span className="text-sm text-ink-muted">{b.author}</span>}
+                </span>
+                <span className="text-sm tabular-nums text-ink-muted">{euro(b.price)}</span>
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

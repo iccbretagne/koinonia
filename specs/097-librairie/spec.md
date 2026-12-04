@@ -334,7 +334,9 @@ visuelle de Koinonia.
 - Changer de vendeur : **bouton dédié** (tranché le 2026-12-02, lot 3).
 - Stock faible : **seuil unique** par librairie fournisseur (tranché le 2026-12-02, lot 7).
 - Source des données d'eLib : **export de la base v2** (dump SQL remis par l'équipe eLib, tranché le
-  2026-12-03, lot 2). Âges « Jeune adulte » et « Adulte » repris tels quels ; un code en double
-  est gardé par le premier livre, signalé, et bloque la bascule tant qu'eLib ne l'a pas corrigé.
+  2026-12-03, lot 2). Âges « Jeune adulte » et « Adulte » repris tels quels. Un code-barres **partagé** par plusieurs livres
+  (erreur ou choix d'éditeur, confirmé par l'équipe le 2026-12-04, accepté par eLib) est gardé
+  par chaque livre et seulement signalé ; à la saisie, le catalogue avertit, et la caisse et le
+  scanner demandent lequel des livres est vendu ou scanné.
 - L'**ADR-0036** est rédigé au lot 0 en statut *Proposé* et accepté au plan du lot 7 (commande créée par une église et traitée par une autre,
   avec répartition des données personnelles par côté), appuyé sur l'ADR-0010.
