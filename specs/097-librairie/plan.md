@@ -836,3 +836,69 @@ Unitaires : `bookCompleteness`, `importBannerText`, `requireBookshopPage` (`writ
 (`e2e/librairie.spec.ts`) : l'Admin crée un livre et ouvre la vitrine ; accueil, catalogue
 (deux modes) et vitrine (deux modes, fiche, panier) passent axe sur ordinateur et mobile ; le
 STAR reçoit 404 sur `/ressources/librairie`.
+
+## Lot 8b — Tableau de bord des statistiques (retour de recette du 2026-12-04)
+
+Décisions du 2026-12-04 : moment de service choisi à la caisse comme dans eLib ; les quatre
+tranches d'âge d'eLib ; genre « Couple » ; pas de question en langage naturel.
+
+### Modèle de données
+
+Migration `librairie_tableau_de_bord` : `bookshop_sales.moment` (`VARCHAR(60)`, nul) et valeur
+`COUPLE` de `BookshopBuyerGender`. Les valeurs `AGE_*` de `BookshopBuyerAge` restent (ventes
+existantes) mais ne sont plus proposées ; `buyerAgeGroup` (`@/modules/bookshop/schemas`) les range
+dans la tranche d'eLib (18–25 → Jeune adulte, 26–65 → Adulte), pour les statistiques comme pour le
+tableau de bord.
+
+### Services
+
+- `saleInputSchema.moment` (60 caractères) ; `createSale` l'enregistre, `serializeSale` le rend.
+  Liste `SERVICE_MOMENTS`, `NO_MOMENT` (« En semaine / Autre ») pour une vente sans moment.
+- Reprise d'eLib : `buyerGender` reconnaît couple et famille ; `buyerAge` reconnaît
+  « Enfant / Ado » ; `apply` écrit `moment` (vente, à défaut session) et laisse la note intacte.
+- `bookshopDashboard(churchId, période)` (`services/dashboard.ts`, exporté par l'index) : jeu de
+  faits **sans donnée nominative** — ventes (jour, moment, genre, tranche, S.T.A.R., moyen
+  principal = plus gros règlement ; un avoir reprend les attributs de la vente corrigée), lignes,
+  allocations (livre vendu, livre sorti, origine, quantité, CA et part due en centimes), livres
+  (catégorie, éditeur, prix, seuil, stock, couverture, dernière réception, ventes depuis et sur
+  30 jours), stock courant et série de stock par jour reconstituée **à rebours** depuis le stock
+  courant (réceptions, ajustements appliqués, ventes), CA mensuel depuis la première vente
+  (saisonnalité). Chargé par la page serveur avec `bookshopStats` : **aucune nouvelle route**.
+
+### Calculs (client, purs)
+
+`statistiques/_dashboard.ts` (dossier de la page, la frontière interdisant un import interne du
+module) : `buildRows` (packs comptés pour un ou éclatés), `keyOf`/`labelOf` (onze dimensions),
+`applyFilters` (avec dimension exclue : un bloc garde ses autres tranches), `aggregate`,
+`metricValue` (neuf mesures), `breakdown` (ordre naturel ou CA), `kpis`, `evolution` (granularité
+Auto d'eLib : ≤ 14 j jour, ≤ 90 j semaine, sinon mois ; plafond de 45/52/24 périodes ; moyenne
+mobile sur trois), `forecastNext` (**mêmes étapes qu'eLib** : moyenne pondérée des quatre
+dernières périodes + pente × 0,25, corrélation stock de début → CA si r > 0,15, vélocité par livre
+× stock, saisonnalité du mois sur l'historique, plafond du stock, fourchette ± 0,75 écart type des
+huit dernières périodes), `restockPulse`, `lowStock`, `matrix`, `matrixCsv` (BOM, « ; »).
+
+### UI
+
+`StatsClient` : période et exports inchangés, puis `Tabs` (mode état) « Vue d'ensemble »,
+« Data Studio », « Tableaux » (tableaux existants ; « Rapport A4 » bascule sur cet onglet puis
+imprime). `Overview` : Recharts, couleurs `--series-1…8` (nouveaux tokens de `globals.css`, palette
+catégorielle validée en clair et en sombre — daltonisme, contraste —, couleur d'une origine = son
+rang fixe), texte en encres du thème ; blocs de répartition en listes de boutons `aria-pressed`
+(barre, part des tickets, ex., montant). `Studio` : `Select`, `FilterChip`, tableau HTML (en-têtes
+de ligne collants, défilement horizontal sur téléphone), intensité d'une seule teinte plafonnée
+pour la lisibilité. Caisse : `Select` « Moment de service » mémorisé par `useStoredView`.
+
+### Écarts avec eLib (assumés)
+
+Pas de second axe (stock dans son propre graphique) ; éditeurs en barres classées au lieu d'une
+mosaïque ; pas de fenêtre « statistiques du livre » (filtre « Livre ») ; pas de question en
+langage naturel ; filtre « Paiement » sur le moyen principal (eLib pondère par la part payée) ;
+pouls sans mini-courbe de stock.
+
+### Tests
+
+Unitaires (`statistiques/__tests__/dashboard.test.ts`, données fictives) : indicateurs avec
+avoir, packs éclatés ou non, filtres croisés et ordre naturel, matrice et CSV, évolution par
+origine, tendance et prévision, pouls et autonomie. Reprise : couple, famille, « Enfant / Ado ».
+Bout en bout : l'écran des statistiques est déjà contrôlé par axe (ordinateur et mobile) ; ajout
+des onglets Vue d'ensemble et Data Studio.

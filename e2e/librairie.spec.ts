@@ -123,3 +123,13 @@ test("vitrine : un livre ajouté se réserve sans compte, en Mosaïque et en Lis
   expect((await anonymous.cookies()).filter((c) => c.name.includes("session-token"))).toEqual([]);
   await anonymous.close();
 });
+
+test("statistiques : vue d'ensemble et Data Studio (lot 8b)", async ({ asRole }, info) => {
+  const page = await asRole("admin");
+  await page.goto("/ressources/librairie/statistiques");
+  await expect(page.getByRole("tab", { name: "Vue d'ensemble" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Data Studio" }).click();
+  await expect(page.getByLabel("Lignes")).toBeVisible();
+  await scan(page, `${info.project.name}/librairie/statistiques-studio`);
+  await noHorizontalScroll(page, "librairie/statistiques-studio");
+});

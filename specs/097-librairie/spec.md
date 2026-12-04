@@ -241,6 +241,36 @@ visuelle de Koinonia.
 - **Caisse sur téléphone** : nom complet du vendeur, « Changer de vendeur » sur une ligne.
 - **Statistiques** : raccourcis « Ce mois », « 12 derniers mois », « Depuis le début ».
 
+### Lot 8b — Tableau de bord des statistiques, comme dans eLib (retour de recette du 2026-12-04)
+
+Le responsable de la librairie retrouve les statistiques visuelles d'eLib : il croise
+facilement les ventes selon l'âge, le genre, le moment du culte, la catégorie… « plus j'en mets,
+plus j'ai de précisions ».
+
+- **Moment de service** : à la caisse, le vendeur choisit le moment (« 1er Culte », « 2e Culte »,
+  « Occasion spéciale », « En semaine / Autre »), retenu sur l'appareil et porté par chaque vente.
+  La reprise d'eLib reprend le moment de chaque vente (à défaut celui de sa session) au lieu de
+  l'ajouter à la note.
+- **Acheteur** : genre Femme, Homme ou **Couple** ; tranches d'âge d'eLib (Enfant / Ado, Jeune
+  adulte, Adulte, Senior). Les tranches chiffrées des premières ventes sont rangées dans ces
+  quatre tranches. « Couple » et « Famille » d'eLib sont repris en « Couple ».
+- **Vue d'ensemble** : indicateurs (chiffre d'affaires, part reversée, marge nette de l'église,
+  stock valorisé, panier moyen) ; évolution du chiffre d'affaires par origine avec tendance et
+  prévision de la période suivante (fourchette) ; valeur du stock ; répartition par origine ;
+  « Qui repart avec un livre ? », « À chaque âge sa lecture », « Serviteurs S.T.A.R. »,
+  « Comment ça règle au comptoir », catégories, maisons d'édition, moments, rythme de la
+  semaine ; « Les coups de cœur » (podium avec couvertures, packs comptés pour un ou éclatés dans
+  leurs livres) ; pouls des réceptions (vélocité depuis la dernière réception) ; stock faible avec
+  autonomie estimée. Filtre « Moment » et granularité (Auto, Jour, Semaine, Mois).
+- **Filtres croisés** : cliquer une valeur (genre, âge, origine, livre, jour…) filtre tout le
+  tableau de bord ; les filtres actifs s'affichent en pastilles, retirables une à une ou
+  ensemble.
+- **Data Studio** : matrice croisée de deux dimensions (moment, âge, genre, S.T.A.R., catégorie,
+  maison d'édition, paiement, origine, jour, mois) pour une mesure (chiffre d'affaires,
+  exemplaires, marge, tickets, panier moyen, part du CA, taux de marge, part S.T.A.R., livres par
+  panier), croisements prêts à l'emploi, inversion des axes, export CSV.
+- Les tableaux détaillés, l'export tableur et le rapport A4 restent dans un onglet « Tableaux ».
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -317,6 +347,17 @@ visuelle de Koinonia.
       du harnais de bout en bout (WCAG 2 A et AA), sur ordinateur et sur téléphone ; un STAR sans
       lien avec la librairie y reçoit « introuvable ».
 
+### Lot 8b
+
+- [x] La caisse propose le moment de service, retenu sur l'appareil, et le genre « Couple » ;
+      les tranches d'âge sont celles d'eLib ; la reprise range moment, couple et tranches.
+- [x] La vue d'ensemble montre indicateurs, évolution avec tendance et prévision, origines,
+      publics, catégories, éditeurs, moments, jours, coups de cœur, pouls des réceptions et stock
+      faible ; cliquer une valeur filtre tout, les filtres actifs se retirent en pastilles.
+- [x] Le Data Studio croise deux dimensions pour une mesure, avec croisements prêts à l'emploi
+      et export CSV.
+- [x] Les graphiques suivent le thème clair et sombre, et l'écran reste lisible sur téléphone.
+
 ## Hors périmètre
 
 - Une église invitée qui tiendrait **sa propre caisse sur le stock du fournisseur** (dépôt déporté).
@@ -328,6 +369,11 @@ visuelle de Koinonia.
   connecte avec son compte.
 - Un douzième espace de navigation : la librairie est un bloc de l'espace Ressources.
 - Les parcours guidés d'eLib comme écran : leur contenu rejoint le guide utilisateur et l'assistant.
+- Lot 8b : la **question en langage naturel** du Data Studio d'eLib (l'assistant de Koinonia
+  répond déjà aux questions) ; la fenêtre de statistiques d'un livre, remplacée par le filtre
+  « Livre » qui recentre tout le tableau de bord ; la courbe de stock sur un second axe du
+  graphique d'évolution (graphique séparé, un seul axe par graphique) ; la carte en mosaïque des
+  maisons d'édition (barres classées, plus lisibles).
 
 ## Questions ouvertes
 

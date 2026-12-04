@@ -12784,6 +12784,7 @@
                     "enum": [
                       "FEMALE",
                       "MALE",
+                      "COUPLE",
                       null
                     ]
                   },
@@ -12792,10 +12793,8 @@
                     "nullable": true,
                     "enum": [
                       "UNDER_18",
-                      "AGE_18_25",
-                      "AGE_26_35",
-                      "AGE_36_50",
-                      "AGE_51_65",
+                      "YOUNG_ADULT",
+                      "ADULT",
                       "OVER_65",
                       null
                     ]
@@ -12803,6 +12802,11 @@
                   "buyerStar": {
                     "type": "boolean",
                     "nullable": true
+                  },
+                  "moment": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 60
                   },
                   "note": {
                     "type": "string",

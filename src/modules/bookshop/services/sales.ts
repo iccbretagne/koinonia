@@ -168,6 +168,7 @@ const saleSelect = {
   buyerGender: true,
   buyerAge: true,
   buyerStar: true,
+  moment: true,
   refundOfId: true,
   note: true,
   createdAt: true,
@@ -190,6 +191,7 @@ function serializeSale(s: SaleRow, refunded: Map<string, number> = new Map()) {
     buyerGender: s.buyerGender,
     buyerAge: s.buyerAge,
     buyerStar: s.buyerStar,
+    moment: s.moment,
     note: s.note,
     lines: s.lines.map((l) => ({
       id: l.id,
@@ -377,6 +379,7 @@ export async function createSale(churchId: string, input: SaleInput, actor: Stoc
         buyerGender: input.buyerGender,
         buyerAge: input.buyerAge,
         buyerStar: input.buyerStar,
+        moment: input.moment,
         note: input.note,
         payments: { create: input.payments.map((p) => ({ method: p.method, amount: p.amount })) },
       });

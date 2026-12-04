@@ -38,17 +38,20 @@ export function paymentMethod(label: string): BookshopPaymentMethod {
 export function buyerGender(label: string | null): BookshopBuyerGender | null | undefined {
   if (!label) return null;
   const n = norm(label);
-  return n === "femme" || n === "f" ? "FEMALE" : n === "homme" || n === "h" ? "MALE" : undefined;
+  if (n === "femme" || n === "f") return "FEMALE";
+  if (n === "homme" || n === "h") return "MALE";
+  if (n === "couple" || n === "c" || n === "famille") return "COUPLE";
+  return undefined;
 }
 
-/** « Jeune adulte » et « Adulte » repris tels quels (décision du 2026-12-03). */
+/** Tranches d'eLib, reprises telles quelles : ce sont aussi celles de la caisse (lot 8b). */
 export function buyerAge(label: string | null): BookshopBuyerAge | null | undefined {
   if (!label) return null;
   const n = norm(label);
-  if (n === "jeune adulte") return "YOUNG_ADULT";
+  if (n === "jeune adulte" || n.includes("18-25") || n.includes("18-29")) return "YOUNG_ADULT";
   if (n === "adulte") return "ADULT";
-  if (n === "enfant" || n.startsWith("ado")) return "UNDER_18";
-  if (n === "senior") return "OVER_65";
+  if (n.includes("enfant") || n.startsWith("ado")) return "UNDER_18";
+  if (n === "senior" || n.includes("60+")) return "OVER_65";
   return undefined;
 }
 

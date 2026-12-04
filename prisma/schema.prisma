@@ -5352,8 +5352,13 @@ enum BookshopPaymentMethod {
 enum BookshopBuyerGender {
   FEMALE
   MALE
+  /// Couple ou famille, comme dans eLib (spec 097, lot 8b).
+  COUPLE
 }
 
+/// Tranches d'eLib proposées par la caisse (lot 8b) : UNDER_18 (Enfant / Ado), YOUNG_ADULT,
+/// ADULT, OVER_65 (Senior). Les tranches chiffrées (AGE_*) ne sont plus proposées ; les
+/// statistiques les rangent dans la tranche d'eLib correspondante.
 enum BookshopBuyerAge {
   UNDER_18
   AGE_18_25
@@ -5361,7 +5366,6 @@ enum BookshopBuyerAge {
   AGE_36_50
   AGE_51_65
   OVER_65
-  /// Libellés d'eLib repris tels quels (lot 2), jamais proposés par la caisse.
   YOUNG_ADULT
   ADULT
 }
@@ -5415,6 +5419,8 @@ model BookshopSale {
   buyerGender    BookshopBuyerGender?
   buyerAge       BookshopBuyerAge?
   buyerStar      Boolean?
+  /// Moment de service (« 1er Culte », « 2e Culte »…), choisi à la caisse comme dans eLib (lot 8b).
+  moment         String?              @db.VarChar(60)
   refundOfId     String?
   note           String?              @db.VarChar(500)
   createdAt      DateTime             @default(now())

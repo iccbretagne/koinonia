@@ -160,20 +160,34 @@ export const PAYMENT_METHOD_LABEL: Record<BookshopPaymentMethod, string> = {
   TRANSFER: "Virement",
   OTHER: "Autre",
 };
-export const BUYER_GENDERS = ["FEMALE", "MALE"] as const satisfies readonly BookshopBuyerGender[];
-export const BUYER_GENDER_LABEL: Record<BookshopBuyerGender, string> = { FEMALE: "Femme", MALE: "Homme" };
-export const BUYER_AGES = ["UNDER_18", "AGE_18_25", "AGE_26_35", "AGE_36_50", "AGE_51_65", "OVER_65"] as const satisfies readonly BookshopBuyerAge[];
+export const BUYER_GENDERS = ["FEMALE", "MALE", "COUPLE"] as const satisfies readonly BookshopBuyerGender[];
+export const BUYER_GENDER_LABEL: Record<BookshopBuyerGender, string> = { FEMALE: "Femme", MALE: "Homme", COUPLE: "Couple" };
+/** Tranches d'âge d'eLib, proposées par la caisse (lot 8b). */
+export const BUYER_AGES = ["UNDER_18", "YOUNG_ADULT", "ADULT", "OVER_65"] as const satisfies readonly BookshopBuyerAge[];
+export type BuyerAgeGroup = (typeof BUYER_AGES)[number];
 export const BUYER_AGE_LABEL: Record<BookshopBuyerAge, string> = {
-  UNDER_18: "Moins de 18 ans",
+  UNDER_18: "Enfant / Ado",
+  YOUNG_ADULT: "Jeune adulte",
+  ADULT: "Adulte",
+  OVER_65: "Senior",
+  // Tranches chiffrées des premiers lots, plus proposées : rangées par `buyerAgeGroup`.
   AGE_18_25: "18–25 ans",
   AGE_26_35: "26–35 ans",
   AGE_36_50: "36–50 ans",
   AGE_51_65: "51–65 ans",
-  OVER_65: "Plus de 65 ans",
-  // Repris d'eLib (lot 2), jamais proposés par la caisse.
-  YOUNG_ADULT: "Jeune adulte (eLib)",
-  ADULT: "Adulte (eLib)",
 };
+/** Tranche d'eLib d'une valeur enregistrée (les tranches chiffrées y sont rangées). */
+export function buyerAgeGroup(age: BookshopBuyerAge | null): BuyerAgeGroup | null {
+  if (!age) return null;
+  if (age === "AGE_18_25") return "YOUNG_ADULT";
+  if (age === "AGE_26_35" || age === "AGE_36_50" || age === "AGE_51_65") return "ADULT";
+  return age;
+}
+
+/** Moments de service proposés par la caisse, comme dans eLib (lot 8b). */
+export const SERVICE_MOMENTS = ["1er Culte", "2e Culte", "Occasion spéciale", "En semaine / Autre"] as const;
+/** Libellé d'un moment absent (vente sans moment, ou reprise d'eLib sans moment). */
+export const NO_MOMENT = "En semaine / Autre";
 
 const payments = z
   .array(z.object({ method: z.enum(PAYMENT_METHODS), amount: euros.refine((v) => v > 0, "Montant positif attendu") }))
@@ -196,6 +210,7 @@ export const saleInputSchema = z.object({
   buyerGender: z.enum(BUYER_GENDERS).nullish().transform((v) => v ?? null),
   buyerAge: z.enum(BUYER_AGES).nullish().transform((v) => v ?? null),
   buyerStar: z.boolean().nullish().transform((v) => v ?? null),
+  moment: optionalText(60),
   note: optionalText(500),
   /** Remise d'une réservation (lot 5) : la vente la passe « Remise » dans la même transaction. */
   reservationId: id.nullish().transform((v) => v ?? null),

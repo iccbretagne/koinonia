@@ -9,7 +9,7 @@ const { createSale, closeSession, listSales, countSalesOutsideSession } = await 
 const team = { id: "u-team", manage: false };
 const KEY = "6f1c1f3e-8a4b-4c2d-9e3f-1a2b3c4d5e6f";
 const book = { id: "b1", title: "Livre", price: 10, isPack: false, active: true, packItems: [] };
-const input = (over: object = {}) => ({ idempotencyKey: KEY, lines: [{ bookId: "b1", quantity: 2, discountPct: 0 }], payments: [{ method: "CASH" as const, amount: 20 }], buyerGender: null, buyerAge: null, buyerStar: null, note: null, reservationId: null, ...over });
+const input = (over: object = {}) => ({ idempotencyKey: KEY, lines: [{ bookId: "b1", quantity: 2, discountPct: 0 }], payments: [{ method: "CASH" as const, amount: 20 }], buyerGender: null, buyerAge: null, buyerStar: null, moment: null, note: null, reservationId: null, ...over });
 
 function stock(available: number) {
   prismaMock.bookshopReceipt.groupBy.mockResolvedValue([{ bookId: "b1", originId: "o1", _sum: { quantity: available } }]);
