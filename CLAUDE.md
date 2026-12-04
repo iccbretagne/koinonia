@@ -705,6 +705,16 @@ renommé spec 052) :
   prévision (formules d'eLib), matrice « Data Studio » et export CSV sont calculés côté navigateur
   (`statistiques/_dashboard.ts`, pur, testé). Couleurs des graphiques : tokens `--series-1…8`
   (palette validée clair et sombre, couleur d'une origine = son rang), jamais pour du texte
+- Lot 8c (retours de recette) : **lots de réception** (`bookshop_receipt_batches`, nom, origine,
+  date, référence/lien https Metanoia, note ; `createReceiptBatch` en transaction, réceptions à
+  `batchId`, livres et quantités figés, nom/note/lien modifiables par `PATCH
+  /api/bookshop/receipt-batches/[id]`, `sell`/`manage`, église du lot) ; une réception au scanner
+  reste « Sans lot ». La reprise d'eLib regroupe les réceptions par jour, origine et note
+  (`receiptBatches`). **Ventes hors session lues par journée** (`outsideSessionDays`, aucune
+  session fictive) avec le lien Metanoia du jour (`BookshopDailySync`, écrit par `treasury`).
+  « Catégorie » s'affiche **Thème** (champ `category` inchangé ; reprise : « Standard »/« Pack »
+  vidés, `bookTheme`). Vitrine : « Plus que N » quand `0 < stock ≤ minStock` (`fewLeftOf`), jamais
+  la quantité au-dessus
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

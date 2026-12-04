@@ -11,54 +11,81 @@ import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
-import type { BookshopSaleView, BookshopSessionView } from "@/modules/bookshop";
+import type { BookshopSaleView, BookshopSalesDayView, BookshopSessionView } from "@/modules/bookshop";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { DailySyncModal, MetanoiaLink, type MetanoiaRef } from "../_components/Metanoia";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
-import { OUTSIDE_SESSION } from "./_outside";
+import { DAY_PREFIX } from "./_outside";
 
 const STATUS = { OPEN: { tone: "info", label: "Ouverte" }, CLOSED: { tone: "warning", label: "À valider" }, VALIDATED: { tone: "success", label: "Validée" } } as const;
 const when = (iso: string) => new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const dayLabel = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const methods = (s: BookshopSaleView) => s.payments.map((p) => `${PAYMENT_METHOD_LABEL[p.method]} ${euro(p.amount)}`).join(" + ");
 
 export default function SalesClient({
   sessions,
+  days,
   selectedId,
-  outsideCount,
+  sessionDay,
   sales,
   openSessionId,
   canSell,
   canManage,
+  canLink,
 }: {
   readonly sessions: BookshopSessionView[];
+  readonly days: BookshopSalesDayView[];
   readonly selectedId: string | null;
-  readonly outsideCount: number;
+  /** Jour de la session choisie et son lien Metanoia. */
+  readonly sessionDay: { date: string; sync: MetanoiaRef | null } | null;
   readonly sales: BookshopSaleView[];
   readonly openSessionId: string | null;
   readonly canSell: boolean;
   readonly canManage: boolean;
+  /** Noter le lien Metanoia d'une journée (`treasury`, comme dans la trésorerie). */
+  readonly canLink: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { call, busy } = useBookshopApi();
   const [refunding, setRefunding] = useState<BookshopSaleView | null>(null);
   const selected = sessions.find((s) => s.id === selectedId) ?? null;
-  const outside = selectedId === OUTSIDE_SESSION;
-  if (!sessions.length && !outsideCount) return <EmptyState icon={Receipt} title="Aucune session de caisse" description="Les sessions apparaissent ici dès l'ouverture de la caisse." />;
+  const day = selectedId?.startsWith(DAY_PREFIX) ? (days.find((d) => `${DAY_PREFIX}${d.date}` === selectedId) ?? null) : null;
+  const outside = !!day;
+  const [linking, setLinking] = useState<{ date: string; revenue: number | null; sync: MetanoiaRef | null } | null>(null);
+  if (!sessions.length && !days.length) return <EmptyState icon={Receipt} title="Aucune session de caisse" description="Les sessions apparaissent ici dès l'ouverture de la caisse." />;
   // L'équipe fait un avoir dans la session ouverte ; un responsable aussi sur une session passée.
   const canRefund = (s: BookshopSaleView) => !s.refundOfId && !!openSessionId && (canManage || (canSell && s.sessionId === openSessionId)) && s.lines.some((l) => l.quantity - l.refunded > 0);
   return (
     <div className="flex flex-col gap-6">
       <Select
-        label="Session"
+        label="Session ou journée"
         value={selectedId ?? ""}
         onChange={(e) => router.push(`${pathname}?session=${encodeURIComponent(e.target.value)}`)}
         options={[
           ...sessions.map((s) => ({ value: s.id, label: `${when(s.openedAt)}${s.event ? ` — ${s.event.title}` : ""} — ${STATUS[s.status].label} — ${euro(s.revenue)}` })),
-          ...(outsideCount ? [{ value: OUTSIDE_SESSION, label: `Hors session — ${outsideCount} vente${outsideCount > 1 ? "s" : ""}` }] : []),
+          ...days.map((d) => ({ value: `${DAY_PREFIX}${d.date}`, label: `${dayLabel(d.date)} — hors session — ${d.count} vente${d.count > 1 ? "s" : ""} — ${euro(d.revenue)}` })),
         ]}
         className="md:w-[32rem]"
       />
-      {outside && <p className="text-sm text-ink-muted">Ventes enregistrées sans session de caisse : historique repris d&apos;eLib et commandes remises à d&apos;autres églises.</p>}
+      {day && (
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4" aria-label="Journée">
+          <p className="text-sm text-ink-muted">Ventes enregistrées sans session de caisse : historique repris d&apos;eLib et commandes remises à d&apos;autres églises.</p>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm md:grid-cols-4">
+            <dt className="text-ink-muted">Ventes</dt>
+            <dd className="tabular-nums text-ink">{day.count}</dd>
+            <dt className="text-ink-muted">Recette</dt>
+            <dd className="tabular-nums text-ink">{euro(day.revenue)}</dd>
+            {PAYMENT_METHODS.filter((m) => day.byMethod[m]).map((m) => (
+              <div key={m} className="contents">
+                <dt className="text-ink-muted">{PAYMENT_METHOD_LABEL[m]}</dt>
+                <dd className="tabular-nums text-ink">{euro(day.byMethod[m] ?? 0)}</dd>
+              </div>
+            ))}
+          </dl>
+          <Metanoia sync={day.sync} canLink={canLink} onEdit={() => setLinking({ date: day.date, revenue: day.revenue, sync: day.sync })} />
+        </section>
+      )}
       {selected && (
         <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4" aria-label="Session">
           <div className="flex flex-wrap items-center gap-2">
@@ -102,6 +129,7 @@ export default function SalesClient({
               </>
             )}
           </dl>
+          {sessionDay && <Metanoia sync={sessionDay.sync} canLink={canLink} onEdit={() => setLinking({ date: sessionDay.date, revenue: null, sync: sessionDay.sync })} />}
         </section>
       )}
       <DataTable
@@ -142,6 +170,22 @@ export default function SalesClient({
         emptyState={<EmptyState size="sm" title={outside ? "Aucune vente hors session" : "Aucune vente dans cette session"} />}
       />
       {refunding && <RefundModal sale={refunding} onClose={() => setRefunding(null)} />}
+      {linking && <DailySyncModal date={linking.date} revenue={linking.revenue} sync={linking.sync} onClose={() => setLinking(null)} />}
+    </div>
+  );
+}
+
+/** Lien Metanoia de la journée, et le bouton pour le noter si la trésorerie le permet. */
+function Metanoia({ sync, canLink, onEdit }: { readonly sync: MetanoiaRef | null; readonly canLink: boolean; readonly onEdit: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-ink-muted">Metanoia :</span>
+      <MetanoiaLink value={sync} />
+      {canLink && (
+        <Button size="sm" variant="ghost" onClick={onEdit}>
+          {sync ? "Modifier le lien" : "Noter le lien"}
+        </Button>
+      )}
     </div>
   );
 }

@@ -1,14 +1,15 @@
 import PageHeader from "@/components/ui/PageHeader";
-import { listAdjustments, listBooks, listOrigins, listReceipts, stockOverview } from "@/modules/bookshop";
+import { listAdjustments, listBooks, listLooseReceipts, listOrigins, listReceiptBatches, stockOverview } from "@/modules/bookshop";
 import { requireBookshopPage } from "@/modules/bookshop/auth";
 import StockClient from "./StockClient";
 
 export default async function Page() {
   const { churchId, access, writable } = await requireBookshopPage("stock");
-  const [stock, origins, receipts, adjustments, books] = await Promise.all([
+  const [stock, origins, receipts, batches, adjustments, books] = await Promise.all([
     stockOverview(churchId),
     listOrigins(churchId),
-    listReceipts(churchId),
+    listLooseReceipts(churchId),
+    listReceiptBatches(churchId),
     listAdjustments(churchId),
     listBooks(churchId),
   ]);
@@ -19,6 +20,7 @@ export default async function Page() {
         stock={stock}
         origins={origins}
         receipts={receipts}
+        batches={batches}
         adjustments={adjustments}
         books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: b.title, code: b.code, active: b.active }))}
         canWrite={writable && (access.sell || access.manage)}

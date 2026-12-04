@@ -17,6 +17,7 @@ const MAX_BOOKS = 20;
 const VIEWS = ["grid", "list"] as const;
 
 function Availability({ book }: { readonly book: Book }) {
+  if (book.fewLeft) return <StatusChip tone="warning">{`Plus que ${book.fewLeft} exemplaire${book.fewLeft > 1 ? "s" : ""}`}</StatusChip>;
   return <StatusChip tone={book.available ? "success" : "neutral"}>{book.available ? "Disponible" : "Sur commande"}</StatusChip>;
 }
 
@@ -211,7 +212,7 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
                 )}
                 {opened.category && (
                   <>
-                    <dt className="text-ink-muted">Rayon</dt>
+                    <dt className="text-ink-muted">Thème</dt>
                     <dd className="text-ink">{opened.category}</dd>
                   </>
                 )}

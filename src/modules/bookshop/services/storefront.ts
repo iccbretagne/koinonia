@@ -38,6 +38,11 @@ export async function storefrontChurch(slug: string, preview = false) {
   return { id: church.id, name: church.name, slug: church.slug, intro: s?.storefrontIntro ?? null };
 }
 
+/** Quantité montrée en vitrine : seulement quand 0 < stock ≤ seuil de stock faible, sinon nul. */
+export function fewLeftOf(stock: number, minStock: number): number | null {
+  return stock > 0 && stock <= minStock ? stock : null;
+}
+
 export async function publicStorefront(slug: string, preview = false) {
   const church = await storefrontChurch(slug, preview);
   if (!church) return null;
@@ -50,6 +55,7 @@ export async function publicStorefront(slug: string, preview = false) {
     stockOverview(church.id),
   ]);
   const total = new Map(stock.map((s) => [s.bookId, s.total]));
+  const min = new Map(stock.map((s) => [s.bookId, s.minStock]));
   return {
     church,
     books: books.map((b) => ({
@@ -66,6 +72,8 @@ export async function publicStorefront(slug: string, preview = false) {
       isPack: b.isPack,
       hasCover: !!b.coverKey,
       available: (total.get(b.id) ?? 0) > 0,
+      // Lot 8c : « Plus que N » sous le seuil de stock faible du livre, jamais la quantité au-dessus.
+      fewLeft: fewLeftOf(total.get(b.id) ?? 0, min.get(b.id) ?? 0),
     })),
   };
 }

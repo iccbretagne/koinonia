@@ -158,7 +158,7 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
         <div className="grid gap-4 md:grid-cols-2">
           <Input label="Auteur" value={form.author} onChange={set("author")} readOnly={readOnly} />
           <Input label="Éditeur" value={form.publisher} onChange={set("publisher")} readOnly={readOnly} list="bookshop-publishers" />
-          <Input label="Catégorie" value={form.category} onChange={set("category")} readOnly={readOnly} list="bookshop-categories" />
+          <Input label="Thème" value={form.category} onChange={set("category")} readOnly={readOnly} list="bookshop-categories" />
           <Input label="Prix de vente (€)" value={form.price} onChange={set("price")} readOnly={readOnly} inputMode="decimal" required />
           <Input label="Seuil de stock faible" value={form.minStock} onChange={set("minStock")} readOnly={readOnly} inputMode="numeric" hint="Repère « stock faible » à ce nombre d'exemplaires ou moins." />
         </div>

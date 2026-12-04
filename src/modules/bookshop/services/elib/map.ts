@@ -109,6 +109,37 @@ export function bookSubtitle(subtitle: string | null, series: string | null): st
   return parts.length ? parts.join(" · ").slice(0, 255) : null;
 }
 
+/**
+ * Thème (lot 8c) : eLib mêlait le type du livre et son thème. « Pack » est porté par le livre et
+ * « Standard » ne dit rien : les deux sont vidés, les vrais thèmes gardés.
+ */
+export function bookTheme(category: string | null): string | null {
+  const c = category?.trim() ?? "";
+  if (!c || /^(standard|pack)$/i.test(c)) return null;
+  return c.slice(0, 60);
+}
+
+/**
+ * Lots de réception (lot 8c) : les réceptions eLib de même date (jour), même origine et même note
+ * forment un lot. Nom : la note, à défaut « origine — date ». Ordre des lots : première réception.
+ */
+export function receiptBatches<L extends { date: string; ownerId: number; note: string | null }>(lots: readonly L[], ownerName: (id: number) => string) {
+  const groups = new Map<string, { date: string; ownerId: number; note: string | null; label: string; lots: L[] }>();
+  for (const l of lots) {
+    const date = l.date.slice(0, 10);
+    const note = l.note?.trim() || null;
+    const key = JSON.stringify([date, l.ownerId, note]);
+    let g = groups.get(key);
+    if (!g) {
+      const [y, m, d] = date.split("-");
+      g = { date, ownerId: l.ownerId, note, label: (note ?? `${ownerName(l.ownerId)} — ${d}/${m}/${y}`).slice(0, 120), lots: [] };
+      groups.set(key, g);
+    }
+    g.lots.push(l);
+  }
+  return [...groups.values()];
+}
+
 /** Montant en euros arrondi au centime. */
 export const money = (v: number) => toCents(v) / 100;
 /** Un montant eLib qui a plus de deux décimales (écart d'arrondi Float → centimes). */

@@ -12291,6 +12291,251 @@
         }
       }
     },
+    "/api/bookshop/receipt-batches": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Lots de réception et réceptions sans lot",
+        "description": "**Accès** : permission `bookshop:view` — ou équipe Librairie, dans l'église courante.\n\nLots les plus récents d'abord (200 au plus), avec leurs livres et quantités ; puis les réceptions faites à l'unité ou au scanner, hors de tout lot.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:view",
+        "responses": {
+          "200": {
+            "description": "`{ batches, loose }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Nouveau lot de réception",
+        "description": "**Accès** : permission `bookshop:sell` — ou équipe Librairie (ou `bookshop:manage`), dans l'église courante.\n\nUne origine non archivée, une date, un nom, des livres distincts (pas de pack, 200 au plus) avec quantité et coût facultatif, une note et l'identifiant ou le lien https de la pièce Metanoia. Les réceptions sont créées ensemble ; la part due à l'origine est figée. Livres et quantités ne se modifient plus : une erreur se corrige par un ajustement. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "originId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "externalRef": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "externalUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 500,
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "nullable": true
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "bookId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        "unitCost": {
+                          "type": "number",
+                          "nullable": true,
+                          "minimum": 0,
+                          "maximum": 100000
+                        }
+                      },
+                      "required": [
+                        "bookId",
+                        "quantity"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "originId",
+                  "date",
+                  "label",
+                  "lines"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Lot créé",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/receipt-batches/{id}": {
+      "patch": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Compléter un lot de réception",
+        "description": "**Accès** : permission `bookshop:sell` — ou équipe Librairie (ou `bookshop:manage`), dans l'église du lot.\n\nRemplace le nom, la note et l'identifiant ou le lien https Metanoia du lot. Ses livres et quantités ne changent pas. L'église qui fait foi est celle du lot. Journalisé (avant/après).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "externalRef": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "externalUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 500,
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      },
+                      {
+                        "nullable": true
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lot mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/receipts": {
       "get": {
         "tags": [
@@ -13766,7 +14011,7 @@
         "tags": [
           "bookshop"
         ],
-        "summary": "Catégories et éditeurs déjà saisis dans le catalogue",
+        "summary": "Thèmes et éditeurs déjà saisis dans le catalogue",
         "description": "**Accès** : permission `bookshop:view` — ou équipe Librairie, dans l'église courante.",
         "security": [
           {

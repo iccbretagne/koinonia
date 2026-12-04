@@ -16,7 +16,7 @@ export const DIMENSIONS = {
   age: "Âge",
   gender: "Genre",
   star: "S.T.A.R.",
-  category: "Catégorie",
+  category: "Thème",
   publisher: "Maison d'édition",
   payment: "Paiement",
   origin: "Origine",
@@ -56,11 +56,11 @@ export const METRIC_KIND: Record<Metric, "money" | "count" | "percent" | "decima
 
 export const STUDIO_PRESETS: { label: string; rows: Dim; cols: Dim; metric: Metric }[] = [
   { label: "Moment × Âge", rows: "moment", cols: "age", metric: "revenue" },
-  { label: "Catégorie × Genre", rows: "category", cols: "gender", metric: "qty" },
+  { label: "Thème × Genre", rows: "category", cols: "gender", metric: "qty" },
   { label: "Moment × Paiement", rows: "moment", cols: "payment", metric: "tickets" },
   { label: "Origine × Moment", rows: "origin", cols: "moment", metric: "revenue" },
   { label: "Jour × Moment", rows: "weekday", cols: "moment", metric: "revenue" },
-  { label: "S.T.A.R. × Catégorie", rows: "star", cols: "category", metric: "qty" },
+  { label: "S.T.A.R. × Thème", rows: "star", cols: "category", metric: "qty" },
 ];
 
 const NONE = "—";
@@ -140,7 +140,7 @@ export function keyOf(row: Row, dim: Dim, ctx: Context): string {
 }
 
 export function labelOf(dim: Dim, key: string, ctx: Context): string {
-  if (key === NONE) return dim === "category" ? "Sans catégorie" : dim === "publisher" ? "Éditeur inconnu" : "Non renseigné";
+  if (key === NONE) return dim === "category" ? "Sans thème" : dim === "publisher" ? "Éditeur inconnu" : "Non renseigné";
   switch (dim) {
     case "age":
       return BUYER_AGE_LABEL[key as keyof typeof BUYER_AGE_LABEL] ?? key;

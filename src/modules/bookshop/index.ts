@@ -31,11 +31,17 @@ export {
   adjustmentChurchId,
   applyInventory,
   createReceipt,
+  createReceiptBatch,
   declareAdjustment,
   listAdjustments,
+  listLooseReceipts,
+  listReceiptBatches,
   listReceipts,
+  receiptBatchChurchId,
   reviewAdjustment,
   stockOverview,
+  updateReceiptBatch,
+  type BookshopReceiptBatchView,
   type StockActor,
 } from "./services/stock";
 export { lookupBook, parseIsbn, type BookSuggestion } from "./services/lookup";

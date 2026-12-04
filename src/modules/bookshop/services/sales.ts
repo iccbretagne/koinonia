@@ -3,8 +3,9 @@
  * immuable ; une erreur se corrige par un avoir. Le stock et la part due à chaque origine
  * viennent des allocations (`services/allocation.ts`), calculées sous verrou des livres.
  */
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type BookshopPaymentMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { parisDateTime, parisParts } from "@/lib/paris-time";
 import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import type { RefundInput, SaleInput, SessionCloseInput, SessionOpenInput } from "../schemas";
@@ -240,14 +241,58 @@ export async function getSale(churchId: string, id: string) {
 }
 
 /** `sessionId: null` = ventes hors session (reprise d'eLib, commandes entre églises). */
-export async function listSales(churchId: string, { sessionId, take = 300 }: { sessionId?: string | null; take?: number } = {}) {
-  const rows = await prisma.bookshopSale.findMany({ where: { churchId, ...(sessionId !== undefined ? { sessionId } : {}) }, select: saleSelect, orderBy: { createdAt: "desc" }, take });
+/** Bornes d'une journée de Paris (AAAA-MM-JJ). */
+function parisDay(day: string) {
+  const next = new Date(`${day}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return { gte: parisDateTime(day, "00:00"), lt: parisDateTime(next.toISOString().slice(0, 10), "00:00") };
+}
+
+/** `day` (lot 8c) : les ventes de cette journée de Paris. */
+export async function listSales(churchId: string, { sessionId, day, take = 300 }: { sessionId?: string | null; day?: string; take?: number } = {}) {
+  const rows = await prisma.bookshopSale.findMany({
+    where: { churchId, ...(sessionId !== undefined ? { sessionId } : {}), ...(day ? { createdAt: parisDay(day) } : {}) },
+    select: saleSelect,
+    orderBy: { createdAt: "desc" },
+    take,
+  });
   const refunded = await refundedByLine(rows.flatMap((r) => r.lines.map((l) => l.id)));
   return rows.map((r) => serializeSale(r, refunded));
 }
 
 export function countSalesOutsideSession(churchId: string) {
   return prisma.bookshopSale.count({ where: { churchId, sessionId: null } });
+}
+
+/**
+ * Ventes hors session (historique d'eLib, commandes entre églises), journée par journée (lot 8c) :
+ * nombre, recette, règlements et lien Metanoia de la journée. Plus récentes d'abord.
+ */
+export async function outsideSessionDays(churchId: string) {
+  const [sales, syncs] = await Promise.all([
+    prisma.bookshopSale.findMany({ where: { churchId, sessionId: null }, select: { createdAt: true, total: true, payments: { select: { method: true, amount: true } } } }),
+    prisma.bookshopDailySync.findMany({ where: { churchId }, select: { date: true, externalRef: true, externalUrl: true, note: true } }),
+  ]);
+  const syncOf = new Map(syncs.map((s) => [s.date.toISOString().slice(0, 10), { externalRef: s.externalRef, externalUrl: s.externalUrl, note: s.note }]));
+  const days = new Map<string, { count: number; cents: number; byMethod: Partial<Record<BookshopPaymentMethod, number>> }>();
+  for (const s of sales) {
+    const day = parisParts(s.createdAt).day;
+    const d = days.get(day) ?? { count: 0, cents: 0, byMethod: {} };
+    d.count += 1;
+    d.cents += toCents(n(s.total));
+    for (const p of s.payments) d.byMethod[p.method] = fromCents(toCents(d.byMethod[p.method] ?? 0) + toCents(n(p.amount)));
+    days.set(day, d);
+  }
+  return [...days]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([date, d]) => ({ date, count: d.count, revenue: fromCents(d.cents), byMethod: d.byMethod, sync: syncOf.get(date) ?? null }));
+}
+export type BookshopSalesDayView = Awaited<ReturnType<typeof outsideSessionDays>>[number];
+
+/** Lien Metanoia d'une journée (AAAA-MM-JJ), s'il a été noté. */
+export async function dailySyncOf(churchId: string, date: string) {
+  const s = await prisma.bookshopDailySync.findUnique({ where: { churchId_date: { churchId, date: new Date(`${date}T00:00:00Z`) } }, select: { externalRef: true, externalUrl: true, note: true } });
+  return s;
 }
 
 async function openSessionOf(churchId: string) {

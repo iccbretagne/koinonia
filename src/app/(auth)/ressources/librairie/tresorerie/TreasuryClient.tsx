@@ -16,6 +16,7 @@ import Textarea from "@/components/ui/Textarea";
 import type { BookshopTreasuryView } from "@/modules/bookshop";
 import { CASH_CHANNELS, CASH_CHANNEL_LABEL, MOVEMENT_TYPES, MOVEMENT_TYPE_LABEL, PAYMENT_METHOD_LABEL, SETTLEMENT_METHODS } from "@/modules/bookshop/schemas";
 import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
+import { DailySyncModal, MetanoiaLink } from "../_components/Metanoia";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 type Account = { id: string; name: string };
@@ -133,18 +134,7 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
             { header: "Règlements", hideOnMobile: true, accessor: (d) => Object.entries(d.byMethod).map(([m, v]) => `${PAYMENT_METHOD_LABEL[m as keyof typeof PAYMENT_METHOD_LABEL]} ${euro(v ?? 0)}`).join(" · ") },
             {
               header: "Metanoia",
-              accessor: (d) =>
-                d.sync ? (
-                  d.sync.externalUrl ? (
-                    <a href={d.sync.externalUrl} target="_blank" rel="noopener noreferrer" className="text-brand-text underline">
-                      {d.sync.externalRef ?? "Ouvrir"}
-                    </a>
-                  ) : (
-                    (d.sync.externalRef ?? "Noté")
-                  )
-                ) : (
-                  <span className="text-ink-muted">—</span>
-                ),
+              accessor: (d) => <MetanoiaLink value={d.sync} />,
             },
           ]}
           actions={
@@ -163,7 +153,7 @@ export default function TreasuryClient({ data, accounts }: { readonly data: Book
 
       {settling && <SettleModal origin={settling} accounts={accounts} onClose={() => setSettling(null)} />}
       {moving && <MovementModal accounts={accounts} onClose={() => setMoving(false)} />}
-      {syncing && <SyncModal day={syncing} onClose={() => setSyncing(null)} />}
+      {syncing && <DailySyncModal date={syncing.date} revenue={syncing.revenue} sync={syncing.sync} onClose={() => setSyncing(null)} />}
       <ConfirmModal
         open={!!removing}
         title="Supprimer"
@@ -248,37 +238,6 @@ function MovementModal({ accounts, onClose }: { readonly accounts: Account[]; re
             disabled={busy || !(a > 0) || !date}
             onClick={async () => {
               if (await call("/api/bookshop/cash-movements", { method: "POST", json: { date, type, channel, amount: a, treasuryAccountId: type === "REMIT" ? account || null : null, note: note || null } }, "Mouvement enregistré")) onClose();
-            }}
-          >
-            {busy ? "Enregistrement…" : "Enregistrer"}
-          </Button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-function SyncModal({ day, onClose }: { readonly day: BookshopTreasuryView["days"][number]; readonly onClose: () => void }) {
-  const { call, busy } = useBookshopApi();
-  const [ref, setRef] = useState(day.sync?.externalRef ?? "");
-  const [url, setUrl] = useState(day.sync?.externalUrl ?? "");
-  const [note, setNote] = useState(day.sync?.note ?? "");
-  return (
-    <Modal open onClose={onClose} title={`Metanoia — ${fmt(day.date)}`}>
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-ink-muted">Recette du jour : {euro(day.revenue)}. Notez la vente correspondante saisie dans Metanoia ; laissez tout vide pour retirer le lien.</p>
-        <Input label="Référence de la vente" value={ref} onChange={(e) => setRef(e.target.value)} />
-        <Input label="Adresse (https)" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <Textarea label="Note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
-        <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-          <Button variant="secondary" onClick={onClose}>
-            Annuler
-          </Button>
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={async () => {
-              if (await call(`/api/bookshop/daily-sync/${day.date}`, { method: "PUT", json: { externalRef: ref || null, externalUrl: url || null, note: note || null } }, "Lien enregistré")) onClose();
             }}
           >
             {busy ? "Enregistrement…" : "Enregistrer"}

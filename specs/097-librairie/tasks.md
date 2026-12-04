@@ -218,3 +218,21 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L8b-11** Retour de recette du 2026-12-04 : la caisse propose les moments déjà employés par
       l'église (`usedMoments`, `momentChoices`), pour que « 1er Culte (Principal) » repris d'eLib
       et les ventes saisies dans Koinonia restent dans la même case du tableau de bord
+
+## Lot 8c — Retours de recette du responsable (2026-12-04)
+
+- [x] **L8c-1** Migration `librairie_lots_reception` : `bookshop_receipt_batches`,
+      `bookshop_receipts.batchId`
+- [x] **L8c-2** Schémas `receiptBatchInputSchema`, `receiptBatchUpdateSchema` ; services
+      `createReceiptBatch`, `updateReceiptBatch`, `listReceiptBatches`, `receiptBatchChurchId` ;
+      tests
+- [x] **L8c-3** Routes `receipt-batches` (+ `[id]`) et contrats ; `npm run openapi`
+- [x] **L8c-4** UI Stock › Réceptions : lots, détail, nouveau lot, réceptions sans lot
+- [x] **L8c-5** Ventes : `outsideSessionDays`, `listSales({ day })`, `dailySyncOf` ; sélecteur
+      par journée, lien Metanoia (fenêtre partagée avec la trésorerie)
+- [x] **L8c-6** Thème : libellés (catalogue, vitrine, statistiques, guide, assistant), « Sans
+      thème » ; reprise : « Standard »/« Pack » vidés ; tests
+- [x] **L8c-7** Reprise : lots d'eLib regroupés ; tests
+- [x] **L8c-8** Vitrine : `fewLeft` et « Plus que N » ; test
+- [x] **L8c-9** e2e, captures (ordinateur, téléphone), CLAUDE.md ; typecheck, lint,
+      lint:boundaries, test
