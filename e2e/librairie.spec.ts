@@ -161,8 +161,9 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
 
   await page.goto("/ressources/librairie/stock");
   await page.getByRole("tab", { name: "Réceptions" }).click();
-  await expect(page.getByText(label)).toBeVisible();
-  await expect(page.getByRole("link", { name: "PIECE-E2E" }).first()).toBeVisible();
+  // DataTable rend la carte (téléphone) et le tableau (ordinateur) : seul le visible compte.
+  await expect(page.getByText(label).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "PIECE-E2E" }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Nouveau lot" }).click();
   await expect(page.getByRole("dialog", { name: "Nouveau lot de réception" })).toBeVisible();
   await scan(page, "desktop/librairie/nouveau-lot");
@@ -172,7 +173,7 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
   const phone = await mobile.newPage();
   await phone.goto("/ressources/librairie/stock");
   await phone.getByRole("tab", { name: "Réceptions" }).click();
-  await expect(phone.getByText(label)).toBeVisible();
+  await expect(phone.getByText(label).filter({ visible: true })).toBeVisible();
   await noHorizontalScroll(phone, "librairie/stock-lots");
   await mobile.close();
 
@@ -183,6 +184,6 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
   const address = await page.getByRole("link", { name: "Ouvrir la vitrine" }).getAttribute("href");
   await page.goto(address as string);
   await page.getByRole("button", { name: "Lot e2e", exact: true }).click();
-  await expect(page.getByText("Plus que 2 exemplaires").first()).toBeVisible();
-  await expect(page.getByText("Disponible", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Plus que 2 exemplaires").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("Disponible", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
