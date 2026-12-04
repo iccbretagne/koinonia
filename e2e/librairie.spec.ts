@@ -129,7 +129,7 @@ test("statistiques : vue d'ensemble et Data Studio (lot 8b)", async ({ asRole },
   await page.goto("/ressources/librairie/statistiques");
   await expect(page.getByRole("tab", { name: "Vue d'ensemble" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("tab", { name: "Data Studio" }).click();
-  await expect(page.getByLabel("Lignes")).toBeVisible();
+  await expect(page.getByLabel("Lignes", { exact: true })).toBeVisible();
   await scan(page, `${info.project.name}/librairie/statistiques-studio`);
   await noHorizontalScroll(page, "librairie/statistiques-studio");
 });
