@@ -189,6 +189,30 @@ export const SERVICE_MOMENTS = ["1er Culte", "2e Culte", "Occasion spéciale", "
 /** Libellé d'un moment absent (vente sans moment, ou reprise d'eLib sans moment). */
 export const NO_MOMENT = "En semaine / Autre";
 
+/**
+ * Moments proposés à la caisse : la liste par défaut, où chaque moment est remplacé par la
+ * variante que l'église emploie déjà (« 1er Culte (Principal) » repris d'eLib), puis les autres
+ * moments déjà employés, du plus fréquent au moins fréquent. Les ventes saisies dans Koinonia
+ * gardent ainsi le libellé des ventes reprises, et le tableau de bord ne les sépare pas.
+ * `used` : moments déjà employés, triés par fréquence décroissante.
+ */
+export function momentChoices(used: readonly string[]): string[] {
+  const norm = (v: string) => v.trim().toLocaleLowerCase("fr");
+  const taken = new Set<string>();
+  const out: string[] = [];
+  for (const d of SERVICE_MOMENTS) {
+    const variant = used.find((u) => !taken.has(u) && norm(u).startsWith(norm(d))) ?? d;
+    taken.add(variant);
+    out.push(variant);
+  }
+  for (const u of used) {
+    if (taken.has(u) || !u.trim()) continue;
+    taken.add(u);
+    out.push(u);
+  }
+  return out;
+}
+
 const payments = z
   .array(z.object({ method: z.enum(PAYMENT_METHODS), amount: euros.refine((v) => v > 0, "Montant positif attendu") }))
   .min(1, "Au moins un règlement")

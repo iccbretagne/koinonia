@@ -1,7 +1,8 @@
 import { signOut } from "@/lib/auth";
 import { paths } from "@/lib/paths";
 import { forgetPushDeviceOnSignOut } from "@/lib/push/sign-out";
-import { currentSession, getReservation, sessionEventChoices, stockOverview, listBooks } from "@/modules/bookshop";
+import { currentSession, getReservation, sessionEventChoices, stockOverview, listBooks, usedMoments } from "@/modules/bookshop";
+import { momentChoices } from "@/modules/bookshop/schemas";
 import { requireBookshopPage } from "@/modules/bookshop/auth";
 import ImportUnavailable from "../_components/ImportUnavailable";
 import PosClient from "./PosClient";
@@ -28,12 +29,13 @@ export default async function Page({ searchParams }: { readonly searchParams: Pr
   const { churchId, access, writable, session: auth } = await requireBookshopPage("caisse");
   if (!writable) return <ImportUnavailable title="Caisse" />;
   const reservation = await reservationToServe(churchId, (await searchParams).reservation);
-  const [session, books, stock, events] = await Promise.all([currentSession(churchId), listBooks(churchId, { active: true }), stockOverview(churchId), sessionEventChoices(churchId)]);
+  const [session, books, stock, events, used] = await Promise.all([currentSession(churchId), listBooks(churchId, { active: true }), stockOverview(churchId), sessionEventChoices(churchId), usedMoments(churchId)]);
   const stockOf = new Map(stock.map((s) => [s.bookId, s.total]));
   return (
     <PosClient
       session={session}
       events={events}
+      moments={momentChoices(used)}
       seller={auth.user.name ?? auth.user.email ?? "Vous"}
       exitHref={paths.bookshop()}
       salesHref={paths.bookshop.ventes()}
