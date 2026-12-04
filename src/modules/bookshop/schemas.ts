@@ -106,6 +106,48 @@ export const receiptInputSchema = z.object({
 });
 export type ReceiptInput = z.infer<typeof receiptInputSchema>;
 
+/** Lien vers une pièce externe (Metanoia) : https seulement ; vide = aucun lien. */
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url("Adresse invalide")
+  .refine((u) => u.startsWith("https://"), "Adresse https attendue")
+  .nullish()
+  .or(z.literal(""))
+  .transform((v) => (v ? v : null));
+
+/** Lot de réapprovisionnement (lot 8c) : une origine, une date, plusieurs livres distincts. */
+export const receiptBatchInputSchema = z.object({
+  originId: id,
+  date: isoDate,
+  label: z.string().trim().min(1, "Nom du lot requis").max(120),
+  externalRef: optionalText(100),
+  externalUrl: httpsUrl,
+  note: optionalText(500),
+  lines: z
+    .array(
+      z.object({
+        bookId: id,
+        quantity: z.number().int().min(1).max(100_000),
+        unitCost: euros.nullish().transform((v) => (v === undefined ? null : v)),
+      })
+    )
+    .min(1, "Au moins un livre")
+    .max(200)
+    .refine((l) => new Set(l.map((x) => x.bookId)).size === l.length, "Un livre ne figure qu'une fois dans un lot"),
+});
+export type ReceiptBatchInput = z.infer<typeof receiptBatchInputSchema>;
+
+/** Le lot se complète ensuite (nom, note, Metanoia remplacés) ; livres et quantités figés. */
+export const receiptBatchUpdateSchema = z.object({
+    label: z.string().trim().min(1, "Nom du lot requis").max(120),
+    externalRef: optionalText(100),
+    externalUrl: httpsUrl,
+    note: optionalText(500),
+});
+export type ReceiptBatchUpdate = z.infer<typeof receiptBatchUpdateSchema>;
+
 export const adjustmentInputSchema = z.object({
   bookId: id,
   originId: id,
@@ -289,15 +331,7 @@ export type CashMovementInput = z.infer<typeof cashMovementSchema>;
 /** Lien Metanoia du jour (repris d'eLib) : tout vide ⇒ supprimé. */
 export const dailySyncSchema = z.object({
   externalRef: optionalText(100),
-  externalUrl: z
-    .string()
-    .trim()
-    .max(500)
-    .url("Adresse invalide")
-    .refine((u) => u.startsWith("https://"), "Adresse https attendue")
-    .nullish()
-    .or(z.literal(""))
-    .transform((v) => (v ? v : null)),
+  externalUrl: httpsUrl,
   note: optionalText(500),
 });
 export type DailySyncInput = z.infer<typeof dailySyncSchema>;

@@ -26,7 +26,7 @@ const VIEWS = ["table", "covers"] as const;
 const SORTS = [
   { value: "title", label: "Titre" },
   { value: "author", label: "Auteur" },
-  { value: "category", label: "Catégorie" },
+  { value: "category", label: "Thème" },
   { value: "price", label: "Prix" },
   { value: "stock", label: "Stock" },
 ];
@@ -43,7 +43,7 @@ function compare(a: Row, b: Row, key: string): number {
 
 /**
  * Catalogue, vue gestionnaire (spec 097, lot 8a) : Tableau (colonnes triables, stock,
- * complétude) ou Couvertures, filtres repris d'eLib (catégorie, état, complétude).
+ * complétude) ou Couvertures, filtres repris d'eLib (thème, état, complétude).
  */
 export default function CatalogClient({
   books,
@@ -135,7 +135,7 @@ export default function CatalogClient({
             { value: "all", label: "Tous" },
           ]}
         />
-        <Select label="Catégorie" value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: "Toutes" }, ...categories.map((c) => ({ value: c, label: c })), { value: "—", label: "Sans catégorie" }]} />
+        <Select label="Thème" value={category} onChange={(e) => setCategory(e.target.value)} options={[{ value: "", label: "Toutes" }, ...categories.map((c) => ({ value: c, label: c })), { value: "—", label: "Sans thème" }]} />
         <Select
           label="Complétude"
           value={completeness}
@@ -181,7 +181,7 @@ export default function CatalogClient({
               ),
             },
             { header: "Code", accessor: (b) => b.code ?? "—", hideOnMobile: true },
-            { header: "Catégorie", sortKey: "category", defaultSortDir: "asc", accessor: (b) => b.category ?? "—", hideOnMobile: true },
+            { header: "Thème", sortKey: "category", defaultSortDir: "asc", accessor: (b) => b.category ?? "—", hideOnMobile: true },
             { header: "Prix", sortKey: "price", accessor: (b) => euro(b.price), align: "right" },
             { header: "Stock", sortKey: "stock", align: "right", accessor: (b) => <StockCell row={b} /> },
             { header: "État", accessor: (b) => <StateChips row={b} /> },

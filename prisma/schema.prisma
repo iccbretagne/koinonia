@@ -165,6 +165,7 @@ model Church {
   bookshopOrigins        BookshopOrigin[]
   bookshopBooks          BookshopBook[]
   bookshopReceipts       BookshopReceipt[]
+  bookshopReceiptBatches BookshopReceiptBatch[]
   bookshopAdjustments    BookshopAdjustment[]
   bookshopPublisherSites BookshopPublisherSite[]
   bookshopCashSessions   BookshopCashSession[]
@@ -320,6 +321,7 @@ model User {
 
   // Librairie (spec 097)
   bookshopReceipts            BookshopReceipt[]      @relation("BookshopReceiptBy")
+  bookshopReceiptBatches      BookshopReceiptBatch[] @relation("BookshopReceiptBatchBy")
   bookshopAdjustmentsDeclared BookshopAdjustment[]   @relation("BookshopAdjustmentBy")
   bookshopAdjustmentsReviewed BookshopAdjustment[]   @relation("BookshopAdjustmentReviewer")
   bookshopSessionsOpened      BookshopCashSession[]  @relation("BookshopSessionOpenedBy")
@@ -5209,11 +5211,12 @@ model BookshopOrigin {
   createdAt  DateTime           @default(now())
   updatedAt  DateTime           @updatedAt
 
-  church      Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  receipts    BookshopReceipt[]
-  adjustments BookshopAdjustment[]
-  allocations BookshopSaleAllocation[]
-  settlements BookshopSettlement[]
+  church         Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  receipts       BookshopReceipt[]
+  receiptBatches BookshopReceiptBatch[]
+  adjustments    BookshopAdjustment[]
+  allocations    BookshopSaleAllocation[]
+  settlements    BookshopSettlement[]
 
   @@unique([churchId, name])
   @@map("bookshop_origins")
@@ -5279,17 +5282,45 @@ model BookshopReceipt {
   /// Part due à l'origine, figée au moment de la réception.
   reversePct  Decimal  @db.Decimal(5, 2)
   note        String?  @db.VarChar(500)
+  /// Lot de réapprovisionnement (lot 8c) ; nul pour une réception à l'unité ou au scanner.
+  batchId     String?
   createdById String?
   createdAt   DateTime @default(now())
 
-  church    Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  book      BookshopBook   @relation(fields: [bookId], references: [id], onDelete: Restrict)
-  origin    BookshopOrigin @relation(fields: [originId], references: [id], onDelete: Restrict)
-  createdBy User?          @relation("BookshopReceiptBy", fields: [createdById], references: [id], onDelete: SetNull)
+  church    Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  book      BookshopBook          @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin    BookshopOrigin        @relation(fields: [originId], references: [id], onDelete: Restrict)
+  batch     BookshopReceiptBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  createdBy User?                 @relation("BookshopReceiptBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([churchId, date])
   @@index([bookId, originId])
+  @@index([batchId])
   @@map("bookshop_receipts")
+}
+
+/// Lot de réapprovisionnement (spec 097, lot 8c) : plusieurs réceptions d'une même origine, un
+/// même jour, avec l'identifiant ou le lien de la pièce Metanoia. Livres et quantités figés.
+model BookshopReceiptBatch {
+  id          String   @id @default(cuid())
+  churchId    String
+  originId    String
+  date        DateTime @db.Date
+  label       String   @db.VarChar(120)
+  externalRef String?  @db.VarChar(100)
+  externalUrl String?  @db.VarChar(500)
+  note        String?  @db.VarChar(500)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  church    Church            @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  origin    BookshopOrigin    @relation(fields: [originId], references: [id], onDelete: Restrict)
+  createdBy User?             @relation("BookshopReceiptBatchBy", fields: [createdById], references: [id], onDelete: SetNull)
+  receipts  BookshopReceipt[]
+
+  @@index([churchId, date])
+  @@map("bookshop_receipt_batches")
 }
 
 model BookshopAdjustment {

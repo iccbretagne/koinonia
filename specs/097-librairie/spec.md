@@ -271,6 +271,28 @@ plus j'ai de précisions ».
   panier), croisements prêts à l'emploi, inversion des axes, export CSV.
 - Les tableaux détaillés, l'export tableur et le rapport A4 restent dans un onglet « Tableaux ».
 
+### Lot 8c — Retours de recette du responsable (2026-12-04)
+
+- **Lots de réception** : un réapprovisionnement se saisit en une fois, comme un **lot** : un nom
+  (« Editheos Lyon — novembre »), une origine, une date, les livres reçus avec leur quantité (et,
+  si on le connaît, leur coût), une note, et l'identifiant ou le lien de la pièce correspondante
+  dans **Metanoia**. Le nom, la note et le lien Metanoia se complètent ensuite ; les livres et
+  quantités ne changent plus (une erreur se corrige par un ajustement, comme une réception). La
+  liste des réceptions se lit par lot ; une réception faite au scanner ou à l'unité reste
+  possible et apparaît « Sans lot ». La reprise d'eLib regroupe en lots les réceptions de même
+  date, même origine et même note.
+- **Ventes par journée** : les ventes enregistrées hors session de caisse (historique d'eLib,
+  qui n'avait pas de sessions) se lisent **journée par journée** dans l'écran Ventes, avec la
+  recette du jour, ses moyens de règlement et le **lien Metanoia de la journée**. Une session de
+  caisse montre aussi le lien Metanoia de son jour. Le lien se note là où la trésorerie de la
+  librairie le permet déjà, et avec les mêmes droits.
+- **Thème** : le champ jusque-là appelé « Catégorie » s'appelle **Thème** partout (catalogue,
+  vitrine, statistiques, Data Studio). « Pack » est déjà porté par le livre lui-même ; la reprise
+  d'eLib vide donc « Standard » et « Pack » et ne garde que les vrais thèmes. Un livre sans
+  thème s'affiche « Sans thème », à classer plus tard.
+- **Vitrine, stock bas** : toujours sans quantité exacte ; quand le stock d'un livre disponible
+  descend à son seuil de stock faible ou en dessous, la vitrine indique « Plus que N ».
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -357,6 +379,17 @@ plus j'ai de précisions ».
 - [x] Le Data Studio croise deux dimensions pour une mesure, avec croisements prêts à l'emploi
       et export CSV.
 - [x] Les graphiques suivent le thème clair et sombre, et l'écran reste lisible sur téléphone.
+
+### Lot 8c
+
+- [x] Une réception se saisit en lot (nom, origine, date, livres, note, lien Metanoia) ; le lot
+      se complète ensuite sans toucher aux quantités ; la liste se lit par lot ; la reprise
+      regroupe les réceptions d'eLib.
+- [x] L'écran Ventes montre les ventes hors session journée par journée, avec recette,
+      règlements et lien Metanoia ; une session montre le lien de son jour.
+- [x] « Catégorie » devient « Thème » à l'écran ; la reprise vide « Standard » et « Pack ».
+- [x] La vitrine affiche « Plus que N » sous le seuil de stock faible, jamais la quantité
+      au-dessus.
 
 ## Hors périmètre
 

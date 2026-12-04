@@ -9,6 +9,8 @@ import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { parisDateTime, parisParts } from "@/lib/paris-time";
 import { toCents } from "../allocation";
 import {
+  bookTheme,
+  receiptBatches,
   adjustmentReason,
   bookSubtitle,
   bookTitle,
@@ -89,6 +91,7 @@ async function wipe(tx: Tx, churchId: string) {
   await tx.bookshopDailySync.deleteMany({ where: own });
   await tx.bookshopAdjustment.deleteMany({ where: own });
   await tx.bookshopReceipt.deleteMany({ where: own });
+  await tx.bookshopReceiptBatch.deleteMany({ where: own });
   await tx.bookshopPackItem.deleteMany({ where: { pack: own } });
   await tx.bookshopBook.deleteMany({ where: own });
   await tx.bookshopOrigin.deleteMany({ where: own });
@@ -137,7 +140,7 @@ async function write(tx: Tx, churchId: string, data: ElibData, opts: ImportOptio
       subtitle: bookSubtitle(b.subtitle, b.series),
       author: b.author?.slice(0, 255) ?? null,
       publisher: b.publisher?.slice(0, 120) ?? null,
-      category: b.category?.slice(0, 60) ?? null,
+      category: bookTheme(b.category),
       description: b.description,
       price: money(b.price),
       minStock: Math.max(0, b.minStock),
@@ -151,21 +154,39 @@ async function write(tx: Tx, churchId: string, data: ElibData, opts: ImportOptio
 
   // Réceptions et ajustements.
   const lots = new Map(data.lots.map((l) => [l.id, l]));
-  if (data.lots.length)
-    await tx.bookshopReceipt.createMany({
-      data: data.lots.map((l) => ({
-        id: randomUUID(),
+  const ownerName = new Map(data.owners.map((o) => [o.id, o.name]));
+  const batches = receiptBatches(data.lots, (id) => ownerName.get(id) ?? "Origine");
+  if (batches.length) {
+    const rows = batches.map((g) => ({ ...g, id: randomUUID() }));
+    await tx.bookshopReceiptBatch.createMany({
+      data: rows.map((g) => ({
+        id: g.id,
         churchId,
-        bookId: ids.book.get(l.bookId)!,
-        originId: ids.origin.get(l.ownerId)!,
-        date: day(l.date),
-        quantity: l.qty,
-        unitCost: l.unitCost === null ? null : money(l.unitCost),
-        reversePct: l.reversePct ?? pctOf.get(l.ownerId) ?? 100,
-        note: l.note?.slice(0, 500) ?? null,
-        createdAt: parisDateTime(l.date.slice(0, 10), "12:00"),
+        originId: ids.origin.get(g.ownerId)!,
+        date: day(g.date),
+        label: g.label,
+        note: g.note?.slice(0, 500) ?? null,
+        createdAt: parisDateTime(g.date, "12:00"),
       })),
     });
+    await tx.bookshopReceipt.createMany({
+      data: rows.flatMap((g) =>
+        g.lots.map((l) => ({
+          id: randomUUID(),
+          churchId,
+          bookId: ids.book.get(l.bookId)!,
+          originId: ids.origin.get(l.ownerId)!,
+          date: day(l.date),
+          quantity: l.qty,
+          unitCost: l.unitCost === null ? null : money(l.unitCost),
+          reversePct: l.reversePct ?? pctOf.get(l.ownerId) ?? 100,
+          note: l.note?.slice(0, 500) ?? null,
+          batchId: g.id,
+          createdAt: parisDateTime(l.date.slice(0, 10), "12:00"),
+        }))
+      ),
+    });
+  }
   if (data.adjustments.length)
     await tx.bookshopAdjustment.createMany({
       data: data.adjustments.map((a) => {

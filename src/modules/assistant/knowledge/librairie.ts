@@ -162,7 +162,7 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "livres à 0 euro",
     ],
     answer:
-      "Dans « Catalogue », le filtre « Complétude » › « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 € (chaque manque a aussi son propre filtre, comme « Stock faible »). La vue « Couvertures » repère d'un coup d'œil les livres sans image ; « Tableau » trie par titre, catégorie, prix ou stock. La fiche du livre liste ce qui manque ; seuls les responsables la modifient.",
+      "Dans « Catalogue », le filtre « Complétude » › « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 € (chaque manque a aussi son propre filtre, comme « Stock faible »). La vue « Couvertures » repère d'un coup d'œil les livres sans image ; « Tableau » trie par titre, thème, prix ou stock. La fiche du livre liste ce qui manque ; seuls les responsables la modifient.",
     href: paths.bookshop.catalogue(),
     hrefLabel: "Catalogue",
     audience: VIEW,
@@ -179,9 +179,11 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "ajouter du stock",
       "livres reçus de l'éditeur",
       "dépôt-vente reçu",
+      "lot de réception",
+      "lien Metanoia d'une réception",
     ],
     answer:
-      "Dans « Stock », onglet « Réceptions », « Nouvelle réception » : pour chaque livre, l'origine (fonds propre ou dépôt-vente), la quantité et le coût unitaire. La part due à un dépôt-vente est figée à la réception. Une réception ne se modifie plus : une erreur se corrige par un ajustement. Sur téléphone, le mode « Réception » du « Scanner » fait la même chose en scannant.",
+      "Dans « Stock », onglet « Réceptions », « Nouveau lot » : un nom, l'origine (fonds propre ou dépôt-vente), la date, puis chaque livre reçu avec sa quantité et son coût, et la référence ou le lien de la pièce Metanoia. « Détail » permet ensuite de compléter le nom, la note et le lien. La part due à un dépôt-vente est figée à la réception. Une réception ne se modifie plus : une erreur se corrige par un ajustement. Sur téléphone, le mode « Réception » du « Scanner » fait la même chose en scannant.",
     href: paths.bookshop.stock(),
     hrefLabel: "Stock",
     audience: SELL,
@@ -256,7 +258,7 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "texte d'accueil de la vitrine",
     ],
     answer:
-      "Dans « Réservations », activez « Vitrine en ligne », rédigez le « Texte d'accueil » et enregistrez ; « Ouvrir la vitrine » (ou « Voir la vitrine » sur l'accueil de la librairie) donne l'adresse à partager. Les fidèles y cherchent par titre, auteur ou rayon, en « Mosaïque » ou en « Liste », ouvrent la fiche d'un livre et réservent sans compte ; ils paient au retrait, la vitrine n'affiche jamais de quantité. Vitrine coupée ou reprise en cours : vous en voyez un aperçu, le public lit « page non disponible ».",
+      "Dans « Réservations », activez « Vitrine en ligne », rédigez le « Texte d'accueil » et enregistrez ; « Ouvrir la vitrine » (ou « Voir la vitrine » sur l'accueil de la librairie) donne l'adresse à partager. Les fidèles y cherchent par titre, auteur ou thème (rayons), en « Mosaïque » ou en « Liste », ouvrent la fiche d'un livre et réservent sans compte ; ils paient au retrait, la vitrine n'affiche jamais de quantité. Vitrine coupée ou reprise en cours : vous en voyez un aperçu, le public lit « page non disponible ».",
     href: paths.bookshop.reservations(),
     hrefLabel: "Réservations",
     audience: MANAGE,
@@ -297,7 +299,7 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "prévision des ventes de la librairie",
     ],
     answer:
-      "Dans « Statistiques », choisissez la période (« Ce mois », « 12 derniers mois », « Depuis le début »). La « Vue d'ensemble » montre chiffre d'affaires, part reversée, marge, stock valorisé, panier moyen, évolution avec prévision, publics (genre, âge, STAR), paiements, catégories, éditeurs, moments de service, jours, coups de cœur, pouls des réceptions et stock faible : cliquer une valeur filtre tout le tableau de bord. « Data Studio » croise deux dimensions (ex. Moment × Âge) et s'exporte en CSV. « Tableaux » garde le détail, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
+      "Dans « Statistiques », choisissez la période (« Ce mois », « 12 derniers mois », « Depuis le début »). La « Vue d'ensemble » montre chiffre d'affaires, part reversée, marge, stock valorisé, panier moyen, évolution avec prévision, publics (genre, âge, STAR), paiements, thèmes, éditeurs, moments de service, jours, coups de cœur, pouls des réceptions et stock faible : cliquer une valeur filtre tout le tableau de bord. « Data Studio » croise deux dimensions (ex. Moment × Âge) et s'exporte en CSV. « Tableaux » garde le détail, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
     href: paths.bookshop.statistiques(),
     hrefLabel: "Statistiques",
     audience: VIEW,

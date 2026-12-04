@@ -382,7 +382,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Catalogue de la librairie",
-    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, catégorie, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), catégorie et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
+    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, thème, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), thème et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
     category: "Librairie",
     screenshotTitle: "Catalogue de la librairie",
     screenshotFile: "guide-librairie-catalogue.png",
@@ -390,7 +390,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Stock de la librairie",
-    description: "Le stock se constate (Librairie › Stock) : réceptions, ajustements et ventes, par livre et par origine (fonds propre ou dépôt-vente, dont la part due est figée à la réception). Une réception ne se modifie plus : une erreur se corrige par un ajustement motivé (casse, perte, don, inventaire, correction). Les ajustements et l'inventaire de l'équipe attendent la relecture d'un responsable ; ceux d'un responsable s'appliquent d'office, sans jamais rendre le stock négatif. Le repère « Stock faible » suit le seuil de chaque livre.",
+    description: "Le stock se constate (Librairie › Stock) : réceptions, ajustements et ventes, par livre et par origine (fonds propre ou dépôt-vente, dont la part due est figée à la réception). Un réapprovisionnement se saisit en lot (onglet « Réceptions », « Nouveau lot ») : un nom, l'origine, la date, les livres reçus avec leur quantité, et la référence ou le lien de la pièce Metanoia ; le nom, la note et le lien se complètent ensuite par « Détail ». Les réceptions faites au scanner apparaissent « Sans lot ». Une réception ne se modifie plus : une erreur se corrige par un ajustement motivé (casse, perte, don, inventaire, correction). Les ajustements et l'inventaire de l'équipe attendent la relecture d'un responsable ; ceux d'un responsable s'appliquent d'office, sans jamais rendre le stock négatif. Le repère « Stock faible » suit le seuil de chaque livre.",
     category: "Librairie",
     screenshotTitle: "Stock de la librairie",
     screenshotFile: "guide-librairie-stock.png",
@@ -407,7 +407,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Ventes de la librairie",
-    description: "Les sessions de caisse et leurs ventes (Librairie › Ventes) : recette, totaux par moyen de paiement, espèces attendues et comptées. Une vente ne se modifie pas : une erreur se corrige par « Faire un avoir », qui remet les livres en stock aux mêmes origines et rembourse par le moyen choisi. L'équipe fait un avoir dans la session ouverte ; un responsable aussi sur une vente plus ancienne, et valide la journée une fois la caisse clôturée.",
+    description: "Les sessions de caisse et leurs ventes (Librairie › Ventes) : recette, totaux par moyen de paiement, espèces attendues et comptées. Les ventes enregistrées hors session (historique d'eLib) se lisent journée par journée. Chaque session ou journée montre le lien Metanoia du jour, que la trésorerie de la librairie peut noter (« Noter le lien »). Une vente ne se modifie pas : une erreur se corrige par « Faire un avoir », qui remet les livres en stock aux mêmes origines et rembourse par le moyen choisi. L'équipe fait un avoir dans la session ouverte ; un responsable aussi sur une vente plus ancienne, et valide la journée une fois la caisse clôturée.",
     category: "Librairie",
     screenshotTitle: "Ventes de la librairie",
     screenshotFile: "guide-librairie-ventes.png",
@@ -424,7 +424,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Statistiques de la librairie",
-    description: "Librairie › Statistiques, sur la période choisie (raccourcis « Ce mois », « 12 derniers mois », « Depuis le début »). « Vue d'ensemble » : chiffre d'affaires, part reversée, marge de l'église, stock valorisé, panier moyen, évolution par origine avec tendance et prévision de la période suivante, publics (genre, âge, STAR), moyens de paiement, catégories, maisons d'édition, moments de service, jours de la semaine, coups de cœur, pouls des réceptions et stock faible avec autonomie. Cliquer une valeur filtre tout le tableau de bord (pastilles « Tout effacer ») ; le filtre « Moment » et la granularité affinent l'évolution. « Data Studio » croise deux dimensions pour une mesure (ex. Moment × Âge), avec export CSV. « Tableaux » garde les tableaux détaillés, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
+    description: "Librairie › Statistiques, sur la période choisie (raccourcis « Ce mois », « 12 derniers mois », « Depuis le début »). « Vue d'ensemble » : chiffre d'affaires, part reversée, marge de l'église, stock valorisé, panier moyen, évolution par origine avec tendance et prévision de la période suivante, publics (genre, âge, STAR), moyens de paiement, thèmes, maisons d'édition, moments de service, jours de la semaine, coups de cœur, pouls des réceptions et stock faible avec autonomie. Cliquer une valeur filtre tout le tableau de bord (pastilles « Tout effacer ») ; le filtre « Moment » et la granularité affinent l'évolution. « Data Studio » croise deux dimensions pour une mesure (ex. Moment × Âge), avec export CSV. « Tableaux » garde les tableaux détaillés, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
     category: "Librairie",
     screenshotTitle: "Statistiques de la librairie",
     screenshotFile: "guide-librairie-statistiques.png",

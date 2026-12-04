@@ -902,3 +902,58 @@ avoir, packs éclatés ou non, filtres croisés et ordre naturel, matrice et CSV
 origine, tendance et prévision, pouls et autonomie. Reprise : couple, famille, « Enfant / Ado ».
 Bout en bout : l'écran des statistiques est déjà contrôlé par axe (ordinateur et mobile) ; ajout
 des onglets Vue d'ensemble et Data Studio.
+
+## Lot 8c — Retours de recette du responsable (2026-12-04)
+
+Décisions du 2026-12-04 : lots de réception avec lien Metanoia ; ventes hors session lues par
+journée (aucune session fictive) ; « Catégorie » devient « Thème » ; « Plus que N » en vitrine
+sous le seuil de stock faible. Le renommage de l'origine « Editheos » en « Editheos Lyon » est
+une donnée : il se fait dans Paramètres après la bascule (un réimport l'écraserait avant).
+
+### Vérification de conformité (constitution)
+
+- [x] Migration Prisma (jamais `db push`) ; `churchId` sur la nouvelle table, église de l'objet
+      pour la route `[id]` (`forObject`)
+- [x] Aucune permission nouvelle : capacités existantes (`view`, `sell`/`manage`, `treasury`)
+- [x] Routes déclarées par le préfixe `/api/bookshop` du manifeste ; `contract.ts` voisin,
+      `npm run openapi`
+- [x] Composants du design system ; vérification sur téléphone
+
+### Modèle de données
+
+Migration `librairie_lots_reception` : table `bookshop_receipt_batches` (église, origine, date,
+`label` 120, `externalRef` 100, `externalUrl` 500, `note` 500, auteur, dates) et
+`bookshop_receipts.batchId` (nul : réceptions à l'unité et au scanner). Toutes les réceptions
+d'un lot ont l'origine du lot ; la part due reste figée par réception.
+
+### Services et API
+
+- `createReceiptBatch` (transaction : lot + réceptions, livres stockables, origine active, livres
+  distincts, 200 au plus), `updateReceiptBatch` (nom, note, Metanoia seulement),
+  `listReceiptBatches`, `receiptBatchChurchId` ; `listReceipts` rend le lot de chaque réception.
+- `GET`/`POST /api/bookshop/receipt-batches` (`view` / `sell`·`manage`), `PATCH
+  /api/bookshop/receipt-batches/[id]` (`sell`·`manage`, église du lot). Lien Metanoia : https.
+- Ventes : `outsideSessionDays` (jour de Paris, ventes, recette, règlements, lien Metanoia) ;
+  `listSales({ day })` (ventes hors session de ce jour) ; `dailySyncOf(date)` pour une session.
+  Le lien s'écrit par la route existante `PUT /api/bookshop/daily-sync/[date]` (`treasury`).
+- Vitrine : `fewLeft` = stock si `0 < stock ≤ minStock`, sinon nul.
+- Reprise : lots d'eLib regroupés par (date, origine, note) ; nom = note, à défaut « origine —
+  date » ; « Standard » et « Pack » (casse ignorée) → thème vide.
+
+### UI
+
+- Stock › Réceptions : tableau des lots (nom, date, origine, livres, exemplaires, Metanoia),
+  détail en fenêtre (lignes, modification du nom, de la note et du lien), « Nouveau lot »
+  (lignes livre + quantité + coût, ajout et retrait), puis « Réceptions sans lot ».
+- Ventes : le sélecteur propose les sessions puis chaque journée hors session ; une journée
+  montre recette, règlements et lien Metanoia (« Lien Metanoia » si `treasury`) ; une session
+  montre le lien de son jour. Fenêtre Metanoia partagée avec la trésorerie
+  (`_components/MetanoiaModal.tsx`).
+- Libellés « Thème » (catalogue, filtres, vitrine, statistiques, Data Studio, guide, fiches de
+  l'assistant) ; « Sans thème » pour un livre sans thème.
+- Vitrine : pastille « Plus que N » (ton avertissement).
+
+### Tests
+
+Services des lots (transaction, origine, pack refusé, doublon), regroupement de la reprise et
+thèmes vidés, `fewLeft`, journées hors session ; e2e : lots et journée.

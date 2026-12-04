@@ -7,7 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
-import type { AdjustmentInput, AdjustmentReview, InventoryInput, ReceiptInput } from "../schemas";
+import type { AdjustmentInput, AdjustmentReview, InventoryInput, ReceiptBatchInput, ReceiptBatchUpdate, ReceiptInput } from "../schemas";
 import { activeOrigin } from "./settings";
 
 export interface StockActor {
@@ -81,6 +81,7 @@ const receiptSelect = {
   createdAt: true,
   book: { select: { id: true, title: true, code: true } },
   origin: { select: { id: true, name: true } },
+  batch: { select: { id: true, label: true } },
   createdBy: { select: { name: true } },
 } as const;
 
@@ -95,6 +96,7 @@ const serializeReceipt = (r: ReceiptRow) => ({
   createdAt: r.createdAt.toISOString(),
   book: r.book,
   origin: r.origin,
+  batch: r.batch,
   createdBy: r.createdBy?.name ?? null,
 });
 
@@ -123,6 +125,90 @@ export async function createReceipt(churchId: string, input: ReceiptInput, actor
   });
   await logAudit({ userId: actor.id, churchId, action: "CREATE", entityType: "BookshopReceipt", entityId: row.id, details: { after: input } });
   return serializeReceipt(row);
+}
+
+// ─── Lots de réception (lot 8c) ───────────────────────────────────────────────
+
+const batchSelect = {
+  id: true,
+  date: true,
+  label: true,
+  externalRef: true,
+  externalUrl: true,
+  note: true,
+  createdAt: true,
+  origin: { select: { id: true, name: true } },
+  createdBy: { select: { name: true } },
+  receipts: { select: { id: true, quantity: true, unitCost: true, reversePct: true, book: { select: { id: true, title: true, code: true } } }, orderBy: { createdAt: "asc" } },
+} as const;
+
+type BatchRow = Prisma.BookshopReceiptBatchGetPayload<{ select: typeof batchSelect }>;
+const serializeBatch = (b: BatchRow) => ({
+  id: b.id,
+  date: b.date.toISOString().slice(0, 10),
+  label: b.label,
+  externalRef: b.externalRef,
+  externalUrl: b.externalUrl,
+  note: b.note,
+  createdAt: b.createdAt.toISOString(),
+  origin: b.origin,
+  createdBy: b.createdBy?.name ?? null,
+  quantity: b.receipts.reduce((a, r) => a + r.quantity, 0),
+  lines: b.receipts.map((r) => ({ id: r.id, book: r.book, quantity: r.quantity, unitCost: r.unitCost === null ? null : Number(r.unitCost), reversePct: Number(r.reversePct) })),
+});
+export type BookshopReceiptBatchView = ReturnType<typeof serializeBatch>;
+
+export async function receiptBatchChurchId(id: string): Promise<string | null> {
+  const b = await prisma.bookshopReceiptBatch.findUnique({ where: { id }, select: { churchId: true } });
+  return b?.churchId ?? null;
+}
+
+export async function listReceiptBatches(churchId: string, { take = 200 }: { take?: number } = {}) {
+  const rows = await prisma.bookshopReceiptBatch.findMany({ where: { churchId }, select: batchSelect, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take });
+  return rows.map(serializeBatch);
+}
+
+/** Réceptions à l'unité ou au scanner, hors de tout lot. */
+export async function listLooseReceipts(churchId: string, { take = 200 }: { take?: number } = {}) {
+  const rows = await prisma.bookshopReceipt.findMany({ where: { churchId, batchId: null }, select: receiptSelect, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take });
+  return rows.map(serializeReceipt);
+}
+
+/** Lot de réapprovisionnement : ses réceptions sont créées ensemble, part due figée par réception. */
+export async function createReceiptBatch(churchId: string, input: ReceiptBatchInput, actor: StockActor) {
+  const origin = await activeOrigin(churchId, input.originId);
+  for (const l of input.lines) await stockableBook(churchId, l.bookId);
+  const date = new Date(`${input.date}T00:00:00Z`);
+  const row = await prisma.$transaction(async (tx) => {
+    const batch = await tx.bookshopReceiptBatch.create({
+      data: { churchId, originId: input.originId, date, label: input.label, externalRef: input.externalRef, externalUrl: input.externalUrl, note: input.note, createdById: actor.id },
+      select: { id: true },
+    });
+    await tx.bookshopReceipt.createMany({
+      data: input.lines.map((l) => ({
+        churchId,
+        bookId: l.bookId,
+        originId: input.originId,
+        date,
+        quantity: l.quantity,
+        unitCost: l.unitCost,
+        reversePct: origin.reversePct as Prisma.Decimal,
+        batchId: batch.id,
+        createdById: actor.id,
+      })),
+    });
+    return tx.bookshopReceiptBatch.findUniqueOrThrow({ where: { id: batch.id }, select: batchSelect });
+  });
+  await logAudit({ userId: actor.id, churchId, action: "CREATE", entityType: "BookshopReceiptBatch", entityId: row.id, details: { after: input } });
+  return serializeBatch(row);
+}
+
+export async function updateReceiptBatch(churchId: string, id: string, input: ReceiptBatchUpdate, actor: StockActor) {
+  const before = await prisma.bookshopReceiptBatch.findFirst({ where: { id, churchId }, select: { label: true, externalRef: true, externalUrl: true, note: true } });
+  if (!before) throw new ApiError(404, "Lot introuvable");
+  const row = await prisma.bookshopReceiptBatch.update({ where: { id }, data: input, select: batchSelect });
+  await logAudit({ userId: actor.id, churchId, action: "UPDATE", entityType: "BookshopReceiptBatch", entityId: id, details: { before, after: input } });
+  return serializeBatch(row);
 }
 
 // ─── Ajustements ──────────────────────────────────────────────────────────────

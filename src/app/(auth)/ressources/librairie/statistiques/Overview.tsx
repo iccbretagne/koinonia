@@ -308,7 +308,7 @@ export default function Overview({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Card title="Ce qui inspire le plus" hint="Catégories">
+        <Card title="Ce qui inspire le plus" hint="Thèmes">
           <ShareList slices={breakdown(blockRows("category"), "category", ctx)} dim="category" selected={filters.category} onPick={pick} limit={8} />
         </Card>
         <Card title="Maisons d'édition">

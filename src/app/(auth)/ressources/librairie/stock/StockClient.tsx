@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Package } from "lucide-react";
+import { Package, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import DataTable from "@/components/ui/DataTable";
 import EmptyState from "@/components/ui/EmptyState";
+import IconButton from "@/components/ui/IconButton";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import SearchInput from "@/components/ui/SearchInput";
@@ -14,6 +15,7 @@ import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import Textarea from "@/components/ui/Textarea";
 import { ADJUSTMENT_REASONS, ADJUSTMENT_REASON_LABEL } from "@/modules/bookshop/schemas";
 import type { BookshopOriginView } from "@/modules/bookshop";
+import { MetanoiaLink } from "../_components/Metanoia";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 type Tab = "stock" | "receipts" | "adjustments" | "inventory";
@@ -75,6 +77,7 @@ export default function StockClient({
   stock,
   origins,
   receipts,
+  batches,
   adjustments,
   books,
   canWrite,
@@ -83,6 +86,7 @@ export default function StockClient({
   readonly stock: StockRow[];
   readonly origins: BookshopOriginView[];
   readonly receipts: ReceiptRow[];
+  readonly batches: BatchRow[];
   readonly adjustments: AdjustmentRow[];
   readonly books: BookRef[];
   readonly canWrite: boolean;
@@ -101,7 +105,7 @@ export default function StockClient({
       <Tabs tabs={tabs} value={tab} onChange={setTab} ariaLabel="Vues du stock" idBase="bookshop-stock" />
       <TabPanel idBase="bookshop-stock" value={tab}>
         {tab === "stock" && <StockTab stock={stock} />}
-        {tab === "receipts" && <ReceiptsTab receipts={receipts} origins={origins} books={books} canWrite={canWrite} />}
+        {tab === "receipts" && <ReceiptsTab batches={batches} receipts={receipts} origins={origins} books={books} canWrite={canWrite} />}
         {tab === "adjustments" && <AdjustmentsTab adjustments={adjustments} origins={origins} books={books} canWrite={canWrite} canManage={canManage} />}
         {tab === "inventory" && canWrite && <InventoryTab stock={stock} origins={origins} canManage={canManage} />}
       </TabPanel>
@@ -141,69 +145,225 @@ function StockTab({ stock }: { readonly stock: StockRow[] }) {
   );
 }
 
-function ReceiptsTab({ receipts, origins, books, canWrite }: { readonly receipts: ReceiptRow[]; readonly origins: BookshopOriginView[]; readonly books: BookRef[]; readonly canWrite: boolean }) {
-  const { call, busy } = useBookshopApi();
+interface BatchRow {
+  id: string;
+  date: string;
+  label: string;
+  externalRef: string | null;
+  externalUrl: string | null;
+  note: string | null;
+  origin: Ref;
+  createdBy: string | null;
+  quantity: number;
+  lines: { id: string; book: Ref; quantity: number; unitCost: number | null; reversePct: number }[];
+}
+interface LineForm {
+  key: number;
+  bookId: string;
+  quantity: string;
+  unitCost: string;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
+function ReceiptsTab({
+  batches,
+  receipts,
+  origins,
+  books,
+  canWrite,
+}: {
+  readonly batches: BatchRow[];
+  readonly receipts: ReceiptRow[];
+  readonly origins: BookshopOriginView[];
+  readonly books: BookRef[];
+  readonly canWrite: boolean;
+}) {
   const usable = origins.filter((o) => !o.archived);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ bookId: "", originId: usable[0]?.id ?? "", date: today(), quantity: "", unitCost: "", note: "" });
-  async function submit() {
-    const ok = await call(
-      "/api/bookshop/receipts",
-      {
-        method: "POST",
-        json: { bookId: form.bookId, originId: form.originId, date: form.date, quantity: Number(form.quantity), unitCost: form.unitCost ? Number(form.unitCost.replace(",", ".")) : null, note: form.note || null },
-      },
-      "Réception enregistrée"
-    );
-    if (ok) {
-      setForm((f) => ({ ...f, bookId: "", quantity: "", unitCost: "", note: "" }));
-      setOpen(false);
-    }
-  }
+  const [creating, setCreating] = useState(false);
+  const [shown, setShown] = useState<BatchRow | null>(null);
   return (
     <div className="flex flex-col gap-3">
       {canWrite && (
         <div>
-          <Button variant="primary" onClick={() => setOpen(true)} disabled={!usable.length || !books.length}>
-            Nouvelle réception
+          <Button variant="primary" onClick={() => setCreating(true)} disabled={!usable.length || !books.length}>
+            Nouveau lot
           </Button>
           {!usable.length && <p className="mt-2 text-sm text-ink-muted">Déclarez d&apos;abord une origine de stock dans les paramètres.</p>}
         </div>
       )}
       <DataTable
-        data={receipts}
+        data={batches}
         columns={[
-          { header: "Livre", primary: true, accessor: (r) => r.book.title },
-          { header: "Date", accessor: (r) => fmtDate(r.date) },
-          { header: "Origine", accessor: (r) => `${r.origin.name} (${r.reversePct} %)` },
-          { header: "Quantité", align: "right", accessor: (r) => r.quantity },
-          { header: "Coût unitaire", align: "right", accessor: (r) => (r.unitCost === null ? "—" : euro(r.unitCost)), hideOnMobile: true },
-          { header: "Par", accessor: (r) => r.createdBy ?? "—", hideOnMobile: true },
+          { header: "Lot", primary: true, accessor: (b) => b.label },
+          { header: "Date", accessor: (b) => fmtDate(b.date) },
+          { header: "Origine", accessor: (b) => b.origin.name },
+          { header: "Livres", align: "right", accessor: (b) => b.lines.length, hideOnMobile: true },
+          { header: "Exemplaires", align: "right", accessor: (b) => b.quantity },
+          { header: "Metanoia", accessor: (b) => <MetanoiaLink value={b} /> },
         ]}
-        emptyState={<EmptyState size="sm" title="Aucune réception" />}
+        actions={(b) => (
+          <Button size="sm" variant="ghost" onClick={() => setShown(b)}>
+            Détail
+          </Button>
+        )}
+        emptyState={<EmptyState size="sm" title="Aucun lot de réception" />}
       />
-      <Modal open={open} onClose={() => setOpen(false)} title="Nouvelle réception">
-        <div className="flex flex-col gap-4">
-          <Select label="Livre" value={form.bookId} onChange={(e) => setForm({ ...form, bookId: e.target.value })} options={books.filter((b) => b.active).map((b) => ({ value: b.id, label: b.code ? `${b.title} (${b.code})` : b.title }))} placeholder="Choisir…" />
-          <Select label="Origine" value={form.originId} onChange={(e) => setForm({ ...form, originId: e.target.value })} options={usable.map((o) => ({ value: o.id, label: `${o.name} — ${o.reversePct} % dû à l'origine` }))} />
-          <div className="grid gap-4 md:grid-cols-3">
-            <Input label="Date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-            <Input label="Quantité" inputMode="numeric" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} />
-            <Input label="Coût unitaire (€)" inputMode="decimal" value={form.unitCost} onChange={(e) => setForm({ ...form, unitCost: e.target.value })} hint="Facultatif" />
-          </div>
-          <Textarea label="Note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} rows={2} />
-          <p className="text-sm text-ink-muted">Une réception ne se modifie plus : une erreur se corrige ensuite par un ajustement.</p>
-          <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Annuler
-            </Button>
-            <Button variant="primary" onClick={submit} disabled={busy || !form.bookId || !form.originId || !(Number(form.quantity) > 0)}>
-              {busy ? "Enregistrement…" : "Enregistrer"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      {receipts.length > 0 && (
+        <>
+          <h3 className="mt-4 text-base font-semibold text-ink">Réceptions sans lot</h3>
+          <p className="text-sm text-ink-muted">Réceptions faites au scanner ou à l&apos;unité.</p>
+          <DataTable
+            data={receipts}
+            columns={[
+              { header: "Livre", primary: true, accessor: (r) => r.book.title },
+              { header: "Date", accessor: (r) => fmtDate(r.date) },
+              { header: "Origine", accessor: (r) => `${r.origin.name} (${r.reversePct} %)` },
+              { header: "Quantité", align: "right", accessor: (r) => r.quantity },
+              { header: "Coût unitaire", align: "right", accessor: (r) => (r.unitCost === null ? "—" : euro(r.unitCost)), hideOnMobile: true },
+              { header: "Par", accessor: (r) => r.createdBy ?? "—", hideOnMobile: true },
+            ]}
+          />
+        </>
+      )}
+      {creating && <NewBatchModal origins={usable} books={books.filter((b) => b.active)} onClose={() => setCreating(false)} />}
+      {shown && <BatchModal batch={shown} canWrite={canWrite} onClose={() => setShown(null)} />}
     </div>
+  );
+}
+
+function NewBatchModal({ origins, books, onClose }: { readonly origins: BookshopOriginView[]; readonly books: BookRef[]; readonly onClose: () => void }) {
+  const { call, busy } = useBookshopApi();
+  const [head, setHead] = useState({ label: "", originId: origins[0]?.id ?? "", date: today(), externalRef: "", externalUrl: "", note: "" });
+  const [lines, setLines] = useState<LineForm[]>([{ key: 0, bookId: "", quantity: "", unitCost: "" }]);
+  const setLine = (key: number, patch: Partial<LineForm>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const chosen = new Set(lines.map((l) => l.bookId).filter(Boolean));
+  const valid = head.label.trim() && head.originId && lines.length > 0 && lines.every((l) => l.bookId && Number(l.quantity) > 0);
+  const origin = origins.find((o) => o.id === head.originId);
+  async function submit() {
+    const ok = await call(
+      "/api/bookshop/receipt-batches",
+      {
+        method: "POST",
+        json: {
+          ...head,
+          externalRef: head.externalRef || null,
+          externalUrl: head.externalUrl || null,
+          note: head.note || null,
+          lines: lines.map((l) => ({ bookId: l.bookId, quantity: Number(l.quantity), unitCost: l.unitCost ? Number(l.unitCost.replace(",", ".")) : null })),
+        },
+      },
+      "Lot enregistré"
+    );
+    if (ok) onClose();
+  }
+  return (
+    <Modal open onClose={onClose} title="Nouveau lot de réception" size="lg">
+      <div className="flex flex-col gap-4">
+        <Input label="Nom du lot" value={head.label} onChange={(e) => setHead({ ...head, label: e.target.value })} placeholder={origin ? `${origin.name} — ${fmtDate(head.date)}` : undefined} />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Select label="Origine" value={head.originId} onChange={(e) => setHead({ ...head, originId: e.target.value })} options={origins.map((o) => ({ value: o.id, label: `${o.name} — ${o.reversePct} % dû` }))} />
+          <Input label="Date" type="date" value={head.date} onChange={(e) => setHead({ ...head, date: e.target.value })} />
+        </div>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-2 text-sm font-medium text-ink">Livres reçus</legend>
+          {lines.map((l, i) => (
+            <div key={l.key} className="grid grid-cols-[1fr_auto] items-end gap-2 rounded-lg border border-line p-3 md:grid-cols-[1fr_7rem_8rem_auto] md:border-0 md:p-0">
+              <div className="col-span-2 md:col-span-1">
+                <Select
+                  label={`Livre ${i + 1}`}
+                  value={l.bookId}
+                  onChange={(e) => setLine(l.key, { bookId: e.target.value })}
+                  options={books.filter((b) => b.id === l.bookId || !chosen.has(b.id)).map((b) => ({ value: b.id, label: b.code ? `${b.title} (${b.code})` : b.title }))}
+                  placeholder="Choisir…"
+                />
+              </div>
+              <Input label="Quantité" inputMode="numeric" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
+              <Input label="Coût (€)" inputMode="decimal" value={l.unitCost} onChange={(e) => setLine(l.key, { unitCost: e.target.value })} hint="Facultatif" />
+              <IconButton aria-label={`Retirer le livre ${i + 1}`} icon={Trash2} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} disabled={lines.length === 1} />
+            </div>
+          ))}
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => setLines((ls) => [...ls, { key: Math.max(...ls.map((x) => x.key)) + 1, bookId: "", quantity: "", unitCost: "" }])} disabled={lines.length >= 200}>
+              Ajouter un livre
+            </Button>
+          </div>
+        </fieldset>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Input label="Référence Metanoia" value={head.externalRef} onChange={(e) => setHead({ ...head, externalRef: e.target.value })} hint="Facultatif" />
+          <Input label="Lien Metanoia (https)" type="url" value={head.externalUrl} onChange={(e) => setHead({ ...head, externalUrl: e.target.value })} hint="Facultatif" />
+        </div>
+        <Textarea label="Note" value={head.note} onChange={(e) => setHead({ ...head, note: e.target.value })} rows={2} />
+        <p className="text-sm text-ink-muted">
+          {plural(lines.reduce((a, l) => a + (Number(l.quantity) || 0), 0), "exemplaire", "exemplaires")}. Les livres et quantités ne se modifient plus : une erreur se corrige par un ajustement. Le nom, la note et le lien Metanoia se complètent ensuite.
+        </p>
+        <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+          <Button variant="secondary" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button variant="primary" onClick={submit} disabled={busy || !valid}>
+            {busy ? "Enregistrement…" : "Enregistrer le lot"}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function BatchModal({ batch, canWrite, onClose }: { readonly batch: BatchRow; readonly canWrite: boolean; readonly onClose: () => void }) {
+  const { call, busy } = useBookshopApi();
+  const [form, setForm] = useState({ label: batch.label, externalRef: batch.externalRef ?? "", externalUrl: batch.externalUrl ?? "", note: batch.note ?? "" });
+  async function save() {
+    const ok = await call(
+      `/api/bookshop/receipt-batches/${batch.id}`,
+      { method: "PATCH", json: { label: form.label, externalRef: form.externalRef || null, externalUrl: form.externalUrl || null, note: form.note || null } },
+      "Lot mis à jour"
+    );
+    if (ok) onClose();
+  }
+  return (
+    <Modal open onClose={onClose} title={batch.label} size="lg">
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-ink-muted">
+          {fmtDate(batch.date)} · {batch.origin.name} · {plural(batch.quantity, "exemplaire", "exemplaires")}
+          {batch.createdBy ? ` · saisi par ${batch.createdBy}` : ""}
+        </p>
+        <DataTable
+          data={batch.lines}
+          columns={[
+            { header: "Livre", primary: true, accessor: (l) => l.book.title },
+            { header: "Quantité", align: "right", accessor: (l) => l.quantity },
+            { header: "Coût unitaire", align: "right", accessor: (l) => (l.unitCost === null ? "—" : euro(l.unitCost)) },
+            { header: "Dû à l'origine", align: "right", accessor: (l) => `${l.reversePct} %`, hideOnMobile: true },
+          ]}
+        />
+        {canWrite ? (
+          <>
+            <Input label="Nom du lot" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+            <div className="grid gap-4 md:grid-cols-2">
+              <Input label="Référence Metanoia" value={form.externalRef} onChange={(e) => setForm({ ...form, externalRef: e.target.value })} />
+              <Input label="Lien Metanoia (https)" type="url" value={form.externalUrl} onChange={(e) => setForm({ ...form, externalUrl: e.target.value })} />
+            </div>
+            <Textarea label="Note" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} rows={2} />
+            <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+              <Button variant="secondary" onClick={onClose}>
+                Fermer
+              </Button>
+              <Button variant="primary" onClick={save} disabled={busy || !form.label.trim()}>
+                {busy ? "Enregistrement…" : "Enregistrer"}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">
+              Metanoia : <MetanoiaLink value={batch} />
+            </p>
+            {batch.note && <p className="text-sm text-ink-muted">{batch.note}</p>}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }
 

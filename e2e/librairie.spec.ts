@@ -133,3 +133,56 @@ test("statistiques : vue d'ensemble et Data Studio (lot 8b)", async ({ asRole },
   await scan(page, `${info.project.name}/librairie/statistiques-studio`);
   await noHorizontalScroll(page, "librairie/statistiques-studio");
 });
+
+/**
+ * Lots de réception (lot 8c) : un lot de deux livres saisi en une fois, lu par lot dans
+ * Stock › Réceptions avec son lien Metanoia ; la vitrine dit « Plus que N » sous le seuil.
+ * Écrit dans la base jetable : un seul projet le joue, l'écran est ensuite vu à 390 px.
+ */
+test("réceptions : un lot de deux livres, son détail, et « Plus que N » en vitrine", async ({ asRole, browser }, info) => {
+  test.skip(info.project.name !== "desktop");
+  const page = await asRole("admin");
+  const stamp = Date.now();
+  const book = async (title: string, minStock: number) => {
+    const res = await page.request.post("/api/bookshop/books", { data: { code: null, title, author: null, publisher: null, category: "Lot e2e", description: null, price: 10, minStock, isPack: false } });
+    expect(res.status()).toBe(201);
+    return ((await res.json()) as { id: string }).id;
+  };
+  const a = await book(`Lot A ${stamp}`, 5);
+  const b = await book(`Lot B ${stamp}`, 0);
+  const origin = await page.request.post("/api/bookshop/origins", { data: { name: `Dépôt e2e ${stamp}`, kind: "CONSIGNMENT", reversePct: 70, priority: 50 } });
+  expect(origin.status()).toBe(201);
+  const originId = ((await origin.json()) as { id: string }).id;
+  const label = `Lot d'essai ${stamp}`;
+  const batch = await page.request.post("/api/bookshop/receipt-batches", {
+    data: { originId, date: "2026-11-05", label, externalRef: "PIECE-E2E", externalUrl: "https://example.org/piece", note: null, lines: [{ bookId: a, quantity: 2 }, { bookId: b, quantity: 8, unitCost: 4 }] },
+  });
+  expect(batch.status()).toBe(201);
+
+  await page.goto("/ressources/librairie/stock");
+  await page.getByRole("tab", { name: "Réceptions" }).click();
+  await expect(page.getByText(label)).toBeVisible();
+  await expect(page.getByRole("link", { name: "PIECE-E2E" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Nouveau lot" }).click();
+  await expect(page.getByRole("dialog", { name: "Nouveau lot de réception" })).toBeVisible();
+  await scan(page, "desktop/librairie/nouveau-lot");
+  await page.keyboard.press("Escape");
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", storageState: await page.context().storageState() });
+  const phone = await mobile.newPage();
+  await phone.goto("/ressources/librairie/stock");
+  await phone.getByRole("tab", { name: "Réceptions" }).click();
+  await expect(phone.getByText(label)).toBeVisible();
+  await noHorizontalScroll(phone, "librairie/stock-lots");
+  await mobile.close();
+
+  // Vitrine : 2 exemplaires pour un seuil de 5 ⇒ « Plus que 2 » ; 8 pour un seuil nul ⇒ « Disponible ».
+  const saved = await page.request.put("/api/bookshop/settings", { data: { storefrontEnabled: true, storefrontIntro: "Retrait le dimanche." } });
+  expect(saved.ok()).toBe(true);
+  await page.goto("/ressources/librairie/reservations");
+  const address = await page.getByRole("link", { name: "Ouvrir la vitrine" }).getAttribute("href");
+  await page.goto(address as string);
+  await page.getByRole("button", { name: "Lot e2e", exact: true }).click();
+  await expect(page.getByText("Plus que 2 exemplaires").first()).toBeVisible();
+  await expect(page.getByText("Disponible", { exact: true }).first()).toBeVisible();
+});
