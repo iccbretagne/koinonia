@@ -293,6 +293,25 @@ plus j'ai de précisions ».
 - **Vitrine, stock bas** : toujours sans quantité exacte ; quand le stock d'un livre disponible
   descend à son seuil de stock faible ou en dessous, la vitrine indique « Plus que N ».
 
+### Lot 8d — La librairie à portée de main (2026-12-05)
+
+Retour du responsable : « le lien de la librairie est un peu caché » — rangée dans Ressources,
+dépliée sur ordinateur, sous « Plus » sur téléphone, absente de l'Accueil.
+
+- **Carte « Librairie » sur l'Accueil**, pour qui a déjà accès à la librairie : l'état de la
+  caisse (« Ouverte depuis 9 h 40 » avec « Aller à la caisse », ou « Fermée » avec « Ouvrir la
+  caisse ») pour qui vend, puis ce qui attend une action, chacun avec son nombre et lié à son
+  écran : réservations à traiter, commandes à préparer, ajustements à relire, journées de caisse
+  à valider (ces deux derniers pour les responsables). Une ligne à zéro n'apparaît pas ; sans
+  caisse à tenir ni rien à faire, pas de carte. Les nombres respectent les droits de chaque
+  écran, et rien n'est affiché en mode reprise qui inviterait à écrire.
+- **Raccourci « Librairie »** parmi les raccourcis de l'Accueil pour l'équipe Librairie (même
+  règle que les autres équipes : navette, Vie des STAR…).
+- **Recherche (⌘K)** : les écrans de la librairie auxquels la personne a droit (Caisse,
+  Scanner, Catalogue, Stock…) se trouvent directement, sous « Ressources · Librairie ».
+- Rien ne change dans le menu, ni dans la barre du bas, ni dans les droits : on montre
+  seulement ce que la personne voit déjà.
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -390,6 +409,16 @@ plus j'ai de précisions ».
 - [x] « Catégorie » devient « Thème » à l'écran ; la reprise vide « Standard » et « Pack ».
 - [x] La vitrine affiche « Plus que N » sous le seuil de stock faible, jamais la quantité
       au-dessus.
+
+### Lot 8d
+
+- [ ] Une personne de l'équipe Librairie voit sur l'Accueil une carte « Librairie » avec l'état
+      de la caisse et ce qui attend une action, chaque ligne menant à son écran.
+- [ ] La carte n'apparaît pas à qui n'a aucun accès à la librairie, ni sans caisse à tenir ni
+      rien à faire ; elle ne montre jamais un nombre d'un écran interdit.
+- [ ] L'équipe Librairie a un raccourci « Librairie » sur l'Accueil.
+- [ ] La recherche trouve « Caisse », « Scanner », « Catalogue »… pour qui y a droit, et
+      seulement pour lui.
 
 ## Hors périmètre
 

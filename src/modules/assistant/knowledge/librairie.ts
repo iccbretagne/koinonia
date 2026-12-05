@@ -28,7 +28,7 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "où est la caisse de la librairie",
     ],
     answer:
-      "La librairie est dans l'espace « Ressources » › « Librairie ». L'accueil montre une carte par écran auquel vous avez droit. Une fois dans un écran, les onglets du haut mènent aux autres ; « ‹ Librairie » (sur ordinateur) ou la flèche de la barre du haut (sur téléphone) ramène à l'accueil. La caisse s'ouvre en plein écran : « Quitter » en sort.",
+      "La librairie est dans l'espace « Ressources » › « Librairie ». Plus court : la carte « Librairie » de l'Accueil (état de la caisse et ce qui attend une action), ou la recherche (⌘K ou Ctrl K) en tapant « caisse », « scanner » ou « catalogue ». L'accueil de la librairie montre une carte par écran auquel vous avez droit. Une fois dans un écran, les onglets du haut mènent aux autres ; « ‹ Librairie » (sur ordinateur) ou la flèche de la barre du haut (sur téléphone) ramène à l'accueil. La caisse s'ouvre en plein écran : « Quitter » en sort.",
     href: LIB,
     hrefLabel: "Librairie",
     audience: ANY,

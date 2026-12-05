@@ -3,8 +3,10 @@ import { listAdjustments, listBooks, listLooseReceipts, listOrigins, listReceipt
 import { requireBookshopPage } from "@/modules/bookshop/auth";
 import StockClient from "./StockClient";
 
-export default async function Page() {
+/** `?onglet=ajustements` : lien de la carte « Librairie » de l'Accueil (lot 8d). */
+export default async function Page({ searchParams }: { readonly searchParams: Promise<{ onglet?: string }> }) {
   const { churchId, access, writable } = await requireBookshopPage("stock");
+  const initialTab = (await searchParams).onglet === "ajustements" ? "adjustments" : "stock";
   const [stock, origins, receipts, batches, adjustments, books] = await Promise.all([
     stockOverview(churchId),
     listOrigins(churchId),
@@ -25,6 +27,7 @@ export default async function Page() {
         books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: b.title, code: b.code, active: b.active }))}
         canWrite={writable && (access.sell || access.manage)}
         canManage={writable && access.manage}
+        initialTab={initialTab}
       />
     </div>
   );

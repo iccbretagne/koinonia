@@ -82,6 +82,7 @@ export default function StockClient({
   books,
   canWrite,
   canManage,
+  initialTab = "stock",
 }: {
   readonly stock: StockRow[];
   readonly origins: BookshopOriginView[];
@@ -91,8 +92,9 @@ export default function StockClient({
   readonly books: BookRef[];
   readonly canWrite: boolean;
   readonly canManage: boolean;
+  readonly initialTab?: "stock" | "adjustments";
 }) {
-  const [tab, setTab] = useState<Tab>("stock");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const pending = adjustments.filter((a) => a.status === "PENDING").length;
   const tabs = [
     { value: "stock" as const, label: "Stock" },

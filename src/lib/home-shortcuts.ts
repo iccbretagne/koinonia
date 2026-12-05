@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Bus,
   Calendar,
   CalendarCheck,
@@ -76,7 +77,8 @@ type ScreenShortcutKey =
   | "audioProduction"
   | "media"
   | "integration"
-  | "ticketing";
+  | "ticketing"
+  | "bookshop";
 
 export type HomeShortcutKey = ScreenShortcutKey | PaletteActionKey;
 
@@ -99,6 +101,8 @@ export interface HomeTeams {
   readonly integration?: boolean;
   readonly ticketingRole?: boolean;
   readonly campaignManager?: boolean;
+  /** Équipe Librairie (spec 097, lot 8d) : membre ou responsable d'un département LIBRAIRIE. */
+  readonly bookshop?: boolean;
 }
 
 /** File du bloc « À traiter » (clé et compte), telle que `loadTodoQueues` la rend. */
@@ -153,6 +157,7 @@ const SCREENS: Record<Exclude<ScreenShortcutKey, "departmentPlanning" | "audioPr
   media: { paths: [paths.media()], description: "Photos, visuels, réseaux sociaux", icon: Image },
   integration: { paths: [paths.integration.requests()], description: "Accueil des nouveaux", icon: UserRound },
   ticketing: { paths: [paths.billetterie()], description: "Événements, inscriptions, règlements", icon: Ticket },
+  bookshop: { paths: [paths.bookshop()], description: "Caisse, catalogue, stock", icon: BookOpen },
 };
 
 const ACTION_DESCRIPTIONS: Record<PaletteActionKey, { description: string; icon: LucideIcon }> = {
@@ -190,6 +195,7 @@ export const TEAM_SHORTCUTS: readonly { readonly team: keyof HomeTeams; readonly
   { team: "integration", key: "integration" },
   { team: "ticketingRole", key: "ticketing" },
   { team: "campaignManager", key: "questionnaires" },
+  { team: "bookshop", key: "bookshop" },
 ];
 
 /** Destination de la barre du bas d'un rôle secondaire → raccourci. */

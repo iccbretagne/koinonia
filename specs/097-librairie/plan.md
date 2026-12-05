@@ -957,3 +957,45 @@ d'un lot ont l'origine du lot ; la part due reste figée par réception.
 
 Services des lots (transaction, origine, pack refusé, doublon), regroupement de la reprise et
 thèmes vidés, `fewLeft`, journées hors session ; e2e : lots et journée.
+
+## Lot 8d — La librairie à portée de main (2026-12-05)
+
+Aucune donnée nouvelle, aucune permission, aucune route : l'Accueil et la recherche lisent ce
+que la librairie expose déjà.
+
+### Vérification de conformité (constitution)
+
+- [x] Aucune migration, aucune route API, aucune permission
+- [x] `src/app` n'importe la librairie que par son index et ses gardes (`@/modules/bookshop`,
+      `@/modules/bookshop/auth`)
+- [x] Composants du design system (`StatusChip`, liens de ligne de l'Accueil) ; téléphone vérifié
+
+### Conception
+
+- **Résumé** `bookshopHomeSummary(churchId, access)` (`services/home.ts`, exporté par l'index) :
+  une requête par compte, chacune seulement si la capacité de l'écran cible est là — caisse
+  ouverte (`sell`, `bookshopCashSession` `OPEN`), réservations `PENDING` (`sell`), commandes du
+  fournisseur `SENT`/`RECEIVED`/`PREPARING` (`manage`), ajustements `PENDING` (`manage`),
+  sessions `CLOSED` à valider (`manage`). Mêmes règles que `BOOKSHOP_SCREENS`.
+- **Carte** `BookshopHomeCard` (`src/app/(auth)/accueil/`), rendue en `Suspense` dans la colonne
+  principale après « À traiter » ; un échec de lecture la retire seulement. Mode reprise :
+  `bookshopImportState` ⇒ pas de « Ouvrir la caisse ».
+- **Raccourci** : clé `bookshop` dans `SCREENS` de `home-shortcuts.ts`, équipe `bookshop` dans
+  `HomeTeams`/`TEAM_SHORTCUTS` ; `loadHomeTeams` la lit sur `access.team` (une requête, seulement
+  si la navigation montre la librairie).
+- **Recherche** : `NavSpace.searchPages` (pages trouvées par la recherche, absentes du menu),
+  remplies pour Ressources depuis `bookshopScreens` de l'entrée de navigation
+  (`visibleBookshopScreens`, `@/modules/bookshop/auth`, sur `BOOKSHOP_SCREENS` filtrés par
+  capacité) ; `searchablePages` les ajoute avec le contexte « Ressources · Librairie ».
+
+### Alternatives écartées
+
+- Espace « Librairie » dans le menu ou destination de la barre du bas : nombre d'espaces fixe,
+  barre du bas définie par rôle alors que l'équipe n'est pas un rôle.
+- Files de la librairie dans « À traiter » : la carte les regroupe avec l'état de la caisse, ce
+  que le responsable demandait ; pas de doublon.
+
+### Tests
+
+- `home-summary` (comptes selon capacités, rien sans capacité), raccourci d'équipe
+  (`home-shortcuts`), `searchablePages` avec `searchPages`.
