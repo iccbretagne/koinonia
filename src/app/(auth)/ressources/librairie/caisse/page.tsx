@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { readonly searchParams: Pr
       seller={auth.user.name ?? auth.user.email ?? "Vous"}
       exitHref={paths.bookshop()}
       salesHref={paths.bookshop.ventes()}
-      books={books.map((b) => ({ id: b.id, code: b.code, title: b.title, author: b.author, price: b.price, isPack: b.isPack, stock: stockOf.get(b.id) ?? 0 }))}
+      books={books.map((b) => ({ id: b.id, code: b.code, title: b.title, series: b.series, volume: b.volume, author: b.author, price: b.price, isPack: b.isPack, stock: stockOf.get(b.id) ?? 0 }))}
       switchSeller={switchSeller}
       canManage={access.manage}
       reservation={reservation}

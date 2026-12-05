@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/errors";
 import { sendEmail } from "@/lib/email";
 import { notifyUsers, notifyUsersWithRole } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
-import { RESERVATION_RETENTION_DAYS, type ReservationInput, type ReservationUpdate } from "../schemas";
+import { RESERVATION_RETENTION_DAYS, bookFullTitle, type ReservationInput, type ReservationUpdate } from "../schemas";
 import { purgeBaskets } from "./baskets";
 import { stockOverview } from "./stock";
 
@@ -34,7 +34,7 @@ const select = {
   anonymizedAt: true,
   createdAt: true,
   createdBy: { select: { name: true } },
-  lines: { select: { id: true, bookId: true, quantity: true, book: { select: { title: true, author: true, price: true, active: true } } } },
+  lines: { select: { id: true, bookId: true, quantity: true, book: { select: { title: true, volume: true, author: true, price: true, active: true } } } },
 } as const;
 
 type Row = NonNullable<Awaited<ReturnType<typeof findRow>>>;
@@ -60,7 +60,7 @@ function serialize(r: Row, stock?: Map<string, number>) {
       id: l.id,
       bookId: l.bookId,
       quantity: l.quantity,
-      title: l.book.title,
+      title: bookFullTitle(l.book),
       author: l.book.author,
       price: Number(l.book.price),
       active: l.book.active,
@@ -164,10 +164,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 async function emailCustomer(churchId: string, reservationId: string, kind: "received" | "ready") {
   const r = await prisma.bookshopReservation.findFirst({
     where: { id: reservationId, churchId },
-    select: { email: true, customerName: true, church: { select: { name: true } }, lines: { select: { quantity: true, book: { select: { title: true } } } } },
+    select: { email: true, customerName: true, church: { select: { name: true } }, lines: { select: { quantity: true, book: { select: { title: true, volume: true } } } } },
   });
   if (!r?.email) return;
-  const list = r.lines.map((l) => `<li>${esc(l.book.title)}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</li>`).join("");
+  const list = r.lines.map((l) => `<li>${esc(bookFullTitle(l.book))}${l.quantity > 1 ? ` × ${l.quantity}` : ""}</li>`).join("");
   const church = esc(r.church.name);
   const intro =
     kind === "ready"

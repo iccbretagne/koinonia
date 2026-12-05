@@ -11,10 +11,12 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import { startBarcodeScanner } from "@/lib/barcode-scanner";
-import { booksWithCode } from "@/modules/bookshop/schemas";
+import BookCover from "@/components/bookshop/BookCover";
+import BookTitle from "@/components/bookshop/BookTitle";
+import { bookFullTitle, bookMatches, booksWithCode } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
-type Book = { id: string; code: string | null; title: string; author: string | null; price: number; isPack: boolean; stock: number; byOrigin: { originId: string; name: string; quantity: number }[] };
+type Book = { id: string; code: string | null; title: string; series: string | null; volume: string | null; cover: string | null; author: string | null; price: number; isPack: boolean; stock: number; byOrigin: { originId: string; name: string; quantity: number }[] };
 type Mode = "panier" | "stock" | "reception";
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
@@ -39,6 +41,8 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
   const [cart, setCart] = useState<{ bookId: string; quantity: number }[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
+  /** Lot 8e : un livre sans code-barres se trouve par son titre, sa série, son tome ou son auteur. */
+  const results = useMemo(() => (manual.trim().length >= 2 ? books.filter((b) => bookMatches(b, manual)).slice(0, 8) : []), [books, manual]);
   const modeRef = useRef(mode);
   useEffect(() => {
     modeRef.current = mode;
@@ -48,6 +52,7 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
     buzz();
     setUnknown(null);
     setChoices(null);
+    setManual("");
     setCurrent(book);
     if (modeRef.current === "panier") setCart((c) => (c.some((l) => l.bookId === book.id) ? c.map((l) => (l.bookId === book.id ? { ...l, quantity: l.quantity + 1 } : l)) : [...c, { bookId: book.id, quantity: 1 }]));
   }, []);
@@ -121,31 +126,50 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
           className="flex items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (manual.trim()) onCode(manual.trim());
-            setManual("");
+            const v = manual.trim();
+            if (!v) return;
+            // Un code exact passe par la même règle qu'un scan (code partagé ⇒ « lequel ? ») ;
+            // sinon un seul résultat est choisi d'office, plusieurs restent affichés.
+            if (booksWithCode(books, v).length) onCode(v);
+            else if (results.length === 1) select(results[0]);
+            else if (!results.length) setUnknown(v);
           }}
         >
-          <Input label="Ou saisir le code" inputMode="numeric" autoComplete="off" value={manual} onChange={(e) => setManual(e.target.value)} className="flex-1" />
+          <Input
+            label="Ou chercher : code, titre ou série"
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={manual}
+            onChange={(e) => {
+              setManual(e.target.value);
+              setUnknown(null);
+            }}
+            className="flex-1"
+          />
           <Button type="submit" variant="secondary" disabled={!manual.trim()}>
             OK
           </Button>
         </form>
+        {results.length > 0 && !choices && (
+          <ul aria-label="Livres trouvés" className="flex flex-col gap-1 rounded-card border border-line bg-surface p-2">
+            {results.map((b) => (
+              <li key={b.id}>
+                <BookChoice book={b} onSelect={select} />
+              </li>
+            ))}
+          </ul>
+        )}
         {unknown && (
           <p role="status" className="text-sm text-danger">
-            Aucun livre actif pour le code {unknown}.
+            Aucun livre actif pour « {unknown} ».
           </p>
         )}
         {choices && (
           <div role="group" aria-label="Livres portant ce code" className="flex flex-col gap-1 rounded-card border border-line bg-surface p-2">
             <p className="px-1 text-sm font-semibold text-ink">Ce code correspond à {choices.length} livres : lequel ?</p>
             {choices.map((b) => (
-              <button key={b.id} type="button" onClick={() => select(b)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control p-2 text-left hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus">
-                <span className="flex flex-col">
-                  <span className="font-semibold text-ink">{b.title}</span>
-                  {b.author && <span className="text-sm text-ink-muted">{b.author}</span>}
-                </span>
-                <span className="text-sm tabular-nums text-ink-muted">{euro(b.price)}</span>
-              </button>
+              <BookChoice key={b.id} book={b} onSelect={select} />
             ))}
           </div>
         )}
@@ -155,6 +179,23 @@ export default function ScannerClient({ books, origins }: { readonly books: Book
       {mode === "stock" && (current ? <StockCard book={current} /> : <EmptyState size="sm" title="Scannez un livre" description="Son stock, par origine, s'affiche ici." />)}
       {mode === "reception" && (current ? <ReceiptForm key={current.id} book={current} origins={origins} onDone={() => setCurrent(null)} /> : <EmptyState size="sm" title="Scannez un livre à réceptionner" />)}
     </div>
+  );
+}
+
+/** Un livre à choisir (recherche ou code partagé) : couverture, titre et tome, auteur, prix. */
+function BookChoice({ book: b, onSelect }: { readonly book: Book; readonly onSelect: (b: Book) => void }) {
+  return (
+    <button type="button" onClick={() => onSelect(b)} className="flex min-h-11 w-full items-center gap-3 rounded-control p-2 text-left hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus">
+      <BookCover src={b.cover} title={b.title} size="sm" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <BookTitle title={b.title} series={b.series} volume={b.volume} />
+        {b.author && <span className="truncate text-sm text-ink-muted">{b.author}</span>}
+      </span>
+      <span className="flex shrink-0 flex-col items-end text-sm tabular-nums">
+        <span className="font-semibold text-ink">{euro(b.price)}</span>
+        <span className="text-ink-muted">{b.stock} en stock</span>
+      </span>
+    </button>
   );
 }
 
@@ -172,16 +213,16 @@ function BasketPanel({ cart, setCart, byId }: { readonly cart: { bookId: string;
           return (
             <li key={l.bookId} className="flex items-center gap-2 rounded-control border border-line bg-surface p-2">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold text-ink">{b.title}</span>
+                <BookTitle title={b.title} series={b.series} volume={b.volume} />
                 <span className="text-sm text-ink-muted">
                   {euro(b.price)}
                   {b.stock < l.quantity ? " · stock insuffisant" : ""}
                 </span>
               </span>
-              <IconButton icon={Minus} size="sm" aria-label={`Un de moins : ${b.title}`} onClick={() => set(l.quantity - 1)} />
+              <IconButton icon={Minus} size="sm" aria-label={`Un de moins : ${bookFullTitle(b)}`} onClick={() => set(l.quantity - 1)} />
               <span className="w-6 text-center tabular-nums">{l.quantity}</span>
-              <IconButton icon={Plus} size="sm" aria-label={`Un de plus : ${b.title}`} onClick={() => set(l.quantity + 1)} />
-              <IconButton icon={Trash2} size="sm" aria-label={`Retirer ${b.title}`} onClick={() => set(0)} />
+              <IconButton icon={Plus} size="sm" aria-label={`Un de plus : ${bookFullTitle(b)}`} onClick={() => set(l.quantity + 1)} />
+              <IconButton icon={Trash2} size="sm" aria-label={`Retirer ${bookFullTitle(b)}`} onClick={() => set(0)} />
             </li>
           );
         })}
@@ -211,7 +252,7 @@ function BasketPanel({ cart, setCart, byId }: { readonly cart: { bookId: string;
 function StockCard({ book }: { readonly book: Book }) {
   return (
     <section className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4" aria-label="Stock du livre">
-      <p className="font-display text-lg font-semibold text-ink">{book.title}</p>
+      <BookTitle title={book.title} series={book.series} volume={book.volume} lines={2} className="font-display text-lg" />
       {book.author && <p className="text-sm text-ink-muted">{book.author}</p>}
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-semibold tabular-nums text-ink">{euro(book.price)}</span>
@@ -239,7 +280,7 @@ function ReceiptForm({ book, origins, onDone }: { readonly book: Book; readonly 
   if (book.isPack) return <Alert tone="info">Un pack n&apos;a pas de stock propre : réceptionnez ses livres.</Alert>;
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4" aria-label="Réception">
-      <p className="font-semibold text-ink">{book.title}</p>
+      <BookTitle title={book.title} series={book.series} volume={book.volume} lines={2} />
       <Select label="Origine" value={originId} onChange={(e) => setOriginId(e.target.value)} options={origins.map((o) => ({ value: o.id, label: o.name }))} />
       <Input label="Quantité reçue" type="number" inputMode="numeric" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
       <Button

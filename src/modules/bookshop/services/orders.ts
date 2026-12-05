@@ -11,7 +11,7 @@ import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { notifyUsers, notifyUsersWithRole } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
-import { ORDER_CANCELLABLE, ORDER_RETENTION_DAYS, bagLabel, type OrderInput, type OrderSupplyAction, type OrderUpdate } from "../schemas";
+import { ORDER_CANCELLABLE, ORDER_RETENTION_DAYS, bagLabel, bookFullTitle, type OrderInput, type OrderSupplyAction, type OrderUpdate } from "../schemas";
 import { bookshopTeamUserIds } from "./reservations";
 import { createOrderSale, settleOrderSale } from "./sales";
 import { hasActiveShare } from "./shares";
@@ -25,7 +25,7 @@ export async function orderSides(id: string) {
 
 // ─── Lecture ──────────────────────────────────────────────────────────────────
 
-const lineSelect = { id: true, bagId: true, bookId: true, quantity: true, unavailable: true, book: { select: { title: true, price: true } } } as const;
+const lineSelect = { id: true, bagId: true, bookId: true, quantity: true, unavailable: true, book: { select: { title: true, volume: true, price: true } } } as const;
 const baseSelect = {
   id: true,
   status: true,
@@ -53,7 +53,7 @@ type Base = Prisma.BookshopOrderGetPayload<{ select: typeof baseSelect }>;
 function serializeBase(o: Base) {
   const titles = new Map<string, { bookId: string; title: string; quantity: number; unavailable: number; unitPrice: number }>();
   for (const l of o.lines) {
-    const t = titles.get(l.bookId) ?? { bookId: l.bookId, title: l.book.title, quantity: 0, unavailable: 0, unitPrice: Number(l.book.price) };
+    const t = titles.get(l.bookId) ?? { bookId: l.bookId, title: bookFullTitle(l.book), quantity: 0, unavailable: 0, unitPrice: Number(l.book.price) };
     t.quantity += l.quantity;
     t.unavailable += l.unavailable;
     titles.set(l.bookId, t);
@@ -80,7 +80,7 @@ function serializeBase(o: Base) {
   };
 }
 const linesOf = (lines: Line[], bagId: string) =>
-  lines.filter((l) => l.bagId === bagId).map((l) => ({ id: l.id, bookId: l.bookId, title: l.book.title, quantity: l.quantity, unavailable: l.unavailable }));
+  lines.filter((l) => l.bagId === bagId).map((l) => ({ id: l.id, bookId: l.bookId, title: bookFullTitle(l.book), quantity: l.quantity, unavailable: l.unavailable }));
 
 function serializeClient(o: Prisma.BookshopOrderGetPayload<{ select: typeof clientSelect }>) {
   return { ...serializeBase(o), bags: o.bags.map((b) => ({ id: b.id, fullName: b.fullName, phone: b.phone, label: b.label, lines: linesOf(o.lines, b.id) })) };

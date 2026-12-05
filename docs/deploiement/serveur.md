@@ -197,12 +197,21 @@ http:
         stsPreload: false
         contentTypeNosniff: true
         referrerPolicy: "strict-origin-when-cross-origin"
+        # Caméra autorisée pour Koinonia seul : le scanner de la librairie (spec 097) lit les
+        # codes-barres avec l'appareil photo du téléphone. `camera=()` la bloque sans message.
+        permissionsPolicy: "camera=(self), microphone=(), geolocation=()"
 ```
 
 Ne passer à `31536000` qu'une fois le HTTPS validé de bout en bout (certificat renouvelé
 automatiquement, aucune ressource en HTTP) : un navigateur qui a reçu l'en-tête refusera le
 site en HTTP pendant toute sa durée. `stsIncludeSubdomains` reste à `false` tant que tous les
 sous-domaines ne sont pas eux aussi servis en HTTPS.
+
+**Caméra** — si l'en-tête `Permissions-Policy` est posé par Traefik (directive
+`permissionsPolicy`), il doit autoriser `camera=(self)` : avec `camera=()`, le navigateur refuse
+l'appareil photo sans même le demander, et le scanner de la librairie ne propose plus que la
+saisie du code ou du titre. Contrôle : `curl -sI https://votre-domaine.com/ | grep -i
+permissions-policy` doit montrer `camera=(self)`.
 
 ## OAuth Google en production
 

@@ -10,7 +10,7 @@ import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
 import { notifyUsersWithRole } from "@/lib/notifications";
 import { paths } from "@/lib/paths";
-import { availabilityOf } from "../schemas";
+import { availabilityOf, bookFullTitle } from "../schemas";
 import { readCover } from "./catalog";
 import { stockOverview } from "./stock";
 
@@ -90,8 +90,8 @@ export async function sharedCatalog(supplierChurchId: string, clientChurchId: st
     prisma.church.findUnique({ where: { id: supplierChurchId }, select: { id: true, name: true } }),
     prisma.bookshopBook.findMany({
       where: { churchId: supplierChurchId, active: true },
-      select: { id: true, title: true, subtitle: true, author: true, category: true, price: true, isPack: true, coverKey: true, packItems: { select: { quantity: true, book: { select: { title: true } } } } },
-      orderBy: { title: "asc" },
+      select: { id: true, title: true, subtitle: true, series: true, volume: true, author: true, category: true, price: true, isPack: true, coverKey: true, packItems: { select: { quantity: true, book: { select: { title: true, volume: true } } } } },
+      orderBy: [{ title: "asc" }, { volume: "asc" }],
     }),
     stockOverview(supplierChurchId),
     prisma.bookshopSettings.findUnique({ where: { churchId: supplierChurchId }, select: { lowStockThreshold: true } }),
@@ -104,11 +104,13 @@ export async function sharedCatalog(supplierChurchId: string, clientChurchId: st
       id: b.id,
       title: b.title,
       subtitle: b.subtitle,
+      series: b.series,
+      volume: b.volume,
       author: b.author,
       category: b.category,
       price: Number(b.price),
       isPack: b.isPack,
-      packItems: b.packItems.map((i) => ({ title: i.book.title, quantity: i.quantity })),
+      packItems: b.packItems.map((i) => ({ title: bookFullTitle(i.book), quantity: i.quantity })),
       hasCover: !!b.coverKey,
       availability: availabilityOf(total.get(b.id) ?? 0, threshold),
     })),

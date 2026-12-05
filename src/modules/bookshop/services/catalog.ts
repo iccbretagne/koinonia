@@ -7,13 +7,15 @@ import { ApiError } from "@/lib/errors";
 import { deleteFile, readStoredFile, storeFile } from "@/lib/file-storage";
 import { processImage } from "@/lib/site-engine/images";
 import { safeFetchImage } from "@/lib/safe-fetch";
-import type { BookInput, BookUpdate, PackInput } from "../schemas";
+import { bookFullTitle, type BookInput, type BookUpdate, type PackInput } from "../schemas";
 
 const bookSelect = {
   id: true,
   code: true,
   title: true,
   subtitle: true,
+  series: true,
+  volume: true,
   author: true,
   publisher: true,
   category: true,
@@ -24,7 +26,7 @@ const bookSelect = {
   active: true,
   coverKey: true,
   updatedAt: true,
-  packItems: { select: { bookId: true, quantity: true, book: { select: { title: true } } } },
+  packItems: { select: { bookId: true, quantity: true, book: { select: { title: true, volume: true } } } },
 } as const;
 
 type BookRow = {
@@ -32,6 +34,8 @@ type BookRow = {
   code: string | null;
   title: string;
   subtitle: string | null;
+  series: string | null;
+  volume: string | null;
   author: string | null;
   publisher: string | null;
   category: string | null;
@@ -42,7 +46,7 @@ type BookRow = {
   active: boolean;
   coverKey: string | null;
   updatedAt: Date;
-  packItems: { bookId: string; quantity: number; book: { title: string } }[];
+  packItems: { bookId: string; quantity: number; book: { title: string; volume: string | null } }[];
 };
 
 export function serializeBook(b: BookRow) {
@@ -51,6 +55,8 @@ export function serializeBook(b: BookRow) {
     code: b.code,
     title: b.title,
     subtitle: b.subtitle,
+    series: b.series,
+    volume: b.volume,
     author: b.author,
     publisher: b.publisher,
     category: b.category,
@@ -61,7 +67,7 @@ export function serializeBook(b: BookRow) {
     active: b.active,
     hasCover: !!b.coverKey,
     updatedAt: b.updatedAt.toISOString(),
-    packItems: b.packItems.map((i) => ({ bookId: i.bookId, quantity: i.quantity, title: i.book.title })),
+    packItems: b.packItems.map((i) => ({ bookId: i.bookId, quantity: i.quantity, title: bookFullTitle(i.book) })),
   };
 }
 export type BookshopBookView = ReturnType<typeof serializeBook>;
@@ -83,6 +89,7 @@ export async function listBooks(churchId: string, filters: { q?: string; active?
         ? {
             OR: [
               { title: { contains: q } },
+              { series: { contains: q } },
               { author: { contains: q } },
               { publisher: { contains: q } },
               { code: { contains: q.replace(/[\s-]/g, "").toUpperCase() } },
@@ -91,7 +98,7 @@ export async function listBooks(churchId: string, filters: { q?: string; active?
         : {}),
     },
     select: bookSelect,
-    orderBy: [{ title: "asc" }],
+    orderBy: [{ title: "asc" }, { volume: "asc" }],
     take: 2000,
   });
   return rows.map(serializeBook);

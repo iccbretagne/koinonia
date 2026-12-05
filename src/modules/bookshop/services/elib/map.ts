@@ -96,17 +96,17 @@ export const normalizeCode = (code: string | null) => {
   return c || null;
 };
 
-/** Titre : le tome est ajouté (« — Tome 2 », ou « — AT+NT »), absent de Koinonia. */
+/** Libellé d'un livre dans le rapport de reprise : titre suivi du tome (« — Tome 2 », « — AT+NT »). */
 export function bookTitle(title: string, volume: string | null): string {
   if (!volume) return title.slice(0, 255);
   const suffix = /^\d+$/.test(volume) ? `Tome ${volume}` : volume;
   return `${title} — ${suffix}`.slice(0, 255);
 }
 
-/** Sous-titre : celui d'eLib, la série ajoutée (« Série : … ») puisque Koinonia n'en a pas. */
-export function bookSubtitle(subtitle: string | null, series: string | null): string | null {
-  const parts = [subtitle, series ? `Série : ${series}` : null].filter(Boolean);
-  return parts.length ? parts.join(" · ").slice(0, 255) : null;
+/** Tome d'eLib repris dans son champ (lot 8e) : « Tome 2 » ⇒ « 2 », une édition telle quelle. */
+export function bookVolume(volume: string | null): string | null {
+  const v = volume?.trim().replace(/^tome\s+(?=\d+$)/i, "");
+  return v ? v.slice(0, 20) : null;
 }
 
 /**

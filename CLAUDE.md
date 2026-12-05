@@ -722,6 +722,14 @@ renommé spec 052) :
   montrer ⇒ pas de carte. Raccourci d'équipe `bookshop` (`home-shortcuts.ts`). Recherche ⌘K :
   `NavSpace.searchPages` (trouvées, jamais au menu) remplies par `visibleBookshopScreens`
   (`BOOKSHOP_SCREENS` filtrés), seulement si « Librairie » est au menu. Stock : `?onglet=ajustements`
+- Lot 8e (série et tome) : champs `series`/`volume` du livre (fiche « Série », « Tome » ; « Tome 2 »
+  rangé « 2 »), repris d'eLib dans leurs champs (la migration sépare les titres « — Tome N » et
+  sous-titres « Série : X » des églises déjà reprises). Affichage commun `BookTitle`
+  (`src/components/bookshop/`) : le titre se coupe, jamais la pastille du tome ; série en dessous.
+  Textes (ventes, statistiques, exports, emails, commandes) : `bookFullTitle`. Recherche commune
+  `bookMatches` (titre, série, « Tome N », auteur, éditeur, code ; sans accents) sur tous les
+  écrans ; le **scanner** cherche aussi par titre ou série (livres sans code-barres). Caméra :
+  l'en-tête `Permissions-Policy` du proxy doit autoriser `camera=(self)` (`docs/deploiement/serveur.md`)
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

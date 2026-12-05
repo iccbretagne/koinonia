@@ -16,7 +16,7 @@
 import type { BookshopBuyerAge, BookshopPaymentMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parisParts } from "@/lib/paris-time";
-import { buyerAgeGroup, type StatsQuery } from "../schemas";
+import { bookFullTitle, buyerAgeGroup, type StatsQuery } from "../schemas";
 import { toCents } from "./allocation";
 import { resolvePeriod } from "./stats";
 import { stockOverview } from "./stock";
@@ -61,7 +61,7 @@ export async function bookshopDashboard(churchId: string, q: StatsQuery, now = n
     }),
     prisma.bookshopBook.findMany({
       where: { churchId },
-      select: { id: true, title: true, code: true, category: true, publisher: true, isPack: true, price: true, minStock: true, active: true, coverKey: true, updatedAt: true },
+      select: { id: true, title: true, volume: true, code: true, category: true, publisher: true, isPack: true, price: true, minStock: true, active: true, coverKey: true, updatedAt: true },
     }),
     prisma.bookshopOrigin.findMany({ where: { churchId }, select: { id: true, name: true, priority: true }, orderBy: [{ priority: "asc" }, { name: "asc" }] }),
     stockOverview(churchId),
@@ -173,7 +173,7 @@ export async function bookshopDashboard(churchId: string, q: StatsQuery, now = n
     origins: origins.map((o) => ({ id: o.id, name: o.name })),
     books: books.map((b) => ({
       id: b.id,
-      title: b.title,
+      title: bookFullTitle(b),
       code: b.code,
       category: b.category,
       publisher: b.publisher,

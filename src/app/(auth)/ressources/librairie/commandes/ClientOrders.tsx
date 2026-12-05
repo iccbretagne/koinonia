@@ -13,7 +13,8 @@ import Modal from "@/components/ui/Modal";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopClientOrderView, BookshopSharedCatalogView } from "@/modules/bookshop";
-import { AVAILABILITY_LABEL, ORDER_CANCELLABLE } from "@/modules/bookshop/schemas";
+import BookTitle from "@/components/bookshop/BookTitle";
+import { AVAILABILITY_LABEL, bookFullTitle, ORDER_CANCELLABLE } from "@/modules/bookshop/schemas";
 import { WriteGate } from "../_components/BookshopMode";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 import { OrderStatusChip } from "./OrdersClient";
@@ -168,7 +169,7 @@ function Composer({ suppliers, order, onClose }: { readonly suppliers: Supplier[
   }, [supplierId]);
 
   const byId = useMemo(() => new Map((catalog?.books ?? []).map((b) => [b.id, b])), [catalog]);
-  const options = (catalog?.books ?? []).map((b) => ({ value: b.id, label: `${b.title} — ${euro(b.price)} · ${AVAILABILITY_LABEL[b.availability]}` }));
+  const options = (catalog?.books ?? []).map((b) => ({ value: b.id, label: `${bookFullTitle(b)} — ${euro(b.price)} · ${AVAILABILITY_LABEL[b.availability]}` }));
   const total = bags.reduce((a, b) => a + b.lines.reduce((x, l) => x + (byId.get(l.bookId)?.price ?? 0) * l.quantity, 0), 0);
   const valid = bags.length > 0 && bags.every((b) => b.fullName.trim() && b.lines.length);
   const setBag = (i: number, patch: Partial<Bag>) => setBags((bs) => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
@@ -211,10 +212,10 @@ function Composer({ suppliers, order, onClose }: { readonly suppliers: Supplier[
                   const setQty = (q: number) => setBag(i, { lines: q <= 0 ? bag.lines.filter((x) => x.bookId !== l.bookId) : bag.lines.map((x) => (x.bookId === l.bookId ? { ...x, quantity: q } : x)) });
                   return (
                     <li key={l.bookId} className="flex items-center gap-2 text-sm">
-                      <span className="min-w-0 flex-1 truncate text-ink">{b?.title ?? "Livre retiré du catalogue"}</span>
-                      <IconButton icon={Minus} size="sm" aria-label={`Un de moins : ${b?.title ?? ""}`} onClick={() => setQty(l.quantity - 1)} />
+                      {b ? <BookTitle title={b.title} series={b.series} volume={b.volume} className="flex-1 font-normal" /> : <span className="min-w-0 flex-1 truncate text-ink">Livre retiré du catalogue</span>}
+                      <IconButton icon={Minus} size="sm" aria-label={`Un de moins : ${b ? bookFullTitle(b) : ""}`} onClick={() => setQty(l.quantity - 1)} />
                       <span className="w-6 text-center tabular-nums">{l.quantity}</span>
-                      <IconButton icon={Plus} size="sm" aria-label={`Un de plus : ${b?.title ?? ""}`} onClick={() => setQty(l.quantity + 1)} />
+                      <IconButton icon={Plus} size="sm" aria-label={`Un de plus : ${b ? bookFullTitle(b) : ""}`} onClick={() => setQty(l.quantity + 1)} />
                     </li>
                   );
                 })}

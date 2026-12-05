@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BookOpen, Plus } from "lucide-react";
 import BookCover from "@/components/bookshop/BookCover";
+import BookTitle from "@/components/bookshop/BookTitle";
 import { useStoredView } from "@/components/bookshop/useStoredView";
 import Button from "@/components/ui/Button";
 import DataTable, { type DataTableSort } from "@/components/ui/DataTable";
@@ -12,7 +13,7 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import type { BookshopBookView } from "@/modules/bookshop";
-import { bookCompleteness, COMPLETENESS_GAP_LABEL, COMPLETENESS_GAPS, type CompletenessGap } from "@/modules/bookshop/schemas";
+import { bookCompleteness, bookFullTitle, bookMatches, COMPLETENESS_GAP_LABEL, COMPLETENESS_GAPS, type CompletenessGap } from "@/modules/bookshop/schemas";
 import { euro } from "../_components/useBookshopApi";
 import BookModal from "./BookModal";
 
@@ -31,6 +32,9 @@ const SORTS = [
   { value: "stock", label: "Stock" },
 ];
 const coverSrc = (b: BookshopBookView) => (b.hasCover ? `/api/bookshop/books/${b.id}/cover?v=${encodeURIComponent(b.updatedAt)}` : null);
+
+/** Tomes d'une même série dans l'ordre : « Tome 2 » avant « Tome 10 ». */
+const compareVolume = (a: Row, b: Row) => (a.volume ?? "").localeCompare(b.volume ?? "", "fr", { numeric: true });
 
 function compare(a: Row, b: Row, key: string): number {
   if (key === "price") return a.price - b.price;
@@ -68,21 +72,15 @@ export default function CatalogClient({
   const categories = useMemo(() => [...new Set(books.map((b) => b.category).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "fr")), [books]);
 
   const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const code = needle.replace(/[\s-]/g, "");
     const filtered = all.filter(
       (b) =>
         (state === "all" || (state === "active" && b.active) || (state === "retired" && !b.active) || (state === "packs" && b.isPack && b.active)) &&
         (!category || (category === "—" ? !b.category : b.category === category)) &&
         (!completeness || (completeness === "incomplete" ? b.gaps.length > 0 : completeness === "low" ? b.low : b.gaps.includes(completeness))) &&
-        (!needle ||
-          b.title.toLowerCase().includes(needle) ||
-          (b.author ?? "").toLowerCase().includes(needle) ||
-          (b.publisher ?? "").toLowerCase().includes(needle) ||
-          (b.code ?? "").toLowerCase().includes(code))
+        bookMatches(b, q)
     );
     const dir = sort.dir === "asc" ? 1 : -1;
-    return filtered.sort((a, b) => dir * compare(a, b, sort.key) || compare(a, b, "title"));
+    return filtered.sort((a, b) => dir * compare(a, b, sort.key) || compare(a, b, "title") || compareVolume(a, b));
   }, [all, q, state, category, completeness, sort]);
 
   const filtering = !!(q || category || completeness || state !== "active");
@@ -106,7 +104,7 @@ export default function CatalogClient({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <SearchInput aria-label="Rechercher un livre" placeholder="Titre, auteur, éditeur, ISBN…" value={q} onChange={(e) => setQ(e.target.value)} className="md:flex-1" />
+        <SearchInput aria-label="Rechercher un livre" placeholder="Titre, série, tome, auteur, ISBN…" value={q} onChange={(e) => setQ(e.target.value)} className="md:flex-1" />
         <SegmentedControl<View>
           label="Affichage"
           value={view}
@@ -173,8 +171,8 @@ export default function CatalogClient({
               accessor: (b) => (
                 <span className="flex items-center gap-3">
                   <BookCover src={coverSrc(b)} title={b.title} size="sm" />
-                  <span className="flex flex-col">
-                    <span className="font-semibold text-ink">{b.title}</span>
+                  <span className="flex min-w-0 flex-col">
+                    <BookTitle title={b.title} series={b.series} volume={b.volume} />
                     {b.author && <span className="text-sm text-ink-muted">{b.author}</span>}
                   </span>
                 </span>
@@ -201,10 +199,10 @@ export default function CatalogClient({
                 type="button"
                 onClick={() => setEditing(b)}
                 className="flex w-full flex-col gap-2 rounded-card p-1 text-left transition-colors duration-120 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                aria-label={`${canManage ? "Modifier" : "Voir"} ${b.title}`}
+                aria-label={`${canManage ? "Modifier" : "Voir"} ${bookFullTitle(b)}`}
               >
                 <BookCover src={coverSrc(b)} title={b.title} className="w-full" />
-                <span className="line-clamp-2 font-semibold leading-snug text-ink">{b.title}</span>
+                <BookTitle title={b.title} series={b.series} volume={b.volume} lines={2} />
                 {b.author && <span className="-mt-1 line-clamp-1 text-sm text-ink-muted">{b.author}</span>}
                 <span className="flex flex-wrap items-center gap-1 text-sm">
                   <span className="font-semibold tabular-nums text-ink">{euro(b.price)}</span>

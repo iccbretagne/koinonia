@@ -14,14 +14,17 @@ import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
+import BookTitle from "@/components/bookshop/BookTitle";
 import { useStoredView } from "@/components/bookshop/useStoredView";
-import { booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { bookFullTitle, bookMatches, booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface PosBook {
   id: string;
   code: string | null;
   title: string;
+  series: string | null;
+  volume: string | null;
   author: string | null;
   price: number;
   isPack: boolean;
@@ -42,7 +45,6 @@ const parseAmount = (v: string) => {
 };
 const SEARCH_ID = "bookshop-pos-search";
 const focusSearch = () => document.getElementById(SEARCH_ID)?.focus();
-const normalize = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
 
 interface Props {
   readonly session: BookshopSessionView | null;
@@ -123,10 +125,8 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
 
   const matches = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return [];
-    const code = normalize(q);
-    return books.filter((b) => (b.code ?? "") === code || b.title.toLowerCase().includes(needle) || (b.author ?? "").toLowerCase().includes(needle) || (code.length >= 4 && (b.code ?? "").includes(code))).slice(0, 8);
+    if (!q.trim()) return [];
+    return books.filter((b) => bookMatches(b, q)).slice(0, 8);
   }, [books, q]);
 
   const add = useCallback((bookId: string) => {
@@ -193,8 +193,8 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
           {matches.map((b) => (
             <li key={b.id}>
               <button type="button" onClick={() => add(b.id)} className="flex min-h-11 w-full items-center gap-3 rounded-control p-2 text-left hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus">
-                <span className="flex flex-1 flex-col">
-                  <span className="font-semibold text-ink">{b.title}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <BookTitle title={b.title} series={b.series} volume={b.volume} />
                   <span className="text-sm text-ink-muted">{[b.author, b.code].filter(Boolean).join(" · ")}</span>
                 </span>
                 {b.isPack && <StatusChip tone="info">Pack</StatusChip>}
@@ -254,17 +254,17 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
               return (
                 <li key={l.bookId} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="flex min-w-40 flex-1 flex-col">
-                    <span className="font-semibold text-ink">{b.title}</span>
+                    <BookTitle title={b.title} series={b.series} volume={b.volume} />
                     <span className={`text-sm ${l.quantity > b.stock ? "text-danger" : "text-ink-muted"}`}>
                       {euro(b.price)} · {b.stock} en stock
                     </span>
                   </span>
-                  <IconButton icon={Minus} aria-label={`Un de moins : ${b.title}`} size="sm" onClick={() => (l.quantity > 1 ? set({ quantity: l.quantity - 1 }) : setCart((c) => c.filter((x) => x.bookId !== l.bookId)))} />
+                  <IconButton icon={Minus} aria-label={`Un de moins : ${bookFullTitle(b)}`} size="sm" onClick={() => (l.quantity > 1 ? set({ quantity: l.quantity - 1 }) : setCart((c) => c.filter((x) => x.bookId !== l.bookId)))} />
                   <span className="w-8 text-center tabular-nums text-ink">{l.quantity}</span>
-                  <IconButton icon={Plus} aria-label={`Un de plus : ${b.title}`} size="sm" onClick={() => set({ quantity: l.quantity + 1 })} />
-                  <Input label={`Remise en % pour ${b.title}`} hideLabel placeholder="Remise %" inputMode="numeric" className="w-24" value={l.discountPct ? String(l.discountPct) : ""} onChange={(e) => set({ discountPct: Math.min(100, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)) })} />
+                  <IconButton icon={Plus} aria-label={`Un de plus : ${bookFullTitle(b)}`} size="sm" onClick={() => set({ quantity: l.quantity + 1 })} />
+                  <Input label={`Remise en % pour ${bookFullTitle(b)}`} hideLabel placeholder="Remise %" inputMode="numeric" className="w-24" value={l.discountPct ? String(l.discountPct) : ""} onChange={(e) => set({ discountPct: Math.min(100, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)) })} />
                   <span className="w-20 text-right font-semibold tabular-nums text-ink">{euro(lineCents(b, l) / 100)}</span>
-                  <IconButton icon={Trash2} aria-label={`Retirer ${b.title}`} size="sm" onClick={() => setCart((c) => c.filter((x) => x.bookId !== l.bookId))} />
+                  <IconButton icon={Trash2} aria-label={`Retirer ${bookFullTitle(b)}`} size="sm" onClick={() => setCart((c) => c.filter((x) => x.bookId !== l.bookId))} />
                 </li>
               );
             })}
@@ -490,7 +490,7 @@ function CloseModal({ session, onClose }: { readonly session: BookshopSessionVie
  * Paniers envoyés du téléphone (spec 097, lot 6) : interrogés toutes les 3 s ; « Prendre » les
  * ajoute au panier de la caisse (une seule caisse peut prendre un panier).
  */
-function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: string }>; readonly onTake: (lines: { bookId: string; quantity: number }[]) => void }) {
+function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: string; volume: string | null }>; readonly onTake: (lines: { bookId: string; quantity: number }[]) => void }) {
   const { call, busy } = useBookshopApi();
   const [baskets, setBaskets] = useState<BookshopBasketView[]>([]);
 
@@ -518,7 +518,7 @@ function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: st
       {baskets.map((b) => (
         <li key={b.id} className="flex items-center gap-2 rounded-control bg-info-soft p-2 text-info">
           <Smartphone aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate" title={b.lines.map((l) => byId.get(l.bookId)?.title).filter(Boolean).join(", ")}>
+          <span className="min-w-0 flex-1 truncate" title={b.lines.map((l) => byId.get(l.bookId)).flatMap((x) => (x ? [bookFullTitle(x)] : [])).join(", ")}>
             Panier de {b.by} : {b.count} livre{b.count > 1 ? "s" : ""}
           </span>
           <Button

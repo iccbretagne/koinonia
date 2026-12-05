@@ -206,3 +206,45 @@ test("à portée de main : la recherche mène à la caisse, l'Accueil ouvre les 
   await page.goto("/ressources/librairie/stock?onglet=ajustements");
   await expect(page.getByRole("tab", { name: /Ajustements/ })).toHaveAttribute("aria-selected", "true");
 });
+
+/**
+ * Série et tome (lot 8e) : deux tomes d'une série au titre long se distinguent sur téléphone
+ * (le titre se coupe, jamais la pastille du tome), et le scanner les trouve par la série et le
+ * tome, sans code-barres. Écrit dans la base jetable : un seul projet le joue, à 390 px.
+ */
+test("série et tome : visibles sur téléphone, trouvés au scanner sans code-barres", async ({ asRole, browser }, info) => {
+  test.skip(info.project.name !== "desktop");
+  const page = await asRole("admin");
+  const series = `Saga e2e ${Date.now()}`;
+  const title = "Un titre volontairement très long pour être coupé sur un écran de téléphone";
+  for (const volume of ["1", "Tome 2"]) {
+    const res = await page.request.post("/api/bookshop/books", {
+      data: { code: null, title, series, volume, author: "Auteur fictif", publisher: null, category: "Série e2e", description: null, price: 9, minStock: 0, isPack: false },
+    });
+    expect(res.status()).toBe(201);
+    expect(((await res.json()) as { volume: string }).volume).toBe(volume === "1" ? "1" : "2");
+  }
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", storageState: await page.context().storageState() });
+  const phone = await mobile.newPage();
+  await phone.goto("/ressources/librairie/scanner");
+  await phone.getByLabel("Ou chercher : code, titre ou série").fill(`${series} tome 2`);
+  const found = phone.getByRole("list", { name: "Livres trouvés" });
+  await expect(found.getByRole("button")).toHaveCount(1);
+  await expect(found.getByText("Tome 2", { exact: true })).toBeVisible();
+  await scan(phone, "mobile/librairie/scanner-recherche");
+  await noHorizontalScroll(phone, "librairie/scanner-recherche");
+  await found.getByRole("button").click();
+  // Choisi comme s'il était scanné : il rejoint le panier.
+  const basket = phone.getByRole("region", { name: "Panier" });
+  await expect(basket.getByText("Tome 2", { exact: true })).toBeVisible();
+  await expect(basket.getByRole("button", { name: `Retirer ${title} — Tome 2` })).toBeVisible();
+
+  // Catalogue sur téléphone : les deux tomes se lisent sans la couverture.
+  await phone.goto("/ressources/librairie/catalogue");
+  await phone.getByRole("searchbox", { name: "Rechercher un livre" }).fill(series);
+  await expect(phone.getByText("Tome 1", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(phone.getByText("Tome 2", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await noHorizontalScroll(phone, "librairie/catalogue-tomes");
+  await mobile.close();
+});

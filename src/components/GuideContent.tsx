@@ -382,7 +382,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Catalogue de la librairie",
-    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, thème, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), thème et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
+    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Les champs « Série » et « Tome » (un numéro, ou une édition comme « AT+NT ») font apparaître le tome dans une pastille à côté du titre, partout dans la librairie et sur la vitrine, et la recherche trouve « Tome 2 » ou le nom de la série. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, thème, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), thème et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
     category: "Librairie",
     screenshotTitle: "Catalogue de la librairie",
     screenshotFile: "guide-librairie-catalogue.png",
@@ -450,7 +450,7 @@ const FEATURES: Feature[] = [
 
   {
     name: "Scanner de la librairie",
-    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres (ou saisissez-le). Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
+    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres. Un livre sans code-barres se cherche dans le même champ par son titre, sa série, son tome (« Tome 2 ») ou son auteur : touchez-le dans la liste, comme s'il était scanné. Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
     category: "Librairie",
     screenshotTitle: "Scanner de la librairie",
     screenshotFile: "guide-librairie-scanner.png",

@@ -245,3 +245,17 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L8d-4** Recherche : `NavSpace.searchPages`, `visibleBookshopScreens`, entrée de
       navigation ; tests
 - [x] **L8d-5** e2e, CLAUDE.md, guide ; typecheck, lint, lint:boundaries, test
+
+## Lot 8e — Série et tome, recherche par titre au scanner (2026-12-05)
+
+- [x] **L8e-1** Schéma `series`/`volume` + migration (reprise des données d'eLib) ; reprise eLib
+      (`map.ts`, `apply.ts`) ; tests
+- [x] **L8e-2** `bookVolumeLabel`, `bookFullTitle`, `bookMatches`, `bookInput` (`schemas.ts`) ;
+      services qui lisent les livres ; contrats + `npm run openapi` ; tests
+- [x] **L8e-3** [P] `BookTitle` ; fiche du livre (`BookModal`) ; catalogue
+- [x] **L8e-4** [P] Caisse, stock, réservations, commandes, vitrine : `BookTitle`/`bookMatches`
+- [x] **L8e-5** [P] Scanner : recherche par titre, série ou auteur
+- [x] **L8e-6** Textes : ventes, statistiques, export, emails (`bookFullTitle`)
+- [x] **L8e-7** e2e (scanner par titre, tome sur téléphone), CLAUDE.md, guide, assistant ;
+      typecheck, lint, lint:boundaries, test
+

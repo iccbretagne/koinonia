@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { parisDateTime, parisParts } from "@/lib/paris-time";
 import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
-import type { RefundInput, SaleInput, SessionCloseInput, SessionOpenInput } from "../schemas";
+import { bookFullTitle, type RefundInput, type SaleInput, type SessionCloseInput, type SessionOpenInput } from "../schemas";
 import { allocateLine, allocateRefund, fromCents, InsufficientStock, lineTotalCents, toCents, type Allocation, type OriginStock } from "./allocation";
 import { stockLevels } from "./stock";
 import type { StockActor } from "./stock";
@@ -187,7 +187,7 @@ const saleSelect = {
   createdAt: true,
   seller: { select: { name: true } },
   sellerName: true,
-  lines: { select: { id: true, bookId: true, quantity: true, unitPrice: true, discountPct: true, total: true, refundOfLineId: true, book: { select: { title: true, isPack: true } } } },
+  lines: { select: { id: true, bookId: true, quantity: true, unitPrice: true, discountPct: true, total: true, refundOfLineId: true, book: { select: { title: true, volume: true, isPack: true } } } },
   payments: { select: { method: true, amount: true } },
 } as const;
 type SaleRow = Prisma.BookshopSaleGetPayload<{ select: typeof saleSelect }>;
@@ -209,7 +209,7 @@ function serializeSale(s: SaleRow, refunded: Map<string, number> = new Map()) {
     lines: s.lines.map((l) => ({
       id: l.id,
       bookId: l.bookId,
-      title: l.book.title,
+      title: bookFullTitle(l.book),
       isPack: l.book.isPack,
       quantity: l.quantity,
       unitPrice: n(l.unitPrice),
@@ -349,14 +349,14 @@ async function prepareLines(churchId: string, input: { bookId: string; quantity:
   const ids = [...new Set(input.map((l) => l.bookId))];
   const books = await prisma.bookshopBook.findMany({
     where: { id: { in: ids }, churchId },
-    select: { id: true, title: true, price: true, isPack: true, active: true, packItems: { select: { bookId: true, quantity: true, book: { select: { price: true } } } } },
+    select: { id: true, title: true, volume: true, price: true, isPack: true, active: true, packItems: { select: { bookId: true, quantity: true, book: { select: { price: true } } } } },
   });
   const byId = new Map(books.map((b) => [b.id, b]));
   const lines = input.map((l) => {
     const b = byId.get(l.bookId);
     if (!b) throw new ApiError(400, "Livre introuvable dans le catalogue");
-    if (!b.active) throw new ApiError(409, `« ${b.title} » est retiré du catalogue`);
-    if (b.isPack && !b.packItems.length) throw new ApiError(409, `Le pack « ${b.title} » n'a pas de composition`);
+    if (!b.active) throw new ApiError(409, `« ${bookFullTitle(b)} » est retiré du catalogue`);
+    if (b.isPack && !b.packItems.length) throw new ApiError(409, `Le pack « ${bookFullTitle(b)} » n'a pas de composition`);
     const components = b.isPack
       ? b.packItems.map((i) => ({ bookId: i.bookId, perUnit: i.quantity, weight: toCents(n(i.book.price)) * i.quantity }))
       : [{ bookId: b.id, perUnit: 1, weight: 1 }];
@@ -386,7 +386,8 @@ async function writeSale(
       return allocs;
     } catch (e) {
       if (e instanceof InsufficientStock) {
-        const title = books.find((b) => b.id === e.bookId)?.title ?? l.book.title;
+        const found = books.find((b) => b.id === e.bookId);
+        const title = found ? bookFullTitle(found) : l.book.title;
         throw new ApiError(409, `Stock insuffisant : « ${title} » (${Math.max(0, e.available)} en stock)`);
       }
       throw e;

@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { readonly searchParams: Pr
       <ReservationsClient
         reservations={reservations}
         status={status ?? null}
-        books={books.map((b) => ({ id: b.id, title: b.title, author: b.author, code: b.code }))}
+        books={books.map((b) => ({ id: b.id, title: b.title, series: b.series, volume: b.volume, author: b.author, code: b.code }))}
         storefront={settings && church?.slug ? { ...settings, path: `/librairie/${church.slug}` } : null}
       />
     </div>

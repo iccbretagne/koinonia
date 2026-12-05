@@ -15,7 +15,14 @@ export default async function Page() {
       <ScannerClient
         books={books.map((b) => {
           const s = stockOf.get(b.id);
-          return { id: b.id, code: b.code, title: b.title, author: b.author, price: b.price, isPack: b.isPack, stock: s?.total ?? 0, byOrigin: s?.byOrigin ?? [] };
+          return {
+            id: b.id,
+            code: b.code,
+            title: b.title,
+            series: b.series,
+            volume: b.volume,
+            cover: b.hasCover ? `/api/bookshop/books/${b.id}/cover?v=${encodeURIComponent(b.updatedAt)}` : null,
+            author: b.author, price: b.price, isPack: b.isPack, stock: s?.total ?? 0, byOrigin: s?.byOrigin ?? [] };
         })}
         origins={origins.map((o) => ({ id: o.id, name: o.name }))}
       />

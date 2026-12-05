@@ -5229,6 +5229,9 @@ model BookshopBook {
   code        String?  @db.VarChar(32)
   title       String   @db.VarChar(255)
   subtitle    String?  @db.VarChar(255)
+  /// Série (lot 8e) et tome : un numéro (« Tome 2 ») ou une édition (« AT+NT », « Junior »).
+  series      String?  @db.VarChar(120)
+  volume      String?  @db.VarChar(20)
   author      String?  @db.VarChar(255)
   publisher   String?  @db.VarChar(120)
   category    String?  @db.VarChar(60)

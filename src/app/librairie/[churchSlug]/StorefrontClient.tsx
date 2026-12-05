@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { BookOpen, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import BookCover from "@/components/bookshop/BookCover";
+import BookTitle from "@/components/bookshop/BookTitle";
 import { useStoredView } from "@/components/bookshop/useStoredView";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Checkbox, EmptyState, FilterChip, IconButton, Input, Modal, SearchInput, SegmentedControl, StatusChip, Switch, Textarea } from "@/components/ui";
 import type { BookshopStorefrontView } from "@/modules/bookshop";
+import { bookFullTitle, bookMatches } from "@/modules/bookshop/schemas";
 
 type Book = BookshopStorefrontView["books"][number];
 type View = "grid" | "list";
@@ -39,13 +41,11 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const categories = useMemo(() => [...new Set(books.map((b) => b.category).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, "fr")), [books]);
   const shown = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    const code = n.replace(/[\s-]/g, "");
     return books.filter(
       (b) =>
         (!category || b.category === category) &&
         (!onlyAvailable || b.available) &&
-        (!n || b.title.toLowerCase().includes(n) || (b.author ?? "").toLowerCase().includes(n) || (b.publisher ?? "").toLowerCase().includes(n) || (!!code && (b.code ?? "").toLowerCase().includes(code)))
+        bookMatches(b, q)
     );
   }, [books, q, category, onlyAvailable]);
 
@@ -66,7 +66,7 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
 
   const addButton = (b: Book, className = "") =>
     preview ? null : (
-      <Button variant="secondary" size="sm" className={className} onClick={() => add(b.id)} disabled={count >= MAX_BOOKS} aria-label={`Ajouter « ${b.title} » à ma réservation`}>
+      <Button variant="secondary" size="sm" className={className} onClick={() => add(b.id)} disabled={count >= MAX_BOOKS} aria-label={`Ajouter « ${bookFullTitle(b)} » à ma réservation`}>
         <Plus aria-hidden="true" className="size-4" /> {inCart(b.id) ? `Ajouté (${inCart(b.id)})` : "Réserver"}
       </Button>
     );
@@ -131,7 +131,7 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
               <li key={b.id} className="flex flex-col gap-2">
                 <button type="button" onClick={() => setOpened(b)} className="group flex flex-col gap-2 rounded-card text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   <BookCover src={coverSrc(b)} title={b.title} className="w-full transition-transform duration-120 group-hover:-translate-y-0.5" />
-                  <span className="line-clamp-2 font-semibold leading-snug text-ink group-hover:underline">{b.title}</span>
+                  <BookTitle title={b.title} series={b.series} volume={b.volume} lines={2} className="group-hover:underline" />
                   {b.author && <span className="-mt-1 line-clamp-1 text-sm text-ink-muted">{b.author}</span>}
                 </button>
                 <span className="flex flex-wrap items-center gap-2">
@@ -149,7 +149,7 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
                 <button type="button" onClick={() => setOpened(b)} className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
                   <BookCover src={coverSrc(b)} title={b.title} size="sm" />
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold text-ink">{b.title}</span>
+                    <BookTitle title={b.title} series={b.series} volume={b.volume} />
                     <span className="truncate text-sm text-ink-muted">{[b.author, b.category].filter(Boolean).join(" · ")}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="font-semibold tabular-nums text-ink">{euro(b.price)}</span>
@@ -192,11 +192,12 @@ export default function StorefrontClient({ preview = false, churchSlug, churchNa
       )}
 
       {opened && (
-        <Modal open onClose={() => setOpened(null)} title={opened.title} size="lg" mobileLayout="sheet">
+        <Modal open onClose={() => setOpened(null)} title={bookFullTitle(opened)} size="lg" mobileLayout="sheet">
           <div className="flex flex-col gap-4 sm:flex-row">
             <BookCover src={coverSrc(opened)} title={opened.title} size="lg" className="w-32 self-center sm:w-40 sm:self-start" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               {opened.subtitle && <p className="text-ink-muted">{opened.subtitle}</p>}
+              {opened.series && <p className="text-sm text-ink-muted">Série : {opened.series}</p>}
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 {opened.author && (
                   <>
@@ -312,11 +313,11 @@ function ReservationPanel({
           <ul className="flex flex-col gap-2">
             {cart.map((l) => (
               <li key={l.bookId} className="flex items-center gap-1">
-                <span className="min-w-0 flex-1 text-sm text-ink">{byId.get(l.bookId)?.title}</span>
-                <IconButton icon={Minus} size="sm" aria-label={`Un exemplaire de moins de « ${byId.get(l.bookId)?.title} »`} onClick={() => setCart((c) => c.map((x) => (x.bookId === l.bookId ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))} />
+                <span className="min-w-0 flex-1 text-sm text-ink">{byId.has(l.bookId) && bookFullTitle(byId.get(l.bookId)!)}</span>
+                <IconButton icon={Minus} size="sm" aria-label={`Un exemplaire de moins de « ${byId.has(l.bookId) ? bookFullTitle(byId.get(l.bookId)!) : ""} »`} onClick={() => setCart((c) => c.map((x) => (x.bookId === l.bookId ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))} />
                 <span className="w-6 text-center tabular-nums">{l.quantity}</span>
-                <IconButton icon={Plus} size="sm" aria-label={`Un exemplaire de plus de « ${byId.get(l.bookId)?.title} »`} disabled={count >= MAX_BOOKS} onClick={() => add(l.bookId)} />
-                <IconButton icon={Trash2} size="sm" aria-label={`Retirer « ${byId.get(l.bookId)?.title} »`} onClick={() => setCart((c) => c.filter((x) => x.bookId !== l.bookId))} />
+                <IconButton icon={Plus} size="sm" aria-label={`Un exemplaire de plus de « ${byId.has(l.bookId) ? bookFullTitle(byId.get(l.bookId)!) : ""} »`} disabled={count >= MAX_BOOKS} onClick={() => add(l.bookId)} />
+                <IconButton icon={Trash2} size="sm" aria-label={`Retirer « ${byId.has(l.bookId) ? bookFullTitle(byId.get(l.bookId)!) : ""} »`} onClick={() => setCart((c) => c.filter((x) => x.bookId !== l.bookId))} />
               </li>
             ))}
           </ul>
