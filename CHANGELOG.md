@@ -4,6 +4,18 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [v1.52.0] - 2026-12-05
+
+### Ajouté
+
+- Librairie : série et tome d'un livre (champs « Série » et « Tome » de la fiche). Le tome reste visible dans une pastille à côté du titre sur tous les écrans, téléphone compris (caisse, scanner, catalogue, stock, réservations, commandes, vitrine), la série s'affiche en dessous, et les textes (ventes, statistiques, exports, emails) écrivent « Titre — Tome N ». Les livres repris d'eLib sont séparés à la migration. (Spec 097, lot 8e, PR #842.)
+- Librairie : le scanner cherche aussi par titre, série, tome ou auteur, pour les livres sans code-barres ; toucher un résultat équivaut à le scanner. (Spec 097, lot 8e, PR #842.)
+
+### Modifié
+
+- Librairie : une seule recherche pour tous les écrans (sans accents, « tome 2 » vise exactement ce tome). (PR #842.)
+- Déploiement : l'en-tête `Permissions-Policy` du proxy doit autoriser `camera=(self)` pour le scanner (`docs/deploiement/serveur.md`). (PR #842.)
+
 ## [v1.51.0] - 2026-12-05
 
 ### Ajouté
