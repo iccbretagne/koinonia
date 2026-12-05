@@ -259,7 +259,7 @@ export async function listAdjustments(churchId: string, { status, take = 200 }: 
  * devenir négatif. Renvoie les quantités avant application.
  */
 async function assertNotNegative(tx: Prisma.TransactionClient, churchId: string, changes: { bookId: string; originId: string; delta: number }[]) {
-  const bookIds = [...new Set(changes.map((c) => c.bookId))].sort();
+  const bookIds = [...new Set(changes.map((c) => c.bookId))].sort((x, y) => x.localeCompare(y));
   for (const id of bookIds) await tx.$queryRaw`SELECT id FROM bookshop_books WHERE id = ${id} FOR UPDATE`;
   const levels = await stockLevels(churchId, bookIds, tx);
   const totals = new Map<string, number>();
@@ -324,7 +324,7 @@ export async function applyInventory(churchId: string, input: InventoryInput, ac
   if (origins.length !== originIds.length) throw new ApiError(400, "Origine introuvable");
   const status = actor.manage ? "APPLIED" : "PENDING";
   const created = await prisma.$transaction(async (tx) => {
-    for (const id of [...bookIds].sort()) await tx.$queryRaw`SELECT id FROM bookshop_books WHERE id = ${id} FOR UPDATE`;
+    for (const id of [...bookIds].sort((x, y) => x.localeCompare(y))) await tx.$queryRaw`SELECT id FROM bookshop_books WHERE id = ${id} FOR UPDATE`;
     const levels = await stockLevels(churchId, bookIds, tx);
     const changes = input.counts.map((c) => ({ ...c, delta: c.counted - (levels.get(key(c.bookId, c.originId)) ?? 0) })).filter((c) => c.delta !== 0);
     if (changes.length) {

@@ -38,7 +38,7 @@ const cents = (v: number) => Math.round(v * 100);
 const lineCents = (b: PosBook, l: CartLine) => Math.round((cents(b.price) * l.quantity * (100 - l.discountPct)) / 100);
 const parseAmount = (v: string) => {
   const n = Number(v.replace(",", ".").replace(/\s/g, ""));
-  return Number.isFinite(n) ? n : NaN;
+  return Number.isFinite(n) ? n : Number.NaN;
 };
 const SEARCH_ID = "bookshop-pos-search";
 const focusSearch = () => document.getElementById(SEARCH_ID)?.focus();

@@ -45,7 +45,7 @@ function check13(twelve: string): string {
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 const stripHtml = (v: unknown): string | null => {
   const s = str(v);
-  return s ? s.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 5000) || null : null;
+  return s ? s.replace(/<[^<>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 5000) || null : null;
 };
 const https = (v: unknown): string | null => {
   const s = str(v);

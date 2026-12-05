@@ -366,7 +366,7 @@ export function compareFigures(source: Figures, target: Figures, anomalies: Anom
   const differences: string[] = [];
   const eur = (c: number) => `${(c / 100).toFixed(2)} €`;
   const diffMap = (label: string, a: Map<string, number>, b: Map<string, number>, fmt: (k: string) => string, unit: (v: number) => string) => {
-    for (const k of [...new Set([...a.keys(), ...b.keys()])].sort()) {
+    for (const k of [...new Set([...a.keys(), ...b.keys()])].sort((x, y) => x.localeCompare(y))) {
       const x = a.get(k) ?? 0;
       const y = b.get(k) ?? 0;
       if (x !== y) differences.push(`${label} ${fmt(k)} : eLib ${unit(x)}, Koinonia ${unit(y)}`);

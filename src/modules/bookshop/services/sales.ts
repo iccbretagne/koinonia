@@ -331,7 +331,7 @@ async function originStock(tx: Prisma.TransactionClient, churchId: string, bookI
 }
 
 async function lockBooks(tx: Prisma.TransactionClient, ids: string[]) {
-  for (const id of [...new Set(ids)].sort()) await tx.$queryRaw`SELECT id FROM bookshop_books WHERE id = ${id} FOR UPDATE`;
+  for (const id of [...new Set(ids)].sort((x, y) => x.localeCompare(y))) await tx.$queryRaw`SELECT id FROM bookshop_books WHERE id = ${id} FOR UPDATE`;
 }
 
 const allocationData = (churchId: string, a: Allocation) => ({

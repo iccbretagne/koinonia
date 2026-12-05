@@ -155,7 +155,7 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
   const originId = ((await origin.json()) as { id: string }).id;
   const label = `Lot d'essai ${stamp}`;
   const batch = await page.request.post("/api/bookshop/receipt-batches", {
-    data: { originId, date: "2026-11-05", label, externalRef: "PIECE-E2E", externalUrl: "https://example.org/piece", note: null, lines: [{ bookId: a, quantity: 2 }, { bookId: b, quantity: 8, unitCost: 4 }] },
+    data: { originId, date: "2026-11-05", label, externalRef: `PIECE-${stamp}`, externalUrl: "https://example.org/piece", note: null, lines: [{ bookId: a, quantity: 2 }, { bookId: b, quantity: 8, unitCost: 4 }] },
   });
   expect(batch.status()).toBe(201);
 
@@ -163,7 +163,7 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
   await page.getByRole("tab", { name: "Réceptions" }).click();
   // DataTable rend la carte (téléphone) et le tableau (ordinateur) : seul le visible compte.
   await expect(page.getByText(label).filter({ visible: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "PIECE-E2E" }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: `PIECE-${stamp}` }).filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: "Nouveau lot" }).click();
   await expect(page.getByRole("dialog", { name: "Nouveau lot de réception" })).toBeVisible();
   await scan(page, "desktop/librairie/nouveau-lot");

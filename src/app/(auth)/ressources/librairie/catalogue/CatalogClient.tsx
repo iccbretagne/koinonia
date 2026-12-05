@@ -37,7 +37,7 @@ function compare(a: Row, b: Row, key: string): number {
   if (key === "stock") return a.stock - b.stock;
   const pick = (r: Row) => (key === "author" ? r.author : key === "category" ? r.category : r.title) ?? "";
   // Les fiches sans valeur se rangent en fin de liste, quel que soit le sens.
-  if (!pick(a) !== !pick(b)) return pick(a) ? -1 : 1;
+  if (Boolean(pick(a)) !== Boolean(pick(b))) return pick(a) ? -1 : 1;
   return pick(a).localeCompare(pick(b), "fr", { sensitivity: "base" });
 }
 
