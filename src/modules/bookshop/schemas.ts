@@ -6,6 +6,13 @@ import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, B
  * écrans. Les montants se saisissent en euros (deux décimales au plus).
  */
 
+/** Retire les « / » finaux d'une adresse (sans expression régulière : aucun retour arrière). */
+function trimTrailingSlashes(v: string): string {
+  let end = v.length;
+  while (end > 0 && v[end - 1] === "/") end--;
+  return v.slice(0, end);
+}
+
 export const ORIGIN_KINDS = ["OWN", "CONSIGNMENT"] as const satisfies readonly BookshopOriginKind[];
 export const ORIGIN_KIND_LABEL: Record<BookshopOriginKind, string> = {
   OWN: "Fonds propre",
@@ -185,7 +192,7 @@ export const publisherSiteInputSchema = z.object({
     .url()
     .max(255)
     .refine((v) => v.startsWith("https://"), "Adresse en https uniquement")
-    .transform((v) => v.replace(/\/+$/, "")),
+    .transform(trimTrailingSlashes),
   active: z.boolean().default(true),
 });
 export const publisherSiteUpdateSchema = publisherSiteInputSchema.partial();

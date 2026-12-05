@@ -121,11 +121,13 @@ const JSON_DOC: Expected = {
   tooBig: "Réponse trop lourde",
 };
 
+const JSON_LIMITS = { maxBytes: 1024 * 1024, timeoutMs: 5_000 } as const;
+
 /**
  * Même garde, pour lire une réponse JSON d'un service tiers (fiches de livres, spec 097) dont
  * l'adresse peut venir d'une saisie. Renvoie le document analysé ; JSON illisible : 400.
  */
-export async function safeFetchJson(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = { maxBytes: 1024 * 1024, timeoutMs: 5_000 }): Promise<unknown> {
+export async function safeFetchJson(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = JSON_LIMITS): Promise<unknown> {
   const body = await safeFetch(rawUrl, JSON_DOC, deps, limits);
   try {
     return JSON.parse(body.toString("utf8"));

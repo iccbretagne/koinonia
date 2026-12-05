@@ -114,8 +114,7 @@ export async function treasuryOverview(churchId: string, { days = 60, now = new 
   }
   const syncBy = new Map(syncs.map((s) => [day(s.date), { externalRef: s.externalRef, externalUrl: s.externalUrl, note: s.note }]));
   const daysOut = [...new Set([...dayMap.keys(), ...syncBy.keys()])]
-    .sort()
-    .reverse()
+    .sort((x, y) => y.localeCompare(x))
     .map((d) => {
       const r = dayMap.get(d) ?? { date: d, count: 0, revenue: 0, byMethod: {} };
       return {
