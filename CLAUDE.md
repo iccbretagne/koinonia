@@ -715,6 +715,13 @@ renommé spec 052) :
   « Catégorie » s'affiche **Thème** (champ `category` inchangé ; reprise : « Standard »/« Pack »
   vidés, `bookTheme`). Vitrine : « Plus que N » quand `0 < stock ≤ minStock` (`fewLeftOf`), jamais
   la quantité au-dessus
+- Lot 8d (accès) : carte **« Librairie » sur l'Accueil** (`BookshopHomeCard`,
+  `bookshopHomeSummary`) — caisse pour l'équipe (`sell` + `team` ; un Admin hors équipe ne la
+  voit qu'ouverte), puis réservations `PENDING` (`sell`), commandes à préparer, ajustements à
+  relire et journées à valider (`manage`), chaque compte lu sous la capacité de son écran ; rien à
+  montrer ⇒ pas de carte. Raccourci d'équipe `bookshop` (`home-shortcuts.ts`). Recherche ⌘K :
+  `NavSpace.searchPages` (trouvées, jamais au menu) remplies par `visibleBookshopScreens`
+  (`BOOKSHOP_SCREENS` filtrés), seulement si « Librairie » est au menu. Stock : `?onglet=ajustements`
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

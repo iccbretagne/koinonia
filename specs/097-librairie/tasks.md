@@ -236,3 +236,12 @@ Vérification : typecheck, lint, lint:boundaries, test, openapi ; PR → `feat/l
 - [x] **L8c-8** Vitrine : `fewLeft` et « Plus que N » ; test
 - [x] **L8c-9** e2e, captures (ordinateur, téléphone), CLAUDE.md ; typecheck, lint,
       lint:boundaries, test
+
+## Lot 8d — La librairie à portée de main (2026-12-05)
+
+- [x] **L8d-1** Service `bookshopHomeSummary` (index) ; tests
+- [x] **L8d-2** Carte `BookshopHomeCard` sur l'Accueil (Suspense, mode reprise)
+- [x] **L8d-3** Raccourci d'équipe `bookshop` (`home-shortcuts.ts`, `home-teams.ts`) ; tests
+- [x] **L8d-4** Recherche : `NavSpace.searchPages`, `visibleBookshopScreens`, entrée de
+      navigation ; tests
+- [x] **L8d-5** e2e, CLAUDE.md, guide ; typecheck, lint, lint:boundaries, test

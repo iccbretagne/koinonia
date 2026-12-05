@@ -183,6 +183,17 @@ describe("homeShortcuts : cumul, équipes, files, modules", () => {
     expect(audio).toMatchObject({ href: paths.audio.production(), label: "Audio · Production" });
   });
 
+  it("équipe Librairie (spec 097, lot 8d) : « Librairie », seulement si la navigation la montre", () => {
+    const nav = navFor(["STAR"], {});
+    const withBookshop = buildSpaces({ ...nav, hasBookshop: true });
+    const list = homeShortcuts({ spaces: withBookshop, actions: [], bottomBar: [], roles: ["STAR"], teams: { bookshop: true } });
+    expect(list.find((s) => s.key === "bookshop")).toMatchObject({ href: paths.bookshop(), label: "Librairie" });
+    const without = homeShortcuts({ spaces: buildSpaces(nav), actions: [], bottomBar: [], roles: ["STAR"], teams: { bookshop: true } });
+    expect(keys(without)).not.toContain("bookshop");
+    const notTeam = homeShortcuts({ spaces: withBookshop, actions: [], bottomBar: [], roles: ["STAR"], teams: {} });
+    expect(keys(notTeam)).not.toContain("bookshop");
+  });
+
   it("équipe sans son écran dans la navigation : aucun raccourci", () => {
     // Audio · Production exige l'espace Audio ; sans module audio actif, rien.
     const nav = navFor(["STAR"], { capture: true });

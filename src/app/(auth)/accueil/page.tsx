@@ -23,6 +23,7 @@ import PastoralDashboard from "./PastoralDashboard";
 import { cookies } from "next/headers";
 import { isPastoralView } from "@/lib/view-mode";
 import TodoBlock, { loadTodoQueues } from "./TodoBlock";
+import BookshopHomeCard from "./BookshopHomeCard";
 import HomeShortcuts from "./HomeShortcuts";
 import { loadHomeTeams } from "./home-teams";
 import { bottomDestinations, buildSpaces, paletteActions } from "@/lib/navigation";
@@ -51,6 +52,8 @@ import { paths } from "@/lib/paths";
  * - Questionnaires à remplir : `listMyOpenAssignments`, affectations non soumises des campagnes
  *   ouvertes de l'église courante dont le compte est répondant (comme `/collectes`) ; rien si aucune.
  *
+ * - Librairie (spec 097, lot 8d) : `BookshopHomeCard`, état de la caisse et actions en attente,
+ *   chaque compte sous la capacité de son écran (`bookshopHomeSummary`).
  * - À traiter (spec 092) : `TodoBlock`, les files de travail de la personne, chacune avec le compte
  *   et la garde de son écran ; rendu en différé (`Suspense`), le reste de l'Accueil n'attend pas.
  *
@@ -502,6 +505,11 @@ export default async function TodayPage() {
         <div className="flex min-w-0 flex-col gap-6">
           <Suspense fallback={<SkeletonList rows={2} label="Chargement des éléments à traiter…" />}>
             <TodoBlock session={session} churchId={churchId} queues={todoQueues} />
+          </Suspense>
+
+          {/* Librairie (spec 097, lot 8d) : caisse et actions en attente, sans retarder le reste. */}
+          <Suspense fallback={null}>
+            <BookshopHomeCard session={session} churchId={churchId} />
           </Suspense>
 
           {questionnaires.length > 0 && <QuestionnairesSection questionnaires={questionnaires} />}

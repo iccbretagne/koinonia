@@ -187,3 +187,22 @@ test("réceptions : un lot de deux livres, son détail, et « Plus que N » en v
   await expect(page.getByText("Plus que 2 exemplaires").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("Disponible", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
+
+test("à portée de main : la recherche mène à la caisse, l'Accueil ouvre les ajustements (lot 8d)", async ({ asRole }, info) => {
+  const page = await asRole("admin");
+  await page.goto("/accueil");
+  const opener =
+    info.project.name === "mobile"
+      ? page.getByRole("button", { name: "Rechercher", exact: true })
+      : page.getByRole("button", { name: /Rechercher/ }).first();
+  await opener.click();
+  await page.getByRole("combobox", { name: /Rechercher une page/ }).fill("caisse");
+  const hit = page.getByRole("option", { name: /Caisse.*Ressources · Librairie/ });
+  await expect(hit).toBeVisible();
+  await hit.click();
+  await expect(page).toHaveURL(/\/ressources\/librairie\/caisse$/);
+
+  // Lien « Ajustements à relire » de la carte : l'onglet s'ouvre directement.
+  await page.goto("/ressources/librairie/stock?onglet=ajustements");
+  await expect(page.getByRole("tab", { name: /Ajustements/ })).toHaveAttribute("aria-selected", "true");
+});

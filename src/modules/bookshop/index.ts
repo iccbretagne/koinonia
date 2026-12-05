@@ -56,3 +56,4 @@ export * from "./services/baskets";
 export * from "./services/shares";
 export * from "./services/orders";
 export * from "./services/import-mode";
+export { bookshopHomeSummary, isBookshopHomeEmpty, type BookshopHomeSummary } from "./services/home";

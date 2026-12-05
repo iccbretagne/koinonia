@@ -85,6 +85,24 @@ export async function isBookshopVisible(session: Session, churchId: string | nul
 }
 
 /**
+ * Écrans de la librairie ouverts à ce compte (lot 8d, recherche ⌘K) : même table que l'accueil
+ * à cartes et les gardes. Vide sans module, sans église ou en cas d'erreur.
+ */
+export async function visibleBookshopScreens(
+  session: Session,
+  churchId: string | null | undefined
+): Promise<{ href: string; label: string }[]> {
+  if (!churchId) return [];
+  const { registry } = await import("@/lib/registry");
+  if (!registry.has("bookshop")) return [];
+  const access = await getBookshopAccess(session, churchId).catch(() => null);
+  if (!access || !hasBookshopAccess(access)) return [];
+  return Object.values(BOOKSHOP_SCREENS)
+    .filter((s) => s.can(access))
+    .map((s) => ({ href: s.href(), label: s.title }));
+}
+
+/**
  * Garde d'une page de la librairie, dans l'église courante. Sans droit — ou sans église —
  * l'adresse répond comme inexistante (`notFound`), sans révéler qu'il y a une librairie.
  * `screen` absent : accueil, ouvert dès qu'une capacité existe.

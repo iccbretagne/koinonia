@@ -22,6 +22,48 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/caisse",
+      "label": "Caisse",
+    },
+    {
+      "href": "/ressources/librairie/scanner",
+      "label": "Scanner",
+    },
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/reservations",
+      "label": "Réservations",
+    },
+    {
+      "href": "/ressources/librairie/commandes",
+      "label": "Commandes",
+    },
+    {
+      "href": "/ressources/librairie/tresorerie",
+      "label": "Trésorerie",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+    {
+      "href": "/ressources/librairie/parametres",
+      "label": "Paramètres",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -216,6 +258,48 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/caisse",
+      "label": "Caisse",
+    },
+    {
+      "href": "/ressources/librairie/scanner",
+      "label": "Scanner",
+    },
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/reservations",
+      "label": "Réservations",
+    },
+    {
+      "href": "/ressources/librairie/commandes",
+      "label": "Commandes",
+    },
+    {
+      "href": "/ressources/librairie/tresorerie",
+      "label": "Trésorerie",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+    {
+      "href": "/ressources/librairie/parametres",
+      "label": "Paramètres",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -410,6 +494,48 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/caisse",
+      "label": "Caisse",
+    },
+    {
+      "href": "/ressources/librairie/scanner",
+      "label": "Scanner",
+    },
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/reservations",
+      "label": "Réservations",
+    },
+    {
+      "href": "/ressources/librairie/commandes",
+      "label": "Commandes",
+    },
+    {
+      "href": "/ressources/librairie/tresorerie",
+      "label": "Trésorerie",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+    {
+      "href": "/ressources/librairie/parametres",
+      "label": "Paramètres",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -587,6 +713,28 @@ exports[`AuthLayout — props de navigation > Comptable 1`] = `
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/tresorerie",
+      "label": "Trésorerie",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -668,6 +816,7 @@ exports[`AuthLayout — props de navigation > Ministre 1`] = `
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -771,6 +920,7 @@ exports[`AuthLayout — props de navigation > Pasteur seul (profil pastoral, vue
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -842,6 +992,7 @@ exports[`AuthLayout — props de navigation > Resp. département Communication, 
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -930,6 +1081,7 @@ exports[`AuthLayout — props de navigation > Resp. département Production Méd
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1048,6 +1200,7 @@ exports[`AuthLayout — props de navigation > Référent soins pastoraux 1`] = `
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1133,6 +1286,7 @@ exports[`AuthLayout — props de navigation > STAR du Protocole 1`] = `
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1209,6 +1363,7 @@ exports[`AuthLayout — props de navigation > STAR lié, berger de famille 1`] =
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1307,6 +1462,28 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/commandes",
+      "label": "Commandes",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1464,6 +1641,48 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [
+    {
+      "href": "/ressources/librairie/caisse",
+      "label": "Caisse",
+    },
+    {
+      "href": "/ressources/librairie/scanner",
+      "label": "Scanner",
+    },
+    {
+      "href": "/ressources/librairie/catalogue",
+      "label": "Catalogue",
+    },
+    {
+      "href": "/ressources/librairie/stock",
+      "label": "Stock",
+    },
+    {
+      "href": "/ressources/librairie/ventes",
+      "label": "Ventes",
+    },
+    {
+      "href": "/ressources/librairie/reservations",
+      "label": "Réservations",
+    },
+    {
+      "href": "/ressources/librairie/commandes",
+      "label": "Commandes",
+    },
+    {
+      "href": "/ressources/librairie/tresorerie",
+      "label": "Trésorerie",
+    },
+    {
+      "href": "/ressources/librairie/statistiques",
+      "label": "Statistiques",
+    },
+    {
+      "href": "/ressources/librairie/parametres",
+      "label": "Paramètres",
+    },
+  ],
   "churchLogo": null,
   "churchName": "Rennes",
   "churches": [
@@ -1669,6 +1888,7 @@ exports[`AuthLayout — props de navigation > sans église courante, ni départe
     "persona": "NIA",
   },
   "banner": undefined,
+  "bookshopScreens": [],
   "churchLogo": null,
   "churchName": "Église",
   "churches": [
