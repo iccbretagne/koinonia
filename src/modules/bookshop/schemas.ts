@@ -60,6 +60,64 @@ export function booksWithCode<T extends { id: string; code: string | null }>(boo
   return books.filter((b) => b.id !== exceptId && b.code !== null && normalizeBookCode(b.code) === code);
 }
 
+/**
+ * Tome d'un livre (lot 8e) : un numéro s'affiche « Tome 2 », une édition telle quelle (« AT+NT »,
+ * « Junior », « Workbook »).
+ */
+export function bookVolumeLabel(volume: string | null | undefined): string | null {
+  const v = volume?.trim();
+  if (!v) return null;
+  return /^\d+$/.test(v) ? `Tome ${v}` : v;
+}
+
+/** Titre d'un livre pour un texte (vente, statistique, export, email) : suivi du tome. */
+export function bookFullTitle(book: { readonly title: string; readonly volume?: string | null }): string {
+  const label = bookVolumeLabel(book.volume);
+  return label ? `${book.title} — ${label}` : book.title;
+}
+
+type Searchable = {
+  readonly title: string;
+  readonly series?: string | null;
+  readonly volume?: string | null;
+  readonly author?: string | null;
+  readonly publisher?: string | null;
+  readonly code?: string | null;
+};
+
+/** Forme comparable d'un texte de recherche : minuscules, sans accents ni espaces doublés. */
+const folded = (v: string) =>
+  v
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Recherche d'un livre (lot 8e), commune à tous les écrans : titre, série, tome (« Tome 2 »
+ * compris, exact : « tome 1 » ne trouve pas « Tome 12 »), auteur, éditeur ou code (entier, ou un morceau d'au moins 4 caractères). Chaque mot
+ * saisi doit se retrouver quelque part.
+ */
+export function bookMatches(book: Searchable, query: string): boolean {
+  let q = folded(query);
+  // « tome 2 » vise ce tome-là, pas « Tome 12 » ni un 2 ailleurs dans le titre ou la série.
+  const tome = /(?:^| )tome (\d+)(?= |$)/.exec(q);
+  if (tome) {
+    const label = bookVolumeLabel(book.volume);
+    if (!label || folded(label) !== `tome ${tome[1]}`) return false;
+    q = q.replace(tome[0], " ");
+  }
+  const words = q.split(" ").filter(Boolean);
+  if (!words.length) return true;
+  const code = book.code ? normalizeBookCode(book.code) : "";
+  const hay = folded([book.title, book.series, bookVolumeLabel(book.volume), book.author, book.publisher].filter(Boolean).join(" "));
+  const whole = normalizeBookCode(query);
+  if (code && whole && code === whole) return true;
+  // Un morceau de code ne compte qu'à partir de 4 caractères (« 3 » ne doit pas trouver tous les ISBN).
+  return words.every((w) => hay.includes(w) || (code !== "" && w.length >= 4 && code.includes(w.toUpperCase())));
+}
+
 export const bookCodeSchema = z
   .string()
   .trim()
@@ -81,6 +139,9 @@ export const bookInputSchema = z.object({
   code: bookCodeSchema.nullish().transform((v) => (v ? v : null)),
   title: text(255).min(1, "Titre obligatoire"),
   subtitle: optionalText(255),
+  series: optionalText(120),
+  /** « Tome 2 » saisi en entier est rangé « 2 » ; une édition (« AT+NT ») telle quelle. */
+  volume: optionalText(20).transform((v) => (v ? v.replace(/^tome\s+(?=\d+$)/i, "") : null)),
   author: optionalText(255),
   publisher: optionalText(120),
   category: optionalText(60),

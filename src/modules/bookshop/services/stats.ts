@@ -6,7 +6,7 @@
 import type { BookshopBuyerAge, BookshopBuyerGender, BookshopPaymentMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parisDateTime, parisParts } from "@/lib/paris-time";
-import { BUYER_AGE_LABEL, BUYER_GENDER_LABEL, buyerAgeGroup, PAYMENT_METHOD_LABEL, type StatsQuery } from "../schemas";
+import { BUYER_AGE_LABEL, BUYER_GENDER_LABEL, bookFullTitle, buyerAgeGroup, PAYMENT_METHOD_LABEL, type StatsQuery } from "../schemas";
 import { fromCents, toCents } from "./allocation";
 import { stockOverview } from "./stock";
 
@@ -55,7 +55,7 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
         buyerAge: true,
         buyerStar: true,
         payments: { select: { method: true, amount: true } },
-        lines: { select: { bookId: true, quantity: true, total: true, book: { select: { title: true, code: true } } } },
+        lines: { select: { bookId: true, quantity: true, total: true, book: { select: { title: true, volume: true, code: true } } } },
       },
     }),
     prisma.bookshopOrigin.findMany({ where: { churchId }, select: { id: true, name: true } }),
@@ -85,7 +85,7 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
     bump(byDay, d, d, cents, isRefund ? 0 : 1);
     for (const p of s.payments) bump(byMethod, p.method, PAYMENT_METHOD_LABEL[p.method as BookshopPaymentMethod], c(p.amount), 0);
     for (const l of s.lines) {
-      const b = byBook.get(l.bookId) ?? { key: l.bookId, label: l.book.title, code: l.book.code, count: 0, revenue: 0, quantity: 0 };
+      const b = byBook.get(l.bookId) ?? { key: l.bookId, label: bookFullTitle(l.book), code: l.book.code, count: 0, revenue: 0, quantity: 0 };
       b.quantity += l.quantity;
       b.revenue += c(l.total);
       byBook.set(l.bookId, b);
@@ -119,7 +119,7 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
     typology: { gender: out(gender), age: out(age), star: out(star) },
     dormant: stock
       .filter((s) => s.active && !s.isPack && s.total > 0 && !soldRecently.has(s.bookId))
-      .map((s) => ({ bookId: s.bookId, title: s.title, code: s.code, stock: s.total }))
+      .map((s) => ({ bookId: s.bookId, title: bookFullTitle(s), code: s.code, stock: s.total }))
       .sort((a, b) => b.stock - a.stock),
     dormantDays: DORMANT_DAYS,
   };

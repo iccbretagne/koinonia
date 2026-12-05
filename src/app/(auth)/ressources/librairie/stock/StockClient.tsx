@@ -13,7 +13,8 @@ import Select from "@/components/ui/Select";
 import StatusChip from "@/components/ui/StatusChip";
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import Textarea from "@/components/ui/Textarea";
-import { ADJUSTMENT_REASONS, ADJUSTMENT_REASON_LABEL } from "@/modules/bookshop/schemas";
+import BookTitle from "@/components/bookshop/BookTitle";
+import { ADJUSTMENT_REASONS, ADJUSTMENT_REASON_LABEL, bookFullTitle, bookMatches } from "@/modules/bookshop/schemas";
 import type { BookshopOriginView } from "@/modules/bookshop";
 import { MetanoiaLink } from "../_components/Metanoia";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
@@ -24,6 +25,8 @@ interface StockRow {
   bookId: string;
   code: string | null;
   title: string;
+  series: string | null;
+  volume: string | null;
   author: string | null;
   isPack: boolean;
   active: boolean;
@@ -119,10 +122,9 @@ function StockTab({ stock }: { readonly stock: StockRow[] }) {
   const [q, setQ] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
   const rows = useMemo(() => {
-    const n = q.trim().toLowerCase();
     return stock
       .filter((s) => s.active || s.total !== 0)
-      .filter((s) => (!lowOnly || s.low) && (!n || s.title.toLowerCase().includes(n) || (s.author ?? "").toLowerCase().includes(n) || (s.code ?? "").toLowerCase().includes(n)))
+      .filter((s) => (!lowOnly || s.low) && bookMatches(s, q))
       .map((s) => ({ ...s, id: s.bookId }));
   }, [stock, q, lowOnly]);
   return (
@@ -136,7 +138,7 @@ function StockTab({ stock }: { readonly stock: StockRow[] }) {
       <DataTable
         data={rows}
         columns={[
-          { header: "Livre", primary: true, accessor: (s) => <span className="font-semibold text-ink">{s.title}</span> },
+          { header: "Livre", primary: true, accessor: (s) => <BookTitle title={s.title} series={s.series} volume={s.volume} /> },
           { header: "Par origine", accessor: (s) => (s.isPack ? "Pack (selon ses livres)" : s.byOrigin.map((o) => `${o.name} : ${o.quantity}`).join(" · ") || "—"), hideOnMobile: true },
           { header: "En stock", align: "right", accessor: (s) => s.total },
           { header: "", accessor: (s) => (s.low ? <StatusChip tone="warning">Stock faible</StatusChip> : null) },
@@ -470,12 +472,12 @@ function InventoryTab({ stock, origins, canManage }: { readonly stock: StockRow[
   const [q, setQ] = useState("");
   const rows = stock
     .filter((s) => !s.isPack && (s.active || s.byOrigin.some((o) => o.originId === originId)))
-    .filter((s) => !q.trim() || s.title.toLowerCase().includes(q.trim().toLowerCase()) || (s.code ?? "").includes(q.trim()))
+    .filter((s) => bookMatches(s, q))
     .map((s) => {
       const expected = s.byOrigin.find((o) => o.originId === originId)?.quantity ?? 0;
       const raw = counts[s.bookId];
       const counted = raw === undefined || raw === "" ? null : Number(raw);
-      return { id: s.bookId, title: s.title, expected, counted, gap: counted === null || Number.isNaN(counted) ? null : counted - expected };
+      return { id: s.bookId, title: s.title, series: s.series, volume: s.volume, expected, counted, gap: counted === null || Number.isNaN(counted) ? null : counted - expected };
     });
   const filled = rows.filter((r) => r.counted !== null && !Number.isNaN(r.counted) && r.counted >= 0);
   const gaps = filled.filter((r) => r.gap !== 0).length;
@@ -497,12 +499,12 @@ function InventoryTab({ stock, origins, canManage }: { readonly stock: StockRow[
       <DataTable
         data={rows}
         columns={[
-          { header: "Livre", primary: true, accessor: (r) => r.title },
+          { header: "Livre", primary: true, accessor: (r) => <BookTitle title={r.title} series={r.series} volume={r.volume} /> },
           { header: "Attendu", align: "right", accessor: (r) => r.expected },
           {
             header: "Compté",
             accessor: (r) => (
-              <Input label={`Quantité comptée de ${r.title}`} hideLabel inputMode="numeric" className="w-24" value={counts[r.id] ?? ""} onChange={(e) => setCounts((c) => ({ ...c, [r.id]: e.target.value.replace(/\D/g, "") }))} />
+              <Input label={`Quantité comptée de ${bookFullTitle(r)}`} hideLabel inputMode="numeric" className="w-24" value={counts[r.id] ?? ""} onChange={(e) => setCounts((c) => ({ ...c, [r.id]: e.target.value.replace(/\D/g, "") }))} />
             ),
           },
           { header: "Écart", align: "right", accessor: (r) => (r.gap === null ? "" : r.gap > 0 ? `+${r.gap}` : r.gap) },

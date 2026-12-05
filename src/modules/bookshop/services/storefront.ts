@@ -49,8 +49,8 @@ export async function publicStorefront(slug: string, preview = false) {
   const [books, stock] = await Promise.all([
     prisma.bookshopBook.findMany({
       where: { churchId: church.id, active: true },
-      select: { id: true, code: true, title: true, subtitle: true, author: true, publisher: true, category: true, description: true, price: true, isPack: true, coverKey: true },
-      orderBy: { title: "asc" },
+      select: { id: true, code: true, title: true, subtitle: true, series: true, volume: true, author: true, publisher: true, category: true, description: true, price: true, isPack: true, coverKey: true },
+      orderBy: [{ title: "asc" }, { volume: "asc" }],
     }),
     stockOverview(church.id),
   ]);
@@ -62,6 +62,8 @@ export async function publicStorefront(slug: string, preview = false) {
       id: b.id,
       title: b.title,
       subtitle: b.subtitle,
+      series: b.series,
+      volume: b.volume,
       author: b.author,
       publisher: b.publisher,
       // Fiche du livre (lot 8a) : ISBN et résumé, publics comme dans eLib ; jamais de quantité.

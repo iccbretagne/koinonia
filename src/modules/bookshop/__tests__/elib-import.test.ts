@@ -48,6 +48,11 @@ describe("correspondances eLib → Koinonia", () => {
     expect(map.buyerGender("Famille")).toBe("COUPLE");
     expect(map.buyerAge("Enfant / Ado")).toBe("UNDER_18");
     expect(map.bookTitle("Livre", "2")).toBe("Livre — Tome 2");
+    expect(map.bookVolume("2")).toBe("2");
+    expect(map.bookVolume("Tome 3")).toBe("3");
+    expect(map.bookVolume(" AT+NT ")).toBe("AT+NT");
+    expect(map.bookVolume("")).toBeNull();
+    expect(map.bookVolume(null)).toBeNull();
   });
 });
 

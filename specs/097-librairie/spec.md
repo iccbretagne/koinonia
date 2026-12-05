@@ -312,6 +312,24 @@ dépliée sur ordinateur, sous « Plus » sur téléphone, absente de l'Accueil.
 - Rien ne change dans le menu, ni dans la barre du bas, ni dans les droits : on montre
   seulement ce que la personne voit déjà.
 
+### Lot 8e — Série et tome, recherche par titre au scanner (2026-12-05)
+
+Retour du responsable après la bascule : « on ne peut pas reposer seulement sur le code-barre
+parce que certains livres n'en ont pas […] il faudrait qu'au moins le tome soit visible, que ce
+soit dans cette recherche, le catalogue et autre. Le nom de la série aussi. Sinon, seule la
+couverture permet de faire la différence. »
+
+- Un livre a une **série** et un **tome** (un numéro, « Tome 2 », ou une édition : « AT+NT »,
+  « Junior », « Workbook »…), saisis sur sa fiche. Les livres repris d'eLib les retrouvent : le
+  tome ajouté à la fin du titre et la série rangée dans le sous-titre en sont retirés.
+- Partout où l'équipe choisit ou lit un livre — caisse, scanner, catalogue (tableau et
+  couvertures), stock, réservations, commandes entre églises, vitrine — le **tome reste visible**
+  même quand le titre est coupé, et la **série** s'affiche avec le titre. Dans les textes
+  (historique des ventes, statistiques, exports, emails), le titre est suivi du tome.
+- La recherche trouve un livre par sa série et par son tome, comme par son titre ou son auteur.
+- **Scanner** : en plus du code, on cherche un livre par son **titre, sa série ou son auteur** ;
+  les résultats montrent couverture, série et tome pour départager les volumes.
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -419,6 +437,16 @@ dépliée sur ordinateur, sous « Plus » sur téléphone, absente de l'Accueil.
 - [ ] L'équipe Librairie a un raccourci « Librairie » sur l'Accueil.
 - [ ] La recherche trouve « Caisse », « Scanner », « Catalogue »… pour qui y a droit, et
       seulement pour lui.
+
+### Lot 8e
+
+- [x] La fiche d'un livre porte une série et un tome, modifiables ; les livres repris d'eLib les
+      retrouvent, et leur titre ne porte plus le tome.
+- [x] Le tome reste visible sur téléphone dans la caisse, le scanner, le catalogue, le stock, les
+      réservations, les commandes et la vitrine, même pour un titre long.
+- [x] Chercher « Tome 2 » ou le nom d'une série trouve les livres concernés.
+- [x] Au scanner, un livre sans code se trouve par son titre et s'ajoute au panier, au stock ou à
+      la réception comme un livre scanné.
 
 ## Hors périmètre
 

@@ -1,6 +1,7 @@
 import PageHeader from "@/components/ui/PageHeader";
 import { listAdjustments, listBooks, listLooseReceipts, listOrigins, listReceiptBatches, stockOverview } from "@/modules/bookshop";
 import { requireBookshopPage } from "@/modules/bookshop/auth";
+import { bookFullTitle } from "@/modules/bookshop/schemas";
 import StockClient from "./StockClient";
 
 /** `?onglet=ajustements` : lien de la carte « Librairie » de l'Accueil (lot 8d). */
@@ -24,7 +25,7 @@ export default async function Page({ searchParams }: { readonly searchParams: Pr
         receipts={receipts}
         batches={batches}
         adjustments={adjustments}
-        books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: b.title, code: b.code, active: b.active }))}
+        books={books.filter((b) => !b.isPack).map((b) => ({ id: b.id, title: bookFullTitle(b), code: b.code, active: b.active }))}
         canWrite={writable && (access.sell || access.manage)}
         canManage={writable && access.manage}
         initialTab={initialTab}

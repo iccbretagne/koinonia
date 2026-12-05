@@ -999,3 +999,57 @@ que la librairie expose déjà.
 
 - `home-summary` (comptes selon capacités, rien sans capacité), raccourci d'équipe
   (`home-shortcuts`), `searchablePages` avec `searchPages`.
+
+## Lot 8e — Série et tome, recherche par titre au scanner (2026-12-05)
+
+### Vérification de conformité (constitution)
+
+- [x] Migration Prisma (colonnes + reprise des données d'eLib), jamais `db push`
+- [x] Aucune permission ni route nouvelle : les contrats `books` gagnent deux champs
+      (`npm run openapi`)
+- [x] Affichage par un composant partagé sur les tokens (`BookTitle`, `StatusChip`) ; téléphone
+      vérifié (e2e mobile)
+
+### Données
+
+- `BookshopBook.series` (`VarChar(120)`) et `volume` (`VarChar(20)`), facultatifs, sans index (le
+  catalogue d'une église est lu entier).
+- Migration `097_bookshop_series_volume` : ajout des colonnes, puis **pour les seules églises
+  passées par la reprise** (`bookshop_settings.importStatus` renseigné) — format exact posé par
+  `bookTitle`/`bookSubtitle` : titre « X — S » ⇒ titre X, tome S (« Tome N » ⇒ « N ») ;
+  sous-titre « Série : Y » ⇒ série Y, sous-titre vidé ; « Z · Série : Y » ⇒ série Y, sous-titre Z.
+  Vérifié en production : un seul « — » par titre (41 livres), 45 séries.
+- Reprise (`elib/map.ts`, `apply.ts`) : série et tome écrits dans leurs champs ; titre et
+  sous-titre d'eLib intacts.
+
+### Partagé (`@/modules/bookshop/schemas`, pur)
+
+- `bookVolumeLabel(volume)` : « Tome N » pour un nombre, sinon tel quel ;
+  `bookFullTitle(b)` : « titre — Tome N » pour les textes ; `bookMatches(b, q)` : titre, série,
+  tome (libellé compris), auteur, éditeur, code — une seule règle pour toutes les recherches.
+- Schéma `bookInput` : `series`, `volume` (`optionalText`).
+
+### UI
+
+- `BookTitle` (`src/components/bookshop/`) : titre tronqué + puce `StatusChip` du tome qui ne
+  rétrécit jamais, série en dessous (`text-ink-muted`). Utilisé dans la caisse (résultats,
+  panier), le scanner, le catalogue (tableau, couvertures), le stock, les réservations, les
+  commandes (catalogue partagé, sachets) et la vitrine (carte, fiche).
+- Textes (ventes, statistiques, export, emails de réservation, lignes de commande) :
+  `bookFullTitle`.
+- Fiche du livre (`BookModal`) : champs « Série » et « Tome ».
+- Scanner : le champ devient « Code, titre ou série » ; un code connu agit comme un scan, sinon
+  la liste des livres trouvés (couverture, `BookTitle`, auteur) permet d'en choisir un.
+
+### Alternatives écartées
+
+- Laisser le tome dans le titre et éviter la troncature : le titre long resterait coupé ailleurs
+  (puces, colonnes) et la recherche par série serait impossible.
+- Un objet « Série » avec ses tomes : aucun besoin de regrouper ni de compter, deux champs
+  suffisent.
+
+### Tests
+
+- `schemas` : `bookVolumeLabel`, `bookFullTitle`, `bookMatches` ; reprise (`map`) : série et tome
+  séparés ; e2e : recherche par titre au scanner et tome visible sur téléphone.
+

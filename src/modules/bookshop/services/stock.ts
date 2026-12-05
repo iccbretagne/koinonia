@@ -7,7 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { ApiError } from "@/lib/errors";
-import type { AdjustmentInput, AdjustmentReview, InventoryInput, ReceiptBatchInput, ReceiptBatchUpdate, ReceiptInput } from "../schemas";
+import { bookFullTitle, type AdjustmentInput, type AdjustmentReview, type InventoryInput, type ReceiptBatchInput, type ReceiptBatchUpdate, type ReceiptInput } from "../schemas";
 import { activeOrigin } from "./settings";
 
 export interface StockActor {
@@ -41,9 +41,9 @@ export async function stockOverview(churchId: string, filters: { q?: string; low
   const q = filters.q?.trim();
   const [books, origins, levels] = await Promise.all([
     prisma.bookshopBook.findMany({
-      where: { churchId, ...(q ? { OR: [{ title: { contains: q } }, { author: { contains: q } }, { code: { contains: q.replace(/[\s-]/g, "").toUpperCase() } }] } : {}) },
-      select: { id: true, code: true, title: true, author: true, minStock: true, isPack: true, active: true, packItems: { select: { bookId: true, quantity: true } } },
-      orderBy: { title: "asc" },
+      where: { churchId, ...(q ? { OR: [{ title: { contains: q } }, { series: { contains: q } }, { author: { contains: q } }, { code: { contains: q.replace(/[\s-]/g, "").toUpperCase() } }] } : {}) },
+      select: { id: true, code: true, title: true, series: true, volume: true, author: true, minStock: true, isPack: true, active: true, packItems: { select: { bookId: true, quantity: true } } },
+      orderBy: [{ title: "asc" }, { volume: "asc" }],
       take: 2000,
     }),
     prisma.bookshopOrigin.findMany({ where: { churchId }, select: { id: true, name: true }, orderBy: [{ priority: "asc" }, { name: "asc" }] }),
@@ -57,7 +57,7 @@ export async function stockOverview(churchId: string, filters: { q?: string; low
         ? Math.min(...b.packItems.map((i) => Math.floor(totalOf(i.bookId) / i.quantity)))
         : 0
       : totalOf(b.id);
-    return { bookId: b.id, code: b.code, title: b.title, author: b.author, isPack: b.isPack, active: b.active, minStock: b.minStock, total, low: b.active && total <= b.minStock, byOrigin };
+    return { bookId: b.id, code: b.code, title: b.title, series: b.series, volume: b.volume, author: b.author, isPack: b.isPack, active: b.active, minStock: b.minStock, total, low: b.active && total <= b.minStock, byOrigin };
   });
   return filters.low ? rows.filter((r) => r.low) : rows;
 }
@@ -79,7 +79,7 @@ const receiptSelect = {
   reversePct: true,
   note: true,
   createdAt: true,
-  book: { select: { id: true, title: true, code: true } },
+  book: { select: { id: true, title: true, volume: true, code: true } },
   origin: { select: { id: true, name: true } },
   batch: { select: { id: true, label: true } },
   createdBy: { select: { name: true } },
@@ -94,7 +94,7 @@ const serializeReceipt = (r: ReceiptRow) => ({
   reversePct: Number(r.reversePct),
   note: r.note,
   createdAt: r.createdAt.toISOString(),
-  book: r.book,
+  book: { id: r.book.id, code: r.book.code, title: bookFullTitle(r.book) },
   origin: r.origin,
   batch: r.batch,
   createdBy: r.createdBy?.name ?? null,
@@ -139,7 +139,7 @@ const batchSelect = {
   createdAt: true,
   origin: { select: { id: true, name: true } },
   createdBy: { select: { name: true } },
-  receipts: { select: { id: true, quantity: true, unitCost: true, reversePct: true, book: { select: { id: true, title: true, code: true } } }, orderBy: { createdAt: "asc" } },
+  receipts: { select: { id: true, quantity: true, unitCost: true, reversePct: true, book: { select: { id: true, title: true, volume: true, code: true } } }, orderBy: { createdAt: "asc" } },
 } as const;
 
 type BatchRow = Prisma.BookshopReceiptBatchGetPayload<{ select: typeof batchSelect }>;
@@ -154,7 +154,7 @@ const serializeBatch = (b: BatchRow) => ({
   origin: b.origin,
   createdBy: b.createdBy?.name ?? null,
   quantity: b.receipts.reduce((a, r) => a + r.quantity, 0),
-  lines: b.receipts.map((r) => ({ id: r.id, book: r.book, quantity: r.quantity, unitCost: r.unitCost === null ? null : Number(r.unitCost), reversePct: Number(r.reversePct) })),
+  lines: b.receipts.map((r) => ({ id: r.id, book: { id: r.book.id, code: r.book.code, title: bookFullTitle(r.book) }, quantity: r.quantity, unitCost: r.unitCost === null ? null : Number(r.unitCost), reversePct: Number(r.reversePct) })),
 });
 export type BookshopReceiptBatchView = ReturnType<typeof serializeBatch>;
 
@@ -222,7 +222,7 @@ const adjustmentSelect = {
   createdAt: true,
   reviewedAt: true,
   reviewNote: true,
-  book: { select: { id: true, title: true, code: true } },
+  book: { select: { id: true, title: true, volume: true, code: true } },
   origin: { select: { id: true, name: true } },
   declaredBy: { select: { name: true } },
   reviewedBy: { select: { name: true } },
@@ -238,7 +238,7 @@ const serializeAdjustment = (a: AdjustmentRow) => ({
   createdAt: a.createdAt.toISOString(),
   reviewedAt: a.reviewedAt?.toISOString() ?? null,
   reviewNote: a.reviewNote,
-  book: a.book,
+  book: { id: a.book.id, code: a.book.code, title: bookFullTitle(a.book) },
   origin: a.origin,
   declaredBy: a.declaredBy?.name ?? null,
   reviewedBy: a.reviewedBy?.name ?? null,

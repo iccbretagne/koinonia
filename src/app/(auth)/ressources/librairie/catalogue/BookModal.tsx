@@ -24,7 +24,7 @@ interface Props {
   readonly onCreated: (book: BookshopBookView) => void;
 }
 
-const blank = { code: "", title: "", subtitle: "", author: "", publisher: "", category: "", description: "", price: "", minStock: "2", isPack: false };
+const blank = { code: "", title: "", subtitle: "", series: "", volume: "", author: "", publisher: "", category: "", description: "", price: "", minStock: "2", isPack: false };
 
 export default function BookModal({ book, books, suggestions, canManage, onClose, onCreated }: Props) {
   const { call, busy } = useBookshopApi();
@@ -34,6 +34,8 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
           code: book.code ?? "",
           title: book.title,
           subtitle: book.subtitle ?? "",
+          series: book.series ?? "",
+          volume: book.volume ?? "",
           author: book.author ?? "",
           publisher: book.publisher ?? "",
           category: book.category ?? "",
@@ -78,6 +80,8 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
       code: form.code || null,
       title: form.title,
       subtitle: form.subtitle || null,
+      series: form.series || null,
+      volume: form.volume || null,
       author: form.author || null,
       publisher: form.publisher || null,
       category: form.category || null,
@@ -155,6 +159,10 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
         {readOnly && <Input label="ISBN ou code-barres" value={form.code} readOnly />}
         <Input label="Titre" value={form.title} onChange={set("title")} readOnly={readOnly} required />
         <Input label="Sous-titre" value={form.subtitle} onChange={set("subtitle")} readOnly={readOnly} />
+        <div className="grid gap-4 md:grid-cols-[1fr_10rem]">
+          <Input label="Série" value={form.series} onChange={set("series")} readOnly={readOnly} list="bookshop-series" maxLength={120} />
+          <Input label="Tome" value={form.volume} onChange={set("volume")} readOnly={readOnly} maxLength={20} hint="Un numéro (« 2 ») ou une édition (« AT+NT »)." />
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <Input label="Auteur" value={form.author} onChange={set("author")} readOnly={readOnly} />
           <Input label="Éditeur" value={form.publisher} onChange={set("publisher")} readOnly={readOnly} list="bookshop-publishers" />
@@ -162,6 +170,11 @@ export default function BookModal({ book, books, suggestions, canManage, onClose
           <Input label="Prix de vente (€)" value={form.price} onChange={set("price")} readOnly={readOnly} inputMode="decimal" required />
           <Input label="Seuil de stock faible" value={form.minStock} onChange={set("minStock")} readOnly={readOnly} inputMode="numeric" hint="Repère « stock faible » à ce nombre d'exemplaires ou moins." />
         </div>
+        <datalist id="bookshop-series">
+          {[...new Set(books.map((b) => b.series).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, "fr")).map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
         <datalist id="bookshop-publishers">
           {suggestions.publishers.map((p) => (
             <option key={p} value={p} />

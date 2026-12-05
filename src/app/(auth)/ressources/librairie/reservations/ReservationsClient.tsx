@@ -19,11 +19,12 @@ import Textarea from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { paths } from "@/lib/paths";
 import type { BookshopReservationView } from "@/modules/bookshop";
-import { RESERVATION_SOURCE_LABEL, RESERVATION_STATUS_LABEL } from "@/modules/bookshop/schemas";
+import BookTitle from "@/components/bookshop/BookTitle";
+import { bookFullTitle, bookMatches, RESERVATION_SOURCE_LABEL, RESERVATION_STATUS_LABEL } from "@/modules/bookshop/schemas";
 import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { useBookshopApi } from "../_components/useBookshopApi";
 
-type Book = { id: string; title: string; author: string | null; code: string | null };
+type Book = { id: string; title: string; series: string | null; volume: string | null; author: string | null; code: string | null };
 type Storefront = { storefrontEnabled: boolean; storefrontIntro: string | null; path: string } | null;
 type Filter = "OPEN" | "PENDING" | "READY" | "SERVED" | "CANCELLED";
 
@@ -148,9 +149,8 @@ function CreateModal({ books, onClose }: { readonly books: Book[]; readonly onCl
   const [lines, setLines] = useState<{ bookId: string; quantity: number }[]>([]);
   const byId = useMemo(() => new Map(books.map((b) => [b.id, b])), [books]);
   const matches = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    if (!n) return [];
-    return books.filter((b) => b.title.toLowerCase().includes(n) || (b.author ?? "").toLowerCase().includes(n) || (b.code ?? "") === q.trim()).slice(0, 6);
+    if (!q.trim()) return [];
+    return books.filter((b) => bookMatches(b, q)).slice(0, 6);
   }, [books, q]);
   const add = (bookId: string) => {
     setLines((ls) => (ls.some((l) => l.bookId === bookId) ? ls.map((l) => (l.bookId === bookId ? { ...l, quantity: l.quantity + 1 } : l)) : [...ls, { bookId, quantity: 1 }]));
@@ -166,13 +166,13 @@ function CreateModal({ books, onClose }: { readonly books: Book[]; readonly onCl
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} hint="Pour le prévenir automatiquement" />
         </div>
         <div className="flex flex-col gap-2">
-          <SearchInput aria-label="Ajouter un livre" placeholder="Ajouter un livre (titre, auteur, code)…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <SearchInput aria-label="Ajouter un livre" placeholder="Ajouter un livre (titre, série, auteur, code)…" value={q} onChange={(e) => setQ(e.target.value)} />
           {matches.length > 0 && (
             <ul className="flex flex-col rounded-control border border-line">
               {matches.map((b) => (
                 <li key={b.id}>
                   <button type="button" className="flex min-h-11 w-full flex-col p-2 text-left hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus" onClick={() => add(b.id)}>
-                    <span className="font-semibold text-ink">{b.title}</span>
+                    <BookTitle title={b.title} series={b.series} volume={b.volume} />
                     {b.author && <span className="text-sm text-ink-muted">{b.author}</span>}
                   </button>
                 </li>
@@ -182,7 +182,7 @@ function CreateModal({ books, onClose }: { readonly books: Book[]; readonly onCl
           <ul className="flex flex-col gap-1">
             {lines.map((l) => (
               <li key={l.bookId} className="flex items-center gap-2">
-                <span className="flex-1 text-ink">{byId.get(l.bookId)?.title}</span>
+                <span className="min-w-0 flex-1 text-ink">{byId.has(l.bookId) && bookFullTitle(byId.get(l.bookId)!)}</span>
                 <IconButton icon={Minus} size="sm" aria-label="Un de moins" onClick={() => setLines((ls) => ls.map((x) => (x.bookId === l.bookId ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x)))} />
                 <span className="w-6 text-center tabular-nums">{l.quantity}</span>
                 <IconButton icon={Plus} size="sm" aria-label="Un de plus" onClick={() => setLines((ls) => ls.map((x) => (x.bookId === l.bookId ? { ...x, quantity: Math.min(20, x.quantity + 1) } : x)))} />
