@@ -4,6 +4,18 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [v1.51.0] - 2026-12-05
+
+### Ajouté
+
+- Librairie de l'église (réintégration d'eLib), dans « Ressources » › « Librairie », désactivable : catalogue (livres, packs, couvertures, thèmes, recherche ISBN), stock par origine (lots de réception avec lien Metanoia, ajustements relus, inventaire), caisse au comptoir sous le compte de chaque bénévole (ventes immuables, avoirs, clôture et validation de la journée, moments de service), scanner sur téléphone (panier, stock, réception), réservations et vitrine publique `/librairie/<église>` (coupée par défaut, consentement daté, « Plus que N » sous le seuil de stock faible), commandes entre églises par sachets, trésorerie de la librairie (espèces, Wero, dû aux origines, reversements, remises repris par la trésorerie de l'église) et statistiques (tableau de bord, Data Studio, export). Équipe = département de fonction « Librairie » : ses membres vendent, consultent et commandent, ses responsables et adjoints gèrent et tiennent la trésorerie. Permissions `bookshop:view`, `sell`, `manage`, `treasury`, `order`. (Spec 097, ADR-0036, PR #820 à #839.)
+- Reprise des données d'eLib par script d'opérateur (`097-import-elib`, essai à blanc, écriture, bascule contrôlée ; mode reprise en lecture seule jusqu'à la bascule). Voir le runbook. (Spec 097, lot 2.)
+- Accueil : carte « Librairie » (état de la caisse et actions en attente) et raccourci pour l'équipe ; la recherche (⌘K) mène directement aux écrans de la librairie. (Spec 097, lot 8d, PR #837.)
+
+### Modifié
+
+- Dépendances : mises à jour mineures et correctifs (AWS SDK, react-pdf, lucide-react, recharts, swagger-ui…). (PR #815.)
+
 ## [v1.50.0] - 2026-12-01
 
 ### Ajouté
