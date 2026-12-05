@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { runBookshopMaintenance } from "@/modules/bookshop";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { sendEmail, buildReminderEmail, buildPlanningDigestEmail, parseEmailList } from "@/lib/email";
 import { registry } from "@/lib/registry";
@@ -473,6 +474,8 @@ function cronTasks(appUrl: string): CronTask[] {
     { key: "forms-purge", module: "forms", schedule: { kind: "daily", hour: 3 }, run: runFormPurge },
     // Campagnes de collecte (spec 090) : idempotente (horodatages), une fois par jour avant la journée.
     { key: "campaigns", module: "campaigns", schedule: { kind: "daily", hour: 7 }, run: runCampaignTasks },
+    // Librairie (spec 097, lots 5-6) : réservations closes depuis 365 jours anonymisées, paniers du téléphone de plus de 7 jours supprimés.
+    { key: "bookshop-reservations", module: "bookshop", schedule: { kind: "daily", hour: 3 }, run: () => runBookshopMaintenance() },
   ];
   return tasks.filter((t) => !t.module || registry.has(t.module));
 }

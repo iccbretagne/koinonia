@@ -51,6 +51,16 @@ export const PREDICATES = [
   "mediaPhotosImporter",
   /** Accès à la galerie médias (`canMediaGallery`, spec 096) : ticket d'export de photos. */
   "mediaPhotosExporter",
+  /**
+   * Librairie (spec 097) : capacités résolues par `getBookshopAccess` (rôle **ou** équipe du
+   * département de fonction `LIBRAIRIE`, STAR compris). Fiches sans refus : la librairie ne se
+   * révèle jamais à qui n'y a pas accès.
+   */
+  "bookshopView",
+  "bookshopSell",
+  "bookshopManage",
+  "bookshopTreasury",
+  "bookshopOrder",
 ] as const;
 export type Predicate = (typeof PREDICATES)[number];
 

@@ -44,7 +44,7 @@ const DELETE_MESSAGE: Record<LedgerLine["kind"], string> = {
   DEPOSIT: "Les chèques de cette remise reviendront en caisse. La ligne reste visible dans l'historique.",
   STANDARD: "Elle sort des soldes et reste visible dans l'historique.",
 };
-const SOURCE_LABEL = { treasury: "", accounting: "Repris de la comptabilité", shuttle: "Repris de la navette" } as const;
+const SOURCE_LABEL = { treasury: "", accounting: "Repris de la comptabilité", shuttle: "Repris de la navette", bookshop: "Repris de la librairie" } as const;
 
 function categoryOf(l: LedgerLine) {
   if (l.kind === "TRANSFER") return "Transfert";

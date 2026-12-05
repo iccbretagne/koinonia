@@ -138,29 +138,49 @@ model Church {
   // Campagnes de collecte (spec 090)
   campaigns                      Campaign[]
 
-  serviceWithdrawals    ServiceWithdrawal[]
+  serviceWithdrawals     ServiceWithdrawal[]
   // Page publique « Donner » (spec 065)
-  givingPage            GivingPage?
-  logos                 ChurchLogo[]
-  shuttleEntries        ShuttleEntry[]
-  shuttleRentals        ShuttleRental[]
-  shuttleSettings       ShuttleSettings?
-  treasuryAccounts      TreasuryAccount[]
-  assistantSetting      AssistantChurchSetting?
-  treasuryCategories    TreasuryCategory[]
-  treasuryPurposes      TreasuryPurpose[]
-  treasuryEntries       TreasuryEntry[]
-  treasuryCollections   TreasuryCollection[]
-  treasuryCheques       TreasuryCheque[]
-  treasuryClosures      TreasuryClosure[]
-  treasuryBudgets       TreasuryBudget[]
-  ticketingEvents       TicketingEvent[]
+  givingPage             GivingPage?
+  logos                  ChurchLogo[]
+  shuttleEntries         ShuttleEntry[]
+  shuttleRentals         ShuttleRental[]
+  shuttleSettings        ShuttleSettings?
+  treasuryAccounts       TreasuryAccount[]
+  assistantSetting       AssistantChurchSetting?
+  treasuryCategories     TreasuryCategory[]
+  treasuryPurposes       TreasuryPurpose[]
+  treasuryEntries        TreasuryEntry[]
+  treasuryCollections    TreasuryCollection[]
+  treasuryCheques        TreasuryCheque[]
+  treasuryClosures       TreasuryClosure[]
+  treasuryBudgets        TreasuryBudget[]
+  ticketingEvents        TicketingEvent[]
   // Messages système (spec 071)
-  systemMessages        SystemMessage[]
+  systemMessages         SystemMessage[]
   // Candidatures au service (spec 077)
-  servingApplications   ServingApplication[]
-  servingSettings       ServingSettings?
-  servingInterviewSlots ServingInterviewSlot[]
+  servingApplications    ServingApplication[]
+  servingSettings        ServingSettings?
+  servingInterviewSlots  ServingInterviewSlot[]
+  // Librairie (spec 097)
+  bookshopOrigins        BookshopOrigin[]
+  bookshopBooks          BookshopBook[]
+  bookshopReceipts       BookshopReceipt[]
+  bookshopReceiptBatches BookshopReceiptBatch[]
+  bookshopAdjustments    BookshopAdjustment[]
+  bookshopPublisherSites BookshopPublisherSite[]
+  bookshopCashSessions   BookshopCashSession[]
+  bookshopSales          BookshopSale[]
+  bookshopSettlements    BookshopSettlement[]
+  bookshopCashMovements  BookshopCashMovement[]
+  bookshopDailySyncs     BookshopDailySync[]
+  bookshopReservations   BookshopReservation[]
+  bookshopSettings       BookshopSettings?
+  bookshopBaskets        BookshopBasket[]
+  bookshopSharesGiven    BookshopCatalogShare[]  @relation("BookshopShareSupplier")
+  bookshopSharesReceived BookshopCatalogShare[]  @relation("BookshopShareClient")
+  bookshopOrdersReceived BookshopOrder[]         @relation("BookshopOrderSupplier")
+  bookshopOrdersPlaced   BookshopOrder[]         @relation("BookshopOrderClient")
+  bookshopClientSales    BookshopSale[]          @relation("BookshopSaleClient")
 
   @@map("churches")
 }
@@ -298,6 +318,23 @@ model User {
 
   availabilityEntries   AvailabilityResponse[] @relation("AvailabilityEnteredBy")
   servingInterviewSlots ServingInterviewSlot[] @relation("ServingInterviewer")
+
+  // Librairie (spec 097)
+  bookshopReceipts            BookshopReceipt[]      @relation("BookshopReceiptBy")
+  bookshopReceiptBatches      BookshopReceiptBatch[] @relation("BookshopReceiptBatchBy")
+  bookshopAdjustmentsDeclared BookshopAdjustment[]   @relation("BookshopAdjustmentBy")
+  bookshopAdjustmentsReviewed BookshopAdjustment[]   @relation("BookshopAdjustmentReviewer")
+  bookshopSessionsOpened      BookshopCashSession[]  @relation("BookshopSessionOpenedBy")
+  bookshopSessionsClosed      BookshopCashSession[]  @relation("BookshopSessionClosedBy")
+  bookshopSessionsValidated   BookshopCashSession[]  @relation("BookshopSessionValidatedBy")
+  bookshopSales               BookshopSale[]         @relation("BookshopSaleSeller")
+  bookshopReservations        BookshopReservation[]  @relation("BookshopReservationBy")
+  bookshopBaskets             BookshopBasket[]       @relation("BookshopBasketBy")
+  bookshopBasketsTaken        BookshopBasket[]       @relation("BookshopBasketTakenBy")
+  bookshopSharesCreated       BookshopCatalogShare[] @relation("BookshopShareBy")
+  bookshopOrdersCreated       BookshopOrder[]        @relation("BookshopOrderBy")
+  bookshopSettlements         BookshopSettlement[]   @relation("BookshopSettlementBy")
+  bookshopCashMovements       BookshopCashMovement[] @relation("BookshopCashMovementBy")
 
   @@map("users")
 }
@@ -562,6 +599,7 @@ model Event {
   availabilityResponses     AvailabilityResponse[]
   availabilityAsks          AvailabilityAsk[]
   treasuryCollections       TreasuryCollection[]
+  bookshopCashSessions      BookshopCashSession[]
 
   serviceWithdrawals ServiceWithdrawal[]
   forms              Form[]
@@ -3973,6 +4011,8 @@ enum TreasuryCategorySystem {
   DEPOSIT
   EXPENSE_REPORTS
   SHUTTLE
+  BOOKSHOP_IN
+  BOOKSHOP_OUT
 }
 
 /// Compte de trésorerie de l'église (caisse, coffre, compte en ligne…). Son solde n'est jamais
@@ -3989,12 +4029,14 @@ model TreasuryAccount {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  church               Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
-  entries              TreasuryEntry[]
-  collections          TreasuryCollection[]
-  payments             FinancialPayment[]
-  justificationReturns FinancialJustification[]
-  shuttleEntries       ShuttleEntry[]
+  church                Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  entries               TreasuryEntry[]
+  collections           TreasuryCollection[]
+  payments              FinancialPayment[]
+  justificationReturns  FinancialJustification[]
+  shuttleEntries        ShuttleEntry[]
+  bookshopSettlements   BookshopSettlement[]
+  bookshopCashMovements BookshopCashMovement[]
 
   @@unique([churchId, name])
   @@map("treasury_accounts")
@@ -5132,4 +5174,644 @@ model IntegrationGuideAsset {
 enum IntegrationGuideAssetKind {
   IMAGE
   PDF
+}
+
+// ─── Module librairie (spec 097) ──────────────────────────────────
+
+enum BookshopOriginKind {
+  OWN
+  CONSIGNMENT
+}
+
+enum BookshopAdjustmentReason {
+  DAMAGE
+  LOSS
+  GIFT
+  INVENTORY
+  CORRECTION
+}
+
+enum BookshopAdjustmentStatus {
+  PENDING
+  APPLIED
+  REJECTED
+}
+
+/// Origine de stock : fonds propre ou dépôt-vente, avec la part due à l'origine.
+model BookshopOrigin {
+  id         String             @id @default(cuid())
+  churchId   String
+  name       String             @db.VarChar(120)
+  kind       BookshopOriginKind
+  /// Part du prix de vente due à l'origine, en pourcentage (0 à 100).
+  reversePct Decimal            @db.Decimal(5, 2)
+  /// 1 = vendue en premier.
+  priority   Int                @default(1)
+  archivedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  church         Church                   @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  receipts       BookshopReceipt[]
+  receiptBatches BookshopReceiptBatch[]
+  adjustments    BookshopAdjustment[]
+  allocations    BookshopSaleAllocation[]
+  settlements    BookshopSettlement[]
+
+  @@unique([churchId, name])
+  @@map("bookshop_origins")
+}
+
+model BookshopBook {
+  id          String   @id @default(cuid())
+  churchId    String
+  /// ISBN, EAN ou code interne ; unique dans l'église quand il est renseigné.
+  code        String?  @db.VarChar(32)
+  title       String   @db.VarChar(255)
+  subtitle    String?  @db.VarChar(255)
+  author      String?  @db.VarChar(255)
+  publisher   String?  @db.VarChar(120)
+  category    String?  @db.VarChar(60)
+  description String?  @db.Text
+  price       Decimal  @db.Decimal(10, 2)
+  minStock    Int      @default(2)
+  isPack      Boolean  @default(false)
+  active      Boolean  @default(true)
+  coverKey    String?  @db.VarChar(512)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  church           Church                    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  packItems        BookshopPackItem[]        @relation("BookshopPack")
+  inPacks          BookshopPackItem[]        @relation("BookshopPackComponent")
+  receipts         BookshopReceipt[]
+  adjustments      BookshopAdjustment[]
+  saleLines        BookshopSaleLine[]
+  allocations      BookshopSaleAllocation[]
+  reservationLines BookshopReservationLine[]
+  orderLines       BookshopOrderLine[]
+
+  /// Un code-barres peut être partagé par plusieurs livres (erreur ou choix d'éditeur, comme dans eLib) :
+  /// la caisse et le scanner demandent alors lequel.
+  @@index([churchId, code])
+  @@index([churchId, active])
+  @@map("bookshop_books")
+}
+
+model BookshopPackItem {
+  packId   String
+  bookId   String
+  quantity Int    @default(1)
+
+  pack BookshopBook @relation("BookshopPack", fields: [packId], references: [id], onDelete: Cascade)
+  book BookshopBook @relation("BookshopPackComponent", fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@id([packId, bookId])
+  @@map("bookshop_pack_items")
+}
+
+/// Réception de stock : immuable, une erreur se corrige par un ajustement.
+model BookshopReceipt {
+  id          String   @id @default(cuid())
+  churchId    String
+  bookId      String
+  originId    String
+  date        DateTime @db.Date
+  quantity    Int
+  unitCost    Decimal? @db.Decimal(10, 2)
+  /// Part due à l'origine, figée au moment de la réception.
+  reversePct  Decimal  @db.Decimal(5, 2)
+  note        String?  @db.VarChar(500)
+  /// Lot de réapprovisionnement (lot 8c) ; nul pour une réception à l'unité ou au scanner.
+  batchId     String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  church    Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  book      BookshopBook          @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin    BookshopOrigin        @relation(fields: [originId], references: [id], onDelete: Restrict)
+  batch     BookshopReceiptBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  createdBy User?                 @relation("BookshopReceiptBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([bookId, originId])
+  @@index([batchId])
+  @@map("bookshop_receipts")
+}
+
+/// Lot de réapprovisionnement (spec 097, lot 8c) : plusieurs réceptions d'une même origine, un
+/// même jour, avec l'identifiant ou le lien de la pièce Metanoia. Livres et quantités figés.
+model BookshopReceiptBatch {
+  id          String   @id @default(cuid())
+  churchId    String
+  originId    String
+  date        DateTime @db.Date
+  label       String   @db.VarChar(120)
+  externalRef String?  @db.VarChar(100)
+  externalUrl String?  @db.VarChar(500)
+  note        String?  @db.VarChar(500)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  church    Church            @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  origin    BookshopOrigin    @relation(fields: [originId], references: [id], onDelete: Restrict)
+  createdBy User?             @relation("BookshopReceiptBatchBy", fields: [createdById], references: [id], onDelete: SetNull)
+  receipts  BookshopReceipt[]
+
+  @@index([churchId, date])
+  @@map("bookshop_receipt_batches")
+}
+
+model BookshopAdjustment {
+  id           String                   @id @default(cuid())
+  churchId     String
+  bookId       String
+  originId     String
+  delta        Int
+  reason       BookshopAdjustmentReason
+  note         String?                  @db.VarChar(500)
+  status       BookshopAdjustmentStatus
+  declaredById String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?                  @db.VarChar(500)
+  createdAt    DateTime                 @default(now())
+
+  church     Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  book       BookshopBook   @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin     BookshopOrigin @relation(fields: [originId], references: [id], onDelete: Restrict)
+  declaredBy User?          @relation("BookshopAdjustmentBy", fields: [declaredById], references: [id], onDelete: SetNull)
+  reviewedBy User?          @relation("BookshopAdjustmentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, status])
+  @@index([bookId, originId])
+  @@map("bookshop_adjustments")
+}
+
+/// Boutique en ligne d'un éditeur, interrogée pour les fiches et couvertures (décision 10).
+model BookshopPublisherSite {
+  id        String   @id @default(cuid())
+  churchId  String
+  publisher String   @db.VarChar(120)
+  url       String   @db.VarChar(255)
+  engine    String   @default("shopify") @db.VarChar(20)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, publisher])
+  @@map("bookshop_publisher_sites")
+}
+
+enum BookshopSessionStatus {
+  OPEN
+  CLOSED
+  VALIDATED
+}
+
+enum BookshopPaymentMethod {
+  CASH
+  CARD
+  WERO
+  CHECK
+  TRANSFER
+  OTHER
+}
+
+enum BookshopBuyerGender {
+  FEMALE
+  MALE
+  /// Couple ou famille, comme dans eLib (spec 097, lot 8b).
+  COUPLE
+}
+
+/// Tranches d'eLib proposées par la caisse (lot 8b) : UNDER_18 (Enfant / Ado), YOUNG_ADULT,
+/// ADULT, OVER_65 (Senior). Les tranches chiffrées (AGE_*) ne sont plus proposées ; les
+/// statistiques les rangent dans la tranche d'eLib correspondante.
+enum BookshopBuyerAge {
+  UNDER_18
+  AGE_18_25
+  AGE_26_35
+  AGE_36_50
+  AGE_51_65
+  OVER_65
+  YOUNG_ADULT
+  ADULT
+}
+
+/// Session de caisse de la librairie (spec 097, lot 3).
+model BookshopCashSession {
+  id                String                @id @default(cuid())
+  churchId          String
+  /// = churchId tant que la session est ouverte, NULL sinon : une seule session ouverte par église.
+  openChurchId      String?               @unique
+  eventId           String?
+  status            BookshopSessionStatus @default(OPEN)
+  openingCash       Decimal               @db.Decimal(10, 2)
+  openedById        String?
+  openedByName      String?               @db.VarChar(120)
+  openedAt          DateTime              @default(now())
+  expectedCash      Decimal?              @db.Decimal(10, 2)
+  countedCash       Decimal?              @db.Decimal(10, 2)
+  discrepancy       Decimal?              @db.Decimal(10, 2)
+  discrepancyReason String?               @db.VarChar(500)
+  closedById        String?
+  closedByName      String?               @db.VarChar(120)
+  closedAt          DateTime?
+  validatedById     String?
+  validatedAt       DateTime?
+
+  church      Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  event       Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  openedBy    User?          @relation("BookshopSessionOpenedBy", fields: [openedById], references: [id], onDelete: SetNull)
+  closedBy    User?          @relation("BookshopSessionClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  validatedBy User?          @relation("BookshopSessionValidatedBy", fields: [validatedById], references: [id], onDelete: SetNull)
+  sales       BookshopSale[]
+
+  @@index([churchId, openedAt])
+  @@map("bookshop_cash_sessions")
+}
+
+/// Vente (ou avoir, `refundOfId`) : immuable une fois enregistrée.
+model BookshopSale {
+  id             String               @id @default(cuid())
+  churchId       String
+  /// Session de caisse ; absente pour la remise d'une commande d'église (lot 7).
+  sessionId      String?
+  sellerId       String?
+  /// Prénom du vendeur eLib quand aucun compte ne correspond (reprise, lot 2).
+  sellerName     String?              @db.VarChar(120)
+  /// Église cliente d'une vente de commande (lot 7, ADR-0036).
+  clientChurchId String?
+  total          Decimal              @db.Decimal(10, 2)
+  idempotencyKey String               @db.VarChar(64)
+  buyerGender    BookshopBuyerGender?
+  buyerAge       BookshopBuyerAge?
+  buyerStar      Boolean?
+  /// Moment de service (« 1er Culte », « 2e Culte »…), choisi à la caisse comme dans eLib (lot 8b).
+  moment         String?              @db.VarChar(60)
+  refundOfId     String?
+  note           String?              @db.VarChar(500)
+  createdAt      DateTime             @default(now())
+
+  church       Church                @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  session      BookshopCashSession?  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  clientChurch Church?               @relation("BookshopSaleClient", fields: [clientChurchId], references: [id], onDelete: SetNull)
+  order        BookshopOrder?
+  seller       User?                 @relation("BookshopSaleSeller", fields: [sellerId], references: [id], onDelete: SetNull)
+  refundOf     BookshopSale?         @relation("BookshopSaleRefund", fields: [refundOfId], references: [id], onDelete: Restrict)
+  refunds      BookshopSale[]        @relation("BookshopSaleRefund")
+  lines        BookshopSaleLine[]
+  payments     BookshopSalePayment[]
+  reservation  BookshopReservation?
+
+  @@unique([churchId, idempotencyKey])
+  @@index([sessionId])
+  @@index([churchId, createdAt])
+  @@map("bookshop_sales")
+}
+
+model BookshopSaleLine {
+  id             String  @id @default(cuid())
+  saleId         String
+  bookId         String
+  /// Négative pour un avoir.
+  quantity       Int
+  unitPrice      Decimal @db.Decimal(10, 2)
+  discountPct    Decimal @default(0) @db.Decimal(5, 2)
+  total          Decimal @db.Decimal(10, 2)
+  /// Ligne de la vente d'origine rendue (avoir).
+  refundOfLineId String?
+
+  sale        BookshopSale             @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  book        BookshopBook             @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  allocations BookshopSaleAllocation[]
+
+  @@index([saleId])
+  @@index([refundOfLineId])
+  @@map("bookshop_sale_lines")
+}
+
+/// Répartition d'une ligne entre origines (composants pour un pack) : base du stock et de la part due.
+model BookshopSaleAllocation {
+  id         String  @id @default(cuid())
+  churchId   String
+  lineId     String
+  bookId     String
+  originId   String
+  quantity   Int
+  revenue    Decimal @db.Decimal(10, 2)
+  reversePct Decimal @db.Decimal(5, 2)
+  due        Decimal @db.Decimal(10, 2)
+
+  line   BookshopSaleLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  book   BookshopBook     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  origin BookshopOrigin   @relation(fields: [originId], references: [id], onDelete: Restrict)
+
+  @@index([churchId, bookId, originId])
+  @@index([lineId])
+  @@map("bookshop_sale_allocations")
+}
+
+model BookshopSalePayment {
+  id     String                @id @default(cuid())
+  saleId String
+  method BookshopPaymentMethod
+  amount Decimal               @db.Decimal(10, 2)
+
+  sale BookshopSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+  @@map("bookshop_sale_payments")
+}
+
+/// Mouvement de la caisse de la librairie (spec 097, lot 4) : remise (sort de la librairie) ou apport.
+enum BookshopCashMovementType {
+  REMIT
+  TOP_UP
+}
+
+enum BookshopCashChannel {
+  CASH
+  WERO
+}
+
+/// Reversement à une origine de stock (spec 097, lot 4). « Payé depuis » un compte de trésorerie
+/// de l'église, ou depuis la caisse de la librairie. Suppression logique, journalisée.
+model BookshopSettlement {
+  id                String                @id @default(cuid())
+  churchId          String
+  originId          String
+  date              DateTime              @db.Date
+  amount            Decimal               @db.Decimal(10, 2)
+  method            BookshopPaymentMethod
+  treasuryAccountId String?
+  note              String?               @db.Text
+  createdById       String?
+  createdAt         DateTime              @default(now())
+  deletedAt         DateTime?
+  deletedById       String?
+
+  church          Church           @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  origin          BookshopOrigin   @relation(fields: [originId], references: [id], onDelete: Restrict)
+  treasuryAccount TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("BookshopSettlementBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([originId])
+  @@index([treasuryAccountId])
+  @@map("bookshop_settlements")
+}
+
+/// Remise (dépôt en banque, remise à la trésorerie) ou apport sur la caisse de la librairie.
+model BookshopCashMovement {
+  id                String                   @id @default(cuid())
+  churchId          String
+  date              DateTime                 @db.Date
+  type              BookshopCashMovementType
+  channel           BookshopCashChannel
+  amount            Decimal                  @db.Decimal(10, 2)
+  treasuryAccountId String?
+  note              String?                  @db.Text
+  createdById       String?
+  createdByName     String?                  @db.VarChar(120)
+  createdAt         DateTime                 @default(now())
+  deletedAt         DateTime?
+  deletedById       String?
+
+  church          Church           @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  treasuryAccount TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("BookshopCashMovementBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, date])
+  @@index([treasuryAccountId])
+  @@map("bookshop_cash_movements")
+}
+
+/// Lien Metanoia (repris d'eLib) : référence de la vente du jour dans l'outil externe.
+model BookshopDailySync {
+  id          String   @id @default(cuid())
+  churchId    String
+  date        DateTime @db.Date
+  externalRef String?  @db.VarChar(100)
+  externalUrl String?  @db.VarChar(500)
+  note        String?  @db.Text
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, date])
+  @@map("bookshop_daily_syncs")
+}
+
+// ─── Librairie, lot 5 : réservations et vitrine publique (spec 097) ──────────
+
+enum BookshopReservationSource {
+  COUNTER
+  ONLINE
+}
+
+enum BookshopReservationStatus {
+  PENDING
+  READY
+  SERVED
+  CANCELLED
+}
+
+/// Réservation d'un fidèle (comptoir ou vitrine). Ne bloque aucun stock ; devient une vente à la
+/// remise (`saleId`). Anonymisée 365 jours après sa clôture (`anonymizedAt`).
+model BookshopReservation {
+  id           String                    @id @default(cuid())
+  churchId     String
+  source       BookshopReservationSource
+  status       BookshopReservationStatus @default(PENDING)
+  customerName String                    @db.VarChar(120)
+  email        String?                   @db.VarChar(254)
+  phone        String?                   @db.VarChar(40)
+  note         String?                   @db.VarChar(1000)
+  consentAt    DateTime?
+  readyAt      DateTime?
+  closedAt     DateTime?
+  saleId       String?                   @unique
+  createdById  String?
+  anonymizedAt DateTime?
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  church    Church                    @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  sale      BookshopSale?             @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  createdBy User?                     @relation("BookshopReservationBy", fields: [createdById], references: [id], onDelete: SetNull)
+  lines     BookshopReservationLine[]
+
+  @@index([churchId, status, createdAt])
+  @@index([closedAt, anonymizedAt])
+  @@map("bookshop_reservations")
+}
+
+model BookshopReservationLine {
+  id            String @id @default(cuid())
+  reservationId String
+  bookId        String
+  quantity      Int
+
+  reservation BookshopReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  book        BookshopBook        @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId])
+  @@index([bookId])
+  @@map("bookshop_reservation_lines")
+}
+
+/// Réglages de la librairie d'une église (vitrine publique, coupée par défaut).
+enum BookshopImportStatus {
+  IMPORTING
+  SWITCHED
+}
+
+model BookshopSettings {
+  churchId          String                @id
+  storefrontEnabled Boolean               @default(false)
+  storefrontIntro   String?               @db.Text
+  /// Seuil unique « stock faible » montré aux églises invitées (lot 7).
+  lowStockThreshold Int                   @default(3)
+  /// Reprise d'eLib (lot 2) : IMPORTING = mode reprise (aucune saisie), SWITCHED = bascule faite.
+  importStatus      BookshopImportStatus?
+  importedAt        DateTime?
+  importReport      Json?
+  switchedAt        DateTime?
+  switchedById      String?
+  updatedById       String?
+  updatedAt         DateTime              @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@map("bookshop_settings")
+}
+
+// ─── Librairie, lot 6 : scanner sur téléphone (spec 097) ──────────────────────
+
+/// Panier constitué au téléphone et envoyé à la caisse. Pris une seule fois (`takenAt`) ; non pris,
+/// il n'est plus proposé après 24 h et supprimé après 7 jours.
+model BookshopBasket {
+  id          String    @id @default(cuid())
+  churchId    String
+  createdById String
+  /// `[{ bookId, quantity }]`, validé par Zod à l'envoi.
+  lines       Json
+  createdAt   DateTime  @default(now())
+  takenAt     DateTime?
+  takenById   String?
+
+  church    Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  createdBy User   @relation("BookshopBasketBy", fields: [createdById], references: [id], onDelete: Cascade)
+  takenBy   User?  @relation("BookshopBasketTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+
+  @@index([churchId, takenAt, createdAt])
+  @@map("bookshop_baskets")
+}
+
+// ─── Librairie, lot 7 : partage du catalogue et commandes entre églises (spec 097, ADR-0036) ──
+
+/// Octroi dirigé fournisseur → invitée : lire le catalogue actif (disponibilité indicative) et
+/// commander. Rien d'autre dans l'église fournisseur. Révoqué : plus de nouvelle commande.
+model BookshopCatalogShare {
+  id               String    @id @default(cuid())
+  supplierChurchId String
+  clientChurchId   String
+  createdById      String?
+  createdAt        DateTime  @default(now())
+  revokedAt        DateTime?
+  revokedById      String?
+
+  supplier  Church @relation("BookshopShareSupplier", fields: [supplierChurchId], references: [id], onDelete: Cascade)
+  client    Church @relation("BookshopShareClient", fields: [clientChurchId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation("BookshopShareBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([supplierChurchId, clientChurchId])
+  @@index([clientChurchId])
+  @@map("bookshop_catalog_shares")
+}
+
+enum BookshopOrderStatus {
+  DRAFT
+  SENT
+  RECEIVED
+  PREPARING
+  READY
+  DELIVERED
+  SETTLED
+  CANCELLED
+}
+
+/// Commande d'une église invitée à une église fournisseur. Deux côtés, chacun avec son église qui
+/// fait foi (ADR-0036). La remise est une vente dans l'église fournisseur (`saleId`).
+model BookshopOrder {
+  id               String                 @id @default(cuid())
+  supplierChurchId String
+  clientChurchId   String
+  status           BookshopOrderStatus    @default(DRAFT)
+  note             String?                @db.VarChar(1000)
+  createdById      String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  sentAt           DateTime?
+  receivedAt       DateTime?
+  readyAt          DateTime?
+  deliveredAt      DateTime?
+  settledAt        DateTime?
+  settledMethod    BookshopPaymentMethod?
+  cancelledAt      DateTime?
+  closedAt         DateTime?
+  saleId           String?                @unique
+  anonymizedAt     DateTime?
+
+  supplier  Church              @relation("BookshopOrderSupplier", fields: [supplierChurchId], references: [id], onDelete: Cascade)
+  client    Church              @relation("BookshopOrderClient", fields: [clientChurchId], references: [id], onDelete: Cascade)
+  createdBy User?               @relation("BookshopOrderBy", fields: [createdById], references: [id], onDelete: SetNull)
+  sale      BookshopSale?       @relation(fields: [saleId], references: [id], onDelete: SetNull)
+  bags      BookshopOrderBag[]
+  lines     BookshopOrderLine[]
+
+  @@index([supplierChurchId, status])
+  @@index([clientChurchId, status])
+  @@index([closedAt])
+  @@map("bookshop_orders")
+}
+
+/// Sachet d'un fidèle. `fullName` et `phone` ne sont lus que du côté de l'église invitée ; le
+/// fournisseur ne lit que `label` (« Marie D. »).
+model BookshopOrderBag {
+  id       String  @id @default(cuid())
+  orderId  String
+  position Int
+  fullName String  @db.VarChar(200)
+  phone    String? @db.VarChar(40)
+  label    String  @db.VarChar(60)
+
+  order BookshopOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lines BookshopOrderLine[]
+
+  @@index([orderId])
+  @@map("bookshop_order_bags")
+}
+
+model BookshopOrderLine {
+  id          String @id @default(cuid())
+  orderId     String
+  bagId       String
+  bookId      String
+  quantity    Int
+  /// Exemplaires indisponibles, déclarés par le fournisseur.
+  unavailable Int    @default(0)
+
+  order BookshopOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bag   BookshopOrderBag @relation(fields: [bagId], references: [id], onDelete: Cascade)
+  book  BookshopBook     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([bagId])
+  @@map("bookshop_order_lines")
 }

@@ -363,6 +363,21 @@ describe("recherche de pages", () => {
     expect(list).toEqual(expect.arrayContaining(["/planning", "/planning/disponibilites", "/profile", "/guide"]));
   });
 
+  it("trouve les écrans de la librairie autorisés, sans les mettre au menu (spec 097, lot 8d)", () => {
+    const bookshopScreens = [
+      { href: "/ressources/librairie/caisse", label: "Caisse" },
+      { href: "/ressources/librairie/catalogue", label: "Catalogue" },
+    ];
+    const spaces = buildSpaces({ ...star, hasBookshop: true, bookshopScreens });
+    const menu = spaces.flatMap((s) => s.pages).map((p) => p.href);
+    expect(menu).not.toContain("/ressources/librairie/caisse");
+    const hits = filterByQuery(searchablePages(spaces), "caisse", (p) => `${p.label} ${p.context}`, (p) => p.label);
+    expect(hits[0]).toMatchObject({ href: "/ressources/librairie/caisse", context: "Ressources · Librairie" });
+    // Sans « Librairie » au menu (module coupé, vue pastorale), ses écrans ne sont pas proposés.
+    const off = searchablePages(buildSpaces({ ...star, hasBookshop: false, bookshopScreens })).map((p) => p.href);
+    expect(off).not.toContain("/ressources/librairie/caisse");
+  });
+
   it("propose « Installer l'application » dans la recherche (spec 070)", () => {
     const pages = searchablePages(buildSpaces(star));
     const hits = filterByQuery(pages, "installer", (p) => `${p.label} ${p.context}`, (p) => p.label);

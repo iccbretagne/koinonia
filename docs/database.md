@@ -2469,6 +2469,91 @@ conservation la photo, puis la ligne et ses notifications ; un rendez-vous à ve
 créneau, sans message au candidat. Elle envoie aussi les rappels d'entretien de la veille, les
 « issues à noter », les relances « À planifier » et les invitations aux nouveaux créneaux.
 
+### Module Librairie (`bookshop`)
+
+Spec 097, lot 1. Migration additive `20261202180000_097_bookshop_catalog`. Le stock n'est jamais
+stocké : par livre et par origine, Σ réceptions + Σ ajustements `APPLIED` − allocations de vente (avoirs compris, lot 3).
+
+- **`bookshop_origins`** : origine du stock (`OWN` fonds propre, `CONSIGNMENT` dépôt-vente), nom
+  unique par église, `reversePct` (part due à l'origine), `priority` (1 = vendue en premier),
+  `archivedAt`.
+- **`bookshop_books`** : `code` (ISBN ou code-barres, unique par église), titre, auteur, éditeur,
+  catégorie, `price`, `minStock` (seuil « stock faible »), `isPack`, `active`, `coverKey` (WebP
+  ≤ 640 px sous `bookshop/<churchId>/covers/`).
+- **`bookshop_pack_items`** : composition d'un pack (`packId`, `bookId`, `quantity`), jamais de
+  pack dans un pack.
+- **`bookshop_receipts`** : réception **immuable** (`date`, `quantity`, `unitCost`, `reversePct`
+  figée depuis l'origine, `createdById`).
+- **`bookshop_adjustments`** : `delta` signé, `reason` (`DAMAGE`, `LOSS`, `GIFT`, `INVENTORY`,
+  `CORRECTION`), `status` (`PENDING`, `APPLIED`, `REJECTED`), déclarant et relecteur.
+- **`bookshop_publisher_sites`** : boutique en ligne d'un éditeur (`publisher` unique par église,
+  `url` https, `engine` `shopify`, `active`), interrogée par la recherche ISBN.
+
+
+Lot 3 (caisse), migration additive `20261203090000_097_bookshop_sales` :
+
+- **`bookshop_cash_sessions`** : session de caisse (`status` `OPEN`/`CLOSED`/`VALIDATED`,
+  `openingCash`, `countedCash`, `expectedCash`, `discrepancy` + motif, événement facultatif).
+  `openChurchId` (unique, nul hors session ouverte) garantit **une seule session ouverte** par
+  église.
+- **`bookshop_sales`** : vente ou avoir (`refundOfId`), immuable, `sellerId`, `total`,
+  `idempotencyKey` unique par église, typologie anonyme de l'acheteur (`buyerGender`,
+  `buyerAge`, `buyerStar`).
+- **`bookshop_sale_lines`** : livre ou pack, `quantity` (négative pour un avoir,
+  `refundOfLineId`), `unitPrice`, `discountPct`, `total`.
+- **`bookshop_sale_allocations`** : répartition d'une ligne par (livre, origine, part) :
+  `quantity`, `revenue`, `reversePct` et `due` figés ; leur somme est déduite du stock.
+- **`bookshop_sale_payments`** : règlements (`CASH`, `CARD`, `WERO`, `CHECK`, `TRANSFER`,
+  `OTHER`), somme = total au centime.
+
+Lot 4 (trésorerie), migration additive `20261204090000_097_bookshop_treasury` :
+
+- **`bookshop_settlements`** : reversement à une origine (`date`, `amount`, `method`,
+  `treasuryAccountId` « Payé depuis » un compte de l'église ou nul = caisse de la librairie),
+  suppression logique (`deletedAt`, `deletedById`).
+- **`bookshop_cash_movements`** : `REMIT` (remise, sort de la librairie ; `treasuryAccountId`
+  « Remis sur ») ou `TOP_UP` (apport), canal `CASH`/`WERO`, suppression logique.
+- **`bookshop_daily_syncs`** : lien Metanoia par `(churchId, date)` (`externalRef`,
+  `externalUrl`, `note`).
+- `treasury_categories.system` gagne `BOOKSHOP_IN` et `BOOKSHOP_OUT` (créées à la première
+  reprise dans une église déjà initialisée).
+
+Lot 5 (réservations et vitrine), migration additive `20261205090000_097_bookshop_reservations` :
+
+- **`bookshop_reservations`** : `source` (`COUNTER`, `ONLINE`), `status` (`PENDING`, `READY`,
+  `SERVED`, `CANCELLED`), `customerName`, `email`, `phone`, `note`, `consentAt` (vitrine),
+  `readyAt`, `closedAt`, `saleId` (unique, vente de la remise), `anonymizedAt` (365 jours après
+  `closedAt`, par la tâche cron `bookshop-reservations`).
+- **`bookshop_reservation_lines`** : `bookId`, `quantity`.
+- **`bookshop_settings`** : une ligne par église, `storefrontEnabled` (coupé par défaut),
+  `storefrontIntro`.
+
+Lot 6 (scanner sur téléphone), migration additive `20261206090000_097_bookshop_baskets` :
+
+- **`bookshop_baskets`** : panier envoyé du téléphone à la caisse — `createdById`, `lines` (JSON
+  `[{ bookId, quantity }]`, validé à l'envoi), `takenAt`/`takenById` (prise conditionnelle). Plus
+  proposé après 24 h, supprimé après 7 jours par la tâche cron `bookshop-reservations`.
+
+Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_bookshop_orders` :
+
+- **`bookshop_catalog_shares`** : octroi fournisseur → invitée (`supplierChurchId`,
+  `clientChurchId` uniques ensemble, `revokedAt`).
+- **`bookshop_orders`** : deux églises (`supplierChurchId`, `clientChurchId`), `status` (`DRAFT`,
+  `SENT`, `RECEIVED`, `PREPARING`, `READY`, `DELIVERED`, `SETTLED`, `CANCELLED`), dates d'étape,
+  `saleId` (unique, vente de la remise), `settledMethod`, `closedAt`, `anonymizedAt`.
+- **`bookshop_order_bags`** : sachet d'un fidèle — `fullName`, `phone` (lus côté invitée seulement),
+  `label` (« Marie D. », seul champ lu par le fournisseur).
+- **`bookshop_order_lines`** : `bagId`, `bookId` (livre du fournisseur), `quantity`, `unavailable`.
+- `bookshop_sales.sessionId` devient facultatif (remise d'une commande hors caisse) et
+  `bookshop_sales.clientChurchId` désigne l'église cliente ; `bookshop_settings.lowStockThreshold`
+  (3 par défaut).
+- Reprise d'eLib (lot 2) : `bookshop_settings.importStatus` (`IMPORTING` = mode reprise,
+  `SWITCHED` = bascule prononcée, vide = librairie jamais reprise), `importedAt`, `importReport`
+  (résumé du dernier contrôle), `switchedAt`, `switchedById` ; noms historiques des vendeurs
+  eLib sans compte (`bookshop_sales.sellerName`, `bookshop_cash_sessions.openedByName` /
+  `closedByName`, `bookshop_cash_movements.createdByName`) ; âges `YOUNG_ADULT` et `ADULT`
+  (repris d'eLib, jamais proposés à la caisse).
+
 ## Seed (données initiales)
 
 Le script `prisma/seed.ts` crée :

@@ -371,6 +371,101 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
 
+  // ── Librairie ────────────────────────────────────────────────────────────
+  {
+    name: "Librairie",
+    description: "La librairie de l'église (Ressources › Librairie) rejoint Koinonia par étapes et remplacera eLib : caisse, catalogue, stock, ventes, réservations, commandes des autres églises, trésorerie et statistiques. L'accueil ne montre que les écrans auxquels vous avez droit. Les Admins gèrent tout ; la Secrétaire consulte et commande ; le Comptable consulte et tient la trésorerie de la librairie. L'équipe est le département de fonction « Librairie » : ses membres (STAR compris) vendent, consultent et commandent, ses responsables et adjoints gèrent la librairie et tiennent sa trésorerie. Le Ministre du ministère n'y gagne rien d'office. Sur l'Accueil, une carte « Librairie » montre l'état de la caisse et ce qui attend une action (réservations, commandes, ajustements, journées à valider), et la recherche (⌘K ou Ctrl K) mène directement à la Caisse, au Scanner ou au Catalogue. Pour passer d'un écran à l'autre, utilisez les onglets en haut de chaque écran ; « ‹ Librairie » (sur ordinateur) ou la flèche de la barre du haut (sur téléphone) ramène à l'accueil, qui propose aussi « Voir la vitrine » aux responsables. Pendant la reprise depuis eLib, un bandeau l'indique : tout se consulte, mais rien ne se saisit jusqu'à la bascule.",
+    category: "Librairie",
+    screenshotTitle: "Accueil de la librairie",
+    screenshotFile: "guide-librairie.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+  {
+    name: "Catalogue de la librairie",
+    description: "Les livres et packs de la librairie (Librairie › Catalogue). Les responsables ajoutent un livre en saisissant ou en scannant son ISBN puis « Chercher » : les boutiques des éditeurs déclarées dans les Paramètres, Google Books et Open Library proposent une fiche (titre, auteur, prix, couverture) qui préremplit le formulaire, rien n'est enregistré sans vous. Un pack regroupe plusieurs livres vendus ensemble. Un livre qui n'est plus vendu est retiré du catalogue, jamais supprimé. Deux vues, mémorisées sur l'appareil : « Tableau » (titre, code, thème, prix, stock, tri par colonne) et « Couvertures » (grille, pour repérer d'un coup d'œil les livres sans image). Filtrez par état (actifs, packs, retirés), thème et complétude : « À compléter » regroupe les fiches sans ISBN, sans couverture, sans auteur ni éditeur, sans résumé ou à 0 €, et la fiche du livre dit ce qui manque. Les autres lecteurs consultent les fiches.",
+    category: "Librairie",
+    screenshotTitle: "Catalogue de la librairie",
+    screenshotFile: "guide-librairie-catalogue.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+  {
+    name: "Stock de la librairie",
+    description: "Le stock se constate (Librairie › Stock) : réceptions, ajustements et ventes, par livre et par origine (fonds propre ou dépôt-vente, dont la part due est figée à la réception). Un réapprovisionnement se saisit en lot (onglet « Réceptions », « Nouveau lot ») : un nom, l'origine, la date, les livres reçus avec leur quantité, et la référence ou le lien de la pièce Metanoia ; le nom, la note et le lien se complètent ensuite par « Détail ». Les réceptions faites au scanner apparaissent « Sans lot ». Une réception ne se modifie plus : une erreur se corrige par un ajustement motivé (casse, perte, don, inventaire, correction). Les ajustements et l'inventaire de l'équipe attendent la relecture d'un responsable ; ceux d'un responsable s'appliquent d'office, sans jamais rendre le stock négatif. Le repère « Stock faible » suit le seuil de chaque livre.",
+    category: "Librairie",
+    screenshotTitle: "Stock de la librairie",
+    screenshotFile: "guide-librairie-stock.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+
+  {
+    name: "Caisse de la librairie",
+    description: "La caisse s'ouvre en plein écran (Librairie › Caisse). On ouvre d'abord la session du jour avec le fond de caisse ; chaque bénévole vend ensuite sous son propre compte (« Changer de vendeur » vous déconnecte et ramène à la caisse). Scannez un livre ou cherchez-le (F2), ajustez quantités et remises, puis encaissez (F9) en un ou plusieurs moyens de paiement ; la monnaie à rendre s'affiche. Le moment de service (« 1er Culte », « 2e Culte »…) est retenu sur l'appareil ; le genre (Femme, Homme, Couple), la tranche d'âge et « STAR » de l'acheteur sont facultatifs et sans nom. En fin de journée, comptez les espèces et clôturez : un écart demande un motif.",
+    category: "Librairie",
+    screenshotTitle: "Caisse de la librairie",
+    screenshotFile: "guide-librairie-caisse.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+  {
+    name: "Ventes de la librairie",
+    description: "Les sessions de caisse et leurs ventes (Librairie › Ventes) : recette, totaux par moyen de paiement, espèces attendues et comptées. Les ventes enregistrées hors session (historique d'eLib) se lisent journée par journée. Chaque session ou journée montre le lien Metanoia du jour, que la trésorerie de la librairie peut noter (« Noter le lien »). Une vente ne se modifie pas : une erreur se corrige par « Faire un avoir », qui remet les livres en stock aux mêmes origines et rembourse par le moyen choisi. L'équipe fait un avoir dans la session ouverte ; un responsable aussi sur une vente plus ancienne, et valide la journée une fois la caisse clôturée.",
+    category: "Librairie",
+    screenshotTitle: "Ventes de la librairie",
+    screenshotFile: "guide-librairie-ventes.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+
+  {
+    name: "Trésorerie de la librairie",
+    description: "Librairie › Trésorerie : soldes de la caisse de la librairie en espèces et en Wero, somme due à chaque origine (la part figée à chaque vente, moins les reversements) avec « Reverser », remises (dépôt en banque, remise à l'église) et apports, et le lien Metanoia de chaque journée. Une remise « Remis sur » un compte de l'église ou un reversement « Payé depuis » un compte apparaît tout seul dans la trésorerie de l'église, sans double saisie ; un mois clôturé n'y accepte plus de changement.",
+    category: "Librairie",
+    screenshotTitle: "Trésorerie de la librairie",
+    screenshotFile: "guide-librairie-tresorerie.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "edit" },
+  },
+  {
+    name: "Statistiques de la librairie",
+    description: "Librairie › Statistiques, sur la période choisie (raccourcis « Ce mois », « 12 derniers mois », « Depuis le début »). « Vue d'ensemble » : chiffre d'affaires, part reversée, marge de l'église, stock valorisé, panier moyen, évolution par origine avec tendance et prévision de la période suivante, publics (genre, âge, STAR), moyens de paiement, thèmes, maisons d'édition, moments de service, jours de la semaine, coups de cœur, pouls des réceptions et stock faible avec autonomie. Cliquer une valeur filtre tout le tableau de bord (pastilles « Tout effacer ») ; le filtre « Moment » et la granularité affinent l'évolution. « Data Studio » croise deux dimensions pour une mesure (ex. Moment × Âge), avec export CSV. « Tableaux » garde les tableaux détaillés, le stock dormant, l'« Export tableur » et le « Rapport A4 ».",
+    category: "Librairie",
+    screenshotTitle: "Statistiques de la librairie",
+    screenshotFile: "guide-librairie-statistiques.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "read", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "read" },
+  },
+
+  {
+    name: "Réservations de la librairie",
+    description: "Librairie › Réservations : prendre une réservation au comptoir (nom, téléphone ou email, livres), voir celles arrivées par la vitrine, prévenir le client quand c'est prêt (email automatique s'il en a donné un, sinon l'appeler), puis « Remettre à la caisse » : la caisse s'ouvre avec le panier et la vente clôt la réservation. Une réservation ne bloque pas le stock ; « À commander » signale un livre manquant. Les coordonnées sont effacées 365 jours après la clôture. Les responsables activent aussi la vitrine publique (adresse /librairie/…) et son texte d'accueil.",
+    category: "Librairie",
+    screenshotTitle: "Réservations de la librairie",
+    screenshotFile: "guide-librairie-reservations.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+  {
+    name: "Vitrine de la librairie",
+    description: "La vitrine publique (adresse /librairie/…, sans compte) présente la librairie comme une vraie boutique : recherche par titre, auteur ou ISBN, rayons, « Disponibles seulement », et deux vues mémorisées sur l'appareil, « Mosaïque » (couvertures) et « Liste ». Un livre ouvre sa fiche (résumé, auteur, éditeur, rayon, ISBN, prix, « Disponible » ou « Sur commande », jamais de quantité) avec « Ajouter à ma réservation ». Le client réserve avec son nom, son email ou son téléphone et son accord daté ; il paie au retrait, la vitrine n'encaisse rien. Sur téléphone, « Ma réservation » reste en bas de l'écran. Les responsables l'activent et rédigent son texte d'accueil dans Réservations, et l'ouvrent depuis « Voir la vitrine » ; coupée ou pendant la reprise, ils en voient un aperçu sans pouvoir réserver, et le public lit « page non disponible ».",
+    category: "Librairie",
+    screenshotTitle: "Vitrine de la librairie",
+    screenshotFile: "guide-librairie-vitrine.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
+  {
+    name: "Scanner de la librairie",
+    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres (ou saisissez-le). Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
+    category: "Librairie",
+    screenshotTitle: "Scanner de la librairie",
+    screenshotFile: "guide-librairie-scanner.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
+  {
+    name: "Commandes entre églises",
+    description: "Librairie › Commandes. Église invitée (Admin, Secrétaire, équipe Librairie) : onglet Commander, « Nouvelle commande » auprès d'une librairie qui vous partage son catalogue, un sachet par fidèle (nom complet, téléphone facultatif, livres) ; enregistrez le brouillon puis « Envoyer à la librairie ». La librairie ne reçoit que le prénom et l'initiale du nom. Vous êtes prévenu quand la commande est prête (avec ses indisponibilités) puis remise ; annulation possible tant qu'elle n'est pas prête. Librairie fournisseur (responsables) : onglet Reçues pour marquer reçue, préparer, déclarer des indisponibilités, marquer prête, remettre (une vente est enregistrée) puis réglée ; onglet Partages pour ouvrir ou retirer votre catalogue à une église et régler le seuil « stock faible ».",
+    category: "Librairie",
+    screenshotTitle: "Commandes entre églises",
+    screenshotFile: "guide-librairie-commandes.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
+
   // ── Suivi pastoral ───────────────────────────────────────────────────────
   {
     name: "Demande de RDV pastoral",

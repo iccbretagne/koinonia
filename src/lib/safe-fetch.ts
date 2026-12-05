@@ -113,6 +113,29 @@ const PDF: Expected = {
   tooBig: "Document trop lourd (10 Mo au plus)",
 };
 
+const JSON_DOC: Expected = {
+  of: "de données",
+  types: /^(application\/(json|[\w.+-]+\+json)|text\/javascript)(;|$)/i,
+  accept: "application/json",
+  wrongType: "L'adresse ne renvoie pas des données JSON",
+  tooBig: "Réponse trop lourde",
+};
+
+const JSON_LIMITS = { maxBytes: 1024 * 1024, timeoutMs: 5_000 } as const;
+
+/**
+ * Même garde, pour lire une réponse JSON d'un service tiers (fiches de livres, spec 097) dont
+ * l'adresse peut venir d'une saisie. Renvoie le document analysé ; JSON illisible : 400.
+ */
+export async function safeFetchJson(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = JSON_LIMITS): Promise<unknown> {
+  const body = await safeFetch(rawUrl, JSON_DOC, deps, limits);
+  try {
+    return JSON.parse(body.toString("utf8"));
+  } catch {
+    throw new ApiError(400, "Réponse illisible");
+  }
+}
+
 export function safeFetchImage(rawUrl: string, deps: Partial<FetchDeps> = {}, limits: { maxBytes: number; timeoutMs: number } = FETCH_LIMITS): Promise<Buffer> {
   return safeFetch(rawUrl, IMAGE, deps, limits);
 }
@@ -190,7 +213,7 @@ async function safeFetch(rawUrl: string, expected: Expected, deps: Partial<Fetch
         res.on("error", () => done(new ApiError(400, "Téléchargement interrompu")));
       }
     );
-    const timer = setTimeout(() => done(new ApiError(400, "Téléchargement trop long (10 s au plus)")), limits.timeoutMs);
+    const timer = setTimeout(() => done(new ApiError(400, `Téléchargement trop long (${Math.round(limits.timeoutMs / 1000)} s au plus)`)), limits.timeoutMs);
     req.on("error", () => done(new ApiError(400, "Téléchargement impossible")));
     req.end();
   });

@@ -41,6 +41,11 @@ async function isShuttleTeamMember(session: Session, churchId: string): Promise<
   return (await getShuttleAccess(session, churchId)).member;
 }
 
+async function isBookshopTeamMember(session: Session, churchId: string): Promise<boolean> {
+  const { getBookshopAccess } = await import("@/modules/bookshop/auth");
+  return (await getBookshopAccess(session, churchId)).team;
+}
+
 async function isCampaignManager(session: Session, churchId: string, permissions: Set<string>): Promise<boolean> {
   if (session.user.isSuperAdmin || permissions.has("campaigns:manage")) return true;
   return (await prisma.campaignManager.count({ where: { userId: session.user.id, campaign: { churchId } } })) > 0;
@@ -57,10 +62,11 @@ export async function loadHomeTeams(session: Session, churchId: string, nav: Nav
   const hasAudio = nav.mediaLinks.some((l) => l.href === paths.audio());
   const needsFunctions = hasMedia || hasAudio || (nav.servingLinks ?? []).length > 0 || (nav.integrationLinks ?? []).length > 0;
 
-  const [functions, shuttle, campaignManager] = await Promise.all([
+  const [functions, shuttle, campaignManager, bookshop] = await Promise.all([
     needsFunctions ? departmentFunctions(session, churchId).catch(() => new Set<string>()) : new Set<string>(),
     nav.hasShuttle && registry.has("shuttle") ? safe(() => isShuttleTeamMember(session, churchId)) : false,
     nav.hasCampaigns ? safe(() => isCampaignManager(session, churchId, permissions)) : false,
+    nav.hasBookshop ? safe(() => isBookshopTeamMember(session, churchId)) : false,
   ]);
 
   return {
@@ -72,5 +78,6 @@ export async function loadHomeTeams(session: Session, churchId: string, nav: Nav
     // `isTicketingVisible` : `ticketing:manage` ou un rôle d'événement ; sans la permission, c'est le rôle.
     ticketingRole: nav.hasTicketing === true && !session.user.isSuperAdmin && !permissions.has("ticketing:manage"),
     campaignManager,
+    bookshop,
   };
 }

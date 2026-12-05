@@ -30,6 +30,8 @@ export interface SpaceCard {
   href: string;
   title: string;
   team?: string;
+  /** Ce que l'on fait sur l'écran, sous le titre. */
+  description?: string;
   stats?: string[];
 }
 

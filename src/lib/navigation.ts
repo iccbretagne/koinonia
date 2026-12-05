@@ -84,6 +84,11 @@ export interface NavSpace {
   readonly badge?: number;
   /** Message affiché à la place des pages quand l'espace n'en a aucune (planning sans département). */
   readonly emptyMessage?: string;
+  /**
+   * Pages trouvées par la recherche (⌘K) sans figurer dans le menu : écrans de la librairie
+   * (spec 097, lot 8d), avec leur sous-contexte (« Librairie »).
+   */
+  readonly searchPages?: readonly (NavPage & { readonly group: string })[];
 }
 
 export const SECTION_LABELS: Record<NavSpace["section"], string> = {
@@ -122,6 +127,10 @@ export interface NavigationInput {
   /** « Disponibilités » : tout compte lié à une fiche STAR (spec 058). */
   readonly hasAvailability?: boolean;
   readonly hasRooms?: boolean;
+  /** Librairie (spec 097) : `bookshop:*` ou équipe LIBRAIRIE dans l'église courante. */
+  readonly hasBookshop?: boolean;
+  /** Écrans de la librairie autorisés (lot 8d), proposés par la recherche seulement. */
+  readonly bookshopScreens?: readonly { readonly href: string; readonly label: string }[];
   /** `accounting:view` : le Ministre et le Resp. département passent par « Mes demandes ». */
   readonly hasAccounting?: boolean;
   /** `accounting:manage` : « Demandes comptables » dans Finances. */
@@ -181,7 +190,7 @@ function space(
   icon: LucideIcon,
   section: NavSpace["section"],
   pages: NavPage[],
-  extra: Partial<Pick<NavSpace, "dataTour" | "emptyMessage" | "href">> = {}
+  extra: Partial<Pick<NavSpace, "dataTour" | "emptyMessage" | "href" | "searchPages">> = {}
 ): NavSpace | null {
   if (pages.length === 0 && !extra.emptyMessage) return null;
   const firstInternal = pages.find((p) => !p.external);
@@ -198,6 +207,7 @@ function space(
     badge: badge > 0 ? badge : undefined,
     dataTour: extra.dataTour,
     emptyMessage: pages.length === 0 ? extra.emptyMessage : undefined,
+    ...(extra.searchPages?.length ? { searchPages: extra.searchPages } : {}),
   };
 }
 
@@ -401,10 +411,11 @@ function requestPagesFor(input: NavigationInput): NavPage[] {
   return requests;
 }
 
-/** Ressources : salles, offres (une seule entrée) et Familles (site externe, visible pour tous). */
+/** Ressources : salles, librairie, offres (une seule entrée) et Familles (site externe, visible pour tous). */
 function resourcePagesFor(input: NavigationInput): NavPage[] {
   const resources: NavPage[] = [];
   if (input.hasRooms) resources.push({ href: paths.rooms(), label: "Salles" });
+  if (input.hasBookshop) resources.push({ href: paths.bookshop(), label: "Librairie" });
   if (input.hasJobs) resources.push(jobsPage(input));
   if (input.famillesUrl) resources.push({ href: input.famillesUrl, label: "Familles", external: true });
   return resources;
@@ -451,11 +462,20 @@ export function buildSpaces(input: NavigationInput): NavSpace[] {
     space("requests", "Demandes", Inbox, "service", keep(requestPagesFor(input)), { dataTour: "sidebar-service" }),
     space("finances", "Finances", Wallet, "service", keep(finances)),
     space("media", "Médias", Image, "church", keep(media)),
-    space("resources", "Ressources", Package, "church", keep(resourcePagesFor(input)), { dataTour: "sidebar-ressources" }),
+    resourcesSpace(keep(resourcePagesFor(input)), input),
     space("admin", "Administration", Settings, "church", admin, { dataTour: "sidebar-config" }),
     space("platform", "Plateforme", Server, "church", platform),
   ];
   return spaces.filter((s): s is NavSpace => s !== null);
+}
+
+/** Ressources ; les écrans de la librairie n'entrent dans la recherche que si « Librairie » est au menu. */
+function resourcesSpace(pages: NavPage[], input: NavigationInput): NavSpace | null {
+  const bookshop = pages.find((p) => p.href === paths.bookshop());
+  const searchPages = bookshop
+    ? (input.bookshopScreens ?? []).map((sc) => ({ href: sc.href, label: sc.label, group: bookshop.label }))
+    : [];
+  return space("resources", "Ressources", Package, "church", pages, { dataTour: "sidebar-ressources", searchPages });
 }
 
 /* ── Sidebar desktop : blocs d'un espace ─────────────────────────────────────── */
@@ -1009,6 +1029,7 @@ export function searchablePages(spaces: readonly NavSpace[]): SearchablePage[] {
         external: p.external,
       });
     }
+    for (const p of s.searchPages ?? []) add({ href: p.href, label: p.label, context: `${s.label} · ${p.group}`, icon: s.icon });
   }
   for (const a of ACCOUNT_PAGES) add({ href: a.href, label: a.label, context: "Compte", icon: a.icon });
   add({ href: INSTALL_PAGE.href, label: INSTALL_PAGE.label, context: "Compte", icon: INSTALL_PAGE.icon });

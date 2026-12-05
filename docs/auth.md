@@ -618,6 +618,20 @@ dont est issu un suivi.
 | `rooms:reserve` | x | x | x | x | x | | | | | |
 | `rooms:manage` | x | x | | | | | | | | |
 
+#### Module `bookshop` (librairie, spec 097)
+
+| Permission | SA | Ad | Sec | Min | RD | FD | Rep | STAR | RSP | Compt |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `bookshop:view` | x | x | x | | | | | | | x |
+| `bookshop:sell` | x | x | | | | | | | | |
+| `bookshop:manage` | x | x | | | | | | | | |
+| `bookshop:treasury` | x | x | | | | | | | | x |
+| `bookshop:order` | x | x | x | | | | | | | |
+
+L'équipe (fonction de département `LIBRAIRIE`) obtient en plus, par appartenance, consulter,
+vendre et commander ; ses responsables et adjoints gèrent et tiennent la trésorerie. Voir « Spécificités du module
+librairie » ci-dessous.
+
 #### Module `serving` (candidatures au service, spec 077)
 
 | Permission | SA | Ad | Sec | Min | RD | FD | Rep | STAR | RSP | Compt |
@@ -848,6 +862,90 @@ renommé spec 052) :
   « avance personnelle » (`createLinkedExpenseReport`, justificatif copié, ouverte à l'auteur même
   STAR), avances de budget versées au département Navette **lues** comme entrées du registre, et
   notes de frais de la Navette hors registre ajoutables par la compta
+
+**Spécificités du module librairie** (spec 097, lot 0 — réintégration d'eLib) — désactivable
+(`ENABLED_MODULES`) :
+- Entrée « Librairie » de l'espace Ressources (`/ressources/librairie`), accueil à cartes filtré
+  par **capacités** (`getBookshopAccess`, `@/modules/bookshop/auth`) ; une seule carte ⇒
+  redirection ; sans aucune capacité, ou pour un écran non autorisé ⇒ **404** (`notFound`),
+  l'existence de la librairie n'est pas révélée. La carte et la garde de l'écran lisent la même
+  table (`BOOKSHOP_SCREENS`)
+- Permissions : `bookshop:view` (SA, Ad, Sec, Compt), `bookshop:sell` et `bookshop:manage` (SA,
+  Ad), `bookshop:treasury` (SA, Ad, Compt), `bookshop:order` (SA, Ad, Sec)
+- **Équipe librairie** = membres (fiche STAR liée) d'un département de fonction `LIBRAIRIE` et ses
+  responsables/adjoints (`user_departments`), quel que soit le rôle, STAR compris (ADR-0014) :
+  l'équipe consulte, vend et commande ; responsables et adjoints gèrent en plus et tiennent la trésorerie de la librairie (décision du 2026-12-04). **Le Ministre du
+  ministère n'y gagne rien** (contrairement à la navette). Composer ce département est une
+  décision de sécurité (accès à la caisse)
+- Lot 1 (catalogue et stock) : le **catalogue** (livres, packs, couvertures, origines, boutiques
+  d'éditeurs) est réservé à `bookshop:manage` (et aux responsables de l'équipe) ; l'équipe
+  réceptionne, déclare des ajustements et fait l'inventaire (`sell`), qui attendent la relecture
+  d'un responsable — ceux d'un responsable s'appliquent d'office. Les routes `/api/bookshop/*`
+  passent par `requireBookshop(capacité, église)` : 404 sans aucune capacité, 403 si la capacité
+  manque ; l'église qui fait foi est celle de l'objet. Recherche ISBN par `safeFetchJson` (garde
+  SSRF), suggestions jamais enregistrées d'office
+- Lot 3 (caisse) : **une session de caisse ouverte** par église (fond de caisse, événement
+  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » déconnecte et
+  ramène à la caisse). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
+  exemplaires sont pris par priorité d'origine puis réceptions les plus anciennes, sous verrou,
+  avec la part due figée par allocation (`bookshop_sale_allocations`). Une erreur se corrige par
+  un **avoir** : l'équipe dans la session ouverte, un responsable (`manage`) aussi sur une
+  session passée. Clôture par l'équipe (écart d'espèces ⇒ motif), validation de la journée par
+  un responsable
+- Lot 4 (trésorerie et statistiques) : `bookshop:treasury` ouvre la **trésorerie de la
+  librairie** — soldes espèces et Wero (ventes, écarts de clôture, apports, remises, reversements
+  payés depuis la caisse), dû par origine (part figée des ventes − reversements), reversements,
+  remises et apports (suppression logique journalisée), lien Metanoia par journée. Une remise
+  « Remis sur » ou un reversement « Payé depuis » un compte de l'église y est **repris par
+  lecture** (ADR-0027, catégories système `BOOKSHOP_IN`/`BOOKSHOP_OUT`, mois clôturé respecté
+  via `src/app/api/bookshop/_treasury.ts`) ; les ventes ne le sont jamais. **Statistiques**
+  (`view`) : CA net, par jour, livre, origine, moyen, typologie, stock dormant (90 jours),
+  export XLSX et rapport A4 imprimé
+- Lot 5 (réservations et vitrine) : l'équipe (`sell`) prend une **réservation** au comptoir (nom,
+  email ou téléphone, livres) ; elle ne bloque **aucun stock** (l'écran signale « À commander »).
+  « Disponible » prévient le client par email (`sendEmail` direct, sans compte) ; « Remettre à la
+  caisse » ouvre la caisse avec le panier, et la vente (`reservationId`) passe la réservation
+  « Remise » **dans sa transaction** (déjà close ⇒ 409). **Vitrine publique** `/librairie/<slug>`
+  (`routes.public`, coupée par défaut, activée par `manage`) : catalogue actif, « disponible » ou
+  « sur commande » sans quantité, réservation avec email, **consentement daté** obligatoire,
+  Turnstile, 5 par heure et par IP ; vitrine coupée ou église inconnue : même « page non
+  disponible ». L'équipe est prévenue (domaine `bookshop`) **sans le nom du client**, jamais
+  journalisé non plus. Tâche cron `bookshop-reservations` : réservations closes depuis 365 jours
+  anonymisées
+- Lot 6 (scanner sur téléphone) : écran `scanner/` (`sell`), sans appairage d'appareil — le
+  téléphone est connecté au compte du bénévole. Lecture caméra par `BarcodeDetector`, à défaut
+  `@zxing/library` chargé à la demande (`src/lib/barcode-scanner.ts`). Trois modes : **Panier**
+  (envoyé à la caisse et enregistré en base, `bookshop_baskets` ; la caisse l'interroge toutes les
+  3 s et le **prend** par prise conditionnelle, une seule caisse ; plus proposé après 24 h, supprimé
+  après 7 jours), **Stock** (par origine) et **Réception** (route du lot 1, relecture inchangée)
+- Lot 7 (commandes entre églises, [ADR-0036](adr/0036-commandes-entre-eglises.md), accepté) :
+  la librairie fournisseur (`manage`) **partage son catalogue** avec une église invitée (octroi
+  dirigé, journalisé, révocable, Admins de l'invitée prévenus) et règle un **seuil unique** de
+  stock faible. L'invitée (`order` : Admin, Secrétaire, son équipe Librairie — sans librairie
+  propre) lit le catalogue actif avec une disponibilité **indicative** (jamais de quantité,
+  d'origine, de vente ni de trésorerie), sous la garde de **sa** église : aucun droit évalué chez
+  le fournisseur. Elle compose par **sachets** (nom complet et téléphone **restent chez elle** ;
+  le fournisseur ne lit que « Marie D. »), envoie, annule tant que ce n'est pas « Prête ». Routes
+  propres à chaque côté (`/orders/[id]` invitée, `/orders/[id]/supply` fournisseur), église lue sur
+  la commande. Reçue → En préparation (indisponibles) → Prête → **Remise = une vente** chez le
+  fournisseur (`createOrderSale`, sans session ni règlement, `clientChurchId`) → Réglée (règlement
+  ajouté, repris par la trésorerie de la librairie). Commandes closes anonymisées après 365 jours
+- Lot 2 (reprise d'eLib) : script d'opérateur `scripts/097-import-elib.ts` (essai à blanc par
+  défaut, `--apply`, `--switch --by <email>`, runbook `docs/deploiement/runbooks.md`). Chaque
+  passage **remplace** toute la librairie de l'église dans une transaction puis compare eLib et
+  Koinonia (stock par livre et origine, CA et dû par jour, reversements, nombres, arrondis) ;
+  rapport Markdown/JSON. Tant que la bascule n'est pas prononcée (`bookshop_settings.importStatus
+  = IMPORTING`), la librairie est en **mode reprise** : consultation seulement, toute écriture
+  refusée en 409 (`assertBookshopWritable`, appelée par `limit` de `_shared.ts`), vitrine
+  indisponible, bandeau sur les écrans. Bascule refusée si un contrôle est en écart ou si une
+  anomalie bloquante subsiste (paiements incohérents…) ; un code-barres partagé par plusieurs
+  livres est repris tel quel et seulement signalé ; après elle, la reprise est verrouillée.
+  Vendeurs eLib sans compte gardés en prénom historique (`sellerName`, `openedByName`…)
+  ; **aperçu de la vitrine** pour `manage` (coupée ou en reprise : bandeau, réservation
+  désactivée, couvertures `private, no-store`, `canPreviewStorefront`) — le public garde « page non disponible »
+- Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
+  réservations, vitrine, commandes entre églises — [ADR-0036](adr/0036-commandes-entre-eglises.md),
+  accepté) se greffent sans changer ces droits
 
 **Spécificités du module trésorerie** (spec 076) — extension de la comptabilité, désactivable
 seule (`ENABLED_MODULES`) :

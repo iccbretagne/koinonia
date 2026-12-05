@@ -46,6 +46,7 @@ export const DEFAULT_CATEGORIES: readonly {
   { direction: "IN", name: "Dons affectés" },
   { direction: "IN", name: "Recettes d'événements" },
   { direction: "IN", name: "Remboursements reçus" },
+  { direction: "IN", name: "Librairie", system: "BOOKSHOP_IN" },
   { direction: "IN", name: "Autres recettes" },
   { direction: "OUT", name: "Remises au compte commun", system: "DEPOSIT" },
   { direction: "OUT", name: "Loyer et charges" },
@@ -56,6 +57,7 @@ export const DEFAULT_CATEGORIES: readonly {
   { direction: "OUT", name: "Reversements" },
   { direction: "OUT", name: "Notes de frais et avances", system: "EXPENSE_REPORTS" },
   { direction: "OUT", name: "Navette", system: "SHUTTLE" },
+  { direction: "OUT", name: "Reversements de la librairie", system: "BOOKSHOP_OUT" },
   { direction: "OUT", name: "Autres dépenses" },
 ];
 
@@ -63,7 +65,7 @@ export const DEFAULT_CATEGORIES: readonly {
 export const DEFAULT_PURPOSES = ["Missions", "Construction", "Actions de grâce", "Prémices", "Soutien"] as const;
 
 /** Catégories système qui ne se choisissent pas à la main (elles naissent d'une remise ou d'une reprise). */
-export const AUTOMATIC_SYSTEMS: readonly TreasuryCategorySystem[] = ["DEPOSIT", "EXPENSE_REPORTS", "SHUTTLE"];
+export const AUTOMATIC_SYSTEMS: readonly TreasuryCategorySystem[] = ["DEPOSIT", "EXPENSE_REPORTS", "SHUTTLE", "BOOKSHOP_IN", "BOOKSHOP_OUT"];
 
 /** Poids maximal d'un justificatif. */
 export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;

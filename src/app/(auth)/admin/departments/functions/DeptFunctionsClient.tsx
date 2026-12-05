@@ -88,6 +88,12 @@ const FUNCTIONS = [
     description: "Reçoit et étudie les candidatures au service, puis affecte les candidats aux départements (spec 077).",
     icon: "🙋",
   },
+  {
+    key: "LIBRAIRIE" as const,
+    label: "Librairie",
+    description: "Tient la librairie : ses membres vendent et réceptionnent, ses responsables et adjoints la gèrent (spec 097). Y ajouter quelqu'un lui donne accès à la caisse.",
+    icon: "📚",
+  },
 ];
 
 type FnKey = (typeof FUNCTIONS)[number]["key"];

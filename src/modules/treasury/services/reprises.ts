@@ -142,6 +142,53 @@ function methodOf(m: string | null) {
   return "CASH" as const;
 }
 
+/**
+ * Librairie (spec 097, lot 4), si le module est actif : remises de la caisse de la librairie sur
+ * un compte de l'église (entrées) et reversements aux origines payés depuis un compte (sorties).
+ * Les ventes ne sont jamais reprises : l'argent entre dans la trésorerie quand il y est remis.
+ */
+async function bookshopLines(churchId: string, names: Map<string, string>): Promise<RawLine[]> {
+  const { registry } = await import("@/lib/registry");
+  if (!registry.has("bookshop")) return [];
+  const prisma = await db();
+  const where = { churchId, deletedAt: null, treasuryAccountId: { not: null } };
+  const [movements, settlements] = await Promise.all([
+    prisma.bookshopCashMovement.findMany({ where: { ...where, type: "REMIT" }, select: { id: true, treasuryAccountId: true, amount: true, date: true, channel: true, note: true, createdAt: true } }),
+    prisma.bookshopSettlement.findMany({ where, select: { id: true, treasuryAccountId: true, amount: true, date: true, method: true, note: true, createdAt: true, origin: { select: { name: true } } } }),
+  ]);
+  if (movements.length === 0 && settlements.length === 0) return [];
+  const [inCat, outCat] = await Promise.all([getSystemCategory(churchId, "BOOKSHOP_IN"), getSystemCategory(churchId, "BOOKSHOP_OUT")]);
+  const base = (accountId: string, category: typeof inCat) => ({
+    source: "bookshop" as const,
+    kind: "STANDARD" as const,
+    accountId,
+    accountName: names.get(accountId) ?? "",
+    categoryId: category.id,
+    categoryName: category.name,
+    categorySystem: category.system,
+    purposeId: null,
+    purposeName: null,
+    thirdParty: null,
+    depositRef: null,
+    collectionId: null,
+    transferGroupId: null,
+    hasReceipt: false,
+    link: paths.bookshop.tresorerie(),
+  });
+  return [
+    ...movements.flatMap((m) =>
+      m.treasuryAccountId && names.has(m.treasuryAccountId)
+        ? [{ ...base(m.treasuryAccountId, inCat), id: `bookshop-remit:${m.id}`, direction: "IN" as const, method: m.channel === "WERO" ? ("WERO" as const) : ("CASH" as const), amount: Number(m.amount), date: toIsoDate(m.date), label: m.note ? `Remise de la librairie · ${m.note}` : "Remise de la librairie", createdAt: m.createdAt.toISOString() }]
+        : []
+    ),
+    ...settlements.flatMap((s) =>
+      s.treasuryAccountId && names.has(s.treasuryAccountId)
+        ? [{ ...base(s.treasuryAccountId, outCat), id: `bookshop-settlement:${s.id}`, direction: "OUT" as const, method: s.method === "WERO" ? ("WERO" as const) : s.method === "TRANSFER" ? ("TRANSFER" as const) : s.method === "CHECK" ? ("CHEQUE" as const) : ("CASH" as const), amount: Number(s.amount), date: toIsoDate(s.date), label: `Reversement à ${s.origin.name}${s.note ? ` · ${s.note}` : ""}`, createdAt: s.createdAt.toISOString() }]
+        : []
+    ),
+  ];
+}
+
 export async function loadRepriseLines(churchId: string, accounts: AccountView[]): Promise<RawLine[]> {
   const names = new Map(accounts.map((a) => [a.id, a.name]));
   // Lectures successives : deux imports concurrents du module comptable ne partagent pas toujours
@@ -149,5 +196,6 @@ export async function loadRepriseLines(churchId: string, accounts: AccountView[]
   const payments = await paymentLines(churchId, names);
   const returns = await returnLines(churchId, names);
   const shuttle = await shuttleLines(churchId, names);
-  return [...payments, ...shuttle, ...returns];
+  const bookshop = await bookshopLines(churchId, names);
+  return [...payments, ...shuttle, ...returns, ...bookshop];
 }

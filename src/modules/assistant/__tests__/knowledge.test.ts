@@ -154,6 +154,24 @@ describe("base de connaissances fournie (spec 075)", () => {
     expect(keys(["guideReader", "guideEditor"], ["core"])).toEqual([]);
   });
 
+  it("librairie : fiches selon la capacité, sans aucun refus qui la révélerait (spec 097)", () => {
+    const view = (predicates: string[], modules?: string[]) => viewerEntries(BUILTIN_ENTRIES, viewerFor("STAR", { predicates, modules }));
+    const keys = (predicates: string[], modules?: string[]) => view(predicates, modules).visible.map((e) => e.key).filter((k) => k.startsWith("KB-LIB"));
+    // Sans aucune capacité : ni fiche, ni refus.
+    expect(keys([])).toEqual([]);
+    expect(view([]).refusable.filter((e) => e.key.startsWith("KB-LIB"))).toEqual([]);
+    expect(BUILTIN_ENTRIES.filter((e) => e.key.startsWith("KB-LIB") && e.otherwise)).toEqual([]);
+    // Équipe Librairie (STAR compris) : consulter et vendre, pas gérer ni tenir la trésorerie.
+    const team = keys(["bookshopView", "bookshopSell", "bookshopOrder"]);
+    expect(team).toEqual(expect.arrayContaining(["KB-LIB", "KB-LIB-VENDRE", "KB-LIB-AVOIR", "KB-LIB-RESERVATION", "KB-LIB-COMMANDE"]));
+    expect(team).not.toContain("KB-LIB-LIVRE");
+    expect(team).not.toContain("KB-LIB-REVERSER");
+    expect(keys(["bookshopTreasury"])).toEqual(["KB-LIB", "KB-LIB-REPRISE", "KB-LIB-REVERSER"]);
+    expect(keys(["bookshopManage"])).toContain("KB-LIB-VITRINE");
+    // Module coupé : rien.
+    expect(keys(["bookshopView", "bookshopSell", "bookshopManage"], ["core"])).toEqual([]);
+  });
+
   it("fusionne corrections, masquages, ajouts et formulations rattachées", async () => {
     prismaMock.assistantEntry.findMany.mockResolvedValue([
       { id: "o1", source: "OVERRIDE", builtinKey: "KB-021", title: "Absence", questions: ["je serai absent"], answer: "Nouveau texte", href: null, hrefLabel: null, roles: [], module: null, screens: [], disabled: false },

@@ -1,5 +1,6 @@
 import { ApiError } from "@/lib/api-utils";
 import type { TreasuryCategory, TreasuryDirection, TreasuryPurpose } from "@/generated/prisma/client";
+import { DEFAULT_CATEGORIES } from "../schemas";
 import { audit, db, type TreasuryActor } from "./common";
 import { ensureDefaults } from "./defaults";
 
@@ -56,8 +57,19 @@ export async function getSystemCategory(churchId: string, system: NonNullable<Tr
   await ensureDefaults(churchId);
   const prisma = await db();
   const category = await prisma.treasuryCategory.findFirst({ where: { churchId, system } });
-  if (!category) throw new ApiError(500, "Catégorie système manquante");
-  return category;
+  if (category) return category;
+  // Catégorie système ajoutée après l'initialisation de l'église (librairie, spec 097) : créée
+  // à la première reprise, sous un nom libre (« (librairie) » si le nom par défaut est pris).
+  const def = DEFAULT_CATEGORIES.find((c) => c.system === system);
+  if (!def) throw new ApiError(500, "Catégorie système manquante");
+  const taken = await prisma.treasuryCategory.findFirst({ where: { churchId, direction: def.direction, name: def.name }, select: { id: true } });
+  try {
+    return await prisma.treasuryCategory.create({ data: { churchId, direction: def.direction, name: taken ? `${def.name} (automatique)` : def.name, system, sortOrder: 99 } });
+  } catch {
+    const again = await prisma.treasuryCategory.findFirst({ where: { churchId, system } });
+    if (!again) throw new ApiError(500, "Catégorie système manquante");
+    return again;
+  }
 }
 
 async function assertUniqueCategory(churchId: string, direction: TreasuryDirection, name: string, selfId?: string) {

@@ -4,6 +4,7 @@ import { rolePermissions, registry } from "@/lib/registry";
 import { buildMediaSpaceCards, type MediaSpaceAccess } from "@/lib/media-space";
 import { primaryRole } from "@/lib/roles";
 import { isShuttleVisible } from "@/modules/shuttle/auth";
+import { visibleBookshopScreens } from "@/modules/bookshop/auth";
 import { isGuideVisible } from "@/modules/integration/auth";
 import { isPortalVisible } from "@/modules/portal/auth";
 import { isTreasuryVisible } from "@/modules/treasury/auth";
@@ -464,6 +465,10 @@ export async function loadNavigationInput(
   const hasMembersAccess = userPermissions.has("members:view");
   const hasReports = userPermissions.has("reports:view") || (isPastoral && registry.has("planning"));
   const hasRooms = userPermissions.has("rooms:view");
+  // Librairie (spec 097) : permissions `bookshop:*` ou équipe LIBRAIRIE, module actif.
+  // Lot 8d : ses écrans autorisés alimentent aussi la recherche (⌘K) ; une seule lecture des droits.
+  const bookshopScreens = await visibleBookshopScreens(session, currentChurchId);
+  const hasBookshop = bookshopScreens.length > 0;
   // "Mon planning", événements STAR et absences reposent sur planning:view (conservé
   // par le STAR), volontairement dissocié de hasPlanningAccess (spec 031/#462).
   const hasStarPlanning = userPermissions.has("planning:view");
@@ -500,7 +505,7 @@ export async function loadNavigationInput(
     [visibleConfigLinks, requestLinks, mediaLinks, integrationNavLinks, servingNavLinks, agendaNavLinks].some((links) => links.length > 0) ||
     [
       hasDiscipleship, hasAccounting, hasShuttle, hasTreasury, hasTicketing, hasForms, hasCampaigns, hasJobs, hasEventsAccess, hasPlanningAccess, hasMembersAccess,
-      hasReports, hasRooms, hasMyPlanning, showStarEvents, hasAbsences, hasAvailability,
+      hasReports, hasRooms, hasBookshop, hasMyPlanning, showStarEvents, hasAbsences, hasAvailability,
     ].some(Boolean);
 
   // « Mes demandes » pour tout compte de l'église (spec 092, exception 1), en consultation : la
@@ -539,6 +544,8 @@ export async function loadNavigationInput(
       hasAbsences,
       hasAvailability,
       hasRooms,
+      hasBookshop,
+      bookshopScreens,
       myRegistrations: registrations,
       // Actions de la palette (spec 092) : mêmes conditions que les écrans cibles.
       hasCareRequest: registry.has("care") && !!currentChurchId,
