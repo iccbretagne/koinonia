@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.51.0",
+    "version": "1.52.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -10063,7 +10063,7 @@
         "x-access": "bookshop:sell",
         "responses": {
           "200": {
-            "description": "`[{ id, createdAt, by, lines, count }]`",
+            "description": "`[{ id, createdAt, by, lines, count, buyer: { gender, age, star } }]`",
             "content": {
               "application/json": {
                 "schema": {}
@@ -10083,7 +10083,7 @@
           "bookshop"
         ],
         "summary": "Envoyer un panier à la caisse",
-        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante.\n\nLivres actifs du catalogue (100 lignes au plus). Enregistré en base : il survit à un redémarrage.",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante.\n\nLivres actifs du catalogue (100 lignes au plus) et, facultatif, profil de l'acheteur sans nom (genre, tranche d'âge, STAR), prérempli à l'encaissement. Enregistré en base : il survit à un redémarrage.",
         "security": [
           {
             "session": []
@@ -10119,6 +10119,31 @@
                     },
                     "minItems": 1,
                     "maxItems": 100
+                  },
+                  "buyerGender": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "FEMALE",
+                      "MALE",
+                      "COUPLE",
+                      null
+                    ]
+                  },
+                  "buyerAge": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "UNDER_18",
+                      "YOUNG_ADULT",
+                      "ADULT",
+                      "OVER_65",
+                      null
+                    ]
+                  },
+                  "buyerStar": {
+                    "type": "boolean",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -10174,7 +10199,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{ lines: [{ bookId, quantity }] }`",
+            "description": "`{ lines: [{ bookId, quantity }], buyer: { gender, age, star } }`",
             "content": {
               "application/json": {
                 "schema": {}

@@ -8,6 +8,6 @@ export const contract = defineContract({
     access: "bookshop:sell",
     accessNote: "dans l'église du panier",
     params: z.object({ id: z.string() }),
-    response: "`{ lines: [{ bookId, quantity }] }`",
+    response: "`{ lines: [{ bookId, quantity }], buyer: { gender, age, star } }`",
   },
 });

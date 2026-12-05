@@ -334,6 +334,13 @@ export const sessionOpenSchema = z.object({
 });
 export const sessionCloseSchema = z.object({ countedCash: euros, reason: optionalText(500) });
 
+/** Profil de l'acheteur, facultatif et sans nom : ne sert qu'aux statistiques. */
+const buyerProfile = {
+  buyerGender: z.enum(BUYER_GENDERS).nullish().transform((v) => v ?? null),
+  buyerAge: z.enum(BUYER_AGES).nullish().transform((v) => v ?? null),
+  buyerStar: z.boolean().nullish().transform((v) => v ?? null),
+};
+
 export const saleInputSchema = z.object({
   idempotencyKey: z.string().uuid(),
   lines: z
@@ -341,9 +348,7 @@ export const saleInputSchema = z.object({
     .min(1, "Panier vide")
     .max(100),
   payments,
-  buyerGender: z.enum(BUYER_GENDERS).nullish().transform((v) => v ?? null),
-  buyerAge: z.enum(BUYER_AGES).nullish().transform((v) => v ?? null),
-  buyerStar: z.boolean().nullish().transform((v) => v ?? null),
+  ...buyerProfile,
   moment: optionalText(60),
   note: optionalText(500),
   /** Remise d'une réservation (lot 5) : la vente la passe « Remise » dans la même transaction. */
@@ -482,7 +487,8 @@ export const basketLinesSchema = z
   .array(z.object({ bookId: id, quantity: z.number().int().min(1).max(999) }))
   .min(1, "Panier vide")
   .max(100);
-export const basketInputSchema = z.object({ lines: basketLinesSchema });
+/** Panier du téléphone : livres et, si le vendeur l'a noté, le profil de l'acheteur (repris à l'encaissement). */
+export const basketInputSchema = z.object({ lines: basketLinesSchema, ...buyerProfile });
 export type BasketInput = z.infer<typeof basketInputSchema>;
 
 // ─── Lot 7 : partage du catalogue et commandes entre églises (ADR-0036) ───────

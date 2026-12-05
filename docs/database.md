@@ -2533,6 +2533,9 @@ Lot 6 (scanner sur téléphone), migration additive `20261206090000_097_bookshop
 - **`bookshop_baskets`** : panier envoyé du téléphone à la caisse — `createdById`, `lines` (JSON
   `[{ bookId, quantity }]`, validé à l'envoi), `takenAt`/`takenById` (prise conditionnelle). Plus
   proposé après 24 h, supprimé après 7 jours par la tâche cron `bookshop-reservations`.
+  Lot 8f, migration additive `20261210090000_097_bookshop_basket_buyer` : `buyerGender`,
+  `buyerAge`, `buyerStar` (facultatifs, mêmes enums que la vente) — profil de l'acheteur noté au
+  téléphone, sans nom, qui préremplit l'encaissement.
 
 Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_bookshop_orders` :
 

@@ -330,6 +330,21 @@ couverture permet de faire la différence. »
 - **Scanner** : en plus du code, on cherche un livre par son **titre, sa série ou son auteur** ;
   les résultats montrent couverture, série et tome pour départager les volumes.
 
+### Lot 8f — Scanner plein écran et profil de l'acheteur au téléphone (2026-12-05)
+
+Retour de recette : « un layout full screen, plus adapté au mobile » ; « on a besoin des champs de
+profil pour avoir les stats de vente ».
+
+- Le **scanner** occupe tout l'écran, comme la caisse, avec son propre « Quitter » : le choix du
+  mode en haut, l'envoi du panier (total, « Vider », « Envoyer à la caisse ») en bas, à portée de
+  pouce. Sur ordinateur ou tablette, la recherche à gauche, le panier, le stock ou la réception à
+  droite.
+- En mode Panier, le vendeur note le **profil de l'acheteur** (genre, tranche d'âge, STAR) sur le
+  téléphone, là où il voit l'acheteur : facultatif, sans nom, d'un toucher (un second toucher le
+  retire). Il part avec le panier ; à la caisse, « Prendre » le panier **préremplit**
+  l'encaissement, que le vendeur peut encore corriger. Les statistiques n'ont rien à changer :
+  elles lisent la vente.
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
