@@ -53,6 +53,7 @@ export * from "./services/dashboard";
 export * from "./services/reservations";
 export * from "./services/storefront";
 export * from "./services/baskets";
+export * from "./services/quick-login";
 export * from "./services/shares";
 export * from "./services/orders";
 export * from "./services/import-mode";

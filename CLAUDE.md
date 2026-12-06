@@ -626,8 +626,8 @@ renommé spec 052) :
   manque ; l'église qui fait foi est celle de l'objet. Recherche ISBN par `safeFetchJson` (garde
   SSRF), suggestions jamais enregistrées d'office
 - Lot 3 (caisse) : **une session de caisse ouverte** par église (fond de caisse, événement
-  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » déconnecte et
-  ramène à la caisse). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
+  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » : QR lu par le
+  téléphone du vendeur suivant, lot 8f, ou reconnexion Google). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
   exemplaires sont pris par priorité d'origine puis réceptions les plus anciennes, sous verrou,
   avec la part due figée par allocation (`bookshop_sale_allocations`). Une erreur se corrige par
   un **avoir** : l'équipe dans la session ouverte, un responsable (`manage`) aussi sur une
@@ -730,6 +730,16 @@ renommé spec 052) :
   `bookMatches` (titre, série, « Tome N », auteur, éditeur, code ; sans accents) sur tous les
   écrans ; le **scanner** cherche aussi par titre ou série (livres sans code-barres). Caméra :
   l'en-tête `Permissions-Policy` du proxy doit autoriser `camera=(self)` (`docs/deploiement/serveur.md`)
+- Lot 8f (profil, scanner, connexion rapide) : profil de l'acheteur noté **à l'encaissement
+  seulement** (`BuyerFields`, pastilles), genre Femme/Homme (`COUPLE` gardé pour l'historique),
+  **tranches d'âge communes** à la librairie et à l'intégration (`src/lib/age-bands.ts` : moins de
+  18 ans, 18–35, 35–65, plus de 65 ans ; `AGE_RANGE_LABELS` de `@/modules/integration/schemas`).
+  Scanner plein écran ; décodage zxing renforcé (`luminance`, `smoothAlong`, `rotate90`, réglages
+  repassés à chaque `decode`). **Connexion rapide à la caisse** par QR
+  ([ADR-0037](docs/adr/0037-connexion-rapide-caisse-qr.md)) : code de 2 min à usage unique
+  (`bookshop_quick_logins`, empreintes seules), confirmé par le téléphone d'un vendeur de l'église
+  du code, puis `replaceSession` (`src/lib/session-login.ts`) ouvre 12 h à son nom — seul autre
+  créateur de session hors Auth.js avec la connexion de développement ; réservé à la caisse
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

@@ -5717,6 +5717,27 @@ model BookshopBasket {
   @@map("bookshop_baskets")
 }
 
+/// Connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037). L'ordinateur de la caisse,
+/// déjà connecté, affiche un QR ; le téléphone d'un vendeur, connecté à son compte, le lit et
+/// confirme ; l'ordinateur ouvre alors une session à son nom. Seules les empreintes SHA-256 du jeton
+/// du QR et du secret gardé par l'ordinateur (cookie) sont stockées. Valable 2 minutes, à usage
+/// unique ; lignes supprimées après 24 h. Sans clé étrangère : éphémère, rien n'y renvoie.
+model BookshopQuickLogin {
+  id               String    @id @default(cuid())
+  churchId         String
+  tokenHash        String    @unique @db.Char(64)
+  deviceSecretHash String    @db.Char(64)
+  createdById      String
+  expiresAt        DateTime
+  approvedById     String?
+  approvedAt       DateTime?
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("bookshop_quick_logins")
+}
+
 // ─── Librairie, lot 7 : partage du catalogue et commandes entre églises (spec 097, ADR-0036) ──
 
 /// Octroi dirigé fournisseur → invitée : lire le catalogue actif (disponibilité indicative) et

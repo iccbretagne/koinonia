@@ -19,6 +19,7 @@ import BuyerFields, { NO_BUYER } from "@/components/bookshop/BuyerFields";
 import { useStoredView } from "@/components/bookshop/useStoredView";
 import { bookFullTitle, bookMatches, booksWithCode, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
+import QuickLoginModal from "./QuickLoginModal";
 
 interface PosBook {
   id: string;
@@ -64,6 +65,7 @@ interface Props {
 
 /** Caisse plein écran (spec 097, lot 3) : douchette = saisie + Entrée ; F2 recherche, F9 encaisser, Échap vider. */
 export default function PosClient(props: Props) {
+  const [switching, setSwitching] = useState(false);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg" data-k-bottom-bar>
       {/* Sur téléphone, le vendeur et « Changer de vendeur » tiennent une seconde ligne : le nom complet reste lisible (lot 8a). */}
@@ -77,14 +79,13 @@ export default function PosClient(props: Props) {
             <span className="sr-only sm:not-sr-only">Vendeur : </span>
             <strong className="text-ink">{props.seller}</strong>
           </span>
-          <form action={props.switchSeller} className="shrink-0">
-            <Button type="submit" variant="secondary" size="sm">
-              <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
-            </Button>
-          </form>
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setSwitching(true)}>
+            <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
+          </Button>
         </div>
       </header>
-      {props.session ? <Register {...props} session={props.session} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
+      {props.session ? <Register {...props} session={props.session} paused={switching} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
+      {switching && <QuickLoginModal onClose={() => setSwitching(false)} switchSeller={props.switchSeller} />}
     </div>
   );
 }
@@ -112,7 +113,7 @@ function OpenSession({ events, salesHref }: { readonly events: Props["events"]; 
   );
 }
 
-function Register({ session, books, canManage, reservation, moments }: Props & { readonly session: BookshopSessionView }) {
+function Register({ session, books, canManage, reservation, moments, paused }: Props & { readonly session: BookshopSessionView; readonly paused: boolean }) {
   const { call, busy } = useBookshopApi();
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>(() => (reservation ? reservation.lines.filter((l) => books.some((b) => b.id === l.bookId)).map((l) => ({ ...l, discountPct: 0 })) : []));
@@ -154,7 +155,8 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (paying || closing) return;
+      // Une fenêtre ouverte (encaissement, clôture, changement de vendeur) garde ses touches.
+      if (paying || closing || paused) return;
       if (e.key === "F2") {
         e.preventDefault();
         focusSearch();
@@ -168,7 +170,7 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [cart.length, paying, closing, q]);
+  }, [cart.length, paying, closing, paused, q]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">

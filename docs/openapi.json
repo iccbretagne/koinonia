@@ -12355,6 +12355,150 @@
         }
       }
     },
+    "/api/bookshop/quick-login": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "État du code de connexion rapide",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante.\n\nLu par l'ordinateur de la caisse avec son cookie, toutes les 2 s. Sans cookie, secret faux, code consommé ou passé : « expired ».",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "200": {
+            "description": "`{ status: \"pending\" | \"approved\" | \"expired\" }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Afficher un code de connexion rapide à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante (équipe librairie comprise) ; refusé pendant la reprise d'eLib.\n\nL'ordinateur de la caisse, déjà connecté, demande un code (ADR-0037) : la réponse donne l'adresse à mettre dans le QR, et un cookie réservé à ces routes garde le secret de l'ordinateur. Valable 2 minutes, à usage unique. Le téléphone qui lit le QR confirme, puis l'ordinateur ouvre une session au nom de ce vendeur.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "201": {
+            "description": "`{ path, expiresAt }` + cookie `koinonia-quick-login`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/quick-login/approve": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Confirmer la connexion rapide depuis le téléphone",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église du code (équipe librairie comprise).\n\nLe vendeur, connecté sur son téléphone, confirme le code lu sur l'ordinateur de la caisse : l'ordinateur ouvrira une session à son nom. Code inconnu : 404 ; expiré ou déjà servi : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/quick-login/complete": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Ouvrir la session du vendeur à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante, pour le compte de l'ordinateur comme pour celui du vendeur.\n\nAppelé par l'ordinateur de la caisse quand le code est confirmé : consomme le code (une seule fois, avec le secret du cookie), remplace la session de l'ordinateur par une session de 12 h au nom du vendeur qui a confirmé, et ramène à la caisse. Non confirmé, expiré, déjà consommé ou vendeur sans accès à la caisse : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "200": {
+            "description": "`{ redirect }` + nouveau cookie de session",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/bookshop/receipt-batches": {
       "get": {
         "tags": [
@@ -13093,7 +13237,6 @@
                     "enum": [
                       "FEMALE",
                       "MALE",
-                      "COUPLE",
                       null
                     ]
                   },

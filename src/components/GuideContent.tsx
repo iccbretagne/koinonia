@@ -399,7 +399,7 @@ const FEATURES: Feature[] = [
 
   {
     name: "Caisse de la librairie",
-    description: "La caisse s'ouvre en plein écran (Librairie › Caisse). On ouvre d'abord la session du jour avec le fond de caisse ; chaque bénévole vend ensuite sous son propre compte (« Changer de vendeur » vous déconnecte et ramène à la caisse). Scannez un livre ou cherchez-le (F2), ajustez quantités et remises, puis encaissez (F9) en un ou plusieurs moyens de paiement ; la monnaie à rendre s'affiche. Le moment de service (« 1er Culte », « 2e Culte »…) est retenu sur l'appareil ; le genre (Femme, Homme, Couple), la tranche d'âge et « STAR » de l'acheteur sont facultatifs et sans nom. En fin de journée, comptez les espèces et clôturez : un écart demande un motif.",
+    description: "La caisse s'ouvre en plein écran (Librairie › Caisse). On ouvre d'abord la session du jour avec le fond de caisse ; chaque bénévole vend ensuite sous son propre compte (« Changer de vendeur » affiche un QR code : le bénévole suivant le lit avec son téléphone, déjà connecté à Koinonia, confirme, et la caisse s'ouvre à son nom sans repasser par Google ; le code vaut 2 minutes et ne sert qu'une fois). Scannez un livre ou cherchez-le (F2), ajustez quantités et remises, puis encaissez (F9) en un ou plusieurs moyens de paiement ; la monnaie à rendre s'affiche. Le moment de service (« 1er Culte », « 2e Culte »…) est retenu sur l'appareil ; le genre (Femme, Homme), la tranche d'âge (moins de 18 ans, 18–35, 35–65, plus de 65 ans) et « STAR » de l'acheteur se notent d'un toucher en haut de l'encaissement : facultatifs et sans nom, ils font les statistiques. En fin de journée, comptez les espèces et clôturez : un écart demande un motif.",
     category: "Librairie",
     screenshotTitle: "Caisse de la librairie",
     screenshotFile: "guide-librairie-caisse.png",
@@ -450,7 +450,7 @@ const FEATURES: Feature[] = [
 
   {
     name: "Scanner de la librairie",
-    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres. Un livre sans code-barres se cherche dans le même champ par son titre, sa série, son tome (« Tome 2 ») ou son auteur : touchez-le dans la liste, comme s'il était scanné. Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
+    description: "Librairie › Scanner, sur le téléphone : « Scanner avec l'appareil photo » lit le code-barres des livres : placez-le dans le cadre, à environ 20 cm ; le livre peut être tenu droit ou en travers. L'écran occupe tout le téléphone, « Quitter » en sort ; l'envoi du panier reste en bas. Un livre sans code-barres se cherche dans le même champ par son titre, sa série, son tome (« Tome 2 ») ou son auteur : touchez-le dans la liste, comme s'il était scanné. Mode Panier : chaque livre scanné s'ajoute ; « Envoyer à la caisse » le fait apparaître à la caisse (« Paniers du téléphone » › Prendre). Mode Stock : le stock du livre, par origine. Mode Réception : origine et quantité reçues, relues ensuite par un responsable.",
     category: "Librairie",
     screenshotTitle: "Scanner de la librairie",
     screenshotFile: "guide-librairie-scanner.png",

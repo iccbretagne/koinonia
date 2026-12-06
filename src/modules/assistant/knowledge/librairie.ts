@@ -66,7 +66,7 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "payer en plusieurs fois espèces et carte",
     ],
     answer:
-      "Dans « Caisse » : si aucune session n'est ouverte, « Ouvrir la caisse » avec le fond de caisse (l'événement est facultatif). Scannez le livre ou cherchez-le (F2), ajustez quantités et remises, puis « Encaisser (F9) » : un ou plusieurs moyens de paiement, la monnaie à rendre s'affiche, puis « Valider la vente ». Genre, tranche d'âge et « STAR » de l'acheteur sont facultatifs et sans nom. Chaque bénévole vend sous son propre compte.",
+      "Dans « Caisse » : si aucune session n'est ouverte, « Ouvrir la caisse » avec le fond de caisse (l'événement est facultatif). Scannez le livre ou cherchez-le (F2), ajustez quantités et remises, puis « Encaisser (F9) » : un ou plusieurs moyens de paiement, la monnaie à rendre s'affiche, puis « Valider la vente ». Genre (Femme, Homme), tranche d'âge (moins de 18 ans, 18–35, 35–65, plus de 65 ans) et « STAR » de l'acheteur se notent d'un toucher en haut de l'encaissement : facultatifs et sans nom, ils font les statistiques. Chaque bénévole vend sous son propre compte.",
     href: paths.bookshop.caisse(),
     hrefLabel: "Caisse",
     audience: SELL,
@@ -82,9 +82,11 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "passer la caisse à un autre bénévole",
       "vendre sous mon nom sur le PC de la librairie",
       "un autre bénévole prend la caisse",
+      "se connecter à la caisse avec mon téléphone",
+      "QR code pour ouvrir la caisse",
     ],
     answer:
-      "À la caisse, « Changer de vendeur » vous déconnecte et ramène à la caisse : le bénévole suivant se connecte avec son propre compte et vend sous son nom, dans la même session ouverte.",
+      "À la caisse, « Changer de vendeur » affiche un QR code. Le bénévole suivant le lit avec l'appareil photo de son téléphone, déjà connecté à Koinonia, puis touche « Confirmer : prendre la caisse » : l'ordinateur s'ouvre sous son compte (pour 12 h) sans repasser par Google, dans la même session de caisse. Le code vaut 2 minutes et ne sert qu'une fois ; ne confirmez qu'un code lu vous-même devant la caisse. Sans téléphone, « Se reconnecter avec Google » reste proposé.",
     href: paths.bookshop.caisse(),
     hrefLabel: "Caisse",
     audience: SELL,
@@ -221,9 +223,10 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "voir le stock d'un livre en scannant",
       "livre sans code-barres au scanner",
       "chercher un livre par son titre sur le téléphone",
+      "la caméra ne lit pas le code-barres",
     ],
     answer:
-      "Ouvrez « Scanner » sur votre téléphone (connecté à votre compte) et autorisez l'appareil photo. Mode « Panier » : chaque livre scanné s'ajoute, puis « Envoyer à la caisse » ; à la caisse, « Paniers du téléphone » › Prendre. Mode « Stock » : le stock du livre par origine. Mode « Réception » : origine et quantité reçues. Sans caméra, ou pour un livre sans code-barres, tapez dans le champ « Ou chercher » le code, le titre, la série, le tome (« Tome 2 ») ou l'auteur, puis touchez le livre dans la liste. Si l'appareil photo ne s'ouvre pas, autorisez-le dans le navigateur.",
+      "Ouvrez « Scanner » sur votre téléphone (connecté à votre compte) et autorisez l'appareil photo. Mode « Panier » : chaque livre scanné s'ajoute, puis « Envoyer à la caisse » ; à la caisse, « Paniers du téléphone » › Prendre. Mode « Stock » : le stock du livre par origine. Mode « Réception » : origine et quantité reçues. Sans caméra, ou pour un livre sans code-barres, tapez dans le champ « Ou chercher » le code, le titre, la série, le tome (« Tome 2 ») ou l'auteur, puis touchez le livre dans la liste. Si l'appareil photo ne s'ouvre pas, autorisez-le dans le navigateur. Pour une lecture rapide : le code dans le cadre, à environ 20 cm, bien éclairé ; le livre peut être tenu droit ou en travers.",
     href: paths.bookshop.scanner(),
     hrefLabel: "Scanner",
     audience: SELL,

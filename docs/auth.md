@@ -885,8 +885,8 @@ renommé spec 052) :
   manque ; l'église qui fait foi est celle de l'objet. Recherche ISBN par `safeFetchJson` (garde
   SSRF), suggestions jamais enregistrées d'office
 - Lot 3 (caisse) : **une session de caisse ouverte** par église (fond de caisse, événement
-  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » déconnecte et
-  ramène à la caisse). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
+  facultatif) où chaque bénévole vend **sous son compte** (« Changer de vendeur » : QR lu par le
+  téléphone du vendeur suivant, lot 8f, ou reconnexion Google). Une vente est **immuable** et idempotente (`idempotencyKey`) ; ses
   exemplaires sont pris par priorité d'origine puis réceptions les plus anciennes, sous verrou,
   avec la part due figée par allocation (`bookshop_sale_allocations`). Une erreur se corrige par
   un **avoir** : l'équipe dans la session ouverte, un responsable (`manage`) aussi sur une
@@ -918,6 +918,15 @@ renommé spec 052) :
   (envoyé à la caisse et enregistré en base, `bookshop_baskets` ; la caisse l'interroge toutes les
   3 s et le **prend** par prise conditionnelle, une seule caisse ; plus proposé après 24 h, supprimé
   après 7 jours), **Stock** (par origine) et **Réception** (route du lot 1, relecture inchangée)
+- Lot 8f (connexion rapide à la caisse, [ADR-0037](adr/0037-connexion-rapide-caisse-qr.md)) :
+  « Changer de vendeur » affiche un QR. `POST /api/bookshop/quick-login` (`sell`, église courante,
+  ordinateur déjà connecté) crée un code de 2 minutes et pose un cookie `koinonia-quick-login`
+  (`HttpOnly`, `SameSite=Strict`, chemin des routes de la connexion rapide) ; le téléphone ouvre
+  `/ressources/librairie/connexion/<jeton>` et confirme (`POST …/approve`, `sell` **dans l'église
+  du code**, sinon 404) ; l'ordinateur consomme le code avec son secret (`POST …/complete`), le
+  droit du vendeur est revérifié, sa session est remplacée par une session en base de **12 h** au
+  nom du vendeur (`replaceSession`, `src/lib/session-login.ts`, hors Auth.js comme la connexion de
+  développement). Usage unique, empreintes seules en base, `logAudit`. Réservé à la caisse
 - Lot 7 (commandes entre églises, [ADR-0036](adr/0036-commandes-entre-eglises.md), accepté) :
   la librairie fournisseur (`manage`) **partage son catalogue** avec une église invitée (octroi
   dirigé, journalisé, révocable, Admins de l'invitée prévenus) et règle un **seuil unique** de
