@@ -104,4 +104,26 @@ describe("synchronisation des écrans de terrain (spec 074, lot 2)", () => {
     expect(correctClock(new Date("2030-12-31T22:45:00Z"), client, server).toISOString()).toBe("2030-12-31T22:55:00.000Z");
     expect(correctClock(new Date("2031-01-01T10:00:00Z"), server, server)).toEqual(server);
   });
+
+  it("après une purge des réservations de test (spec 099), refuse les opérations datées d'avant", async () => {
+    const purgedAt = new Date(Date.now() - 60_000);
+    prismaMock.ticketingEvent.findUniqueOrThrow.mockResolvedValue({ capacity: 100, status: "OPEN", testPurgedAt: purgedAt });
+    const before = new Date(purgedAt.getTime() - 5 * 60_000);
+    const r = await applyOperations(
+      "ev-1",
+      {
+        deviceId: "device-1",
+        clientTime: now(),
+        ops: [
+          pass("op-old00001", "p1", "IN", before),
+          { type: "manual", id: "op-old00002", direction: "IN", reason: "Comptage", scannedAt: before },
+          pass("op-new00001", "p1", "IN", now()),
+        ],
+      },
+      reception
+    );
+    expect(r.results.map((x) => x.status)).toEqual(["rejected", "rejected", "applied"]);
+    expect(r.results[0].reason).toBe("Antérieure à la remise à zéro de l'événement");
+    expect(prismaMock.ticketingPassage.create).toHaveBeenCalledTimes(1);
+  });
 });

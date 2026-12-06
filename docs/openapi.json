@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.52.0",
+    "version": "1.53.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -49099,6 +49099,113 @@
         "responses": {
           "200": {
             "description": "`{ results, counts, capacity, serverTime }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/ticketing/events/{id}/test-purge": {
+      "get": {
+        "tags": [
+          "ticketing"
+        ],
+        "summary": "Aperçu de la purge des réservations de test",
+        "description": "**Accès** : toute personne connectée — organisateur de l'événement (`ticketing:manage` est organisateur implicite).\n\nNe modifie rien. Nombres de réservations, participants, options réservées et remises, paiements (total confirmé), passages (dont équipe), ventes sur place (total) ; compteurs remis à zéro ; réservations (référence, contact, participants) ; texte à recopier (nom court) et empreinte de l'état. `purgeable: false` avec une raison pour un événement clôturé ou sans rien à purger (spec 099).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aperçu",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ticketing"
+        ],
+        "summary": "Purge des réservations de test",
+        "description": "**Accès** : toute personne connectée — organisateur de l'événement (`ticketing:manage` est organisateur implicite).\n\nSupprime en une transaction toutes les réservations de l'événement et leurs participants, options, paiements, passages et ventes sur place, remet la numérotation à 1 et les alertes de jauge à zéro. Paramétrage, équipe, site et visuel du billet conservés. 400 si le texte recopié ne correspond pas ; 409 si l'état a changé depuis l'aperçu ou si l'événement est clôturé. Journalisée (nombres seulement). Les écrans de terrain refusent ensuite toute opération datée d'avant (spec 099).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "fingerprint",
+                  "confirmText"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ counts }`",
             "content": {
               "application/json": {
                 "schema": {}
