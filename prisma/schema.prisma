@@ -2047,6 +2047,8 @@ model FinancialRequest {
   /// Archivée à la main par la compta (spec 089) : masquée de la file tant qu'aucune action ne l'attend.
   archivedAt               DateTime?
   archivedById             String?
+  /// Dernière modification par le demandeur tant que la demande était en attente (spec 098).
+  editedAt                 DateTime?
 
   church                 Church                  @relation(fields: [churchId], references: [id])
   justification          FinancialJustification? @relation("RequestJustification", fields: [justificationId], references: [id], onDelete: SetNull)
@@ -3663,6 +3665,9 @@ model TicketingEvent {
   seatsAlertSent           Boolean                @default(false)
   closedAt                 DateTime?
   purgedAt                 DateTime?
+  /// Dernière purge des réservations de test (spec 099) : la synchronisation des écrans de
+  /// terrain refuse toute opération datée d'avant.
+  testPurgedAt             DateTime?
   createdById              String?
   createdAt                DateTime               @default(now())
   updatedAt                DateTime               @updatedAt

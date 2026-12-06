@@ -4,7 +4,7 @@ import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { rolePermissions } from "@/lib/registry";
 import { buildAccountingStatusEmail } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
-import { cancelPieceRequest, claimJustification, getAccountingDepartmentScope, requestPiece, setRequestArchived } from "@/modules/accounting";
+import { cancelPieceRequest, claimJustification, editRequest, notifyAccountingNewRequest, getAccountingDepartmentScope, requestPiece, setRequestArchived } from "@/modules/accounting";
 import type { z } from "zod";
 import { patchSchema } from "./contract";
 import { paths } from "@/lib/paths";
@@ -95,6 +95,14 @@ async function cancelRequest({ id, existing, userId, churchId }: ActionContext) 
   return updated;
 }
 
+/** Le demandeur modifie sa demande en attente (spec 098) ; la compta est prévenue à chaque fois. */
+async function editOwnRequest({ id, userId, churchId }: ActionContext, body: Extract<PatchBody, { action: "edit" }>) {
+  const { type, label, description, amount, departmentId } = body;
+  const updated = await editRequest(id, { userId, churchId }, { type, label, description, amount, departmentId });
+  notifyAccountingNewRequest(churchId, updated, { edited: true }).catch(() => {});
+  return updated;
+}
+
 async function processRequest(
   { id, existing, userId, churchId }: ActionContext,
   body: Extract<PatchBody, { action: "process" }>
@@ -165,7 +173,7 @@ async function rejectRequest(
 }
 
 /** Actions de la comptabilité, toutes soumises à accounting:manage. */
-function manageAction(context: ActionContext, body: Exclude<PatchBody, { action: "cancel" }>) {
+function manageAction(context: ActionContext, body: Exclude<PatchBody, { action: "cancel" | "edit" }>) {
   switch (body.action) {
     case "process":
       return processRequest(context, body);
@@ -206,6 +214,7 @@ export async function PATCH(
     const context: ActionContext = { id, existing, userId: session.user.id!, userName: session.user.name ?? session.user.email ?? "La comptabilité", churchId };
 
     if (body.action === "cancel") return successResponse(await cancelRequest(context));
+    if (body.action === "edit") return successResponse(await editOwnRequest(context, body));
 
     // Les autres actions requièrent accounting:manage
     if (!hasPermission(perms, "accounting:manage")) throw new ApiError(403, "Accès refusé");

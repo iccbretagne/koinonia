@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Alert, Button, FilterChip, IconButton, Input, Modal, Select, StatusChip, Textarea, buttonClasses, fieldLabelClasses, useToast, type StatusTone } from "@/components/ui";
+import { Alert, Button, FilterChip, IconButton, Input, Menu, Modal, Select, StatusChip, Textarea, buttonClasses, fieldLabelClasses, useToast, type StatusTone } from "@/components/ui";
 import { Archive, Check, PencilLine, Plus, Repeat, X, Zap } from "lucide-react";
 import AttachmentManager from "@/app/(auth)/finances/components/AttachmentManager";
 import PieceRequestPanel from "./PieceRequestPanel";
@@ -67,6 +67,8 @@ interface Request {
   pieceRequestNote?: string | null;
   /** Archivée à la main par la compta (spec 089). */
   archivedAt?: DateLike | null;
+  /** Modifiée par son demandeur avant prise en charge (spec 098). */
+  editedAt?: DateLike | null;
   createdAt: DateLike;
   processedAt: DateLike | null;
   department: { id: string; name: string; ministry: { name: string } } | null;
@@ -233,6 +235,10 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
     finally { setLoading(false); }
   }
 
+  const manageActions = canManage && (req.status === "SUBMITTED" || req.status === "PROCESSING");
+  const ownerActions = isOwn && !readOnly && req.status === "SUBMITTED";
+  const editHref = paths.accounting.newRequest({ modifier: req.id });
+
   const totalPayments = req.payments.reduce((s, p) => s + Number(p.amount), 0);
   const releasedPayments = req.payments
     .filter((p) => p.releasedAt)
@@ -259,7 +265,10 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
               ? <p className="text-[15px] leading-[22px] text-ink-muted">{req.department.ministry.name} — {req.department.name}</p>
               : <p className="text-[15px] leading-[22px] text-ink-muted">Personnel / sans département</p>
             }
-            <p className="text-[13px] leading-[18px] text-ink-subtle">Par {req.submittedBy.name ?? req.submittedBy.email} · {fmt(req.createdAt)}</p>
+            <p className="text-[13px] leading-[18px] text-ink-subtle">
+              Par {req.submittedBy.name ?? req.submittedBy.email} · {fmt(req.createdAt)}
+              {req.editedAt && <> · modifiée le {fmt(req.editedAt)}</>}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start">
             <StatusChip tone={STATUS_TONES[req.status] ?? "neutral"}>{STATUS_LABELS[req.status] ?? req.status}</StatusChip>
@@ -468,36 +477,51 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
         </section>
       )}
 
-      {/* Actions comptable — only when an action is possible */}
-      {canManage && (req.status === "SUBMITTED" || req.status === "PROCESSING") && (
+      {/* Actions : comptabilité, puis demandeur tant que la demande est en attente (spec 098) — un seul bloc */}
+      {(manageActions || ownerActions) && (
         <section className="flex flex-col gap-3">
           <h2 className={SECTION_TITLE}>Actions</h2>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {req.status === "SUBMITTED" && (
+            {manageActions && req.status === "SUBMITTED" && (
               <Button type="button" onClick={() => setProcessOpen(true)} disabled={loading}>
                 Prendre en charge
               </Button>
             )}
-            {req.status === "PROCESSING" && (
+            {manageActions && req.status === "PROCESSING" && (
               <Button type="button" onClick={() => setApproveOpen(true)} disabled={loading}>
                 <Check aria-hidden="true" className="size-4" strokeWidth={1.75} />
                 Valider la demande
               </Button>
             )}
-            <Button type="button" variant="secondary" onClick={() => setRejectOpen(true)} disabled={loading}>
-              Rejeter la demande
-            </Button>
+            {manageActions && (
+              <Button type="button" variant="secondary" onClick={() => setRejectOpen(true)} disabled={loading}>
+                Rejeter la demande
+              </Button>
+            )}
+            {/* Au plus deux actions visibles (Menu, design system) : celles du demandeur passent
+                dans « ⋯ » quand la compta a déjà les siennes. */}
+            {ownerActions && !manageActions && (
+              <>
+                <Link href={editHref} className={buttonClasses("secondary", "md")}>
+                  <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                  Modifier
+                </Link>
+                <Button type="button" variant="secondary" onClick={() => setConfirmCancel(true)} disabled={loading}>
+                  Annuler la demande
+                </Button>
+              </>
+            )}
+            {ownerActions && manageActions && (
+              <Menu
+                label={`Autres actions pour « ${req.label} »`}
+                items={[
+                  { label: "Modifier", href: editHref, icon: PencilLine },
+                  { label: "Annuler la demande", onSelect: () => setConfirmCancel(true), tone: "danger", disabled: loading },
+                ]}
+              />
+            )}
           </div>
         </section>
-      )}
-
-      {/* Annulation (demandeur) */}
-      {isOwn && req.status === "SUBMITTED" && (
-        <div className="flex justify-end">
-          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(true)}>
-            Annuler la demande
-          </Button>
-        </div>
       )}
 
       {/* ── Modals ── */}

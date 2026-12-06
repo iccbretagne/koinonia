@@ -19,6 +19,7 @@ export const ACTION_LABELS: Readonly<Record<string, string>> = {
   create_ticketing_event: "créer un événement de billetterie",
   update_ticketing_event: "modifier le paramétrage d'un événement de billetterie",
   set_ticketing_status: "ouvrir, fermer ou clôturer un événement de billetterie",
+  purge_ticketing_test_bookings: "purger les réservations de test d'un événement de billetterie",
   edit_ticketing_option: "créer, modifier ou supprimer une option d'un événement de billetterie",
   edit_ticketing_dish: "gérer les plats du menu d'un événement de billetterie",
   set_ticketing_roles: "attribuer ou retirer un rôle d'événement de billetterie",

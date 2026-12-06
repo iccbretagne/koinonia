@@ -23,6 +23,14 @@ export const patchSchema = z.discriminatedUnion("action", [
     action: z.literal("cancel"),
   }),
   z.object({
+    action:       z.literal("edit"),
+    type:         z.enum(["EXPENSE_REPORT", "BUDGET_ADVANCE"]),
+    label:        z.string().min(1).max(200),
+    description:  z.string().nullable().optional(),
+    amount:       z.number().positive(),
+    departmentId: z.string().min(1).nullable(), // null = note de frais personnelle
+  }),
+  z.object({
     action: z.literal("claimJustification"),
   }),
   z.object({
@@ -49,9 +57,9 @@ export const contract = defineContract({
   },
   PATCH: {
     summary: "Action sur une demande financière",
-    description: "Cycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée.",
+    description: "Cycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `edit` : le demandeur modifie type, intitulé, description, montant et département tant que la compta ne l'a pas prise en charge (400 sinon) ; un complément reste une note de frais dans la limite du dépassement, une occurrence de série garde un département. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée.",
     access: "session",
-    accessNote: "`cancel` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`",
+    accessNote: "`cancel`, `edit` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`",
     body: patchSchema,
     response: "Demande mise à jour",
   },

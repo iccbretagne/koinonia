@@ -16,7 +16,13 @@ vi.mock("@/lib/notifications", () => ({
 }));
 vi.mock("@/lib/email", () => ({ buildAccountingStatusEmail: vi.fn().mockReturnValue({ subject: "s", html: "h" }) }));
 const mockScope = vi.fn();
-vi.mock("@/modules/accounting", () => ({ getAccountingDepartmentScope: (...a: unknown[]) => mockScope(...a) }));
+const mockEditRequest = vi.fn();
+const mockNotifyAccounting = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/modules/accounting", () => ({
+  getAccountingDepartmentScope: (...a: unknown[]) => mockScope(...a),
+  editRequest: (...a: unknown[]) => mockEditRequest(...a),
+  notifyAccountingNewRequest: (...a: unknown[]) => mockNotifyAccounting(...a),
+}));
 
 const { GET, PATCH } = await import("../route");
 
@@ -99,6 +105,38 @@ describe("/api/accounting/requests/[id]", () => {
       expect((await patch({ action: "cancel" })).status).toBe(403);
       prismaMock.financialRequest.findUnique.mockResolvedValue(existing({ status: "PROCESSING" }));
       expect((await patch({ action: "cancel" })).status).toBe(400);
+    });
+
+    describe("edit", () => {
+      const body = { action: "edit", type: "BUDGET_ADVANCE", label: "Micros", description: "", amount: 80, departmentId: null };
+
+      it("délègue au service avec l'auteur et l'église, puis prévient la compta", async () => {
+        prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
+        mockEditRequest.mockResolvedValue({ id: "req-1", label: "Micros" });
+        const res = await patch(body);
+        expect(res.status).toBe(200);
+        expect(mockEditRequest).toHaveBeenCalledWith(
+          "req-1",
+          { userId: "user-1", churchId: "church-1" },
+          { type: "BUDGET_ADVANCE", label: "Micros", description: "", amount: 80, departmentId: null }
+        );
+        expect(mockNotifyAccounting).toHaveBeenCalledWith("church-1", { id: "req-1", label: "Micros" }, { edited: true });
+      });
+
+      it("n'exige pas accounting:manage, et rend l'erreur du service sans prévenir", async () => {
+        mockRequireAuth.mockResolvedValue(headSession());
+        prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
+        const { ApiError } = await import("@/lib/api-utils");
+        mockEditRequest.mockRejectedValue(new ApiError(400, "Seule une demande en attente peut être modifiée"));
+        expect((await patch(body)).status).toBe(400);
+        expect(mockNotifyAccounting).not.toHaveBeenCalled();
+      });
+
+      it("valide le corps", async () => {
+        prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
+        expect((await patch({ ...body, amount: -1 })).status).toBe(400);
+        expect(mockEditRequest).not.toHaveBeenCalled();
+      });
     });
 
     it("réserve les autres actions à accounting:manage", async () => {
