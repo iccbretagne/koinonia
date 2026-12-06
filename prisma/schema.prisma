@@ -5704,11 +5704,6 @@ model BookshopBasket {
   createdById String
   /// `[{ bookId, quantity }]`, validé par Zod à l'envoi.
   lines       Json
-  /// Profil de l'acheteur noté au téléphone (sans nom, pour les statistiques) : prérempli à
-  /// l'encaissement, le vendeur de la caisse peut le corriger.
-  buyerGender BookshopBuyerGender?
-  buyerAge    BookshopBuyerAge?
-  buyerStar   Boolean?
   createdAt   DateTime  @default(now())
   takenAt     DateTime?
   takenById   String?

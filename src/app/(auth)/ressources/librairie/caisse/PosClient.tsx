@@ -36,13 +36,6 @@ interface CartLine {
   discountPct: number;
 }
 type Method = (typeof PAYMENT_METHODS)[number];
-/** Profil de l'acheteur noté au téléphone avec le panier : prérempli à l'encaissement. */
-type Buyer = BookshopBasketView["buyer"];
-const NO_BUYER: Buyer = { gender: null, age: null, star: null };
-const hasBuyer = (b: Buyer) => b.gender !== null || b.age !== null || b.star !== null;
-/** « Femme · Adulte · STAR » : résumé lisible du profil noté. */
-const buyerSummary = (b: Buyer) =>
-  [b.gender && BUYER_GENDER_LABEL[b.gender], b.age && BUYER_AGE_LABEL[b.age], b.star === null ? null : b.star ? "STAR" : "Pas STAR"].filter(Boolean).join(" · ");
 
 const cents = (v: number) => Math.round(v * 100);
 const lineCents = (b: PosBook, l: CartLine) => Math.round((cents(b.price) * l.quantity * (100 - l.discountPct)) / 100);
@@ -123,7 +116,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>(() => (reservation ? reservation.lines.filter((l) => books.some((b) => b.id === l.bookId)).map((l) => ({ ...l, discountPct: 0 })) : []));
   const [reserved, setReserved] = useState(reservation ?? null);
-  const [buyer, setBuyer] = useState<Buyer>(NO_BUYER);
   const [paying, setPaying] = useState(false);
   const [closing, setClosing] = useState(false);
   const [last, setLast] = useState<{ total: number; change: number } | null>(null);
@@ -171,7 +163,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
       } else if (e.key === "Escape" && !q) {
         setCart([]);
         setReserved(null);
-        setBuyer(NO_BUYER);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -225,9 +216,7 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
       <section className="flex min-h-0 flex-1 flex-col gap-3 p-3" aria-label="Panier">
         <PhoneBaskets
           byId={byId}
-          onTake={(lines, from) => {
-            // Le profil noté au téléphone préremplit l'encaissement (le dernier panier pris l'emporte).
-            if (hasBuyer(from)) setBuyer(from);
+          onTake={(lines) => {
             setCart((c) => {
               const next = [...c];
               for (const l of lines) {
@@ -246,14 +235,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
             <span className="flex-1">Remise de la réservation de {reserved.label}</span>
             <Button variant="ghost" size="sm" onClick={() => setReserved(null)}>
               Détacher
-            </Button>
-          </div>
-        )}
-        {hasBuyer(buyer) && cart.length > 0 && (
-          <div className="flex items-center gap-2 rounded-control bg-surface-sunken p-2 text-sm text-ink">
-            <span className="flex-1">Acheteur noté au téléphone : {buyerSummary(buyer)}</span>
-            <Button variant="ghost" size="sm" onClick={() => setBuyer(NO_BUYER)}>
-              Effacer
             </Button>
           </div>
         )}
@@ -305,7 +286,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
               onClick={() => {
                 setCart([]);
                 setReserved(null);
-                setBuyer(NO_BUYER);
               }}
             >
               Vider le panier
@@ -320,7 +300,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
       {paying && (
         <PayModal
           total={total}
-          buyer={buyer}
           moments={moments}
           busy={busy}
           onClose={() => {
@@ -333,7 +312,6 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
               setLast({ total: total / 100, change });
               setCart([]);
               setReserved(null);
-              setBuyer(NO_BUYER);
               setPaying(false);
               setTimeout(() => focusSearch(), 0);
             }
@@ -348,14 +326,12 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
 
 function PayModal({
   total,
-  buyer,
   moments,
   busy,
   onClose,
   onPay,
 }: {
   readonly total: number;
-  readonly buyer: Buyer;
   readonly moments: string[];
   readonly busy: boolean;
   readonly onClose: () => void;
@@ -365,9 +341,9 @@ function PayModal({
   const [key] = useState(() => crypto.randomUUID());
   const [rows, setRows] = useState<{ method: Method; amount: string }[]>([{ method: "CASH", amount: (total / 100).toFixed(2) }]);
   const [received, setReceived] = useState("");
-  const [gender, setGender] = useState<string>(buyer.gender ?? "");
-  const [age, setAge] = useState<string>(buyer.age ?? "");
-  const [star, setStar] = useState(buyer.star === null ? "" : buyer.star ? "yes" : "no");
+  const [gender, setGender] = useState("");
+  const [age, setAge] = useState("");
+  const [star, setStar] = useState("");
   // Moment de service mémorisé par appareil, comme dans eLib (lot 8b).
   const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", moments, moments[0]);
   const [note, setNote] = useState("");
@@ -514,7 +490,7 @@ function CloseModal({ session, onClose }: { readonly session: BookshopSessionVie
  * Paniers envoyés du téléphone (spec 097, lot 6) : interrogés toutes les 3 s ; « Prendre » les
  * ajoute au panier de la caisse (une seule caisse peut prendre un panier).
  */
-function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: string; volume: string | null }>; readonly onTake: (lines: { bookId: string; quantity: number }[], buyer: Buyer) => void }) {
+function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: string; volume: string | null }>; readonly onTake: (lines: { bookId: string; quantity: number }[]) => void }) {
   const { call, busy } = useBookshopApi();
   const [baskets, setBaskets] = useState<BookshopBasketView[]>([]);
 
@@ -544,16 +520,15 @@ function PhoneBaskets({ byId, onTake }: { readonly byId: Map<string, { title: st
           <Smartphone aria-hidden="true" className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate" title={b.lines.map((l) => byId.get(l.bookId)).flatMap((x) => (x ? [bookFullTitle(x)] : [])).join(", ")}>
             Panier de {b.by} : {b.count} livre{b.count > 1 ? "s" : ""}
-            {hasBuyer(b.buyer) ? ` — ${buyerSummary(b.buyer)}` : ""}
           </span>
           <Button
             variant="secondary"
             size="sm"
             disabled={busy}
             onClick={async () => {
-              const res = await call<{ lines: { bookId: string; quantity: number }[]; buyer: Buyer }>(`/api/bookshop/baskets/${b.id}/take`, { method: "POST" });
+              const res = await call<{ lines: { bookId: string; quantity: number }[] }>(`/api/bookshop/baskets/${b.id}/take`, { method: "POST" });
               setBaskets((x) => x.filter((y) => y.id !== b.id));
-              if (res) onTake(res.lines, res.buyer ?? NO_BUYER);
+              if (res) onTake(res.lines);
             }}
           >
             Prendre

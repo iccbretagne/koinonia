@@ -24,7 +24,7 @@ describe("routes des paniers du téléphone (spec 097, lot 6)", () => {
     svc.sendBasket.mockResolvedValue({ id: "k1" });
     expect((await list.POST(req({ lines: [{ bookId: "b1", quantity: 1 }] }))).status).toBe(201);
     expect(requireCurrentBookshop).toHaveBeenCalledWith("sell");
-    expect(svc.sendBasket).toHaveBeenCalledWith("c1", { lines: [{ bookId: "b1", quantity: 1 }], buyerGender: null, buyerAge: null, buyerStar: null }, "u1");
+    expect(svc.sendBasket).toHaveBeenCalledWith("c1", { lines: [{ bookId: "b1", quantity: 1 }] }, "u1");
     expect((await list.POST(req({ lines: [] }))).status).toBe(400);
     svc.pendingBaskets.mockResolvedValue([]);
     expect((await list.GET()).status).toBe(200);
