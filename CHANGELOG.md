@@ -4,6 +4,16 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [v1.53.0] - 2026-12-06
+
+### Ajouté
+
+- Finances : « Modifier » une demande comptable tant que la comptabilité ne l'a pas prise en charge (« En attente »), au lieu de l'annuler puis de la soumettre de nouveau. Seul le demandeur modifie le type, l'intitulé, la description, le montant et le département ; les pièces jointes restent gérées sur la fiche. Une prise en charge entre-temps l'emporte ; une note issue de la navette ne change que d'intitulé et de description, une demande récurrente garde son département, un complément reste plafonné au dépassement. La comptabilité est prévenue à chaque modification, la fiche affiche « modifiée le … » et l'historique garde les valeurs avant et après. (Spec 098, PR #844.)
+
+### Modifié
+
+- Fiche d'une demande comptable : actions du demandeur et de la comptabilité réunies dans un seul bloc « Actions », au plus deux visibles, les autres dans le menu « ⋯ ». (Spec 098, PR #844.)
+
 ## [v1.52.0] - 2026-12-05
 
 ### Ajouté
