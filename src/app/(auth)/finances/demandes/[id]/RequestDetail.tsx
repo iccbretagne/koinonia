@@ -235,6 +235,9 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
     finally { setLoading(false); }
   }
 
+  const manageActions = canManage && (req.status === "SUBMITTED" || req.status === "PROCESSING");
+  const ownerActions = isOwn && !readOnly && req.status === "SUBMITTED";
+
   const totalPayments = req.payments.reduce((s, p) => s + Number(p.amount), 0);
   const releasedPayments = req.payments
     .filter((p) => p.releasedAt)
@@ -473,40 +476,40 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
         </section>
       )}
 
-      {/* Actions comptable — only when an action is possible */}
-      {canManage && (req.status === "SUBMITTED" || req.status === "PROCESSING") && (
+      {/* Actions : comptabilité, puis demandeur tant que la demande est en attente (spec 098) — un seul bloc */}
+      {(manageActions || ownerActions) && (
         <section className="flex flex-col gap-3">
           <h2 className={SECTION_TITLE}>Actions</h2>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {req.status === "SUBMITTED" && (
+            {manageActions && req.status === "SUBMITTED" && (
               <Button type="button" onClick={() => setProcessOpen(true)} disabled={loading}>
                 Prendre en charge
               </Button>
             )}
-            {req.status === "PROCESSING" && (
+            {manageActions && req.status === "PROCESSING" && (
               <Button type="button" onClick={() => setApproveOpen(true)} disabled={loading}>
                 <Check aria-hidden="true" className="size-4" strokeWidth={1.75} />
                 Valider la demande
               </Button>
             )}
-            <Button type="button" variant="secondary" onClick={() => setRejectOpen(true)} disabled={loading}>
-              Rejeter la demande
-            </Button>
+            {manageActions && (
+              <Button type="button" variant="secondary" onClick={() => setRejectOpen(true)} disabled={loading}>
+                Rejeter la demande
+              </Button>
+            )}
+            {ownerActions && (
+              <>
+                <Link href={paths.accounting.newRequest({ modifier: req.id })} className={buttonClasses("secondary", "md")}>
+                  <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                  Modifier
+                </Link>
+                <Button type="button" variant="ghost" onClick={() => setConfirmCancel(true)} disabled={loading}>
+                  Annuler la demande
+                </Button>
+              </>
+            )}
           </div>
         </section>
-      )}
-
-      {/* Modification et annulation (demandeur, tant que la compta n'a pas pris la demande en charge) */}
-      {isOwn && !readOnly && req.status === "SUBMITTED" && (
-        <div className="flex justify-end gap-2">
-          <Link href={paths.accounting.newRequest({ modifier: req.id })} className={buttonClasses("secondary", "sm")}>
-            <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            Modifier
-          </Link>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(true)}>
-            Annuler la demande
-          </Button>
-        </div>
       )}
 
       {/* ── Modals ── */}
