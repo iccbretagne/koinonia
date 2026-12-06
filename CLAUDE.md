@@ -733,7 +733,8 @@ renommé spec 052) :
 - Lot 8f (profil, scanner, connexion rapide) : profil de l'acheteur noté **à l'encaissement
   seulement** (`BuyerFields`, pastilles), genre Femme/Homme (`COUPLE` gardé pour l'historique),
   **tranches d'âge communes** à la librairie et à l'intégration (`src/lib/age-bands.ts` : moins de
-  18 ans, 18–35, 35–65, plus de 65 ans ; `AGE_RANGE_LABELS` de `@/modules/integration/schemas`).
+  18 ans, 18–35, 35–65, plus de 65 ans ; `AGE_RANGE_LABELS` de `@/modules/integration/schemas`,
+  `CARE_AGE_RANGES` de `@/modules/care/schemas` pour la demande de rendez-vous pastoral).
   Scanner plein écran ; décodage zxing renforcé (`luminance`, `smoothAlong`, `rotate90`, réglages
   repassés à chaque `decode`). **Connexion rapide à la caisse** par QR
   ([ADR-0037](docs/adr/0037-connexion-rapide-caisse-qr.md)) : code de 2 min à usage unique

@@ -16863,11 +16863,10 @@
                   "ageRange": {
                     "type": "string",
                     "enum": [
-                      "18-20 ans",
-                      "21-30 ans",
-                      "31-40 ans",
-                      "41-50 ans",
-                      "+50 ans"
+                      "Jeune (moins de 18 ans)",
+                      "Jeune adulte (18–35 ans)",
+                      "Adulte (35–65 ans)",
+                      "Senior (plus de 65 ans)"
                     ]
                   },
                   "membershipDuration": {

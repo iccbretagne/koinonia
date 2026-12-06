@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CircleCheck } from "lucide-react";
 import { Alert, Button, Input, Textarea, buttonClasses, fieldLabelClasses } from "@/components/ui";
 import { choiceChipClasses } from "@/components/ui/RadioGroup";
+import { CARE_AGE_RANGES } from "@/modules/care/schemas";
 
 interface Props {
   readonly churchId: string;
@@ -21,7 +22,7 @@ interface Props {
 
 type FieldErrors = Partial<Record<string, string>>;
 
-const AGE_RANGES = ["18-20 ans", "21-30 ans", "31-40 ans", "41-50 ans", "+50 ans"];
+const AGE_RANGES = [...CARE_AGE_RANGES];
 const DURATIONS = ["Moins de 1 an", "1 à 2 ans", "2 à 3 ans", "3 à 5 ans", "+ 5 ans"];
 const MOTIFS = ["Renseignements", "Démarches administratives", "Vie familiale", "Croissance spirituelle", "Oppressions", "Maladie", "Service", "Études"];
 

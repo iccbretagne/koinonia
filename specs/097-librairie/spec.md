@@ -347,7 +347,8 @@ QR code ». Objectif : des statistiques **filtrables et fiables**, sans doublon 
   même façon. Les mêmes bornes valent pour l'intégration (dossier d'accueil, « Rejoindre »,
   statistiques, export), décision du 2026-12-06. Les anciennes tranches chiffrées (18–25, 26–35,
   36–50, 51–65) sont reclassées sans perte et disparaissent ; « Senior » d'eLib (« 60+ ») est lu
-  « Plus de 65 ans ». Les rendez-vous pastoraux gardent leurs tranches propres.
+  « Plus de 65 ans ». Les demandes de rendez-vous pastoral proposent aussi ces quatre tranches
+  (leurs anciennes tranches 18-20, 21-30… restent lisibles dans le texte des demandes passées).
 - **Genre** : Femme ou Homme. « Couple » n'est pas un genre : il n'est plus proposé, mais les
   ventes passées (dont « Couple » et « Famille » d'eLib) le gardent et les statistiques le
   montrent encore.

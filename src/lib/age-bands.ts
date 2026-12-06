@@ -1,11 +1,9 @@
 /**
  * Tranches d'âge de Koinonia (décision du 2026-12-06) : une seule définition, des bornes
  * explicites, partagées par la librairie (typologie de l'acheteur) et l'intégration (dossier
- * d'accueil). Chaque module garde ses propres codes en base ; seuls les noms et les bornes
- * viennent d'ici. Pur : sans import, utilisable côté serveur comme côté navigateur.
- *
- * Les rendez-vous pastoraux (`care`) gardent leurs tranches propres (18-20, 21-30…) : elles
- * répondent à une autre question et sont stockées en texte libre.
+ * d'accueil) et les rendez-vous pastoraux (demande publique et connectée). Chaque module garde
+ * ses propres codes ; seuls les noms et les bornes viennent d'ici. Pur : sans import, utilisable
+ * côté serveur comme côté navigateur.
  */
 export const AGE_BANDS = {
   under18: { name: "Jeune", range: "Moins de 18 ans" },
