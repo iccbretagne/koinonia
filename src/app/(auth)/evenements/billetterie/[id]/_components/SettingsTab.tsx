@@ -9,6 +9,7 @@ import { AGE_GROUPS, AGE_GROUP_LABEL, EVENT_STATUSES, EVENT_STATUS_LABEL } from 
 import type { TicketingAgeGroup } from "@/generated/prisma/enums";
 import { useApi } from "../../use-api";
 import FileInput from "@/components/ui/FileInput";
+import TestPurgeDialog from "./TestPurgeDialog";
 
 /** `Date` ou ISO → valeur d'un champ `datetime-local` (heure locale). */
 export function toLocalInput(value: Date | string | null | undefined): string {
@@ -95,6 +96,7 @@ export default function SettingsTab({ event }: { readonly event: EventDetail }) 
     Object.fromEntries(event.tariffs.map((t) => [t.ageGroup, String(t.price)]))
   );
   const [questions, setQuestions] = useState(event.questions);
+  const [purgeOpen, setPurgeOpen] = useState(false);
   const set = <K extends keyof typeof f>(key: K, value: (typeof f)[K]) => setF((x) => ({ ...x, [key]: value }));
 
   async function save() {
@@ -265,6 +267,20 @@ export default function SettingsTab({ event }: { readonly event: EventDetail }) 
           </Button>
         )}
       </Section>
+
+      {event.status !== "ARCHIVED" && (
+        <Section title="Remise à zéro" summary="Purger les réservations de test avant l'ouverture">
+          <p className="text-[15px] leading-[22px] text-ink-muted">
+            Supprime toutes les réservations de l&apos;événement et ce qui en dépend (paiements, passages au contrôle, remises et
+            ventes sur place), et remet places, stocks, jauge et numérotation à zéro. Le paramétrage, l&apos;équipe, le site et le
+            visuel du billet sont conservés. Un aperçu s&apos;affiche avant toute suppression.
+          </p>
+          <Button type="button" variant="secondary" onClick={() => setPurgeOpen(true)}>
+            <Trash2 className="size-4" aria-hidden="true" /> Purger les réservations de test
+          </Button>
+          {purgeOpen && <TestPurgeDialog eventId={event.id} onClose={() => setPurgeOpen(false)} />}
+        </Section>
+      )}
 
       <div data-k-bottom-bar className="sticky bottom-20 z-10 md:bottom-4">
         <Button type="button" onClick={save} disabled={busy}>

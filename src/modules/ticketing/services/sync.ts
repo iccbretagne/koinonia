@@ -50,6 +50,8 @@ interface SyncContext {
   deviceId: string;
   clientTime: Date;
   now: Date;
+  /** Purge des réservations de test (spec 099) : toute opération datée d'avant est refusée. */
+  testPurgedAt: Date | null;
   operator: { userId: string; roles: Set<TicketingRole> };
   known: Set<string>;
   history: PassageLite[];
@@ -167,8 +169,15 @@ async function applyOne(ctx: SyncContext, op: SyncOp): Promise<OpResult> {
   }
 }
 
+/** Opération enregistrée hors ligne avant la purge des réservations de test (spec 099). */
+export function beforeTestPurge(op: SyncOp, ctx: Pick<SyncContext, "testPurgedAt" | "clientTime" | "now">): boolean {
+  if (!ctx.testPurgedAt || !("scannedAt" in op)) return false;
+  return correctClock(op.scannedAt, ctx.clientTime, ctx.now) < ctx.testPurgedAt;
+}
+
 async function safeApply(ctx: SyncContext, op: SyncOp): Promise<OpResult> {
   if (!allowed(op, ctx.operator.roles)) return { id: op.id, status: "rejected", reason: "Rôle insuffisant" };
+  if (beforeTestPurge(op, ctx)) return { id: op.id, status: "rejected", reason: "Antérieure à la remise à zéro de l'événement" };
   try {
     return await applyOne(ctx, op);
   } catch (error) {
@@ -183,7 +192,7 @@ export async function applyOperations(
 ) {
   const prisma = await db();
   const now = new Date();
-  const event = await prisma.ticketingEvent.findUniqueOrThrow({ where: { id: eventId }, select: { capacity: true, status: true } });
+  const event = await prisma.ticketingEvent.findUniqueOrThrow({ where: { id: eventId }, select: { capacity: true, status: true, testPurgedAt: true } });
   if (event.status === "DRAFT" || event.status === "ARCHIVED") throw new ApiError(409, "Événement fermé au contrôle");
 
   const passageOps = input.ops.filter((o): o is PassageOp => o.type === "passage" || o.type === "manual");
@@ -203,6 +212,7 @@ export async function applyOperations(
     deviceId: input.deviceId,
     clientTime: input.clientTime,
     now,
+    testPurgedAt: event.testPurgedAt,
     operator,
     known: new Set(knownRows.map((p) => p.id)),
     history: history as PassageLite[],

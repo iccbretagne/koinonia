@@ -894,6 +894,13 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   `alt` obligatoire, téléversement par URL via `src/lib/safe-fetch.ts` (garde SSRF : IP vérifiée et
   épinglée, https, aucune redirection) ; images en attente (`key = "pending"`) purgées par la tâche
   billetterie. `duplicate/export/import_ticketing_event` : brouillon, jamais d'IBAN ni de donnée personnelle
+- **Purge des réservations de test** (spec 099) : `configure` (Organisateur, `ticketing:manage`
+  implicite), onglet Paramètres et outils MCP `purge_ticketing_test_bookings_*`. Aperçu chiffré
+  (`previewTestPurge`, empreinte) puis `purgeTestBookings` en une transaction, nom court recopié :
+  **toutes** les réservations et ce qui en dépend (participants, options, paiements, passages,
+  ventes sur place), `nextReference` remis à 1, alertes de jauge à zéro ; paramétrage, équipe,
+  site et billet conservés ; impossible une fois clôturé. `testPurgedAt` : la synchronisation
+  refuse toute opération de terrain datée d'avant. Journalisée en nombres seulement
 - Planning de l'équipe (onglet Équipe) : vue par poste, affectation modifiable (poste, créneau ;
   la personne est prévenue), comptes filtrés par département (responsabilité ou fiche STAR liée,
   lus en base sans importer `planning`) — aide à la recherche, jamais une restriction
