@@ -41,7 +41,7 @@ export const BOOKSHOP_SCREENS: Readonly<Record<BookshopScreen, ScreenDef>> = {
   commandes: { title: "Commandes", description: "Commandes entre églises.", href: () => paths.bookshop.commandes(), lot: 7, can: (a) => a.manage || a.order },
   tresorerie: { title: "Trésorerie", description: "Caisse, Wero, dû aux origines et reversements.", href: () => paths.bookshop.tresorerie(), lot: 4, can: (a) => a.treasury },
   statistiques: { title: "Statistiques", description: "Chiffre d'affaires, meilleures ventes, stock dormant.", href: () => paths.bookshop.statistiques(), lot: 4, can: (a) => a.view },
-  parametres: { title: "Paramètres", description: "Origines du stock et boutiques d'éditeurs.", href: () => paths.bookshop.parametres(), lot: 1, can: (a) => a.manage },
+  parametres: { title: "Paramètres", description: "Origines du stock, boutiques d'éditeurs et postes de caisse.", href: () => paths.bookshop.parametres(), lot: 1, can: (a) => a.manage },
 };
 
 /** Cartes de l'accueil « Librairie » accessibles à ce compte, dans l'ordre fixe de la table. */

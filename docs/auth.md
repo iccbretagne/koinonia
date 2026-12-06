@@ -926,7 +926,12 @@ renommé spec 052) :
   du code**, sinon 404) ; l'ordinateur consomme le code avec son secret (`POST …/complete`), le
   droit du vendeur est revérifié, sa session est remplacée par une session en base de **12 h** au
   nom du vendeur (`replaceSession`, `src/lib/session-login.ts`, hors Auth.js comme la connexion de
-  développement). Usage unique, empreintes seules en base, `logAudit`. Réservé à la caisse
+  développement). Usage unique, empreintes seules en base, `logAudit`. **Poste enregistré** :
+  `POST /api/bookshop/tills` (`manage`, église courante) pose le cookie `koinonia-till` (clé de
+  400 jours, empreinte seule dans `bookshop_tills`), `DELETE /api/bookshop/tills/[id]` (église du
+  poste) le retire ; le lien de démarrage public `/caisse` (`routes.public`) n'obtient un code sans
+  session (`/api/bookshop/public/till-login`, débit limité par adresse, 404 sinon) que sur un poste
+  actif, et le code doit venir de ce poste à l'ouverture. Réservé à la caisse
 - Lot 7 (commandes entre églises, [ADR-0036](adr/0036-commandes-entre-eglises.md), accepté) :
   la librairie fournisseur (`manage`) **partage son catalogue** avec une église invitée (octroi
   dirigé, journalisé, révocable, Admins de l'invitée prévenus) et règle un **seuil unique** de

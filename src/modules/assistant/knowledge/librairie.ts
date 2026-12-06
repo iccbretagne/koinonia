@@ -84,9 +84,12 @@ export const LIBRAIRIE: readonly KnowledgeEntry[] = [
       "un autre bénévole prend la caisse",
       "se connecter à la caisse avec mon téléphone",
       "QR code pour ouvrir la caisse",
+      "ouvrir la caisse quand personne n'est connecté",
+      "enregistrer l'ordinateur de la caisse",
+      "lien de démarrage de la caisse",
     ],
     answer:
-      "À la caisse, « Changer de vendeur » affiche un QR code. Le bénévole suivant le lit avec l'appareil photo de son téléphone, déjà connecté à Koinonia, puis touche « Confirmer : prendre la caisse » : l'ordinateur s'ouvre sous son compte (pour 12 h) sans repasser par Google, dans la même session de caisse. Le code vaut 2 minutes et ne sert qu'une fois ; ne confirmez qu'un code lu vous-même devant la caisse. Sans téléphone, « Se reconnecter avec Google » reste proposé.",
+      "À la caisse, « Changer de vendeur » affiche un QR code. Le bénévole suivant le lit avec l'appareil photo de son téléphone, déjà connecté à Koinonia, puis touche « Confirmer : prendre la caisse » : l'ordinateur s'ouvre sous son compte (pour 12 h) sans repasser par Google, dans la même session de caisse. Le code vaut 2 minutes et ne sert qu'une fois ; ne confirmez qu'un code lu vous-même devant la caisse. Sans téléphone, « Se reconnecter avec Google » reste proposé. En début de journée, quand personne n'est connecté : sur un ordinateur enregistré comme poste de caisse (Paramètres › Postes de caisse, par un responsable), ouvrez le lien de démarrage (adresse de Koinonia suivie de /caisse) : le QR s'affiche directement.",
     href: paths.bookshop.caisse(),
     hrefLabel: "Caisse",
     audience: SELL,

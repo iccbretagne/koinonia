@@ -36,6 +36,16 @@ Code valable **2 minutes**, à **usage unique** (prises conditionnelles), purgé
 fonction est **limitée à la caisse de la librairie** (décision du 2026-12-06) : pas de bouton sur
 la page de connexion, pas d'usage pour un autre écran.
 
+**Démarrage sans personne connecté : poste de caisse enregistré** (décision du 2026-12-06). En
+début de journée, l'ordinateur n'a pas de session pour demander un code. Un responsable de la
+librairie (`bookshop:manage`) l'**enregistre une fois** depuis Paramètres : l'ordinateur garde une
+clé dans un cookie longue durée (`koinonia-till`, `HttpOnly`, 400 jours), seule son empreinte est en
+base (`bookshop_tills`). Le **lien de démarrage** `/caisse` (public) redirige vers la caisse si
+quelqu'un est connecté ; sinon, sur un poste enregistré et non retiré, il demande un code par les
+routes publiques `/api/bookshop/public/till-login` (débit limité par adresse) ; ailleurs, il ne
+propose que la connexion Google. Le code est rattaché au poste : à l'ouverture, il doit venir de
+ce poste et de son église. Les responsables voient les postes et en retirent un à tout moment.
+
 ## Alternatives considérées
 
 - **Bouton « Se connecter avec mon téléphone » sur la page de connexion, pour tous** — plus
@@ -59,6 +69,10 @@ la page de connexion, pas d'usage pour un autre écran.
   physique) ; à réexaminer avant toute extension à la page de connexion.
 - Photographier le QR ne suffit pas : sans le secret gardé par l'ordinateur, le code ne s'ouvre
   sur aucun autre appareil.
+- **Sans session, seul un poste enregistré** obtient un code : on ne peut pas fabriquer un QR
+  depuis n'importe quel ordinateur pour le faire confirmer à distance. La clé du poste est un
+  secret de l'ordinateur (vol du poste ⇒ le retirer dans Paramètres) ; elle n'ouvre aucune
+  session à elle seule, il faut toujours la confirmation d'un vendeur sur son téléphone.
 - La table n'a pas de clé étrangère : ses lignes vivent quelques minutes et rien n'y renvoie.
 - `replaceSession` reste le seul endroit, avec la connexion de développement, qui crée une
   session hors d'Auth.js ; tout nouvel usage passe par un ADR.
@@ -67,4 +81,5 @@ la page de connexion, pas d'usage pour un autre écran.
 
 - Spec 097, lot 8f (`specs/097-librairie/spec.md`)
 - `src/modules/bookshop/services/quick-login.ts`, `src/app/api/bookshop/quick-login/`,
+  `src/app/api/bookshop/tills/`, `src/app/api/bookshop/public/till-login/`, `src/app/caisse/`,
   `src/lib/session-login.ts`, `src/app/(auth)/ressources/librairie/connexion/[token]/`

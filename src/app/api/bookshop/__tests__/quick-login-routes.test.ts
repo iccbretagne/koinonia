@@ -46,14 +46,14 @@ describe("routes de la connexion rapide à la caisse (spec 097, lot 8f)", () => 
     const res = await root.POST(post());
     expect(res.status).toBe(201);
     expect(requireCurrentBookshop).toHaveBeenCalledWith("sell");
-    expect(svc.createQuickLogin).toHaveBeenCalledWith("c1", "u1");
+    expect(svc.createQuickLogin).toHaveBeenCalledWith("c1", { userId: "u1" });
     const body = await res.json();
     expect(body.path).toBe(`/ressources/librairie/connexion/${TOKEN}`);
     expect(JSON.stringify(body)).not.toContain("s3cr3t");
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toContain("koinonia-quick-login=q1.s3cr3t");
     expect(cookie).toMatch(/HttpOnly/i);
-    expect(cookie).toContain("Path=/api/bookshop/quick-login");
+    expect(cookie).toContain("Path=/api/bookshop");
   });
 
   it("état : sans cookie, expiré ; avec, lu avec le secret", async () => {
@@ -74,7 +74,7 @@ describe("routes de la connexion rapide à la caisse (spec 097, lot 8f)", () => 
   });
 
   it("ouverture : consomme avec le secret, revérifie le droit du vendeur, remplace la session", async () => {
-    svc.consumeQuickLogin.mockResolvedValue({ userId: "u2", churchId: "c1", previousUserId: "u1" });
+    svc.consumeQuickLogin.mockResolvedValue({ userId: "u2", churchId: "c1", previousUserId: "u1", tillId: null });
     buildSessionForUser.mockResolvedValue({ user: { id: "u2" } });
     getBookshopAccess.mockResolvedValue({ sell: true });
     const res = await complete.POST(post(undefined, "koinonia-quick-login=q1.s3cr3t"));
@@ -91,7 +91,7 @@ describe("routes de la connexion rapide à la caisse (spec 097, lot 8f)", () => 
 
     // Code d'une autre église que celle de la caisse : refusé.
     getBookshopAccess.mockResolvedValue({ sell: true });
-    svc.consumeQuickLogin.mockResolvedValue({ userId: "u2", churchId: "autre", previousUserId: "u1" });
+    svc.consumeQuickLogin.mockResolvedValue({ userId: "u2", churchId: "autre", previousUserId: "u1", tillId: null });
     expect((await complete.POST(post(undefined, "koinonia-quick-login=q1.s3cr3t"))).status).toBe(409);
 
     // Sans cookie : rien n'est consommé.

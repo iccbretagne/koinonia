@@ -5727,7 +5727,10 @@ model BookshopQuickLogin {
   churchId         String
   tokenHash        String    @unique @db.Char(64)
   deviceSecretHash String    @db.Char(64)
-  createdById      String
+  /// Compte connecté sur l'ordinateur qui affiche le code (« Changer de vendeur »)…
+  createdById      String?
+  /// …ou poste de caisse enregistré, quand personne n'y est connecté (lien de démarrage).
+  tillId           String?
   expiresAt        DateTime
   approvedById     String?
   approvedAt       DateTime?
@@ -5736,6 +5739,25 @@ model BookshopQuickLogin {
 
   @@index([createdAt])
   @@map("bookshop_quick_logins")
+}
+
+/// Poste de caisse enregistré (spec 097, lot 8f, ADR-0037) : un responsable de la librairie
+/// enregistre une fois l'ordinateur de la caisse, qui garde une clé dans un cookie ; seule son
+/// empreinte est ici. Le lien de démarrage `/caisse` n'affiche un code de connexion, sans session,
+/// que sur un poste enregistré et non retiré. Sans clé étrangère, comme les codes.
+model BookshopTill {
+  id          String    @id @default(cuid())
+  churchId    String
+  name        String    @db.VarChar(60)
+  keyHash     String    @unique @db.Char(64)
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+
+  @@index([churchId, revokedAt])
+  @@map("bookshop_tills")
 }
 
 // ─── Librairie, lot 7 : partage du catalogue et commandes entre églises (spec 097, ADR-0036) ──

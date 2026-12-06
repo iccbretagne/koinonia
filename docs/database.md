@@ -2543,7 +2543,11 @@ Lot 8f (connexion rapide à la caisse, ADR-0037), migration `20261212100000_097_
   caisse — `churchId`, `tokenHash` (unique) et `deviceSecretHash` (empreintes SHA-256 du jeton du
   QR et du secret du cookie de l'ordinateur), `createdById`, `expiresAt` (2 minutes),
   `approvedById`/`approvedAt` (confirmation du téléphone), `consumedAt` (ouverture de la session,
-  une seule fois). Sans clé étrangère ; supprimées après 24 h à la création d'un nouveau code.
+  une seule fois). `createdById` (compte connecté sur l'ordinateur) **ou** `tillId` (poste enregistré,
+  lien de démarrage). Sans clé étrangère ; supprimées après 24 h à la création d'un nouveau code.
+- **`bookshop_tills`** : poste de caisse enregistré — `churchId`, `name`, `keyHash` (unique,
+  empreinte SHA-256 de la clé gardée par l'ordinateur dans le cookie `koinonia-till`),
+  `createdById`, `lastUsedAt`, `revokedAt`/`revokedById` (retrait). Sans clé étrangère.
 
 Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_bookshop_orders` :
 

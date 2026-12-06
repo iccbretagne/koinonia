@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const access = await current("sell");
     await limit(request, access);
-    const { id, token, deviceSecret, expiresAt } = await createQuickLogin(access.churchId, userOf(access));
+    const { id, token, deviceSecret, expiresAt } = await createQuickLogin(access.churchId, { userId: userOf(access) });
     const response = NextResponse.json({ path: paths.bookshop.connexion(token), expiresAt: expiresAt.toISOString() }, { status: 201 });
     setQuickLoginCookie(request, response, id, deviceSecret);
     return response;

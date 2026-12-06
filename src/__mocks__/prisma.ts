@@ -218,6 +218,7 @@ export const prismaMock = {
   bookshopSettings: createModelMock(),
   bookshopBasket: createModelMock(),
   bookshopQuickLogin: createModelMock(),
+  bookshopTill: createModelMock(),
   bookshopCatalogShare: createModelMock(),
   bookshopOrder: createModelMock(),
   bookshopOrderBag: createModelMock(),

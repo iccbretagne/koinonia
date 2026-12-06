@@ -12155,6 +12155,67 @@
         }
       }
     },
+    "/api/bookshop/public/till-login": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "État du code affiché par le poste de caisse",
+        "description": "**Accès** : public, sans session — sans session.\n\nLu toutes les 2 s avec le cookie du code. Sans cookie ou code passé : « expired ».",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "`{ status: \"pending\" | \"approved\" | \"expired\" }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Afficher un code de connexion sur un poste de caisse enregistré",
+        "description": "**Accès** : public, sans session — sans session ; poste de caisse enregistré.\n\nLien de démarrage `/caisse` (ADR-0037) : sans session, seul un poste enregistré (cookie `koinonia-till`, poste actif) obtient un code de connexion rapide de 2 minutes. Poste inconnu ou retiré : 404. Débit limité par adresse.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "201": {
+            "description": "`{ path, expiresAt, till }` + cookie `koinonia-quick-login`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookshop/public/till-login/complete": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Ouvrir la caisse sur le poste enregistré",
+        "description": "**Accès** : public, sans session — sans session ; poste de caisse enregistré et cookie du code.\n\nCode confirmé par le téléphone d'un vendeur : consommé une seule fois, venu de ce poste et de son église, droit de vendre revérifié ; le poste reçoit une session de 12 h au nom du vendeur et revient à la caisse. Sinon 409 ; poste inconnu ou retiré : 404.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "`{ redirect }` + cookie de session",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bookshop/publisher-sites": {
       "get": {
         "tags": [
@@ -14229,6 +14290,129 @@
         "responses": {
           "200": {
             "description": "`{ categories, publishers }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/tills": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Postes de caisse enregistrés",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante (responsables de l'équipe librairie compris).\n\nPostes actifs de l'église (ADR-0037) ; `current` désigne l'ordinateur qui fait la requête s'il est enregistré.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "responses": {
+          "200": {
+            "description": "`[{ id, name, createdAt, lastUsedAt, current }]`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Enregistrer cet ordinateur comme poste de caisse",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante ; refusé pendant la reprise d'eLib.\n\nLe poste garde une clé dans un cookie longue durée (empreinte seule en base) : son lien de démarrage `/caisse` affiche alors un code de connexion rapide même quand personne n'y est connecté. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }` + cookie `koinonia-till`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/tills/{id}": {
+      "delete": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Retirer un poste de caisse",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église du poste.\n\nSon lien de démarrage n'affiche plus de code (poste volé, ordinateur remplacé). Retirer l'ordinateur qui fait la requête efface aussi son cookie. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
             "content": {
               "application/json": {
                 "schema": {}

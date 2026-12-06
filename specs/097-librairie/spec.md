@@ -364,6 +364,13 @@ QR code ». Objectif : des statistiques **filtrables et fiables**, sans doublon 
   unique, inutilisable sans l'ordinateur qui l'a affiché ; réservé à qui peut vendre dans
   l'église ; journalisé. Sans téléphone, se reconnecter avec Google reste proposé. Limité à la
   caisse de la librairie.
+- **Démarrer la caisse quand personne n'est connecté** : un responsable **enregistre une fois**
+  l'ordinateur de la caisse comme poste (Paramètres › Postes de caisse, avec un nom). Le **lien de
+  démarrage** (adresse de Koinonia suivie de `/caisse`), mis en favori ou en page d'accueil du
+  navigateur, affiche alors directement le QR sur ce poste ; le vendeur le lit et confirme, et la
+  caisse s'ouvre à son nom. Sur un ordinateur non enregistré, le lien propose seulement de se
+  connecter avec Google. Les responsables voient les postes enregistrés et en retirent un (poste
+  volé, ordinateur remplacé).
 
 ### Lots 9 et suivants
 
@@ -496,8 +503,11 @@ QR code ». Objectif : des statistiques **filtrables et fiables**, sans doublon 
 - [x] « Changer de vendeur » affiche un QR ; confirmé depuis le téléphone d'un vendeur de
       l'église, l'ordinateur s'ouvre à son nom ; un code expiré, déjà servi, ou lu par un compte
       sans accès à la caisse n'ouvre rien.
+- [x] Un responsable enregistre l'ordinateur comme poste de caisse ; sans personne connecté, le
+      lien de démarrage y affiche un QR qui ouvre la caisse au nom du vendeur qui confirme ; sur
+      un ordinateur non enregistré ou retiré, il ne propose que la connexion Google.
 - [ ] Recette sur téléphone réel (Android et iPhone) : lecture des codes-barres et connexion
-      rapide.
+      rapide, depuis « Changer de vendeur » et depuis le lien de démarrage.
 
 ## Hors périmètre
 

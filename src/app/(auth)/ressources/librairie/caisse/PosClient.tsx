@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, LogOut, Minus, Plus, Smartphone, Trash2, UserRoundCog, X } from "lucide-react";
+import { BookOpen, LogIn, LogOut, Minus, Plus, Smartphone, Trash2, UserRoundCog, X } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
 import EmptyState from "@/components/ui/EmptyState";
@@ -19,7 +19,7 @@ import BuyerFields, { NO_BUYER } from "@/components/bookshop/BuyerFields";
 import { useStoredView } from "@/components/bookshop/useStoredView";
 import { bookFullTitle, bookMatches, booksWithCode, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
-import QuickLoginModal from "./QuickLoginModal";
+import QuickLoginPanel from "@/components/bookshop/QuickLoginPanel";
 
 interface PosBook {
   id: string;
@@ -85,7 +85,20 @@ export default function PosClient(props: Props) {
         </div>
       </header>
       {props.session ? <Register {...props} session={props.session} paused={switching} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
-      {switching && <QuickLoginModal onClose={() => setSwitching(false)} switchSeller={props.switchSeller} />}
+      {switching && (
+        <Modal open onClose={() => setSwitching(false)} title="Changer de vendeur">
+          <QuickLoginPanel
+            endpoint="/api/bookshop/quick-login"
+            footer={
+              <form action={props.switchSeller} className="w-full border-t border-line pt-3">
+                <Button type="submit" variant="ghost" size="sm">
+                  <LogIn aria-hidden="true" className="size-4" /> Pas de téléphone ? Se reconnecter avec Google
+                </Button>
+              </form>
+            }
+          />
+        </Modal>
+      )}
     </div>
   );
 }

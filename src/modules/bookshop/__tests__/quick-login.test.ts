@@ -15,9 +15,9 @@ describe("connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037)
   it("création : seules les empreintes sont stockées, 2 minutes, purge des demandes de plus de 24 h", async () => {
     prismaMock.bookshopQuickLogin.deleteMany.mockResolvedValue({ count: 0 });
     prismaMock.bookshopQuickLogin.create.mockResolvedValue({ id: "q1" });
-    const out = await createQuickLogin("c1", "u1", now);
+    const out = await createQuickLogin("c1", { userId: "u1" }, now);
     const data = prismaMock.bookshopQuickLogin.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ churchId: "c1", createdById: "u1", tokenHash: sha(out.token), deviceSecretHash: sha(out.deviceSecret) });
+    expect(data).toMatchObject({ churchId: "c1", createdById: "u1", tillId: null, tokenHash: sha(out.token), deviceSecretHash: sha(out.deviceSecret) });
     expect(JSON.stringify(data)).not.toContain(out.token);
     expect(JSON.stringify(data)).not.toContain(out.deviceSecret);
     expect(out.token).not.toBe(out.deviceSecret);
@@ -27,9 +27,9 @@ describe("connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037)
   });
 
   it("lecture par le téléphone : utilisable seulement non confirmée, non consommée, non expirée", async () => {
-    const row = { id: "q1", churchId: "c1", createdById: "u1", expiresAt: new Date(now.getTime() + 1000), approvedAt: null, consumedAt: null };
+    const row = { id: "q1", churchId: "c1", createdById: "u1", tillId: null, expiresAt: new Date(now.getTime() + 1000), approvedAt: null, consumedAt: null };
     prismaMock.bookshopQuickLogin.findUnique.mockResolvedValue(row);
-    expect(await quickLoginByToken("t", now)).toEqual({ id: "q1", churchId: "c1", createdById: "u1", usable: true });
+    expect(await quickLoginByToken("t", now)).toEqual({ id: "q1", churchId: "c1", createdById: "u1", tillId: null, usable: true });
     expect(prismaMock.bookshopQuickLogin.findUnique.mock.calls[0][0].where).toEqual({ tokenHash: sha("t") });
     prismaMock.bookshopQuickLogin.findUnique.mockResolvedValue({ ...row, approvedAt: now });
     expect((await quickLoginByToken("t", now))?.usable).toBe(false);
@@ -62,8 +62,8 @@ describe("connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037)
 
   it("consommation : confirmée, avec le secret de l'ordinateur, une seule fois ; rend le vendeur", async () => {
     prismaMock.bookshopQuickLogin.updateMany.mockResolvedValue({ count: 1 });
-    prismaMock.bookshopQuickLogin.findUnique.mockResolvedValue({ approvedById: "u2", churchId: "c1", createdById: "u1" });
-    expect(await consumeQuickLogin("q1", "s", now)).toEqual({ userId: "u2", churchId: "c1", previousUserId: "u1" });
+    prismaMock.bookshopQuickLogin.findUnique.mockResolvedValue({ approvedById: "u2", churchId: "c1", createdById: "u1", tillId: null });
+    expect(await consumeQuickLogin("q1", "s", now)).toEqual({ userId: "u2", churchId: "c1", previousUserId: "u1", tillId: null });
     expect(prismaMock.bookshopQuickLogin.updateMany.mock.calls[0][0].where).toMatchObject({
       id: "q1",
       deviceSecretHash: sha("s"),
@@ -73,5 +73,54 @@ describe("connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037)
     });
     prismaMock.bookshopQuickLogin.updateMany.mockResolvedValue({ count: 0 });
     await expect(consumeQuickLogin("q1", "s", now)).rejects.toMatchObject({ statusCode: 409 });
+  });
+});
+
+const { registerTill, listTills, revokeTill, tillByKey } = await import("../services/quick-login");
+
+describe("postes de caisse enregistrés (lien de démarrage, ADR-0037)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("enregistrement : seule l'empreinte de la clé est stockée, la clé n'est rendue qu'une fois", async () => {
+    prismaMock.bookshopTill.create.mockResolvedValue({ id: "p1" });
+    const out = await registerTill("c1", "Caisse du hall", "u1");
+    const data = prismaMock.bookshopTill.create.mock.calls[0][0].data;
+    expect(data).toEqual({ churchId: "c1", name: "Caisse du hall", keyHash: sha(out.key), createdById: "u1" });
+    expect(out.key.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it("un code peut venir d'un poste, sans compte connecté", async () => {
+    prismaMock.bookshopQuickLogin.deleteMany.mockResolvedValue({ count: 0 });
+    prismaMock.bookshopQuickLogin.create.mockResolvedValue({ id: "q1" });
+    await createQuickLogin("c1", { tillId: "p1" }, now);
+    expect(prismaMock.bookshopQuickLogin.create.mock.calls[0][0].data).toMatchObject({ churchId: "c1", createdById: null, tillId: "p1" });
+  });
+
+  it("reconnaissance : poste actif et clé exacte seulement", async () => {
+    const row = { id: "p1", churchId: "c1", name: "Hall", keyHash: sha("k"), revokedAt: null };
+    prismaMock.bookshopTill.findUnique.mockResolvedValue(row);
+    expect(await tillByKey("p1", "k")).toEqual({ id: "p1", churchId: "c1", name: "Hall" });
+    expect(await tillByKey("p1", "faux")).toBeNull();
+    prismaMock.bookshopTill.findUnique.mockResolvedValue({ ...row, revokedAt: now });
+    expect(await tillByKey("p1", "k")).toBeNull();
+  });
+
+  it("liste : postes actifs, l'ordinateur qui présente sa clé est repéré", async () => {
+    prismaMock.bookshopTill.findMany.mockResolvedValue([
+      { id: "p1", name: "Hall", keyHash: sha("k"), createdAt: now, lastUsedAt: null },
+      { id: "p2", name: "Salle 2", keyHash: sha("x"), createdAt: now, lastUsedAt: now },
+    ]);
+    const out = await listTills("c1", { id: "p1", key: "k" });
+    expect(prismaMock.bookshopTill.findMany.mock.calls[0][0].where).toEqual({ churchId: "c1", revokedAt: null });
+    expect(out.map((t) => t.current)).toEqual([true, false]);
+    expect(JSON.stringify(out)).not.toContain(sha("k"));
+  });
+
+  it("retrait : dans l'église du poste, une fois ; sinon 404", async () => {
+    prismaMock.bookshopTill.updateMany.mockResolvedValue({ count: 1 });
+    await revokeTill("c1", "p1", "u1", now);
+    expect(prismaMock.bookshopTill.updateMany.mock.calls[0][0]).toEqual({ where: { id: "p1", churchId: "c1", revokedAt: null }, data: { revokedAt: now, revokedById: "u1" } });
+    prismaMock.bookshopTill.updateMany.mockResolvedValue({ count: 0 });
+    await expect(revokeTill("c1", "p1", "u1", now)).rejects.toMatchObject({ statusCode: 404 });
   });
 });

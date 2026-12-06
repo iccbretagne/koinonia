@@ -740,7 +740,10 @@ renommé spec 052) :
   ([ADR-0037](docs/adr/0037-connexion-rapide-caisse-qr.md)) : code de 2 min à usage unique
   (`bookshop_quick_logins`, empreintes seules), confirmé par le téléphone d'un vendeur de l'église
   du code, puis `replaceSession` (`src/lib/session-login.ts`) ouvre 12 h à son nom — seul autre
-  créateur de session hors Auth.js avec la connexion de développement ; réservé à la caisse
+  créateur de session hors Auth.js avec la connexion de développement ; réservé à la caisse.
+  **Poste de caisse enregistré** (`bookshop_tills`, `manage`, Paramètres) : cookie `koinonia-till`
+  longue durée ; lien de démarrage public `/caisse` qui, sans session et sur ce poste seulement,
+  affiche le QR (`/api/bookshop/public/till-login`)
 - Lot 0 : écrans d'attente gardés ; les lots suivants (catalogue, stock, caisse, trésorerie,
   réservations, vitrine, commandes entre églises — [ADR-0036](docs/adr/0036-commandes-entre-eglises.md),
   accepté) se greffent sans changer ces droits

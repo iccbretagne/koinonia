@@ -474,6 +474,12 @@ export const basketLinesSchema = z
 export const basketInputSchema = z.object({ lines: basketLinesSchema });
 export type BasketInput = z.infer<typeof basketInputSchema>;
 
+// ─── Lot 8f : postes de caisse enregistrés (ADR-0037) ─────────────────────────
+
+/** Lien de démarrage de la caisse : page publique, utile seulement sur un poste enregistré. */
+export const TILL_START_PATH = "/caisse";
+export const tillInputSchema = z.object({ name: z.string().trim().min(1, "Nom du poste requis").max(60) });
+
 // ─── Lot 7 : partage du catalogue et commandes entre églises (ADR-0036) ───────
 
 export const ORDER_STATUSES = ["DRAFT", "SENT", "RECEIVED", "PREPARING", "READY", "DELIVERED", "SETTLED", "CANCELLED"] as const;

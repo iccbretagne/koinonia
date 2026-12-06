@@ -5,7 +5,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import { requireAuth } from "@/lib/auth";
 import { paths } from "@/lib/paths";
 import { prisma } from "@/lib/prisma";
-import { quickLoginByToken } from "@/modules/bookshop";
+import { quickLoginByToken, tillName } from "@/modules/bookshop";
 import { getBookshopAccess } from "@/modules/bookshop/auth";
 import ApproveButton from "./ApproveButton";
 
@@ -20,7 +20,10 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
   const found = await quickLoginByToken(token);
   if (!found || !(await getBookshopAccess(session, found.churchId)).sell) notFound();
 
-  const atDesk = await prisma.user.findUnique({ where: { id: found.createdById }, select: { name: true } });
+  // D'où vient le code : le compte connecté sur l'ordinateur, ou le poste de caisse enregistré.
+  const atDesk = found.createdById ? await prisma.user.findUnique({ where: { id: found.createdById }, select: { name: true } }) : null;
+  const till = found.tillId ? await tillName(found.tillId) : null;
+  const desk = till ? `Le poste de caisse « ${till} »` : `L'ordinateur de la caisse${atDesk?.name ? `, ouvert par ${atDesk.name},` : ""}`;
   const me = session.user.displayName ?? session.user.name ?? session.user.email;
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -30,7 +33,7 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
           <div className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
             <Smartphone aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand-text" />
             <p className="text-ink">
-              L&apos;ordinateur de la caisse{atDesk?.name ? `, ouvert par ${atDesk.name},` : ""} passera sous votre compte, <strong>{me}</strong>. Les ventes suivantes
+              {desk} passera sous votre compte, <strong>{me}</strong>. Les ventes suivantes
               porteront votre nom.
             </p>
           </div>
