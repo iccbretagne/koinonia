@@ -171,7 +171,8 @@ function naturalOrder(dim: Dim): string[] | null {
     case "age":
       return [...BUYER_AGES, NONE];
     case "gender":
-      return [...BUYER_GENDERS, NONE];
+      // « Couple » n'est plus proposé (lot 8f) mais reste lisible sur les ventes passées.
+      return [...BUYER_GENDERS, "COUPLE", NONE];
     case "star":
       return ["STAR", "NON_STAR", NONE];
     case "weekday":

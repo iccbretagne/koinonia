@@ -116,7 +116,7 @@ describe("tableau de bord de la librairie", () => {
     const femmes = applyFilters(rows, { gender: "FEMALE", moment: "1er Culte" }, ctx);
     expect(kpis(femmes, d).revenue).toBe(3500); // 2000 + 2500 − 1000
     expect(breakdown(rows, "gender", ctx).map((s) => s.label)).toEqual(["Femme", "Couple"]);
-    expect(breakdown(rows, "age", ctx).map((s) => s.label)).toEqual(["Jeune adulte", "Adulte", "Non renseigné"]);
+    expect(breakdown(rows, "age", ctx).map((s) => s.label)).toEqual(["18–35 ans", "35–65 ans", "Non renseigné"]);
     expect(breakdown(rows, "weekday", ctx).map((s) => s.label)).toEqual(["Dimanche"]);
     // Un filtre ignoré pour sa propre dimension : le graphique garde ses autres tranches.
     expect(applyFilters(rows, { gender: "FEMALE" }, ctx, "gender")).toHaveLength(rows.length);

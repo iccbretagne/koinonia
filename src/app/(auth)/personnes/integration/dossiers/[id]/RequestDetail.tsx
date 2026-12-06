@@ -21,6 +21,7 @@ import {
 import HistoryTimeline from "@/components/HistoryTimeline";
 import RadioGroup, { choiceChipClasses } from "@/components/ui/RadioGroup";
 import { paths } from "@/lib/paths";
+import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
 
 type DateLike = Date | string;
 
@@ -78,13 +79,6 @@ const ABANDON_REASON_OPTIONS = [
   ["OTHER", "Autre"],
 ] as const;
 const ABANDON_REASON_LABELS: Record<string, string> = Object.fromEntries(ABANDON_REASON_OPTIONS);
-
-const AGE_LABELS: Record<string, string> = {
-  YOUTH:        "Jeune (−18 ans)",
-  YOUNG_ADULT:  "Jeune adulte (18–30 ans)",
-  ADULT:        "Adulte (30–60 ans)",
-  SENIOR:       "Senior (60+ ans)",
-};
 
 const CHURCH_STATUS_LABELS: Record<string, string> = {
   VISITOR: "Visiteur — je découvre",
@@ -880,7 +874,7 @@ function ContactTab({ req }: { readonly req: Request }) {
 function ProfileTab({ req, appointmentRequest }: { readonly req: Request; readonly appointmentRequest: Props["appointmentRequest"] }) {
   return (
     <div className="flex flex-col gap-3">
-      <InfoRow label="Tranche d'âge">{AGE_LABELS[req.ageRange] ?? req.ageRange}</InfoRow>
+      <InfoRow label="Tranche d'âge">{AGE_RANGE_LABELS[req.ageRange as keyof typeof AGE_RANGE_LABELS] ?? req.ageRange}</InfoRow>
       <InfoRow label="Situation">{CHURCH_STATUS_LABELS[req.churchStatus] ?? req.churchStatus}</InfoRow>
       <InfoRow label="Appel au salut">
         {req.salvationCall ? <StatusChip tone="brand">Oui</StatusChip> : "Non"}
@@ -1596,10 +1590,10 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           <fieldset className="min-w-0">
             <legend className={`${fieldLabelClasses} mb-2`}>Tranche d&apos;âge</legend>
             <div className="flex flex-wrap gap-2">
-              {(["YOUTH", "YOUNG_ADULT", "ADULT", "SENIOR"] as const).map((v) => (
+              {AGE_RANGES.map((v) => (
                 <label key={v} className={choiceChipClasses(editForm.ageRange === v)}>
                   <input type="radio" name="editAgeRange" value={v} checked={editForm.ageRange === v} onChange={() => setEditForm((f) => ({ ...f, ageRange: v }))} className="sr-only" />
-                  {AGE_LABELS[v]}
+                  {AGE_RANGE_LABELS[v]}
                 </label>
               ))}
             </div>

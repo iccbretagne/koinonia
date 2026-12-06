@@ -40,7 +40,7 @@ describe("buildIntegrationExportRows", () => {
     const [row] = buildIntegrationExportRows([
       makeRequest({ ageRange: "ADULT", churchStatus: "VISITOR", status: "SUBMITTED" }),
     ]);
-    expect(row["Tranche d'âge"]).toBe("Adulte (30–60 ans)");
+    expect(row["Tranche d'âge"]).toBe("Adulte (35–65 ans)");
     expect(row["Statut dans l'église"]).toBe("Visiteur");
     expect(row["Statut de la demande"]).toBe("Demande reçue");
   });

@@ -16,7 +16,7 @@
 import type { BookshopBuyerAge, BookshopPaymentMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parisParts } from "@/lib/paris-time";
-import { bookFullTitle, buyerAgeGroup, type StatsQuery } from "../schemas";
+import { bookFullTitle, type StatsQuery } from "../schemas";
 import { toCents } from "./allocation";
 import { resolvePeriod } from "./stats";
 import { stockOverview } from "./stock";
@@ -86,7 +86,7 @@ export async function bookshopDashboard(churchId: string, q: StatsQuery, now = n
       day,
       refund: !!s.refundOfId,
       gender: attrs.buyerGender,
-      age: buyerAgeGroup(attrs.buyerAge as BookshopBuyerAge | null),
+      age: attrs.buyerAge as BookshopBuyerAge | null,
       star: attrs.buyerStar,
       moment: attrs.moment,
       payment: mainMethod(attrs.payments),

@@ -5391,22 +5391,18 @@ enum BookshopPaymentMethod {
 enum BookshopBuyerGender {
   FEMALE
   MALE
-  /// Couple ou famille, comme dans eLib (spec 097, lot 8b).
+  /// Couple ou famille (eLib, lot 8b) : gardé pour l'historique, plus proposé depuis le lot 8f.
   COUPLE
 }
 
-/// Tranches d'eLib proposées par la caisse (lot 8b) : UNDER_18 (Enfant / Ado), YOUNG_ADULT,
-/// ADULT, OVER_65 (Senior). Les tranches chiffrées (AGE_*) ne sont plus proposées ; les
-/// statistiques les rangent dans la tranche d'eLib correspondante.
+/// Tranches d'âge de l'acheteur (lot 8f), bornées et communes à Koinonia : UNDER_18 (moins de
+/// 18 ans), YOUNG_ADULT (18–35), ADULT (35–65), OVER_65 (plus de 65 ans). Les anciennes tranches
+/// chiffrées ont été reclassées par la migration `097_bookshop_buyer_profile`.
 enum BookshopBuyerAge {
   UNDER_18
-  AGE_18_25
-  AGE_26_35
-  AGE_36_50
-  AGE_51_65
-  OVER_65
   YOUNG_ADULT
   ADULT
+  OVER_65
 }
 
 /// Session de caisse de la librairie (spec 097, lot 3).

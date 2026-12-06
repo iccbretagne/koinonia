@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contactConsentSchema, intentionSchema } from "@/modules/integration/schemas";
+import { AGE_RANGES, contactConsentSchema, intentionSchema } from "@/modules/integration/schemas";
 import { defineContract } from "@/lib/openapi/contract";
 
 export const createSchema = z.object({
@@ -11,7 +11,7 @@ export const createSchema = z.object({
   // Adresse
   address:      z.string().max(500).optional().or(z.literal("")),
   // Profil
-  ageRange:     z.enum(["YOUTH", "YOUNG_ADULT", "ADULT", "SENIOR"]),
+  ageRange:     z.enum(AGE_RANGES),
   churchStatus: z.enum(["VISITOR", "REGULAR", "ENGAGED"]).default("VISITOR"),
   // Options
   pastoralCareRequested: z.boolean().default(false),

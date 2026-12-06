@@ -6,7 +6,7 @@
 import type { BookshopBuyerAge, BookshopBuyerGender, BookshopPaymentMethod } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parisDateTime, parisParts } from "@/lib/paris-time";
-import { BUYER_AGE_LABEL, BUYER_GENDER_LABEL, bookFullTitle, buyerAgeGroup, PAYMENT_METHOD_LABEL, type StatsQuery } from "../schemas";
+import { BUYER_AGE_LABEL, BUYER_GENDER_LABEL, bookFullTitle, PAYMENT_METHOD_LABEL, type StatsQuery } from "../schemas";
 import { fromCents, toCents } from "./allocation";
 import { stockOverview } from "./stock";
 
@@ -92,7 +92,7 @@ export async function bookshopStats(churchId: string, q: StatsQuery, now = new D
     }
     if (!isRefund) {
       const g = s.buyerGender as BookshopBuyerGender | null;
-      const a = buyerAgeGroup(s.buyerAge as BookshopBuyerAge | null);
+      const a = s.buyerAge as BookshopBuyerAge | null;
       bump(gender, g ?? "NONE", g ? BUYER_GENDER_LABEL[g] : "Non renseigné", cents);
       bump(age, a ?? "NONE", a ? BUYER_AGE_LABEL[a] : "Non renseigné", cents);
       bump(star, s.buyerStar === null ? "NONE" : s.buyerStar ? "YES" : "NO", s.buyerStar === null ? "Non renseigné" : s.buyerStar ? "STAR" : "Pas STAR", cents);

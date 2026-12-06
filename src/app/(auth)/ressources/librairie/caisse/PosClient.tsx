@@ -15,8 +15,9 @@ import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
 import BookTitle from "@/components/bookshop/BookTitle";
+import BuyerFields, { NO_BUYER } from "@/components/bookshop/BuyerFields";
 import { useStoredView } from "@/components/bookshop/useStoredView";
-import { bookFullTitle, bookMatches, booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { bookFullTitle, bookMatches, booksWithCode, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 
 interface PosBook {
@@ -341,9 +342,7 @@ function PayModal({
   const [key] = useState(() => crypto.randomUUID());
   const [rows, setRows] = useState<{ method: Method; amount: string }[]>([{ method: "CASH", amount: (total / 100).toFixed(2) }]);
   const [received, setReceived] = useState("");
-  const [gender, setGender] = useState("");
-  const [age, setAge] = useState("");
-  const [star, setStar] = useState("");
+  const [buyer, setBuyer] = useState(NO_BUYER);
   // Moment de service mémorisé par appareil, comme dans eLib (lot 8b).
   const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", moments, moments[0]);
   const [note, setNote] = useState("");
@@ -362,9 +361,9 @@ function PayModal({
             {
               idempotencyKey: key,
               payments: rows.map((r) => ({ method: r.method, amount: parseAmount(r.amount) })),
-              buyerGender: gender || null,
-              buyerAge: age || null,
-              buyerStar: star === "" ? null : star === "yes",
+              buyerGender: buyer.gender,
+              buyerAge: buyer.age,
+              buyerStar: buyer.star,
               moment,
               note: note || null,
             },
@@ -372,6 +371,8 @@ function PayModal({
           );
         }}
       >
+        {/* En premier : l'acheteur est encore devant le vendeur (lot 8f, taux de renseignement). */}
+        <BuyerFields value={buyer} onChange={setBuyer} />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold text-ink">Règlement</legend>
           {rows.map((r, i) => (
@@ -406,21 +407,6 @@ function PayModal({
             options={moments.map((m) => ({ value: m, label: m }))}
           />
         </div>
-        <fieldset className="grid gap-3 md:grid-cols-3">
-          <legend className="mb-1 font-semibold text-ink">Acheteur (facultatif, sans nom, pour les statistiques)</legend>
-          <Select label="Genre" value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Non renseigné" options={BUYER_GENDERS.map((g) => ({ value: g, label: BUYER_GENDER_LABEL[g] }))} />
-          <Select label="Âge" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Non renseigné" options={BUYER_AGES.map((a) => ({ value: a, label: BUYER_AGE_LABEL[a] }))} />
-          <Select
-            label="STAR"
-            value={star}
-            onChange={(e) => setStar(e.target.value)}
-            placeholder="Non renseigné"
-            options={[
-              { value: "yes", label: "STAR" },
-              { value: "no", label: "Pas STAR" },
-            ]}
-          />
-        </fieldset>
         <Textarea label="Note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
         <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
           <Button variant="secondary" onClick={onClose}>

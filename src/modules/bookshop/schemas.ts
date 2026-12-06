@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AGE_BANDS } from "@/lib/age-bands";
 import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopCashChannel, BookshopCashMovementType, BookshopOriginKind, BookshopPaymentMethod, BookshopReservationSource, BookshopReservationStatus } from "@/generated/prisma/enums";
 
 /**
@@ -270,29 +271,17 @@ export const PAYMENT_METHOD_LABEL: Record<BookshopPaymentMethod, string> = {
   TRANSFER: "Virement",
   OTHER: "Autre",
 };
-export const BUYER_GENDERS = ["FEMALE", "MALE", "COUPLE"] as const satisfies readonly BookshopBuyerGender[];
+/** Genres proposés (lot 8f) : « Couple » n'est pas un genre, il reste lisible sur les ventes passées. */
+export const BUYER_GENDERS = ["FEMALE", "MALE"] as const satisfies readonly BookshopBuyerGender[];
 export const BUYER_GENDER_LABEL: Record<BookshopBuyerGender, string> = { FEMALE: "Femme", MALE: "Homme", COUPLE: "Couple" };
-/** Tranches d'âge d'eLib, proposées par la caisse (lot 8b). */
+/** Tranches d'âge de Koinonia (lot 8f, `@/lib/age-bands`), affichées par leurs bornes. */
 export const BUYER_AGES = ["UNDER_18", "YOUNG_ADULT", "ADULT", "OVER_65"] as const satisfies readonly BookshopBuyerAge[];
-export type BuyerAgeGroup = (typeof BUYER_AGES)[number];
 export const BUYER_AGE_LABEL: Record<BookshopBuyerAge, string> = {
-  UNDER_18: "Enfant / Ado",
-  YOUNG_ADULT: "Jeune adulte",
-  ADULT: "Adulte",
-  OVER_65: "Senior",
-  // Tranches chiffrées des premiers lots, plus proposées : rangées par `buyerAgeGroup`.
-  AGE_18_25: "18–25 ans",
-  AGE_26_35: "26–35 ans",
-  AGE_36_50: "36–50 ans",
-  AGE_51_65: "51–65 ans",
+  UNDER_18: AGE_BANDS.under18.range,
+  YOUNG_ADULT: AGE_BANDS.youngAdult.range,
+  ADULT: AGE_BANDS.adult.range,
+  OVER_65: AGE_BANDS.senior.range,
 };
-/** Tranche d'eLib d'une valeur enregistrée (les tranches chiffrées y sont rangées). */
-export function buyerAgeGroup(age: BookshopBuyerAge | null): BuyerAgeGroup | null {
-  if (!age) return null;
-  if (age === "AGE_18_25") return "YOUNG_ADULT";
-  if (age === "AGE_26_35" || age === "AGE_36_50" || age === "AGE_51_65") return "ADULT";
-  return age;
-}
 
 /** Moments de service proposés par la caisse, comme dans eLib (lot 8b). */
 export const SERVICE_MOMENTS = ["1er Culte", "2e Culte", "Occasion spéciale", "En semaine / Autre"] as const;

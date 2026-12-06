@@ -2,6 +2,7 @@
 
 import { KpiCard, BarChart } from "@/components/StatsWidgets";
 import { Alert, StatusChip, type StatusTone } from "@/components/ui";
+import { AGE_RANGE_LABELS } from "@/modules/integration/schemas";
 
 const STATUS_LABELS: Record<string, string> = {
   SUBMITTED: "Soumise",
@@ -51,13 +52,6 @@ const ABANDON_REASON_LABELS: Record<string, string> = {
   MOVED: "A déménagé",
   DUPLICATE: "Doublon",
   OTHER: "Autre",
-};
-
-const AGE_LABELS: Record<string, string> = {
-  YOUTH: "−18 ans",
-  YOUNG_ADULT: "18–30 ans",
-  ADULT: "30–60 ans",
-  SENIOR: "60+ ans",
 };
 
 const CHURCH_STATUS_LABELS: Record<string, string> = {
@@ -202,7 +196,7 @@ export default function StatsView({
         <div>
           <h2 className="mb-4 font-display text-[17px] font-semibold text-ink">Tranche d&apos;âge</h2>
           <BarChart
-            data={byAgeRange.map((r) => ({ label: AGE_LABELS[r.ageRange] ?? r.ageRange, count: r.count }))}
+            data={byAgeRange.map((r) => ({ label: AGE_RANGE_LABELS[r.ageRange as keyof typeof AGE_RANGE_LABELS] ?? r.ageRange, count: r.count }))}
             total={total}
           />
         </div>
