@@ -4,7 +4,7 @@ import { SubmitEvent, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AttachmentManager, { type AttachmentItem } from "@/app/(auth)/finances/components/AttachmentManager";
-import { Alert, Button, Input, Select, Textarea, buttonClasses, fieldLabelClasses } from "@/components/ui";
+import { Alert, Button, Input, Select, Textarea, buttonClasses, fieldLabelClasses, useToast } from "@/components/ui";
 import { paths } from "@/lib/paths";
 
 interface Department {
@@ -61,6 +61,7 @@ type RequestMode = "one_shot" | "recurring";
 
 export default function NewRequestForm({ departments, correction, complement, edit, redirectTo = paths.accounting.requests() }: Props) {
   const router = useRouter();
+  const toast = useToast();
   const id = useId();
   const [mode, setMode] = useState<RequestMode>("one_shot");
   const source = edit ?? correction;
@@ -146,6 +147,7 @@ export default function NewRequestForm({ departments, correction, complement, ed
 
       const json = await res.json();
       if (!res.ok) { setError(json.error ?? "Erreur"); return; }
+      if (edit) toast.success("Demande modifiée. La comptabilité est prévenue.");
       router.push(redirectTo);
       router.refresh();
     } catch { setError("Erreur réseau"); }

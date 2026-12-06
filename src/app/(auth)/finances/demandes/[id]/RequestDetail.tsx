@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Alert, Button, FilterChip, IconButton, Input, Modal, Select, StatusChip, Textarea, buttonClasses, fieldLabelClasses, useToast, type StatusTone } from "@/components/ui";
+import { Alert, Button, FilterChip, IconButton, Input, Menu, Modal, Select, StatusChip, Textarea, buttonClasses, fieldLabelClasses, useToast, type StatusTone } from "@/components/ui";
 import { Archive, Check, PencilLine, Plus, Repeat, X, Zap } from "lucide-react";
 import AttachmentManager from "@/app/(auth)/finances/components/AttachmentManager";
 import PieceRequestPanel from "./PieceRequestPanel";
@@ -237,6 +237,7 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
 
   const manageActions = canManage && (req.status === "SUBMITTED" || req.status === "PROCESSING");
   const ownerActions = isOwn && !readOnly && req.status === "SUBMITTED";
+  const editHref = paths.accounting.newRequest({ modifier: req.id });
 
   const totalPayments = req.payments.reduce((s, p) => s + Number(p.amount), 0);
   const releasedPayments = req.payments
@@ -497,16 +498,27 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
                 Rejeter la demande
               </Button>
             )}
-            {ownerActions && (
+            {/* Au plus deux actions visibles (Menu, design system) : celles du demandeur passent
+                dans « ⋯ » quand la compta a déjà les siennes. */}
+            {ownerActions && !manageActions && (
               <>
-                <Link href={paths.accounting.newRequest({ modifier: req.id })} className={buttonClasses("secondary", "md")}>
+                <Link href={editHref} className={buttonClasses("secondary", "md")}>
                   <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
                   Modifier
                 </Link>
-                <Button type="button" variant="ghost" onClick={() => setConfirmCancel(true)} disabled={loading}>
+                <Button type="button" variant="secondary" onClick={() => setConfirmCancel(true)} disabled={loading}>
                   Annuler la demande
                 </Button>
               </>
+            )}
+            {ownerActions && manageActions && (
+              <Menu
+                label={`Autres actions pour « ${req.label} »`}
+                items={[
+                  { label: "Modifier", href: editHref, icon: PencilLine },
+                  { label: "Annuler la demande", onSelect: () => setConfirmCancel(true), tone: "danger", disabled: loading },
+                ]}
+              />
             )}
           </div>
         </section>
