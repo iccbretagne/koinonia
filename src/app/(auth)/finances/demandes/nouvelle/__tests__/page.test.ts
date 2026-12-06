@@ -99,4 +99,54 @@ describe("NewAccountingRequestPage", () => {
       expect.objectContaining({ where: { id: "fr-1", churchId: "church-1", submittedById: "user-1", status: "REJECTED" } })
     );
   });
+
+  describe("modifier (spec 098)", () => {
+    const pending = (p: Record<string, unknown> = {}) => ({
+      id: "fr-2", status: "SUBMITTED", type: "EXPENSE_REPORT", departmentId: "all-1", label: "Câbles", description: "XLR",
+      amount: { toString: () => "45" }, seriesId: null, overageOfJustificationId: null,
+      shuttleReimbursedEntry: null, shuttleImportedEntry: null, ...p,
+    });
+
+    it("préremplit sa demande en attente et revient à la fiche", async () => {
+      mockSession.mockResolvedValue(createAdminSession());
+      prismaMock.financialRequest.findFirst.mockResolvedValue(pending() as never);
+      const props = await formProps({ modifier: "fr-2" });
+      expect(props.edit).toEqual({
+        id: "fr-2", type: "EXPENSE_REPORT", departmentId: "all-1", label: "Câbles", description: "XLR", amount: "45",
+        fromShuttle: false, inSeries: false, isComplement: false,
+      });
+      expect(props.correction).toBeNull();
+      expect(props.redirectTo).toBe("/finances/demandes/fr-2");
+      expect(prismaMock.financialRequest.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: "fr-2", churchId: "church-1", submittedById: "user-1" } })
+      );
+    });
+
+    it("renvoie à la fiche une demande qui n'est plus en attente", async () => {
+      mockSession.mockResolvedValue(createAdminSession());
+      prismaMock.financialRequest.findFirst.mockResolvedValue(pending({ status: "PROCESSING" }) as never);
+      await expect(formProps({ modifier: "fr-2" })).rejects.toThrow("REDIRECT:/finances/demandes/fr-2");
+    });
+
+    it("laisse un STAR modifier sa note issue de la navette, garde son département proposé", async () => {
+      mockSession.mockResolvedValue(createSession({
+        churchRoles: [{ id: "r", churchId: "church-1", role: "STAR", ministryId: null, church: { id: "church-1", name: "R", slug: "r" }, departments: [] }],
+      }));
+      prismaMock.userChurchRole.findMany.mockResolvedValue([{ ministryId: null, departments: [] }] as never);
+      prismaMock.department.findMany.mockResolvedValue([dept("all-1", "Tous")] as never);
+      prismaMock.financialRequest.findFirst.mockResolvedValue(pending({ departmentId: "nav", shuttleReimbursedEntry: { id: "e" } }) as never);
+      prismaMock.department.findFirst.mockResolvedValue(dept("nav", "Navette") as never);
+      const props = await formProps({ modifier: "fr-2" });
+      expect((props.edit as { fromShuttle: boolean }).fromShuttle).toBe(true);
+      expect(props.departments).toEqual([dept("nav", "Navette"), dept("all-1", "Tous")]);
+      expect(prismaMock.department.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "nav", ministry: { churchId: "church-1" } } }));
+    });
+
+    it("refuse un STAR sans demande à modifier", async () => {
+      mockSession.mockResolvedValue(createSession({
+        churchRoles: [{ id: "r", churchId: "church-1", role: "STAR", ministryId: null, church: { id: "church-1", name: "R", slug: "r" }, departments: [] }],
+      }));
+      await expect(formProps({ modifier: "autre" })).rejects.toThrow("REDIRECT:/finances/demandes");
+    });
+  });
 });

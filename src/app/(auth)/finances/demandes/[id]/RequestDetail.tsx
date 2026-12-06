@@ -67,6 +67,8 @@ interface Request {
   pieceRequestNote?: string | null;
   /** Archivée à la main par la compta (spec 089). */
   archivedAt?: DateLike | null;
+  /** Modifiée par son demandeur avant prise en charge (spec 098). */
+  editedAt?: DateLike | null;
   createdAt: DateLike;
   processedAt: DateLike | null;
   department: { id: string; name: string; ministry: { name: string } } | null;
@@ -259,7 +261,10 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
               ? <p className="text-[15px] leading-[22px] text-ink-muted">{req.department.ministry.name} — {req.department.name}</p>
               : <p className="text-[15px] leading-[22px] text-ink-muted">Personnel / sans département</p>
             }
-            <p className="text-[13px] leading-[18px] text-ink-subtle">Par {req.submittedBy.name ?? req.submittedBy.email} · {fmt(req.createdAt)}</p>
+            <p className="text-[13px] leading-[18px] text-ink-subtle">
+              Par {req.submittedBy.name ?? req.submittedBy.email} · {fmt(req.createdAt)}
+              {req.editedAt && <> · modifiée le {fmt(req.editedAt)}</>}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start">
             <StatusChip tone={STATUS_TONES[req.status] ?? "neutral"}>{STATUS_LABELS[req.status] ?? req.status}</StatusChip>
@@ -491,9 +496,13 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
         </section>
       )}
 
-      {/* Annulation (demandeur) */}
-      {isOwn && req.status === "SUBMITTED" && (
-        <div className="flex justify-end">
+      {/* Modification et annulation (demandeur, tant que la compta n'a pas pris la demande en charge) */}
+      {isOwn && !readOnly && req.status === "SUBMITTED" && (
+        <div className="flex justify-end gap-2">
+          <Link href={paths.accounting.newRequest({ modifier: req.id })} className={buttonClasses("secondary", "sm")}>
+            <PencilLine aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            Modifier
+          </Link>
           <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(true)}>
             Annuler la demande
           </Button>

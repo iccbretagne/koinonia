@@ -543,7 +543,7 @@ const FEATURES: Feature[] = [
   // ── Comptabilité ─────────────────────────────────────────────────────────
   {
     name: "Envoyer une demande financière",
-    description: "Déposez une note de frais ou une demande d'avance de budget depuis /finances/demandes/nouvelle. Un titulaire de profil pastoral peut également soumettre, indépendamment de son rôle global. Après la remise d'une avance (ou d'une note de frais payée sans pièce), déposez vos factures et le montant dépensé dans le bloc « Justificatifs » de la demande : rendez le reliquat, ou « Demandez le complément » si vous avez dépensé plus. Des relances partent chaque semaine tant que les factures manquent.",
+    description: "Déposez une note de frais ou une demande d'avance de budget depuis /finances/demandes/nouvelle. Un titulaire de profil pastoral peut également soumettre, indépendamment de son rôle global. Tant que la comptabilité ne l'a pas prise en charge (« En attente »), « Modifier » sur la demande permet d'en corriger le type, l'intitulé, le département, le montant et la description ; la comptabilité est prévenue. Après la remise d'une avance (ou d'une note de frais payée sans pièce), déposez vos factures et le montant dépensé dans le bloc « Justificatifs » de la demande : rendez le reliquat, ou « Demandez le complément » si vous avez dépensé plus. Des relances partent chaque semaine tant que les factures manquent.",
     category: "Comptabilité",
     screenshotTitle: "Nouvelle demande financière",
     screenshotFile: "guide-comptabilite-demande.png",
