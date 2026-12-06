@@ -346,6 +346,8 @@ export function buildAccountingNewRequestEmail(params: {
   description?: string | null;
   churchName: string;
   requestUrl: string;
+  /** Demande modifiée par son demandeur avant prise en charge (spec 098). */
+  edited?: boolean;
 }) {
   const label      = escapeHtml(params.requestLabel);
   const amount     = escapeHtml(params.requestAmount);
@@ -356,11 +358,11 @@ export function buildAccountingNewRequestEmail(params: {
   const desc       = params.description ? `<p style="color:#374151;font-size:14px;margin-top:12px;"><strong>Description :</strong> ${escapeHtml(params.description)}</p>` : "";
 
   return {
-    subject: `[Compta] Nouvelle demande — ${label} (${amount}) — ${church}`,
+    subject: `[Compta] ${params.edited ? "Demande modifiée" : "Nouvelle demande"} — ${label} (${amount}) — ${church}`,
     html: `
       <div style="font-family: Montserrat, sans-serif; max-width: 600px; margin: 0 auto;">
         <div style="background: #5E17EB; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
-          <h1 style="margin: 0; font-size: 20px;">Koinonia — Nouvelle demande financière</h1>
+          <h1 style="margin: 0; font-size: 20px;">Koinonia — ${params.edited ? "Demande financière modifiée" : "Nouvelle demande financière"}</h1>
           <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.85;">${church}</p>
         </div>
         <div style="padding: 24px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">

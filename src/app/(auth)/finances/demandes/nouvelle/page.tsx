@@ -95,6 +95,44 @@ async function loadCorrection(correctionOf: string | undefined, churchId: string
   };
 }
 
+/**
+ * « Modifier » (spec 098) : sa propre demande, dans l'église courante, encore en attente. Une
+ * note issue de la navette garde montant, type et département ; une occurrence de série garde
+ * un département ; un complément reste une note de frais.
+ */
+async function loadEdit(requestId: string | undefined, churchId: string, userId: string) {
+  if (!requestId) return null;
+  const req = await prisma.financialRequest.findFirst({
+    where: { id: requestId, churchId, submittedById: userId },
+    select: {
+      id: true,
+      status: true,
+      type: true,
+      departmentId: true,
+      label: true,
+      description: true,
+      amount: true,
+      seriesId: true,
+      overageOfJustificationId: true,
+      shuttleReimbursedEntry: { select: { id: true } },
+      shuttleImportedEntry: { select: { id: true } },
+    },
+  });
+  if (!req) return null;
+  if (req.status !== "SUBMITTED") redirect(paths.accounting.request(req.id));
+  return {
+    id: req.id,
+    type: req.type,
+    departmentId: req.departmentId,
+    label: req.label,
+    description: req.description,
+    amount: req.amount.toString(),
+    fromShuttle: !!(req.shuttleReimbursedEntry || req.shuttleImportedEntry),
+    inSeries: !!req.seriesId,
+    isComplement: !!req.overageOfJustificationId,
+  };
+}
+
 /** « Demander le complément » (spec 078) : seulement le demandeur, et s'il reste un dépassement. */
 async function loadComplement(justificationId: string | undefined, churchId: string, userId: string) {
   if (!justificationId) return null;
@@ -111,12 +149,12 @@ async function loadComplement(justificationId: string | undefined, churchId: str
 export default async function NewAccountingRequestPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ correctionOf?: string; from?: string; complement?: string }>;
+  readonly searchParams: Promise<{ correctionOf?: string; from?: string; complement?: string; modifier?: string }>;
 }) {
   const session = await requireAuth();
   const churchId = await getCurrentChurchId(session);
   if (!churchId) redirect(paths.accounting.requests());
-  const { from } = await searchParams;
+  const { from, correctionOf, modifier, complement: complementOf } = await searchParams;
   const fromRequests = from === "requests";
 
   // Vérifier la permission de soumission (rôle ou profil pastoral)
@@ -126,24 +164,43 @@ export default async function NewAccountingRequestPage({
   const perms = new Set(roles.flatMap((r: string) => rolePermissions[r as keyof typeof rolePermissions] ?? []));
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
 
-  if (!perms.has("accounting:submit") && !isPastoral) {
+  // Modifier sa propre demande (spec 098) est permis sans droit de soumission : une note issue de
+  // la navette peut appartenir à un STAR.
+  const edit = await loadEdit(modifier, churchId, session.user.id!);
+  if (!edit && !perms.has("accounting:submit") && !isPastoral) {
     redirect(paths.accounting.requests());
   }
 
   const isAdmin = perms.has("accounting:manage") || isPastoral;
   const departments = await selectableDepartments(session.user.id!, churchId, isAdmin, roles.includes("MINISTER"));
-  const { correctionOf } = await searchParams;
-  const correction = await loadCorrection(correctionOf, churchId, session.user.id!);
-  const complement = await loadComplement((await searchParams).complement, churchId, session.user.id!);
+  const correction = edit ? null : await loadCorrection(correctionOf, churchId, session.user.id!);
+  const complement = edit || correction ? null : await loadComplement(complementOf, churchId, session.user.id!);
+
+  // Le département actuel reste proposé même s'il n'est plus dans le périmètre du demandeur.
+  if (edit?.departmentId && !departments.some((d) => d.id === edit.departmentId)) {
+    const current = await prisma.department.findFirst({
+      where: { id: edit.departmentId, ministry: { churchId } },
+      select: departmentSelect,
+    });
+    if (current) departments.unshift(current);
+  }
+
+  let redirectTo = fromRequests ? paths.requests() : paths.accounting.requests();
+  if (edit) redirectTo = paths.accounting.request(edit.id);
+
+  let title = "Nouvelle demande financière";
+  if (edit) title = "Modifier la demande financière";
+  else if (correction) title = "Corriger la demande financière";
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <PageHeader title={correction ? "Corriger la demande financière" : "Nouvelle demande financière"} />
+      <PageHeader title={title} />
       <NewRequestForm
         departments={departments}
         correction={correction}
-        complement={correction ? null : complement}
-        redirectTo={fromRequests ? paths.requests() : paths.accounting.requests()}
+        complement={complement}
+        edit={edit}
+        redirectTo={redirectTo}
       />
     </div>
   );

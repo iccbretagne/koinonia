@@ -2047,6 +2047,8 @@ model FinancialRequest {
   /// Archivée à la main par la compta (spec 089) : masquée de la file tant qu'aucune action ne l'attend.
   archivedAt               DateTime?
   archivedById             String?
+  /// Dernière modification par le demandeur tant que la demande était en attente (spec 098).
+  editedAt                 DateTime?
 
   church                 Church                  @relation(fields: [churchId], references: [id])
   justification          FinancialJustification? @relation("RequestJustification", fields: [justificationId], references: [id], onDelete: SetNull)

@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { FinancialRequestType, Prisma } from "@/generated/prisma/client";
+import { ApiError } from "@/lib/api-utils";
 import { sendEmail, buildAccountingNewRequestEmail, parseEmailList } from "@/lib/email";
 import { paths } from "@/lib/paths";
+import { assertOverageAllowed } from "./justifications";
 
 /**
  * Création et notification des demandes financières, partagées par la route
@@ -20,10 +22,15 @@ type RequestForNotification = {
 };
 
 /**
- * Prévient la compta d'une nouvelle demande : comptables de l'église (notification et email selon
- * leur préférence du domaine "accounting") et adresses comptables de l'église (sans compte).
+ * Prévient la compta d'une nouvelle demande, ou d'une demande modifiée par son demandeur
+ * (`edited`, spec 098) : comptables de l'église (notification et email selon leur préférence du
+ * domaine "accounting") et adresses comptables de l'église (sans compte).
  */
-export async function notifyAccountingNewRequest(churchId: string, req: RequestForNotification): Promise<void> {
+export async function notifyAccountingNewRequest(
+  churchId: string,
+  req: RequestForNotification,
+  { edited = false }: { edited?: boolean } = {}
+): Promise<void> {
   const { prisma } = await import("@/lib/prisma");
   const { notifyUsers } = await import("@/lib/notifications");
 
@@ -55,6 +62,7 @@ export async function notifyAccountingNewRequest(churchId: string, req: RequestF
     description:    req.description,
     churchName:     church!.name,
     requestUrl:     `${appUrl}${paths.accounting.request(req.id)}`,
+    edited,
   });
 
   // Adresse institutionnelle configurée par l'église (church.accountingEmails, liste blanche :
@@ -68,8 +76,8 @@ export async function notifyAccountingNewRequest(churchId: string, req: RequestF
     accountantIds,
     {
       domain:  "accounting",
-      type:    "ACCOUNTING_NEW_REQUEST",
-      title:   "Nouvelle demande financière",
+      type:    edited ? "ACCOUNTING_REQUEST_EDITED" : "ACCOUNTING_NEW_REQUEST",
+      title:   edited ? "Demande financière modifiée" : "Nouvelle demande financière",
       message: `${req.type === "EXPENSE_REPORT" ? "Note de frais" : "Avance de budget"} : ${req.label}`,
       link:    paths.accounting.request(req.id),
     },
@@ -149,6 +157,90 @@ export async function cancelOwnRequest(requestId: string, submittedById: string)
     data: { status: "CANCELLED" },
   });
   return count > 0;
+}
+
+export interface EditRequestInput {
+  type: FinancialRequestType;
+  label: string;
+  description?: string | null;
+  amount: number;
+  /** `null` = note de frais personnelle, sans département. */
+  departmentId: string | null;
+}
+
+const EDITED_FIELDS = ["type", "label", "description", "amount", "departmentId"] as const;
+
+/**
+ * Le demandeur modifie sa demande tant que la compta ne l'a pas prise en charge (spec 098).
+ * Une note issue de la navette ne change que d'intitulé et de description ; une occurrence de
+ * série garde un département ; un complément de dépassement reste une note de frais dans la
+ * limite du dépassement. Prise conditionnelle : une prise en charge entre-temps l'emporte.
+ */
+export async function editRequest(requestId: string, actor: { userId: string; churchId: string }, input: EditRequestInput) {
+  const { prisma } = await import("@/lib/prisma");
+  const { logAudit } = await import("@/lib/audit");
+
+  const existing = await prisma.financialRequest.findUnique({
+    where: { id: requestId },
+    include: { shuttleReimbursedEntry: { select: { id: true } }, shuttleImportedEntry: { select: { id: true } } },
+  });
+  if (existing?.churchId !== actor.churchId) throw new ApiError(404, "Demande introuvable");
+  if (existing.submittedById !== actor.userId) throw new ApiError(403, "Accès refusé");
+  if (existing.status !== "SUBMITTED") throw new ApiError(400, "Seule une demande en attente peut être modifiée");
+
+  const next = {
+    type: input.type,
+    label: input.label,
+    description: input.description || null,
+    amount: input.amount,
+    departmentId: input.departmentId,
+  };
+  const before = { ...existing, amount: Number(existing.amount) };
+
+  if (existing.shuttleReimbursedEntry || existing.shuttleImportedEntry) {
+    if (next.type !== before.type || next.amount !== before.amount || next.departmentId !== before.departmentId) {
+      throw new ApiError(400, "Une note issue de la navette ne change que d'intitulé et de description");
+    }
+  }
+
+  if (next.departmentId) {
+    const dept = await prisma.department.findFirst({ where: { id: next.departmentId, ministry: { churchId: actor.churchId } } });
+    if (!dept) throw new ApiError(404, "Département introuvable");
+  } else if (existing.seriesId) {
+    throw new ApiError(400, "Une demande récurrente garde un département");
+  }
+
+  if (existing.overageOfJustificationId) {
+    if (next.type !== "EXPENSE_REPORT") throw new ApiError(400, "Un complément est une note de frais");
+    const { remaining } = await assertOverageAllowed(existing.overageOfJustificationId, {
+      userId: actor.userId,
+      churchId: actor.churchId,
+      manage: false,
+      scope: [],
+    });
+    // Le restant compte déjà le montant actuel de cette demande.
+    const max = Math.round((remaining + before.amount) * 100) / 100;
+    if (next.amount > max) throw new ApiError(400, `Le complément ne dépasse pas ${max.toFixed(2).replace(".", ",")} €`);
+  }
+
+  const { count } = await prisma.financialRequest.updateMany({
+    where: { id: requestId, status: "SUBMITTED" },
+    data: { ...next, editedAt: new Date() },
+  });
+  if (count !== 1) throw new ApiError(400, "Seule une demande en attente peut être modifiée");
+
+  const changes = Object.fromEntries(
+    EDITED_FIELDS.filter((f) => (before[f] ?? null) !== next[f]).map((f) => [f, { before: before[f] ?? null, after: next[f] }])
+  );
+  await logAudit({ userId: actor.userId, churchId: actor.churchId, action: "UPDATE", entityType: "FinancialRequest", entityId: requestId, details: { edit: changes } });
+
+  return prisma.financialRequest.findUniqueOrThrow({
+    where: { id: requestId },
+    include: {
+      department: { select: { name: true } },
+      submittedBy: { select: { name: true, email: true } },
+    },
+  });
 }
 
 /** État et versements de demandes, pour les afficher dans un module qui les relie. */
