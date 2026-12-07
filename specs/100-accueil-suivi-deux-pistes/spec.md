@@ -61,7 +61,8 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 | **Conseiller / référent MSDP** (membre de l'équipe MSDP) | Reçoit le nouveau converti ; crée sa fiche (formulaire ou saisie rapide) ; assure son suivi ; coche les formations ; note l'assiduité observée ; **voit la piste Intégration** (repliée par défaut). |
 | **Responsable / adjoint MSDP** | Affecte et réaffecte les référents ; supervise la piste MSDP. |
 | **Référent soins pastoraux** | Inchangé pour les rendez-vous pastoraux ; garde ses droits actuels sur les suivis de nouveaux convertis. |
-| **Secrétaire** | Peut cocher les formations du parcours. [À CLARIFIER: le « pôle formation » est-il une équipe à créer (fonction de département) ou couvert par Secrétaire / MSDP ?] |
+| **Pôle formation** (nouvelle équipe, membres d'un département de cette fonction) | Coche les formations suivies (PCNC 001, 101, 201, RTT) sur le parcours des personnes. |
+| **Secrétaire** | Peut aussi cocher les formations du parcours (en plus du pôle formation et du MSDP). |
 | **Admin / Super Admin** | Accès complet, comme aujourd'hui. |
 | **Reporter** | Retrouve dans le compte rendu les comptages saisis par l'intégration. |
 | **Ministre, Resp. département, STAR, Faiseur de Disciples** | Aucun accès nouveau (hors appartenance à l'une des équipes ci-dessus, ou rôle de berger). |
@@ -107,18 +108,19 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 
 - **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : rien n'est créé ; il est compté
   dans le tableau de bord d'accueil (et donc dans le compte rendu), c'est tout.
-- **Nouveau converti déjà connu de l'église** : l'équipe MSDP crée sa fiche par une **saisie
-  rapide** interne (sans passer par le formulaire public, sans adresse) ; seule la piste MSDP est
-  ouverte. Si la personne a déjà une fiche (elle est passée par l'intégration auparavant), la piste
-  MSDP s'ajoute à la fiche existante plutôt qu'à une nouvelle.
-  [À CLARIFIER: informations minimales de la saisie rapide — prénom, nom, téléphone ? email facultatif ?]
+- **Nouveau converti déjà connu de l'église** : depuis un **lien rapide** (tableau de bord
+  d'accueil ou file MSDP), l'équipe MSDP ouvre une saisie interne avec les informations classiques
+  (prénom, nom, téléphone, email, tranche d'âge — sans adresse ni famille) ; seule la piste MSDP est
+  ouverte. **Avant de créer**, la saisie cherche une fiche existante (nom, téléphone, email) et
+  propose de **rattacher** la piste MSDP à la fiche trouvée en un geste ; une nouvelle fiche n'est
+  créée que si aucune ne correspond ou si l'équipe le confirme.
 - **Nouvel arrivant non converti** : seule la piste Intégration est ouverte ; la fiche ne montre
   aucune zone MSDP vide.
 - **Le référent MSDP ouvre la fiche** : il voit la piste Intégration, **repliée** par défaut, pour
   ne pas être submergé ; il peut la déplier.
 - **Le référent MSDP « donne la main » au berger** : le berger voit alors la piste MSDP de cette
   personne (lecture seule). Le référent peut retirer cet accès.
-  [À CLARIFIER: le berger ouvert voit-il tout le détail MSDP ou seulement les étapes et formations, sans les notes ?]
+  Il ne voit alors que les **étapes et les formations**, jamais les notes ni l'historique MSDP.
 - **Relances** : chaque équipe est relancée **par ses propres notifications** sur son propre
   périmètre (berger et intégration pour la piste Intégration ; référent et responsables MSDP pour la
   piste MSDP). L'équipe d'intégration **ne relance pas** l'équipe MSDP.
@@ -126,12 +128,14 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
   saisie n'efface l'autre.
 - **Compte rendu déjà rempli à la main** : la valeur saisie dans le tableau de bord d'accueil et
   celle du compte rendu sont **la même donnée** ; la dernière modification fait foi, des deux côtés.
-- **Pas d'événement ce jour-là** : le tableau de bord le dit et ne permet pas de compter (le
-  comptage appartient toujours à un culte).
-  [À CLARIFIER: proposer de choisir un autre événement récent (culte de la veille au soir, événement spécial) ?]
+- **Quel événement ?** Le comptage suit les comptes rendus : le tableau de bord propose
+  l'événement **du jour** pour lequel un compte rendu est attendu (culte, culte du samedi soir,
+  événement spécial). S'il y en a plusieurs, le conseiller choisit ; s'il n'y en a aucun, le
+  tableau de bord le dit et ne permet pas de compter.
 - **Fiches existantes** : les dossiers d'accueil, suivis de nouveaux convertis et parcours actuels
-  sont repris dans les fiches, sans perte d'historique ; l'ancienne case « PCNC » cochée devient
-  « PCNC 001 suivi » [À CLARIFIER: ou « formation commencée, niveau inconnu » ?].
+  sont repris dans les fiches, sans perte d'historique ; l'ancienne case « PCNC » est probablement
+  peu ou pas renseignée : sa reprise sera décidée au plan d'après les données réelles
+  [À CLARIFIER: vérifier en production combien de parcours l'ont cochée].
 - **Ancien lien** : un lien déjà reçu par email (ancienne page de suivi, ancien dossier) mène à la
   bonne fiche.
 - **Formulaire abandonné en cours** : rien n'est enregistré tant que la personne n'a pas envoyé ;
@@ -185,6 +189,12 @@ confiées ; un référent MSDP, ses suivis.
 **Formulaire de prise de contact**
 - [ ] Le formulaire public se présente en étapes successives avec un fil d'avancement visible
       (étape courante / nombre d'étapes).
+- [ ] Les étapes sont, dans l'ordre : **Identité** (prénom, nom…) → **Accord pour être recontacté**
+      → **Coordonnées** → **Situation** (première venue, appel au salut, intention) →
+      **Récapitulatif**.
+- [ ] L'information sur les données tient en **une ligne** (finalité, responsable, durée) avec la
+      case de consentement ; le texte complet s'ouvre sur demande (« En savoir plus ») sans quitter
+      le formulaire.
 - [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
       revenir corriger une étape.
 - [ ] Le formulaire demande séparément « première venue » et « appel au salut » ; les réponses
@@ -193,12 +203,13 @@ confiées ; un référent MSDP, ses suivis.
       clavier.
 
 **Saisie rapide MSDP**
-- [ ] Un membre de l'équipe MSDP crée un suivi de nouveau converti en interne, sans adresse, en
-      quelques champs ; seule la piste MSDP est ouverte.
-- [ ] Si la personne a déjà une fiche, la piste MSDP s'y ajoute (pas de doublon créé
-      silencieusement).
+- [ ] Un membre de l'équipe MSDP ouvre, depuis un lien rapide, une saisie interne (prénom, nom,
+      téléphone, email, tranche d'âge) ; seule la piste MSDP est ouverte.
+- [ ] La saisie propose les fiches existantes qui correspondent et permet d'y rattacher la piste
+      MSDP en un geste ; aucun doublon n'est créé sans confirmation.
 
 **Parcours**
+- [ ] Le pôle formation, la Secrétaire et l'équipe MSDP peuvent cocher les formations.
 - [ ] Le parcours distingue PCNC 001 « Bienvenue dans le royaume », 101, 201 et RTT, dans cet ordre,
       chacun daté quand il est coché.
 - [ ] Le référent MSDP (et les rôles autorisés à cocher les formations) peut indiquer qu'une
@@ -229,13 +240,12 @@ confiées ; un référent MSDP, ses suivis.
 
 ## Questions ouvertes
 
-- [À CLARIFIER: le « pôle formation » est-il une équipe à créer ou couvert par Secrétaire / MSDP ?]
-- [À CLARIFIER: informations minimales de la saisie rapide MSDP.]
-- [À CLARIFIER: quand le référent MSDP ouvre l'accès au berger, que voit le berger (tout, ou étapes et formations sans notes) ?]
-- [À CLARIFIER: sans culte ce jour-là, peut-on compter pour un autre événement récent ?]
-- [À CLARIFIER: reprise de l'ancienne case « PCNC » : « PCNC 001 suivi » ou « niveau inconnu » ?]
-- [À CLARIFIER: ordre et contenu exacts des étapes du formulaire (Identité → Accord → Coordonnées → Situation → Récapitulatif ?).]
+- [À CLARIFIER: reprise de l'ancienne case « PCNC » — vérifier en production combien de parcours
+  l'ont cochée (statistiques du suivi pastoral, jalon « PCNC ») avant de décider.]
+- Nom de la nouvelle équipe (fonction de département) « Pôle formation » à confirmer.
+- Fin de la piste MSDP à recadrer avec l'équipe MSDP (hors périmètre pour l'instant : « terminée »
+  reste une décision du référent).
 - Découpage de livraison envisagé (à confirmer au plan) : **lot 0** — correctif immédiat de la page
   de suivi MSDP (coordonnées et lien vers le dossier) ; lot 1 — fiche personne et navigation ;
   lot 2 — tableau de bord d'accueil et compte rendu ; lot 3 — formulaire par étapes et saisie
-  rapide MSDP ; lot 4 — parcours détaillé et supervision.
+  rapide MSDP ; lot 4 — parcours détaillé, pôle formation et supervision.
