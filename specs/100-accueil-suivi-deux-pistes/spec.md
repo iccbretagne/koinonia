@@ -1,0 +1,241 @@
+# Spec — Accueil et suivi des nouveaux arrivants et des nouveaux convertis
+
+- **Numéro** : 100
+- **Statut** : Brouillon
+- **Créée le** : 2026-12-07
+- **Branche suggérée** : `feat/accueil-suivi-deux-pistes`
+
+> ⚠️ Cette spec décrit **QUOI** et **POURQUOI** — jamais **COMMENT**.
+> Aucun nom de table, de librairie, d'endpoint ou de composant ici. Le technique va dans `plan.md`.
+
+## Contexte & problème
+
+Deux process d'accueil coexistent dans l'église et se déroulent **au même moment, dans la même
+salle**, le dimanche :
+
+- **Process d'intégration** — pour le **nouvel arrivant** (personne qui vient au culte pour la
+  première fois). L'équipe d'intégration l'accueille, prend ses coordonnées s'il l'accepte, puis
+  le confie à une **famille de disciples** et à son **berger**. À partir de là, **c'est le berger**
+  qui recontacte la personne, s'assure qu'elle comprend ce qu'est une famille de disciples et une
+  famille d'impact, l'ajoute au groupe WhatsApp et la conduit jusqu'à son intégration complète dans
+  la famille. L'équipe d'intégration ne fait pas ce travail : elle **supervise** qu'il est fait.
+- **Process MSDP** — pour le **nouveau converti** (personne qui a fait l'appel au salut). L'équipe
+  MSDP le reçoit en entretien (en même temps que l'équipe d'intégration), lui explique ce qu'il a
+  fait, prend ses coordonnées, puis **un référent MSDP** assure son suivi : recontact s'il le
+  souhaite, formation des nouveaux, puis le cursus (PCNC 001 « Bienvenue dans le royaume », 101,
+  201, RTT) et l'observation de sa présence régulière à l'église.
+
+**Un nouvel arrivant peut être un nouveau converti ; un nouveau converti n'est pas forcément un
+nouvel arrivant** (un habitué de l'église peut faire l'appel au salut). Une personne qui est les
+deux suit **les deux process en parallèle**.
+
+Aujourd'hui :
+
+- Une même personne est éclatée entre un **dossier d'accueil** (espace Personnes), un **suivi de
+  nouveau converti** (rangé dans l'espace Pastoral, mêlé aux demandes de rendez-vous pastoral) et
+  un **parcours** à quatre cases. Les équipes ne s'y retrouvent pas.
+- Le lien reçu par un référent MSDP lorsqu'une personne lui est confiée ouvre une page **sans
+  coordonnées et sans aucun moyen de rejoindre le dossier** de la personne : il ne peut ni
+  l'appeler ni voir où en est son intégration.
+- La notion de « nouvel arrivant » n'existe pas explicitement : un nouveau converti déjà connu de
+  l'église doit passer par le formulaire public « rejoindre une famille » pour entrer dans le suivi
+  MSDP.
+- Les comptages anonymes du dimanche (nouveaux arrivants, convertis…) ne se saisissent que dans le
+  compte rendu, par une autre personne, après coup.
+- Le formulaire public de prise de contact est une longue page verticale : la personne ne sait pas
+  où elle en est ni combien il en reste.
+- Le parcours ne distingue pas les formations (une seule case « PCNC ») et ne permet pas de noter
+  qu'une personne revient régulièrement.
+- Aucune vue ne dit, pour l'ensemble des personnes reçues, qui est pris en charge, par qui, et où
+  cela bloque.
+
+## Utilisateurs concernés
+
+Les droits viennent des **équipes** (fonctions de département) autant que des rôles :
+
+| Qui | Ce qu'il fait |
+|---|---|
+| **Conseiller d'intégration** (membre de l'équipe Intégration) | Accueille le dimanche ; saisit le comptage du compte rendu depuis le tableau de bord d'accueil ; partage les liens des formulaires ; affecte famille et berger ; **supervise** la piste Intégration et voit, à titre informatif, si la piste MSDP est prise en charge. |
+| **Responsable / adjoint Intégration** | Comme le conseiller, plus les réglages (délais de relance…). |
+| **Berger** (et co-berger) d'une famille | Reçoit les personnes confiées à sa famille ; recontacte, fait comprendre famille de disciples / famille d'impact, ajoute au groupe WhatsApp, déclare l'intégration. Voit **seulement** si la personne est suivie par le MSDP et **qui est son référent** — jamais le détail MSDP, sauf si le référent MSDP le lui ouvre. |
+| **Conseiller / référent MSDP** (membre de l'équipe MSDP) | Reçoit le nouveau converti ; crée sa fiche (formulaire ou saisie rapide) ; assure son suivi ; coche les formations ; note l'assiduité observée ; **voit la piste Intégration** (repliée par défaut). |
+| **Responsable / adjoint MSDP** | Affecte et réaffecte les référents ; supervise la piste MSDP. |
+| **Référent soins pastoraux** | Inchangé pour les rendez-vous pastoraux ; garde ses droits actuels sur les suivis de nouveaux convertis. |
+| **Secrétaire** | Peut cocher les formations du parcours. [À CLARIFIER: le « pôle formation » est-il une équipe à créer (fonction de département) ou couvert par Secrétaire / MSDP ?] |
+| **Admin / Super Admin** | Accès complet, comme aujourd'hui. |
+| **Reporter** | Retrouve dans le compte rendu les comptages saisis par l'intégration. |
+| **Ministre, Resp. département, STAR, Faiseur de Disciples** | Aucun accès nouveau (hors appartenance à l'une des équipes ci-dessus, ou rôle de berger). |
+
+## Comportement attendu
+
+### Scénario principal — un dimanche, une personne à la fois nouvel arrivant et nouveau converti
+
+1. Avant le culte, Awa (conseillère d'intégration) ouvre sur son téléphone le **tableau de bord
+   d'accueil** de l'intégration. Il montre l'événement du jour et deux zones : **Comptage** et
+   **Liens**.
+2. Pendant que son binôme présente l'intégration et l'église, Awa saisit au fil de l'eau le
+   comptage, avec **exactement les rubriques de la section Intégration du compte rendu** (nouveaux
+   arrivants hommes, nouveaux arrivants femmes, de passage, nouveaux convertis, renouvellement de
+   vœux). Chaque saisie est enregistrée immédiatement et **apparaît dans le compte rendu** du culte
+   du jour.
+3. Depuis la zone **Liens**, Awa affiche le QR code du formulaire « nouvel arrivant » ; une autre
+   personne, qui a fait l'appel au salut, est orientée vers l'équipe MSDP présente dans la salle.
+4. Paul remplit le formulaire sur son téléphone. Le formulaire avance **par étapes horizontales**
+   (Identité → Accord pour être recontacté → Coordonnées → …), avec un **fil d'avancement** qui
+   indique l'étape et le nombre d'étapes restantes. Une dernière étape **Récapitulatif** présente
+   toutes ses réponses, regroupées, avant l'envoi ; il peut revenir sur une étape pour corriger.
+5. Paul a coché qu'il vient pour la première fois **et** qu'il a fait l'appel au salut. Une seule
+   **fiche personne** est créée, avec **deux pistes** ouvertes : **Intégration** et **MSDP**.
+6. Awa affecte une famille ; le berger de la famille est prévenu. La piste Intégration passe
+   « Confiée au berger ». Désormais, c'est le berger qui la fait avancer : recontacté → famille de
+   disciples et famille d'impact comprises → ajouté au groupe WhatsApp → **intégré** (fin de la
+   piste).
+7. Le responsable MSDP confie Paul à Marc (référent MSDP). Marc reçoit une notification ; le lien
+   ouvre **la fiche de Paul, sur la piste MSDP** : il y trouve ses coordonnées, l'historique et,
+   **repliée**, l'état de la piste Intégration (famille, berger).
+8. Marc note le recontact, puis la formation des nouveaux ; au fil des mois il coche PCNC 001
+   « Bienvenue dans le royaume », 101, 201, RTT et indique, par une simple observation, que Paul
+   **vient régulièrement**. Quand Paul a suivi ses formations et est intégré dans l'église, Marc
+   **termine** la piste MSDP.
+9. Sur la fiche, le berger de Paul voit seulement « Suivi par le MSDP — référent : Marc », pour
+   pouvoir se rapprocher de lui.
+10. L'équipe d'intégration, dans sa **vue de supervision**, voit Paul : piste Intégration
+    (étape, berger, retard éventuel) en détail ; piste MSDP en **information seule** (« prise en
+    charge » / « en attente de référent »), sans détail.
+
+### Scénarios alternatifs / cas limites
+
+- **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : rien n'est créé ; il est compté
+  dans le tableau de bord d'accueil (et donc dans le compte rendu), c'est tout.
+- **Nouveau converti déjà connu de l'église** : l'équipe MSDP crée sa fiche par une **saisie
+  rapide** interne (sans passer par le formulaire public, sans adresse) ; seule la piste MSDP est
+  ouverte. Si la personne a déjà une fiche (elle est passée par l'intégration auparavant), la piste
+  MSDP s'ajoute à la fiche existante plutôt qu'à une nouvelle.
+  [À CLARIFIER: informations minimales de la saisie rapide — prénom, nom, téléphone ? email facultatif ?]
+- **Nouvel arrivant non converti** : seule la piste Intégration est ouverte ; la fiche ne montre
+  aucune zone MSDP vide.
+- **Le référent MSDP ouvre la fiche** : il voit la piste Intégration, **repliée** par défaut, pour
+  ne pas être submergé ; il peut la déplier.
+- **Le référent MSDP « donne la main » au berger** : le berger voit alors la piste MSDP de cette
+  personne (lecture seule). Le référent peut retirer cet accès.
+  [À CLARIFIER: le berger ouvert voit-il tout le détail MSDP ou seulement les étapes et formations, sans les notes ?]
+- **Relances** : chaque équipe est relancée **par ses propres notifications** sur son propre
+  périmètre (berger et intégration pour la piste Intégration ; référent et responsables MSDP pour la
+  piste MSDP). L'équipe d'intégration **ne relance pas** l'équipe MSDP.
+- **Saisie du comptage à deux téléphones** : deux conseillers saisissent en même temps ; aucune
+  saisie n'efface l'autre.
+- **Compte rendu déjà rempli à la main** : la valeur saisie dans le tableau de bord d'accueil et
+  celle du compte rendu sont **la même donnée** ; la dernière modification fait foi, des deux côtés.
+- **Pas d'événement ce jour-là** : le tableau de bord le dit et ne permet pas de compter (le
+  comptage appartient toujours à un culte).
+  [À CLARIFIER: proposer de choisir un autre événement récent (culte de la veille au soir, événement spécial) ?]
+- **Fiches existantes** : les dossiers d'accueil, suivis de nouveaux convertis et parcours actuels
+  sont repris dans les fiches, sans perte d'historique ; l'ancienne case « PCNC » cochée devient
+  « PCNC 001 suivi » [À CLARIFIER: ou « formation commencée, niveau inconnu » ?].
+- **Ancien lien** : un lien déjà reçu par email (ancienne page de suivi, ancien dossier) mène à la
+  bonne fiche.
+- **Formulaire abandonné en cours** : rien n'est enregistré tant que la personne n'a pas envoyé ;
+  revenir en arrière dans le formulaire ne perd pas les réponses déjà données.
+
+### Navigation
+
+Une seule entrée, dans l'espace **Personnes** : **« Accueil & suivi »**, qui regroupe :
+
+- **Accueil du dimanche** — tableau de bord d'accueil (comptage + liens) ;
+- **Nouveaux arrivants** — la file de la piste Intégration ;
+- **Nouveaux convertis** — la file de la piste MSDP (qui quitte l'espace Pastoral ; celui-ci garde
+  les demandes de rendez-vous pastoral) ;
+- **Supervision** ;
+- **Parcours**, **Statistiques**, **Guide**, **Paramètres**.
+
+Chaque personne ne voit que les entrées que ses droits lui ouvrent. Un berger voit ses personnes
+confiées ; un référent MSDP, ses suivis.
+
+## Critères d'acceptation
+
+**Fiche personne**
+- [ ] Une personne reçue a **une seule fiche**, accessible à une seule adresse, qui montre les
+      pistes ouvertes pour elle (Intégration, MSDP, ou les deux) et son parcours.
+- [ ] Le lien de la notification d'affectation MSDP ouvre la fiche sur la piste MSDP, avec les
+      coordonnées de la personne.
+- [ ] Depuis n'importe quelle page de suivi, on rejoint la fiche de la personne en un clic.
+- [ ] Le référent MSDP voit la piste Intégration, repliée par défaut.
+- [ ] Le berger voit si la personne est suivie par le MSDP et le nom de son référent, et rien
+      d'autre de la piste MSDP tant que le référent ne lui a pas ouvert l'accès.
+- [ ] L'équipe d'intégration voit l'état de la piste MSDP (prise en charge ou non) sans aucun détail
+      (ni notes, ni formations, ni historique MSDP).
+- [ ] Une personne sans droit sur une fiche reçoit « introuvable », sans révéler son existence.
+
+**Pistes**
+- [ ] La piste Intégration suit : reçue → confiée au berger → recontactée → familles comprises →
+      groupe WhatsApp → intégrée (fin), les étapes après « confiée » étant faites par le berger.
+- [ ] La piste MSDP suit : reçue → référent affecté → recontactée (si souhaité) → formation des
+      nouveaux → terminée (fin), plus l'abandon motivé.
+- [ ] Les deux pistes d'une même personne avancent indépendamment l'une de l'autre.
+- [ ] Chaque équipe n'est relancée que pour sa propre piste.
+
+**Tableau de bord d'accueil**
+- [ ] Un conseiller d'intégration saisit sur téléphone, pour le culte du jour, les rubriques de la
+      section Intégration du compte rendu, et la valeur apparaît dans le compte rendu.
+- [ ] Une valeur modifiée dans le compte rendu apparaît dans le tableau de bord, et inversement.
+- [ ] Le tableau de bord donne en un geste le lien et le QR code du formulaire nouvel arrivant et
+      l'accès à la saisie rapide MSDP.
+- [ ] Le comptage n'exige aucune donnée nominative.
+
+**Formulaire de prise de contact**
+- [ ] Le formulaire public se présente en étapes successives avec un fil d'avancement visible
+      (étape courante / nombre d'étapes).
+- [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
+      revenir corriger une étape.
+- [ ] Le formulaire demande séparément « première venue » et « appel au salut » ; les réponses
+      ouvrent la ou les pistes correspondantes.
+- [ ] Le refus d'être recontacté est respecté et le formulaire reste utilisable au téléphone et au
+      clavier.
+
+**Saisie rapide MSDP**
+- [ ] Un membre de l'équipe MSDP crée un suivi de nouveau converti en interne, sans adresse, en
+      quelques champs ; seule la piste MSDP est ouverte.
+- [ ] Si la personne a déjà une fiche, la piste MSDP s'y ajoute (pas de doublon créé
+      silencieusement).
+
+**Parcours**
+- [ ] Le parcours distingue PCNC 001 « Bienvenue dans le royaume », 101, 201 et RTT, dans cet ordre,
+      chacun daté quand il est coché.
+- [ ] Le référent MSDP (et les rôles autorisés à cocher les formations) peut indiquer qu'une
+      personne vient régulièrement, comme une observation datée ; aucun pointage n'est demandé.
+
+**Supervision et navigation**
+- [ ] La vue de supervision de l'intégration liste les personnes avec : piste Intégration en détail
+      (étape, berger, retard) et piste MSDP en information seule ; filtres « en retard » et « sans
+      berger ».
+- [ ] La file MSDP n'est plus dans l'espace Pastoral ; les rendez-vous pastoraux y restent.
+- [ ] Les anciennes adresses mènent aux nouvelles.
+- [ ] Les données existantes sont reprises sans perte.
+
+## Hors périmètre
+
+- Le **suivi des bergers après l'intégration** dans la famille (vie de la famille d'impact,
+  discipolat) : chantier ultérieur.
+- La définition fine de la **fin de la piste MSDP** au-delà de « formations suivies et intégrée
+  dans l'église » (à recadrer avec le MSDP).
+- Un pointage de présence aux cultes : l'assiduité reste une observation.
+- La refonte générale de la navigation de Koinonia (issue #851) : seul l'espace « Accueil &
+  suivi » est revu ici.
+- Les demandes de rendez-vous pastoral : leur fonctionnement ne change pas (seul leur voisinage dans
+  le menu change).
+- La relance de l'équipe MSDP par l'équipe d'intégration (volontairement exclue).
+- La « vue personnalisée » par utilisateur (choisir soi-même les blocs affichés) : seule la piste
+  Intégration repliée pour le référent MSDP est prévue.
+
+## Questions ouvertes
+
+- [À CLARIFIER: le « pôle formation » est-il une équipe à créer ou couvert par Secrétaire / MSDP ?]
+- [À CLARIFIER: informations minimales de la saisie rapide MSDP.]
+- [À CLARIFIER: quand le référent MSDP ouvre l'accès au berger, que voit le berger (tout, ou étapes et formations sans notes) ?]
+- [À CLARIFIER: sans culte ce jour-là, peut-on compter pour un autre événement récent ?]
+- [À CLARIFIER: reprise de l'ancienne case « PCNC » : « PCNC 001 suivi » ou « niveau inconnu » ?]
+- [À CLARIFIER: ordre et contenu exacts des étapes du formulaire (Identité → Accord → Coordonnées → Situation → Récapitulatif ?).]
+- Découpage de livraison envisagé (à confirmer au plan) : **lot 0** — correctif immédiat de la page
+  de suivi MSDP (coordonnées et lien vers le dossier) ; lot 1 — fiche personne et navigation ;
+  lot 2 — tableau de bord d'accueil et compte rendu ; lot 3 — formulaire par étapes et saisie
+  rapide MSDP ; lot 4 — parcours détaillé et supervision.
