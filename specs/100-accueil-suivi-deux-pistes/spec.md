@@ -82,9 +82,11 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 3. Depuis la zone **Liens**, Awa affiche le QR code du formulaire « nouvel arrivant » ; une autre
    personne, qui a fait l'appel au salut, est orientée vers l'équipe MSDP présente dans la salle.
 4. Paul remplit le formulaire sur son téléphone. Le formulaire avance **par étapes horizontales**
-   (Identité → Accord pour être recontacté → Coordonnées → …), avec un **fil d'avancement** qui
-   indique l'étape et le nombre d'étapes restantes. Une dernière étape **Récapitulatif** présente
-   toutes ses réponses, regroupées, avant l'envoi ; il peut revenir sur une étape pour corriger.
+   (Identité → Quand t'appeler → Coordonnées → Situation → Récapitulatif), avec un **fil
+   d'avancement** qui indique l'étape et la suivante. Dès la première étape, il accepte en une ligne
+   l'utilisation de ses informations (le détail s'ouvre par « En savoir plus ») ; ses réponses sont
+   ensuite **enregistrées au fil des étapes**. Le **Récapitulatif** présente toutes ses réponses,
+   regroupées, avant l'envoi ; il peut revenir sur une étape pour corriger.
 5. Paul a coché qu'il vient pour la première fois **et** qu'il a fait l'appel au salut. Une seule
    **fiche personne** est créée, avec **deux pistes** ouvertes : **Intégration** et **MSDP**.
 6. Awa affecte une famille ; le berger de la famille est prévenu. La piste Intégration passe
@@ -106,11 +108,17 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 
 ### Scénarios alternatifs / cas limites
 
-- **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : rien n'est créé ; il est compté
-  dans le tableau de bord d'accueil (et donc dans le compte rendu), c'est tout.
+- **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : il ne remplit pas le formulaire
+  (remplir, c'est accepter d'être recontacté) ; il est seulement compté dans le tableau de bord
+  d'accueil, donc dans le compte rendu.
+- **Formulaire non terminé** : comme les réponses sont enregistrées au fil des étapes, l'équipe
+  d'intégration voit les formulaires commencés mais non envoyés (« non terminé · étape N »), avec ce
+  qui a été saisi, et peut recontacter la personne si elle a donné son téléphone. Les statistiques
+  montrent, de façon anonyme, à quelle étape les personnes s'arrêtent.
+  [À CLARIFIER: durée de conservation d'un formulaire jamais terminé — proposition : 30 jours, puis effacé.]
 - **Nouveau converti déjà connu de l'église** : depuis un **lien rapide** (tableau de bord
   d'accueil ou file MSDP), l'équipe MSDP ouvre une saisie interne avec les informations classiques
-  (prénom, nom, téléphone, email, tranche d'âge — sans adresse ni famille) ; seule la piste MSDP est
+  (prénom, nom, téléphone, quartier, tranche d'âge) ; seule la piste MSDP est
   ouverte. **Avant de créer**, la saisie cherche une fiche existante (nom, téléphone, email) et
   propose de **rattacher** la piste MSDP à la fiche trouvée en un geste ; une nouvelle fiche n'est
   créée que si aucune ne correspond ou si l'équipe le confirme.
@@ -138,8 +146,12 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
   [À CLARIFIER: vérifier en production combien de parcours l'ont cochée].
 - **Ancien lien** : un lien déjà reçu par email (ancienne page de suivi, ancien dossier) mène à la
   bonne fiche.
-- **Formulaire abandonné en cours** : rien n'est enregistré tant que la personne n'a pas envoyé ;
-  revenir en arrière dans le formulaire ne perd pas les réponses déjà données.
+- **Retour en arrière dans le formulaire** : les réponses déjà données ne sont pas perdues.
+- **Fiche sur téléphone** : les bergers et référents la consultent surtout sur téléphone. En haut,
+  « Appeler » et « WhatsApp » en un geste ; les pistes et le parcours deviennent des onglets, celui
+  de la personne qui regarde s'ouvrant en premier (MSDP pour le référent, Intégration pour le
+  berger et l'équipe d'accueil) ; la prochaine étape de sa piste est un bouton à portée de pouce.
+  Les droits de lecture restent ceux décrits plus haut.
 
 ### Navigation
 
@@ -179,8 +191,12 @@ confiées ; un référent MSDP, ses suivis.
 - [ ] Chaque équipe n'est relancée que pour sa propre piste.
 
 **Tableau de bord d'accueil**
-- [ ] Un conseiller d'intégration saisit sur téléphone, pour le culte du jour, les rubriques de la
-      section Intégration du compte rendu, et la valeur apparaît dans le compte rendu.
+- [ ] Un conseiller d'intégration saisit sur téléphone, pour l'événement du jour, les rubriques de
+      la section Intégration du compte rendu (nouveaux arrivants hommes, nouveaux arrivants femmes,
+      de passage, nouveaux convertis, renouvellement de vœux), **en tapant la valeur** ou par + et −,
+      et la valeur apparaît dans le compte rendu.
+- [ ] La liste des personnes reçues le jour même se met à jour d'elle-même, formulaires non
+      terminés compris.
 - [ ] Une valeur modifiée dans le compte rendu apparaît dans le tableau de bord, et inversement.
 - [ ] Le tableau de bord donne en un geste le lien et le QR code du formulaire nouvel arrivant et
       l'accès à la saisie rapide MSDP.
@@ -189,22 +205,29 @@ confiées ; un référent MSDP, ses suivis.
 **Formulaire de prise de contact**
 - [ ] Le formulaire public se présente en étapes successives avec un fil d'avancement visible
       (étape courante / nombre d'étapes).
-- [ ] Les étapes sont, dans l'ordre : **Identité** (prénom, nom…) → **Accord pour être recontacté**
-      → **Coordonnées** → **Situation** (première venue, appel au salut, intention) →
-      **Récapitulatif**.
+- [ ] Les étapes sont, dans l'ordre : **Identité** (prénom, nom, tranche d'âge, consentement) →
+      **Quand t'appeler** (« cette semaine » ou « plus tard », pas de refus) → **Coordonnées**
+      (téléphone ; quartier ou commune, présenté comme le moyen qu'une personne de l'église proche
+      prenne de ses nouvelles ; **pas d'email**) → **Situation** (première venue, appel au salut,
+      souhait) → **Récapitulatif**.
+- [ ] Le souhait se choisit parmi des formulations sans jargon : découvrir l'église, être
+      accompagné·e, rencontrer des membres de l'église près de chez moi, ou « autre chose » avec un
+      texte libre.
 - [ ] L'information sur les données tient en **une ligne** (finalité, responsable, durée) avec la
-      case de consentement ; le texte complet s'ouvre sur demande (« En savoir plus ») sans quitter
-      le formulaire.
+      case de consentement, dès la première étape ; le texte complet s'ouvre sur demande (« En savoir
+      plus ») sans quitter le formulaire.
+- [ ] Les réponses sont enregistrées à chaque étape franchie ; un formulaire non terminé apparaît à
+      l'équipe d'intégration avec son étape d'arrêt, et les statistiques donnent le nombre de
+      formulaires arrêtés à chaque étape.
 - [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
       revenir corriger une étape.
 - [ ] Le formulaire demande séparément « première venue » et « appel au salut » ; les réponses
       ouvrent la ou les pistes correspondantes.
-- [ ] Le refus d'être recontacté est respecté et le formulaire reste utilisable au téléphone et au
-      clavier.
+- [ ] Le formulaire est utilisable au téléphone et au clavier.
 
 **Saisie rapide MSDP**
 - [ ] Un membre de l'équipe MSDP ouvre, depuis un lien rapide, une saisie interne (prénom, nom,
-      téléphone, email, tranche d'âge) ; seule la piste MSDP est ouverte.
+      téléphone, quartier, tranche d'âge) ; seule la piste MSDP est ouverte.
 - [ ] La saisie propose les fiches existantes qui correspondent et permet d'y rattacher la piste
       MSDP en un geste ; aucun doublon n'est créé sans confirmation.
 
@@ -212,8 +235,11 @@ confiées ; un référent MSDP, ses suivis.
 - [ ] Le pôle formation, la Secrétaire et l'équipe MSDP peuvent cocher les formations.
 - [ ] Le parcours distingue PCNC 001 « Bienvenue dans le royaume », 101, 201 et RTT, dans cet ordre,
       chacun daté quand il est coché.
-- [ ] Le référent MSDP (et les rôles autorisés à cocher les formations) peut indiquer qu'une
-      personne vient régulièrement, comme une observation datée ; aucun pointage n'est demandé.
+- [ ] Une case « Assidu » (vient régulièrement, on le voit au culte ou aux activités de l'église),
+      à côté des formations, est cochée ou décochée par le référent MSDP ou les rôles qui cochent
+      les formations ; aucun pointage n'est demandé.
+- [ ] Sur téléphone, la fiche montre « Appeler » et « WhatsApp » en tête, ses pistes en onglets
+      (celle du lecteur d'abord) et la prochaine étape en bouton fixe.
 
 **Supervision et navigation**
 - [ ] La vue de supervision de l'intégration liste les personnes avec : piste Intégration en détail
@@ -239,6 +265,10 @@ confiées ; un référent MSDP, ses suivis.
   Intégration repliée pour le référent MSDP est prévue.
 
 ## Questions ouvertes
+
+- [À CLARIFIER: durée de conservation d'un formulaire jamais terminé (proposition : 30 jours).]
+- Sans email, la personne ne reçoit plus d'accusé par email ni « retrouver ma demande » : à confirmer
+  au plan (le téléphone reste le seul canal).
 
 - [À CLARIFIER: reprise de l'ancienne case « PCNC » — vérifier en production combien de parcours
   l'ont cochée (statistiques du suivi pastoral, jalon « PCNC ») avant de décider.]
