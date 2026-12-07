@@ -330,6 +330,48 @@ couverture permet de faire la différence. »
 - **Scanner** : en plus du code, on cherche un livre par son **titre, sa série ou son auteur** ;
   les résultats montrent couverture, série et tome pour départager les volumes.
 
+### Lot 8f — Profil de l'acheteur, scanner fiable, connexion rapide à la caisse (2026-12-06)
+
+Retours du responsable : « on a besoin des champs de profil pour avoir les stats de vente »,
+« un layout full screen, plus adapté au mobile », « la caméra se lance et ne scanne pas », et
+« plutôt que de me réauthentifier, linker mon compte à la session de l'ordinateur en flashant un
+QR code ». Objectif : des statistiques **filtrables et fiables**, sans doublon de saisie.
+
+- **Un seul endroit pour le profil** : il se note à l'**encaissement**, au moment où la vente se
+  fait et où l'acheteur est devant le vendeur — pas sur le panier du téléphone (essayé puis
+  retiré : deux saisies concurrentes, et une vente qui fusionne deux paniers n'a qu'un acheteur).
+  Il passe **en tête** de la fenêtre d'encaissement, en pastilles d'un toucher (« Non renseigné »
+  par défaut : rien n'est deviné).
+- **Tranches d'âge bornées, communes à Koinonia** : moins de 18 ans, 18–35 ans, 35–65 ans, plus
+  de 65 ans — affichées par leurs bornes, pour que deux bénévoles classent le même acheteur de la
+  même façon. Les mêmes bornes valent pour l'intégration (dossier d'accueil, « Rejoindre »,
+  statistiques, export), décision du 2026-12-06. Les anciennes tranches chiffrées (18–25, 26–35,
+  36–50, 51–65) sont reclassées sans perte et disparaissent ; « Senior » d'eLib (« 60+ ») est lu
+  « Plus de 65 ans ». Les demandes de rendez-vous pastoral proposent aussi ces quatre tranches
+  (leurs anciennes tranches 18-20, 21-30… restent lisibles dans le texte des demandes passées).
+- **Genre** : Femme ou Homme. « Couple » n'est pas un genre : il n'est plus proposé, mais les
+  ventes passées (dont « Couple » et « Famille » d'eLib) le gardent et les statistiques le
+  montrent encore.
+- **Scanner plein écran**, comme la caisse : « Quitter », le mode en haut, l'envoi du panier en
+  bas ; sur ordinateur ou tablette, la recherche à gauche, le panier, le stock ou la réception à
+  droite. Un cadre de visée guide la lecture.
+- **Lecture des codes-barres fiable** : le code se lit aussi tenu en travers, en lumière faible
+  ou un peu flou ; un code mal lu n'est jamais ajouté (clé de contrôle EAN).
+- **Connexion rapide à la caisse** ([ADR-0037](../../docs/adr/0037-connexion-rapide-caisse-qr.md)) :
+  « Changer de vendeur » affiche un **QR code** ; le bénévole suivant le lit avec l'appareil photo
+  de son téléphone, déjà connecté à Koinonia, voit à qui la caisse passera et confirme ; la
+  caisse s'ouvre à son nom pour 12 h, sans repasser par Google. Code valable 2 minutes, à usage
+  unique, inutilisable sans l'ordinateur qui l'a affiché ; réservé à qui peut vendre dans
+  l'église ; journalisé. Sans téléphone, se reconnecter avec Google reste proposé. Limité à la
+  caisse de la librairie.
+- **Démarrer la caisse quand personne n'est connecté** : un responsable **enregistre une fois**
+  l'ordinateur de la caisse comme poste (Paramètres › Postes de caisse, avec un nom). Le **lien de
+  démarrage** (adresse de Koinonia suivie de `/caisse`), mis en favori ou en page d'accueil du
+  navigateur, affiche alors directement le QR sur ce poste ; le vendeur le lit et confirme, et la
+  caisse s'ouvre à son nom. Sur un ordinateur non enregistré, le lien propose seulement de se
+  connecter avec Google. Les responsables voient les postes enregistrés et en retirent un (poste
+  volé, ordinateur remplacé).
+
 ### Lots 9 et suivants
 
 - Caisse **hors ligne** au culte (coupure de réseau), relecture des ajustements si différée,
@@ -448,6 +490,25 @@ couverture permet de faire la différence. »
 - [x] Au scanner, un livre sans code se trouve par son titre et s'ajoute au panier, au stock ou à
       la réception comme un livre scanné.
 
+### Lot 8f
+
+- [x] L'encaissement propose en tête le genre (Femme, Homme), la tranche d'âge (moins de 18 ans,
+      18–35, 35–65, plus de 65 ans) et STAR en un toucher ; « Non renseigné » par défaut.
+- [x] Les statistiques et le Data Studio n'affichent plus que ces quatre tranches ; les ventes
+      enregistrées avec une ancienne tranche chiffrée y sont rangées ; « Couple » reste lisible
+      sur les ventes passées.
+- [x] Le dossier d'accueil de l'intégration affiche les mêmes bornes d'âge.
+- [x] Le scanner occupe tout l'écran du téléphone, avec « Quitter » et l'envoi du panier en bas.
+- [x] Un code-barres tenu en travers, en lumière faible ou légèrement flou est lu.
+- [x] « Changer de vendeur » affiche un QR ; confirmé depuis le téléphone d'un vendeur de
+      l'église, l'ordinateur s'ouvre à son nom ; un code expiré, déjà servi, ou lu par un compte
+      sans accès à la caisse n'ouvre rien.
+- [x] Un responsable enregistre l'ordinateur comme poste de caisse ; sans personne connecté, le
+      lien de démarrage y affiche un QR qui ouvre la caisse au nom du vendeur qui confirme ; sur
+      un ordinateur non enregistré ou retiré, il ne propose que la connexion Google.
+- [ ] Recette sur téléphone réel (Android et iPhone) : lecture des codes-barres et connexion
+      rapide, depuis « Changer de vendeur » et depuis le lien de démarrage.
+
 ## Hors périmètre
 
 - Une église invitée qui tiendrait **sa propre caisse sur le stock du fournisseur** (dépôt déporté).
@@ -456,7 +517,10 @@ couverture permet de faire la différence. »
 - Le **paiement en ligne** sur la vitrine : la vitrine réserve, elle n'encaisse pas.
 - L'annulation par retour arrière (*undo*) d'eLib : remplacée par les mouvements inverses.
 - Les **prénoms de caisse sans compte** et l'appairage de téléphones d'eLib : chaque vendeur se
-  connecte avec son compte.
+  connecte avec son compte (au besoin par la connexion rapide du lot 8f, qui ouvre une session de
+  son compte, jamais un vendeur anonyme).
+- Lot 8f : la connexion rapide par QR code **ailleurs qu'à la caisse** (page de connexion, autres
+  écrans) — voir ADR-0037.
 - Un douzième espace de navigation : la librairie est un bloc de l'espace Ressources.
 - Les parcours guidés d'eLib comme écran : leur contenu rejoint le guide utilisateur et l'assistant.
 - Lot 8b : la **question en langage naturel** du Data Studio d'eLib (l'assistant de Koinonia

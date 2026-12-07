@@ -1,4 +1,15 @@
 import { z } from "zod";
+import { ageBandLabel } from "@/lib/age-bands";
+
+/** Tranches d'âge du dossier d'accueil, avec leurs libellés communs à Koinonia (`@/lib/age-bands`). */
+export const AGE_RANGES = ["YOUTH", "YOUNG_ADULT", "ADULT", "SENIOR"] as const;
+export type AgeRange = (typeof AGE_RANGES)[number];
+export const AGE_RANGE_LABELS: Record<AgeRange, string> = {
+  YOUTH: ageBandLabel("under18"),
+  YOUNG_ADULT: ageBandLabel("youngAdult"),
+  ADULT: ageBandLabel("adult"),
+  SENIOR: ageBandLabel("senior"),
+};
 
 /**
  * Schémas purs du module (zod seul), importables par les contrats d'API (ADR-0023) sans tirer
@@ -88,10 +99,11 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
     phone:        z.string().min(1).max(30).optional(),
     email:        z.email().optional().or(z.literal("")).optional(),
     address:      z.string().max(500).optional().or(z.literal("")).optional(),
-    ageRange:     z.enum(["YOUTH", "YOUNG_ADULT", "ADULT", "SENIOR"]).optional(),
+    ageRange:     z.enum(AGE_RANGES).optional(),
     churchStatus: z.enum(["VISITOR", "REGULAR", "ENGAGED"]).optional(),
   }),
 ]);
 
 /** Guide du conseiller (spec 094) : document, lecture, recherche, structure de départ. */
 export * from "./guide-schemas";
+

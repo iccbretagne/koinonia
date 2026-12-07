@@ -5391,22 +5391,18 @@ enum BookshopPaymentMethod {
 enum BookshopBuyerGender {
   FEMALE
   MALE
-  /// Couple ou famille, comme dans eLib (spec 097, lot 8b).
+  /// Couple ou famille (eLib, lot 8b) : gardé pour l'historique, plus proposé depuis le lot 8f.
   COUPLE
 }
 
-/// Tranches d'eLib proposées par la caisse (lot 8b) : UNDER_18 (Enfant / Ado), YOUNG_ADULT,
-/// ADULT, OVER_65 (Senior). Les tranches chiffrées (AGE_*) ne sont plus proposées ; les
-/// statistiques les rangent dans la tranche d'eLib correspondante.
+/// Tranches d'âge de l'acheteur (lot 8f), bornées et communes à Koinonia : UNDER_18 (moins de
+/// 18 ans), YOUNG_ADULT (18–35), ADULT (35–65), OVER_65 (plus de 65 ans). Les anciennes tranches
+/// chiffrées ont été reclassées par la migration `097_bookshop_buyer_profile`.
 enum BookshopBuyerAge {
   UNDER_18
-  AGE_18_25
-  AGE_26_35
-  AGE_36_50
-  AGE_51_65
-  OVER_65
   YOUNG_ADULT
   ADULT
+  OVER_65
 }
 
 /// Session de caisse de la librairie (spec 097, lot 3).
@@ -5719,6 +5715,49 @@ model BookshopBasket {
 
   @@index([churchId, takenAt, createdAt])
   @@map("bookshop_baskets")
+}
+
+/// Connexion rapide à la caisse par QR code (spec 097, lot 8f, ADR-0037). L'ordinateur de la caisse,
+/// déjà connecté, affiche un QR ; le téléphone d'un vendeur, connecté à son compte, le lit et
+/// confirme ; l'ordinateur ouvre alors une session à son nom. Seules les empreintes SHA-256 du jeton
+/// du QR et du secret gardé par l'ordinateur (cookie) sont stockées. Valable 2 minutes, à usage
+/// unique ; lignes supprimées après 24 h. Sans clé étrangère : éphémère, rien n'y renvoie.
+model BookshopQuickLogin {
+  id               String    @id @default(cuid())
+  churchId         String
+  tokenHash        String    @unique @db.Char(64)
+  deviceSecretHash String    @db.Char(64)
+  /// Compte connecté sur l'ordinateur qui affiche le code (« Changer de vendeur »)…
+  createdById      String?
+  /// …ou poste de caisse enregistré, quand personne n'y est connecté (lien de démarrage).
+  tillId           String?
+  expiresAt        DateTime
+  approvedById     String?
+  approvedAt       DateTime?
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([createdAt])
+  @@map("bookshop_quick_logins")
+}
+
+/// Poste de caisse enregistré (spec 097, lot 8f, ADR-0037) : un responsable de la librairie
+/// enregistre une fois l'ordinateur de la caisse, qui garde une clé dans un cookie ; seule son
+/// empreinte est ici. Le lien de démarrage `/caisse` n'affiche un code de connexion, sans session,
+/// que sur un poste enregistré et non retiré. Sans clé étrangère, comme les codes.
+model BookshopTill {
+  id          String    @id @default(cuid())
+  churchId    String
+  name        String    @db.VarChar(60)
+  keyHash     String    @unique @db.Char(64)
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+
+  @@index([churchId, revokedAt])
+  @@map("bookshop_tills")
 }
 
 // ─── Librairie, lot 7 : partage du catalogue et commandes entre églises (spec 097, ADR-0036) ──

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, LogOut, Minus, Plus, Smartphone, Trash2, UserRoundCog, X } from "lucide-react";
+import { BookOpen, LogIn, LogOut, Minus, Plus, Smartphone, Trash2, UserRoundCog, X } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
 import EmptyState from "@/components/ui/EmptyState";
@@ -15,9 +15,11 @@ import StatusChip from "@/components/ui/StatusChip";
 import Textarea from "@/components/ui/Textarea";
 import type { BookshopBasketView, BookshopSessionView } from "@/modules/bookshop";
 import BookTitle from "@/components/bookshop/BookTitle";
+import BuyerFields, { NO_BUYER } from "@/components/bookshop/BuyerFields";
 import { useStoredView } from "@/components/bookshop/useStoredView";
-import { bookFullTitle, bookMatches, booksWithCode, BUYER_AGES, BUYER_AGE_LABEL, BUYER_GENDERS, BUYER_GENDER_LABEL, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
+import { bookFullTitle, bookMatches, booksWithCode, PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/modules/bookshop/schemas";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
+import QuickLoginPanel from "@/components/bookshop/QuickLoginPanel";
 
 interface PosBook {
   id: string;
@@ -63,6 +65,7 @@ interface Props {
 
 /** Caisse plein écran (spec 097, lot 3) : douchette = saisie + Entrée ; F2 recherche, F9 encaisser, Échap vider. */
 export default function PosClient(props: Props) {
+  const [switching, setSwitching] = useState(false);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg" data-k-bottom-bar>
       {/* Sur téléphone, le vendeur et « Changer de vendeur » tiennent une seconde ligne : le nom complet reste lisible (lot 8a). */}
@@ -76,14 +79,26 @@ export default function PosClient(props: Props) {
             <span className="sr-only sm:not-sr-only">Vendeur : </span>
             <strong className="text-ink">{props.seller}</strong>
           </span>
-          <form action={props.switchSeller} className="shrink-0">
-            <Button type="submit" variant="secondary" size="sm">
-              <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
-            </Button>
-          </form>
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={() => setSwitching(true)}>
+            <UserRoundCog aria-hidden="true" className="size-4" /> Changer de vendeur
+          </Button>
         </div>
       </header>
-      {props.session ? <Register {...props} session={props.session} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
+      {props.session ? <Register {...props} session={props.session} paused={switching} /> : <OpenSession events={props.events} salesHref={props.salesHref} />}
+      {switching && (
+        <Modal open onClose={() => setSwitching(false)} title="Changer de vendeur">
+          <QuickLoginPanel
+            endpoint="/api/bookshop/quick-login"
+            footer={
+              <form action={props.switchSeller} className="w-full border-t border-line pt-3">
+                <Button type="submit" variant="ghost" size="sm">
+                  <LogIn aria-hidden="true" className="size-4" /> Pas de téléphone ? Se reconnecter avec Google
+                </Button>
+              </form>
+            }
+          />
+        </Modal>
+      )}
     </div>
   );
 }
@@ -111,7 +126,7 @@ function OpenSession({ events, salesHref }: { readonly events: Props["events"]; 
   );
 }
 
-function Register({ session, books, canManage, reservation, moments }: Props & { readonly session: BookshopSessionView }) {
+function Register({ session, books, canManage, reservation, moments, paused }: Props & { readonly session: BookshopSessionView; readonly paused: boolean }) {
   const { call, busy } = useBookshopApi();
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>(() => (reservation ? reservation.lines.filter((l) => books.some((b) => b.id === l.bookId)).map((l) => ({ ...l, discountPct: 0 })) : []));
@@ -153,7 +168,8 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (paying || closing) return;
+      // Une fenêtre ouverte (encaissement, clôture, changement de vendeur) garde ses touches.
+      if (paying || closing || paused) return;
       if (e.key === "F2") {
         e.preventDefault();
         focusSearch();
@@ -167,7 +183,7 @@ function Register({ session, books, canManage, reservation, moments }: Props & {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [cart.length, paying, closing, q]);
+  }, [cart.length, paying, closing, paused, q]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -341,9 +357,7 @@ function PayModal({
   const [key] = useState(() => crypto.randomUUID());
   const [rows, setRows] = useState<{ method: Method; amount: string }[]>([{ method: "CASH", amount: (total / 100).toFixed(2) }]);
   const [received, setReceived] = useState("");
-  const [gender, setGender] = useState("");
-  const [age, setAge] = useState("");
-  const [star, setStar] = useState("");
+  const [buyer, setBuyer] = useState(NO_BUYER);
   // Moment de service mémorisé par appareil, comme dans eLib (lot 8b).
   const [moment, setMoment] = useStoredView("koinonia-bookshop-moment", moments, moments[0]);
   const [note, setNote] = useState("");
@@ -362,9 +376,9 @@ function PayModal({
             {
               idempotencyKey: key,
               payments: rows.map((r) => ({ method: r.method, amount: parseAmount(r.amount) })),
-              buyerGender: gender || null,
-              buyerAge: age || null,
-              buyerStar: star === "" ? null : star === "yes",
+              buyerGender: buyer.gender,
+              buyerAge: buyer.age,
+              buyerStar: buyer.star,
               moment,
               note: note || null,
             },
@@ -372,6 +386,8 @@ function PayModal({
           );
         }}
       >
+        {/* En premier : l'acheteur est encore devant le vendeur (lot 8f, taux de renseignement). */}
+        <BuyerFields value={buyer} onChange={setBuyer} />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 font-semibold text-ink">Règlement</legend>
           {rows.map((r, i) => (
@@ -406,21 +422,6 @@ function PayModal({
             options={moments.map((m) => ({ value: m, label: m }))}
           />
         </div>
-        <fieldset className="grid gap-3 md:grid-cols-3">
-          <legend className="mb-1 font-semibold text-ink">Acheteur (facultatif, sans nom, pour les statistiques)</legend>
-          <Select label="Genre" value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Non renseigné" options={BUYER_GENDERS.map((g) => ({ value: g, label: BUYER_GENDER_LABEL[g] }))} />
-          <Select label="Âge" value={age} onChange={(e) => setAge(e.target.value)} placeholder="Non renseigné" options={BUYER_AGES.map((a) => ({ value: a, label: BUYER_AGE_LABEL[a] }))} />
-          <Select
-            label="STAR"
-            value={star}
-            onChange={(e) => setStar(e.target.value)}
-            placeholder="Non renseigné"
-            options={[
-              { value: "yes", label: "STAR" },
-              { value: "no", label: "Pas STAR" },
-            ]}
-          />
-        </fieldset>
         <Textarea label="Note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
         <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
           <Button variant="secondary" onClick={onClose}>

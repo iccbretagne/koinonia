@@ -20,7 +20,8 @@ export const bookshopModule = defineModule({
     authenticated: [{ path: "/ressources/librairie" }],
     api: [{ path: "/api/bookshop" }],
     // Vitrine publique (lot 5) : page sans connexion, réservation et couvertures.
-    public: [{ path: "/librairie" }, { path: "/api/bookshop/public" }],
+    // Lien de démarrage de la caisse (lot 8f, ADR-0037) : utile seulement sur un poste enregistré.
+    public: [{ path: "/librairie" }, { path: "/api/bookshop/public" }, { path: "/caisse" }],
   },
 
   permissions: {

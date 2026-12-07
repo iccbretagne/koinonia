@@ -4,6 +4,7 @@ import { SubmitEvent, useEffect, useId, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import RadioGroup from "@/components/ui/RadioGroup";
+import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { controlClasses, textareaClasses } from "@/components/ui/field-classes";
 
@@ -94,12 +95,7 @@ interface Props {
 
 type FieldErrors = Partial<Record<string, string>>;
 
-const AGE_RANGE_OPTIONS: { value: string; label: string }[] = [
-  { value: "YOUTH", label: "Jeune (−18 ans)" },
-  { value: "YOUNG_ADULT", label: "Jeune adulte (18–30 ans)" },
-  { value: "ADULT", label: "Adulte (30–60 ans)" },
-  { value: "SENIOR", label: "Senior (60+ ans)" },
-];
+const AGE_RANGE_OPTIONS = AGE_RANGES.map((value) => ({ value, label: AGE_RANGE_LABELS[value] }));
 
 const CHURCH_STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: "VISITOR", label: "Visiteur — je découvre" },
