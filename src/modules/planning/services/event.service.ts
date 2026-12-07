@@ -11,6 +11,42 @@ interface DeleteEventsCtx {
 }
 
 /**
+ * Garde chaque série rattachée à un parent existant (issue #849) : quand des événements quittent
+ * leur série (suppression, « Retirer de la série »), toute série dont le **parent** part promeut
+ * sa prochaine occurrence restante (par date) en parent, avec la règle de récurrence, et y
+ * rattache les autres. Une seule occurrence restante devient indépendante. Sans cela, les
+ * occurrences gardaient l'identifiant d'un parent disparu (`seriesId` n'a pas de clé étrangère) et
+ * « Série » menait à une page introuvable.
+ *
+ * Doit être appelé dans la transaction, **avant** de supprimer ou de détacher `leavingIds`.
+ */
+export async function promoteSeriesSuccessors(tx: TxClient, leavingIds: string[]): Promise<void> {
+  if (leavingIds.length === 0) return;
+  const parents = await tx.event.findMany({
+    where: { id: { in: leavingIds }, isRecurrenceParent: true },
+    select: { id: true, recurrenceRule: true },
+  });
+  for (const parent of parents) {
+    const remaining = await tx.event.findMany({
+      where: { seriesId: parent.id, id: { notIn: leavingIds } },
+      select: { id: true },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+    });
+    if (remaining.length === 0) continue;
+    const [successor, ...others] = remaining;
+    if (others.length === 0) {
+      await tx.event.update({ where: { id: successor.id }, data: { seriesId: null, recurrenceRule: null, isRecurrenceParent: false } });
+      continue;
+    }
+    await tx.event.update({
+      where: { id: successor.id },
+      data: { seriesId: null, isRecurrenceParent: true, recurrenceRule: parent.recurrenceRule ?? undefined },
+    });
+    await tx.event.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { seriesId: successor.id } });
+  }
+}
+
+/**
  * Supprime un ou plusieurs événements en cascade.
  *
  * Doit être appelé dans une transaction Prisma existante.
@@ -68,7 +104,10 @@ export async function deleteEvents(
   await ctx.tx.eventReport.deleteMany({ where: { eventId: { in: eventIds } } });
   await ctx.tx.announcementEvent.deleteMany({ where: { eventId: { in: eventIds } } });
 
-  // 3. Supprimer les events (FK propres grâce aux étapes précédentes)
+  // 3. Une série dont le parent est supprimé garde un parent (issue #849).
+  await promoteSeriesSuccessors(ctx.tx, eventIds);
+
+  // 4. Supprimer les events (FK propres grâce aux étapes précédentes)
   await ctx.tx.event.deleteMany({ where: { id: { in: eventIds } } });
 
   return notices;

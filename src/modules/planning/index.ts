@@ -2,7 +2,7 @@ export { planningBus } from "./bus";
 export type { PlanningEvents } from "./events";
 export { executeRequest } from "./services/request-executor";
 export type { ExecutionResult } from "./services/request-executor";
-export { deleteEvents } from "./services/event.service";
+export { deleteEvents, promoteSeriesSuccessors } from "./services/event.service";
 export {
   collectEventChangeNotices,
   sendEventChangeNotices,

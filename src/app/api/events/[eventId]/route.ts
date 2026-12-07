@@ -4,6 +4,7 @@ import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
 import {
   deleteEvents,
+  promoteSeriesSuccessors,
   planningBus,
   collectEventChangeNotices,
   sendEventChangeNotices,
@@ -149,13 +150,17 @@ export async function PUT(
     const data = updateSchema.parse(body);
 
     if (data.removeFromSeries) {
-      const updated = await prisma.event.update({
-        where: { id: eventId },
-        data: { seriesId: null, recurrenceRule: null, isRecurrenceParent: false },
-        include: {
-          church: { select: { id: true, name: true } },
-          eventDepts: { include: { department: { select: { id: true, name: true } } } },
-        },
+      // Retirer le parent ne doit pas laisser ses occurrences orphelines (issue #849).
+      const updated = await prisma.$transaction(async (tx) => {
+        await promoteSeriesSuccessors(tx, [eventId]);
+        return tx.event.update({
+          where: { id: eventId },
+          data: { seriesId: null, recurrenceRule: null, isRecurrenceParent: false },
+          include: {
+            church: { select: { id: true, name: true } },
+            eventDepts: { include: { department: { select: { id: true, name: true } } } },
+          },
+        });
       });
       await logAudit({ userId: putSession.user.id, churchId, action: "UPDATE", entityType: "Event", entityId: eventId, details: { removedFromSeries: true } });
       return successResponse(updated);
