@@ -228,7 +228,7 @@ Demandes de liaison entre un compte utilisateur et un profil membre. Soumises pa
 | `allowAnnouncements` | Boolean | Autorise la soumission d'annonces pour cet événement (default: false) |
 | `planningDeadline` | DateTime? | Date limite de modification du planning |
 | `recurrenceRule` | String? | Règle de récurrence (format iCal RRULE) |
-| `seriesId` | String? | ID de l'événement parent de la série |
+| `seriesId` | String? | ID de l'événement parent de la série (`null` sur le parent lui-même). Sans clé étrangère : quand le parent est supprimé ou retiré de la série, `promoteSeriesSuccessors` (`@/modules/planning`) promeut la prochaine occurrence en parent et y rattache les autres ; une occurrence restée seule devient indépendante (issue #849, migration de réparation `20261213090000_events_series_parent_repair`) |
 | `isRecurrenceParent` | Boolean | Indique si cet événement est le parent d'une série |
 | `trackedForDiscipleship` | Boolean | Événement suivi pour la présences discipolat (default: false) |
 | `reportEnabled` | Boolean | Activation du compte-rendu pour cet événement (default: false) |
