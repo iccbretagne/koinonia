@@ -114,12 +114,17 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
   envoyé »**. Une ligne discrète l'annonce dès la première étape (« Tes réponses sont enregistrées
   au fur et à mesure ; si tu n'envoies pas, elles seront effacées »). Le consentement reste au
   récapitulatif : l'envoi fait passer la demande à l'état « envoyé » et ouvre les pistes.
-- **Formulaire non envoyé** : il reste à l'état « non envoyé », visible par l'équipe d'intégration
-  avec son étape d'arrêt (nom et téléphone s'ils ont été saisis), sans ouvrir de piste. La réponse
-  « appel au salut » (donnée religieuse) n'est conservée **qu'à l'envoi**, jamais dans un formulaire
-  non envoyé. Un **nettoyage** efface les formulaires non envoyés après un délai, en ne gardant que
-  le compte anonyme des étapes d'arrêt pour les statistiques.
-  [À CLARIFIER: délai de nettoyage (proposition : 7 jours) et usage permis d'un formulaire non envoyé — information seule, ou recontact par l'équipe ?]
+- **Formulaire non envoyé** : il reste à l'état « non envoyé », sans ouvrir de piste. C'est une
+  **information seule** : l'équipe le voit **anonymisé** dans « Formulaires du jour » (« Non envoyé ·
+  arrêt à l'étape N », sans nom ni téléphone) et ne recontacte pas la personne. La réponse « appel
+  au salut » (donnée religieuse) n'est conservée **qu'à l'envoi**. Un **nettoyage** efface les
+  formulaires non envoyés **après 7 jours**, en ne gardant que le compte anonyme des étapes d'arrêt
+  pour les statistiques.
+- **Formulaire rempli en dehors d'un culte** (lien partagé, QR d'une affiche, portail d'accueil) :
+  il est rattaché à l'événement du jour qui attend un compte rendu **seulement s'il est envoyé ce
+  jour-là** ; sinon il n'est rattaché à aucun événement et apparaît dans la file « Nouveaux
+  arrivants » avec la mention « hors culte ». Le compte rendu n'en est pas affecté (le comptage est
+  manuel) ; l'équipe peut rattacher à la main une demande à un événement si besoin.
 - **Nouveau converti déjà connu de l'église** : depuis un **lien rapide** (tableau de bord
   d'accueil ou file MSDP), l'équipe MSDP ouvre une saisie interne avec les informations classiques
   (prénom, nom, téléphone, quartier, tranche d'âge) ; seule la piste MSDP est
@@ -226,7 +231,11 @@ confiées ; un référent MSDP, ses suivis.
 - [ ] Chaque étape franchie est enregistrée à l'état « non envoyé », annoncé dès la première étape ;
       l'envoi (avec le consentement) le fait passer à « envoyé ».
 - [ ] La réponse « appel au salut » n'est jamais conservée dans un formulaire non envoyé.
-- [ ] Les formulaires non envoyés sont effacés après le délai de nettoyage ; seul le nombre de
+- [ ] Un formulaire non envoyé n'apparaît à l'équipe que de façon anonyme (étape d'arrêt), et
+      l'équipe ne peut pas recontacter la personne à partir de lui.
+- [ ] Un formulaire envoyé un jour sans événement attendant un compte rendu n'est rattaché à aucun
+      événement et porte la mention « hors culte ».
+- [ ] Les formulaires non envoyés sont effacés après 7 jours ; seul le nombre de
       formulaires arrêtés à chaque étape, sans donnée personnelle, reste dans les statistiques.
 - [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
       revenir corriger une étape.
