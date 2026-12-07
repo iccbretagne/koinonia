@@ -159,6 +159,40 @@ export async function getSiteStatus(eventId: string): Promise<SiteStatus> {
   return status;
 }
 
+export interface SharedLink {
+  /** Adresse à partager en premier : le site s'il est en ligne, sinon la page d'inscription. */
+  primary: { kind: "site" | "registration"; url: string };
+  /** Page d'inscription, proposée en second quand le site est l'adresse principale. */
+  registrationUrl: string | null;
+  /** Un site est préparé mais pas (encore) visible du public : à signaler, sans le partager. */
+  sitePending: boolean;
+}
+
+/** Choix du lien de l'Aperçu : fonction pure, testée seule. */
+export function sharedLink(input: { registrationUrl: string; site: { url: string | null; published: boolean; sitesEnabled: boolean } | null }): SharedLink {
+  const { registrationUrl, site } = input;
+  if (site?.published && site.sitesEnabled && site.url) {
+    return { primary: { kind: "site", url: site.url }, registrationUrl, sitePending: false };
+  }
+  return { primary: { kind: "registration", url: registrationUrl }, registrationUrl: null, sitePending: Boolean(site) };
+}
+
+/** Lien de l'Aperçu d'un événement. Lecture seule : ne crée jamais de site (contrairement à `getSite`). */
+export async function getSharedLink(eventId: string, registrationUrl: string): Promise<SharedLink> {
+  const { ticketingSitesEnabled } = await import("@/lib/ticketing-sites-flag");
+  if (!ticketingSitesEnabled()) return sharedLink({ registrationUrl, site: null });
+  const prisma = await db();
+  const site = await prisma.ticketingSite.findUnique({
+    where: { eventId },
+    select: { slug: true, churchId: true, publishedAt: true, domain: { select: { host: true, status: true } } },
+  });
+  if (!site) return sharedLink({ registrationUrl, site: null });
+  const sitesEnabled = await getSitesEnabled(site.churchId);
+  const dedicatedHost = site.domain?.status === "APPROVED" ? site.domain.host : null;
+  const { url } = siteReachability({ slug: site.slug, sitesEnabled, baseDomain: process.env.SITE_BASE_DOMAIN, eventStatus: "OPEN", dedicatedHost });
+  return sharedLink({ registrationUrl, site: { url, published: site.publishedAt !== null, sitesEnabled } });
+}
+
 /** Site servi pour un hôte : sous-domaine de `SITE_BASE_DOMAIN`, ou domaine dédié approuvé. */
 export async function resolveSiteByHost(host: string): Promise<{ slug: string } | null> {
   const prisma = await db();
