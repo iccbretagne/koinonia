@@ -110,11 +110,16 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 - **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : il ne remplit pas le formulaire
   (remplir, c'est accepter d'être recontacté) ; il est seulement compté dans le tableau de bord
   d'accueil, donc dans le compte rendu.
-- **Formulaire non terminé** : le consentement étant donné au récapitulatif, aucune donnée
-  personnelle n'est gardée avant l'envoi. Le système compte en revanche, **sans aucune donnée
-  personnelle**, l'étape à laquelle chaque formulaire commencé s'est arrêté : l'accueil du dimanche
-  affiche le nombre de formulaires commencés mais non envoyés, et les statistiques l'étape d'arrêt,
-  pour améliorer la conception du formulaire.
+- **Enregistrement au fil des étapes** : chaque étape franchie est enregistrée, à l'état **« non
+  envoyé »**. Une ligne discrète l'annonce dès la première étape (« Tes réponses sont enregistrées
+  au fur et à mesure ; si tu n'envoies pas, elles seront effacées »). Le consentement reste au
+  récapitulatif : l'envoi fait passer la demande à l'état « envoyé » et ouvre les pistes.
+- **Formulaire non envoyé** : il reste à l'état « non envoyé », visible par l'équipe d'intégration
+  avec son étape d'arrêt (nom et téléphone s'ils ont été saisis), sans ouvrir de piste. La réponse
+  « appel au salut » (donnée religieuse) n'est conservée **qu'à l'envoi**, jamais dans un formulaire
+  non envoyé. Un **nettoyage** efface les formulaires non envoyés après un délai, en ne gardant que
+  le compte anonyme des étapes d'arrêt pour les statistiques.
+  [À CLARIFIER: délai de nettoyage (proposition : 7 jours) et usage permis d'un formulaire non envoyé — information seule, ou recontact par l'équipe ?]
 - **Nouveau converti déjà connu de l'église** : depuis un **lien rapide** (tableau de bord
   d'accueil ou file MSDP), l'équipe MSDP ouvre une saisie interne avec les informations classiques
   (prénom, nom, téléphone, quartier, tranche d'âge) ; seule la piste MSDP est
@@ -215,9 +220,11 @@ confiées ; un référent MSDP, ses suivis.
 - [ ] L'information sur les données tient en **une ligne** (finalité, responsable, durée) avec la
       case de consentement, au récapitulatif ; le texte complet s'ouvre sur demande (« En savoir
       plus ») sans quitter le formulaire.
-- [ ] Rien de personnel n'est enregistré avant l'envoi ; le nombre de formulaires arrêtés à chaque
-      étape est compté sans donnée personnelle et affiché dans les statistiques et l'accueil du
-      dimanche.
+- [ ] Chaque étape franchie est enregistrée à l'état « non envoyé », annoncé dès la première étape ;
+      l'envoi (avec le consentement) le fait passer à « envoyé ».
+- [ ] La réponse « appel au salut » n'est jamais conservée dans un formulaire non envoyé.
+- [ ] Les formulaires non envoyés sont effacés après le délai de nettoyage ; seul le nombre de
+      formulaires arrêtés à chaque étape, sans donnée personnelle, reste dans les statistiques.
 - [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
       revenir corriger une étape.
 - [ ] Le formulaire demande séparément « première venue » et « appel au salut » ; les réponses
