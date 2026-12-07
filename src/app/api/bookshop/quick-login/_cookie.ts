@@ -7,6 +7,7 @@
  */
 import type { NextResponse } from "next/server";
 import { QUICK_LOGIN_TTL_MS } from "@/modules/bookshop";
+import { cookieValue } from "@/lib/cookies";
 import { sessionCookieFor } from "@/lib/session-login";
 
 export const QUICK_LOGIN_COOKIE = "koinonia-quick-login";
@@ -15,9 +16,9 @@ export const TILL_COOKIE = "koinonia-till";
 const TILL_MAX_AGE_S = 400 * 86_400;
 
 const read = (header: string | null, name: string): { id: string; secret: string } | null => {
-  const m = new RegExp(`(?:^|;\\s*)${name}=([^;]+)`).exec(header ?? "");
-  if (!m) return null;
-  const [id, secret] = decodeURIComponent(m[1]).split(".");
+  const value = cookieValue(header, name);
+  if (!value) return null;
+  const [id, secret] = value.split(".");
   return id && secret ? { id, secret } : null;
 };
 

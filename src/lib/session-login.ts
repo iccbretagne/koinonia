@@ -8,15 +8,11 @@
  */
 import { randomUUID } from "node:crypto";
 import type { NextResponse } from "next/server";
+import { cookieValue } from "./cookies";
 import { prisma } from "./prisma";
 
 const PLAIN = "authjs.session-token";
 const SECURE = "__Secure-authjs.session-token";
-
-const cookieValue = (header: string, name: string) => {
-  const m = new RegExp(`(?:^|;\\s*)${name.replace(/[.]/g, "\\.")}=([^;]+)`).exec(header);
-  return m ? decodeURIComponent(m[1]) : null;
-};
 
 /**
  * Nom du cookie de session à poser : celui que l'appareil porte déjà (Auth.js l'a choisi), sinon

@@ -31,3 +31,15 @@ describe("ouverture de session sans Google (ADR-0037)", () => {
     expect(cookie).toMatch(/HttpOnly/i);
   });
 });
+
+describe("lecture d'un cookie sans expression régulière", async () => {
+  const { cookieValue } = await import("../cookies");
+  it("nom exact seulement, valeur décodée, en-tête absent ou abîmé sans erreur", () => {
+    expect(cookieValue("a=1; koinonia-till=p1.cle; b=2", "koinonia-till")).toBe("p1.cle");
+    expect(cookieValue("xkoinonia-till=pirate; koinonia-till=bon", "koinonia-till")).toBe("bon");
+    expect(cookieValue("x=%E2%9C%93", "x")).toBe("✓");
+    expect(cookieValue("x=%E2%9C", "x")).toBeNull();
+    expect(cookieValue(null, "x")).toBeNull();
+    expect(cookieValue("a.b=1", "a\\.b")).toBeNull();
+  });
+});
