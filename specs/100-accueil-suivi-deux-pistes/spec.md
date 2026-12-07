@@ -199,8 +199,11 @@ confiées ; un référent MSDP, ses suivis.
       la section Intégration du compte rendu (nouveaux arrivants hommes, nouveaux arrivants femmes,
       de passage, nouveaux convertis, renouvellement de vœux), **en tapant la valeur** ou par + et −,
       et la valeur apparaît dans le compte rendu.
-- [ ] La liste des personnes reçues le jour même se met à jour d'elle-même, avec le nombre de
-      formulaires commencés mais non envoyés.
+- [ ] La liste « Formulaires du jour » se met à jour d'elle-même ; elle ne contient que les
+      personnes qui ont accepté de remplir le formulaire (envoyé ou non envoyé), et l'indique.
+- [ ] Le comptage reste **manuel** et fait référence pour le compte rendu ; il n'est jamais déduit des
+      formulaires. Le tableau de bord met les deux côte à côte (personnes comptées / formulaires
+      remplis) comme contrôle de cohérence.
 - [ ] Une valeur modifiée dans le compte rendu apparaît dans le tableau de bord, et inversement.
 - [ ] Le tableau de bord donne en un geste le lien et le QR code du formulaire nouvel arrivant et
       l'accès à la saisie rapide MSDP.
