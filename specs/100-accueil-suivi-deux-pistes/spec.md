@@ -82,11 +82,10 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 3. Depuis la zone **Liens**, Awa affiche le QR code du formulaire « nouvel arrivant » ; une autre
    personne, qui a fait l'appel au salut, est orientée vers l'équipe MSDP présente dans la salle.
 4. Paul remplit le formulaire sur son téléphone. Le formulaire avance **par étapes horizontales**
-   (Identité → Quand t'appeler → Coordonnées → Situation → Récapitulatif), avec un **fil
-   d'avancement** qui indique l'étape et la suivante. Dès la première étape, il accepte en une ligne
-   l'utilisation de ses informations (le détail s'ouvre par « En savoir plus ») ; ses réponses sont
-   ensuite **enregistrées au fil des étapes**. Le **Récapitulatif** présente toutes ses réponses,
-   regroupées, avant l'envoi ; il peut revenir sur une étape pour corriger.
+   (Identité → Recontact → Coordonnées → Situation → Récapitulatif), avec un **fil
+   d'avancement** qui indique l'étape et la suivante. Le **Récapitulatif** présente toutes ses
+   réponses, regroupées ; il peut revenir sur une étape pour corriger, puis accepte en une ligne
+   l'utilisation de ses informations (le détail s'ouvre par « En savoir plus ») et envoie.
 5. Paul a coché qu'il vient pour la première fois **et** qu'il a fait l'appel au salut. Une seule
    **fiche personne** est créée, avec **deux pistes** ouvertes : **Intégration** et **MSDP**.
 6. Awa affecte une famille ; le berger de la famille est prévenu. La piste Intégration passe
@@ -111,11 +110,11 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 - **Nouvel arrivant qui ne veut pas laisser ses coordonnées** : il ne remplit pas le formulaire
   (remplir, c'est accepter d'être recontacté) ; il est seulement compté dans le tableau de bord
   d'accueil, donc dans le compte rendu.
-- **Formulaire non terminé** : comme les réponses sont enregistrées au fil des étapes, l'équipe
-  d'intégration voit les formulaires commencés mais non envoyés (« non terminé · étape N »), avec ce
-  qui a été saisi, et peut recontacter la personne si elle a donné son téléphone. Les statistiques
-  montrent, de façon anonyme, à quelle étape les personnes s'arrêtent.
-  [À CLARIFIER: durée de conservation d'un formulaire jamais terminé — proposition : 30 jours, puis effacé.]
+- **Formulaire non terminé** : le consentement étant donné au récapitulatif, aucune donnée
+  personnelle n'est gardée avant l'envoi. Le système compte en revanche, **sans aucune donnée
+  personnelle**, l'étape à laquelle chaque formulaire commencé s'est arrêté : l'accueil du dimanche
+  affiche le nombre de formulaires commencés mais non envoyés, et les statistiques l'étape d'arrêt,
+  pour améliorer la conception du formulaire.
 - **Nouveau converti déjà connu de l'église** : depuis un **lien rapide** (tableau de bord
   d'accueil ou file MSDP), l'équipe MSDP ouvre une saisie interne avec les informations classiques
   (prénom, nom, téléphone, quartier, tranche d'âge) ; seule la piste MSDP est
@@ -195,8 +194,8 @@ confiées ; un référent MSDP, ses suivis.
       la section Intégration du compte rendu (nouveaux arrivants hommes, nouveaux arrivants femmes,
       de passage, nouveaux convertis, renouvellement de vœux), **en tapant la valeur** ou par + et −,
       et la valeur apparaît dans le compte rendu.
-- [ ] La liste des personnes reçues le jour même se met à jour d'elle-même, formulaires non
-      terminés compris.
+- [ ] La liste des personnes reçues le jour même se met à jour d'elle-même, avec le nombre de
+      formulaires commencés mais non envoyés.
 - [ ] Une valeur modifiée dans le compte rendu apparaît dans le tableau de bord, et inversement.
 - [ ] Le tableau de bord donne en un geste le lien et le QR code du formulaire nouvel arrivant et
       l'accès à la saisie rapide MSDP.
@@ -205,20 +204,20 @@ confiées ; un référent MSDP, ses suivis.
 **Formulaire de prise de contact**
 - [ ] Le formulaire public se présente en étapes successives avec un fil d'avancement visible
       (étape courante / nombre d'étapes).
-- [ ] Les étapes sont, dans l'ordre : **Identité** (prénom, nom, tranche d'âge, consentement) →
-      **Quand t'appeler** (« cette semaine » ou « plus tard », pas de refus) → **Coordonnées**
+- [ ] Les étapes sont, dans l'ordre : **Identité** (prénom, nom, tranche d'âge) →
+      **Recontact** (« cette semaine » ou « plus tard », pas de refus) → **Coordonnées**
       (téléphone ; quartier ou commune, présenté comme le moyen qu'une personne de l'église proche
       prenne de ses nouvelles ; **pas d'email**) → **Situation** (première venue, appel au salut,
-      souhait) → **Récapitulatif**.
+      souhait) → **Récapitulatif** (avec le consentement).
 - [ ] Le souhait se choisit parmi des formulations sans jargon : découvrir l'église, être
       accompagné·e, rencontrer des membres de l'église près de chez moi, ou « autre chose » avec un
       texte libre.
 - [ ] L'information sur les données tient en **une ligne** (finalité, responsable, durée) avec la
-      case de consentement, dès la première étape ; le texte complet s'ouvre sur demande (« En savoir
+      case de consentement, au récapitulatif ; le texte complet s'ouvre sur demande (« En savoir
       plus ») sans quitter le formulaire.
-- [ ] Les réponses sont enregistrées à chaque étape franchie ; un formulaire non terminé apparaît à
-      l'équipe d'intégration avec son étape d'arrêt, et les statistiques donnent le nombre de
-      formulaires arrêtés à chaque étape.
+- [ ] Rien de personnel n'est enregistré avant l'envoi ; le nombre de formulaires arrêtés à chaque
+      étape est compté sans donnée personnelle et affiché dans les statistiques et l'accueil du
+      dimanche.
 - [ ] Une étape Récapitulatif montre toutes les réponses regroupées avant l'envoi, et permet de
       revenir corriger une étape.
 - [ ] Le formulaire demande séparément « première venue » et « appel au salut » ; les réponses
@@ -266,7 +265,6 @@ confiées ; un référent MSDP, ses suivis.
 
 ## Questions ouvertes
 
-- [À CLARIFIER: durée de conservation d'un formulaire jamais terminé (proposition : 30 jours).]
 - Sans email, la personne ne reçoit plus d'accusé par email ni « retrouver ma demande » : à confirmer
   au plan (le téléphone reste le seul canal).
 
