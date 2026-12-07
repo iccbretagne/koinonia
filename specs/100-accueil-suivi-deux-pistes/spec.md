@@ -145,14 +145,14 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
   saisie n'efface l'autre.
 - **Compte rendu déjà rempli à la main** : la valeur saisie dans le tableau de bord d'accueil et
   celle du compte rendu sont **la même donnée** ; la dernière modification fait foi, des deux côtés.
-- **Quel événement ?** Le comptage suit les comptes rendus : le tableau de bord propose
-  l'événement **du jour** pour lequel un compte rendu est attendu (culte, culte du samedi soir,
-  événement spécial). S'il y en a plusieurs, le conseiller choisit ; s'il n'y en a aucun, le
-  tableau de bord le dit et ne permet pas de compter.
+- **Quel événement ?** Le comptage suit les comptes rendus : le tableau de bord retient les
+  événements **du jour** (heure de Paris) de l'église pour lesquels un compte rendu est attendu.
+  Un seul : il est choisi d'office. Plusieurs (deux cultes) : le conseiller choisit, et l'appareil
+  s'en souvient pour la journée. Aucun : le tableau de bord le dit et ne permet pas de compter.
+  Une correction après coup se fait dans le compte rendu lui-même (même donnée).
 - **Fiches existantes** : les dossiers d'accueil, suivis de nouveaux convertis et parcours actuels
-  sont repris dans les fiches, sans perte d'historique ; l'ancienne case « PCNC » est probablement
-  peu ou pas renseignée : sa reprise sera décidée au plan d'après les données réelles
-  [À CLARIFIER: vérifier en production combien de parcours l'ont cochée].
+  sont repris dans les fiches, sans perte d'historique ; l'ancienne case « PCNC » n'a été cochée
+  par personne en production : elle n'est pas reprise.
 - **Ancien lien** : un lien déjà reçu par email (ancienne page de suivi, ancien dossier) mène à la
   bonne fiche.
 - **Retour en arrière dans le formulaire** : les réponses déjà données ne sont pas perdues.
@@ -164,17 +164,24 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 
 ### Navigation
 
-Une seule entrée, dans l'espace **Personnes** : **« Accueil & suivi »**, qui regroupe :
+Le bloc « Intégration » de l'espace **Personnes** devient **« Accueil & suivi »**. Chacun n'y voit
+que ce que ses droits lui ouvrent :
 
-- **Accueil du dimanche** — tableau de bord d'accueil (comptage + liens) ;
-- **Nouveaux arrivants** — la file de la piste Intégration ;
-- **Nouveaux convertis** — la file de la piste MSDP (qui quitte l'espace Pastoral ; celui-ci garde
-  les demandes de rendez-vous pastoral) ;
-- **Supervision** ;
-- **Parcours**, **Statistiques**, **Guide**, **Paramètres**.
+| Entrée | Remplace | Qui la voit |
+|---|---|---|
+| **Accueil du dimanche** | (nouveau) | équipes Intégration et MSDP |
+| **Nouveaux arrivants** | « Dossiers d'intégration » | équipe Intégration (tous) ; berger (« Mes nouveaux arrivants » : ses personnes) |
+| **Nouveaux convertis** | la partie « nouveaux convertis » de Pastoral › Suivi pastoral | équipe MSDP (tous) ; référent hors équipe (ses suivis) ; Référent soins pastoraux |
+| **Supervision** | (nouveau) | responsables Intégration et MSDP, Admin, Secrétaire |
+| **Parcours** | « Parcours d'intégration » | équipes Intégration et MSDP, pôle formation, Secrétaire |
+| **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail d'accueil**, **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
 
-Chaque personne ne voit que les entrées que ses droits lui ouvrent. Un berger voit ses personnes
-confiées ; un référent MSDP, ses suivis.
+- Dans l'espace **Pastoral**, « Suivi pastoral » devient **« Rendez-vous pastoraux »** et ne
+  contient plus que les demandes de rendez-vous ; ses statistiques et réglages restent les siens.
+- Disparaissent comme entrées : « Dossiers d'intégration » et la partie nouveaux convertis du suivi
+  pastoral ; leurs anciennes adresses mènent aux nouvelles (fiche de la personne).
+- Sur téléphone, l'Accueil propose un raccourci vers la page de l'équipe : « Accueil du dimanche »
+  pour l'intégration, « Mes nouveaux arrivants » pour un berger, « Nouveaux convertis » pour le MSDP.
 
 ## Critères d'acceptation
 
@@ -287,8 +294,6 @@ confiées ; un référent MSDP, ses suivis.
 - Sans email, la personne ne reçoit plus d'accusé par email ni « retrouver ma demande » : à confirmer
   au plan (le téléphone reste le seul canal).
 
-- [À CLARIFIER: reprise de l'ancienne case « PCNC » — vérifier en production combien de parcours
-  l'ont cochée (statistiques du suivi pastoral, jalon « PCNC ») avant de décider.]
 - Nom de la nouvelle équipe (fonction de département) « Pôle formation » à confirmer.
 - Fin de la piste MSDP à recadrer avec l'équipe MSDP (hors périmètre pour l'instant : « terminée »
   reste une décision du référent).
