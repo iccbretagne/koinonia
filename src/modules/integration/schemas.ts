@@ -26,13 +26,36 @@ export const contactConsentSchema = z.enum(["NOW", "LATER"]).default("NOW");
  * Intention exprimée sur le formulaire public (spec 094), seulement si l'église active le choix.
  * Valeurs de l'URL du portail : `?intention=discover|accompany|family`.
  */
-export const INTENTION_VALUES = ["DISCOVER", "ACCOMPANY", "JOIN_FAMILY"] as const;
+export const INTENTION_VALUES = ["DISCOVER", "ACCOMPANY", "JOIN_FAMILY", "OTHER"] as const;
 export const intentionSchema = z.enum(INTENTION_VALUES);
 export type ContactIntention = z.infer<typeof intentionSchema>;
 
 /** Intentions sans famille obligatoire : ni adresse, ni géocodage, ni famille suggérée. */
 export function isFamilylessIntention(intention: string | null | undefined): boolean {
-  return intention === "DISCOVER" || intention === "ACCOMPANY";
+  return intention === "DISCOVER" || intention === "ACCOMPANY" || intention === "OTHER";
+}
+
+/** Libellés des souhaits du formulaire (spec 100), sans jargon pour une personne qui arrive. */
+export const INTENTION_LABELS: Record<(typeof INTENTION_VALUES)[number], string> = {
+  DISCOVER: "Découvrir l'église",
+  ACCOMPANY: "Être accompagné·e",
+  JOIN_FAMILY: "Rencontrer des membres près de chez moi",
+  OTHER: "Autre chose",
+};
+
+/**
+ * Pistes ouvertes par les réponses du formulaire (spec 100) : la piste MSDP suit l'appel au
+ * salut ; la piste Intégration est ouverte sauf pour un nouveau converti qui n'en est pas à sa
+ * première venue (déjà connu de l'église). `firstVisit` absent (ancien formulaire) = ouverte.
+ */
+export function openTracks(input: { firstVisit?: boolean | null; salvationCall: boolean }): {
+  integration: boolean;
+  msdp: boolean;
+} {
+  return {
+    integration: !(input.salvationCall && input.firstVisit === false),
+    msdp: input.salvationCall,
+  };
 }
 
 /** Texte d'information sur les données : texte simple (jamais de HTML), borné. */
@@ -58,7 +81,11 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
     assignedBergerId: z.string().min(1),
   }),
   z.object({ action: z.literal("contact") }),
+  // Étape « familles de disciples et d'impact comprises » (spec 100) : horodatage, sans statut.
+  z.object({ action: z.literal("explain"), done: z.boolean().default(true) }),
   z.object({ action: z.literal("whatsapp") }),
+  // Ouvre la piste Intégration d'un nouveau converti déjà connu (spec 100), par l'équipe.
+  z.object({ action: z.literal("openTrack") }),
   z.object({ action: z.literal("integrate") }),
   // Fin d'un accompagnement sans famille (intentions DISCOVER/ACCOMPANY, spec 094)
   z.object({ action: z.literal("complete") }),

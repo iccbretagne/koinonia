@@ -41,6 +41,7 @@ const DETACH_TO_SUBMITTED = {
   assignedAt: null,
   contactedAt: null,
   whatsappAddedAt: null,
+  familiesExplainedAt: null,
   waitingFrom: null,
   waitingSince: null,
   lastRelanceAt: null,
@@ -60,7 +61,12 @@ export interface FamilyRequestState {
   whatsappAddedAt?: Date | null;
   /** Intention du formulaire (spec 094) ; absente ou `null` = comportement historique. */
   intention?: string | null;
+  /** Piste Intégration ouverte (spec 100) ; absente = ouverte (historique). */
+  integrationTrack?: boolean;
 }
+
+/** Actions permises sur un dossier dont la piste Intégration n'est pas ouverte (spec 100). */
+const TRACKLESS_ACTIONS = new Set(["note", "edit", "openTrack"]);
 
 export interface FamilyActor {
   isIntegrationMember: boolean;
@@ -252,7 +258,15 @@ export function computeFamilyTransitionData(
     notifyUnassignedBergerId: null,
   };
 
+  if (current.integrationTrack === false && !TRACKLESS_ACTIONS.has(body.action))
+    throw new ApiError(400, "La piste Intégration n'est pas ouverte pour cette personne");
+
   switch (body.action) {
+    case "openTrack":
+      requireIntegrationMember(actor);
+      if (current.integrationTrack !== false) throw new ApiError(400, "La piste Intégration est déjà ouverte");
+      result.data = { integrationTrack: true };
+      break;
     case "assign":
       assignTransition(body, current, actor, now, result);
       break;
@@ -261,6 +275,14 @@ export function computeFamilyTransitionData(
         current.status === "SUBMITTED" && isFamilylessIntention(current.intention)
           ? contactWithoutFamily(actor, now)
           : stepData("contact", current, actor, now);
+      break;
+    case "explain":
+      // Le berger (ou l'équipe) note que la personne a compris ce qu'est une famille de
+      // disciples et une famille d'impact : pendant le premier contact, avant le groupe WhatsApp.
+      requireBergerOrIntegrationMember(actor);
+      if (current.status !== "CONTACTED")
+        throw new ApiError(400, "Transition invalide : la demande doit être CONTACTED");
+      result.data = { familiesExplainedAt: body.done ? now : null };
       break;
     case "whatsapp":
     case "integrate":

@@ -45,6 +45,7 @@ export {
   createFollowUpFromAppointmentOrientation,
   startMsdpFollowUpFromIntegrationRequest,
   runMsdpInactivityNotifications,
+  setFollowupSharedWithBerger,
 } from "./services/followups";
 export type { MsdpPatchBody } from "./services/followups";
 

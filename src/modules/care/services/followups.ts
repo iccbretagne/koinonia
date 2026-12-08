@@ -119,6 +119,7 @@ export async function startMsdpFollowUpFromIntegrationRequest(params: {
       phone: true,
       email: true,
       msdpFollowUp: { select: { id: true } },
+      personJourney: { select: { id: true } },
     },
   });
   if (req?.churchId !== churchId) throw new ApiError(404, "Demande introuvable");
@@ -128,6 +129,8 @@ export async function startMsdpFollowUpFromIntegrationRequest(params: {
     data: {
       churchId,
       requestId: req.id,
+      // Rattachement au parcours de la personne (spec 100) : la fiche et le parcours le retrouvent.
+      personJourneyId: req.personJourney?.id ?? null,
       firstName: req.firstName,
       lastName: req.lastName,
       phone: req.phone,
@@ -252,6 +255,44 @@ export async function applyFollowupTransition(params: {
     });
   }
 
+  return updated;
+}
+
+/**
+ * Ouvre (ou referme) au berger de la famille les étapes et les formations d'un suivi (spec 100) —
+ * jamais les notes ni l'historique. Réservé à l'accompagnant en charge, à `care:qualify` et à
+ * l'équipe MSDP. Journalisé dans l'historique du suivi.
+ */
+export async function setFollowupSharedWithBerger(params: {
+  id: string;
+  session: Session;
+  shared: boolean;
+}) {
+  const followUp = await prisma.msdpFollowUp.findUnique({ where: { id: params.id }, include: FOLLOWUP_INCLUDE });
+  if (!followUp) throw new ApiError(404, "Suivi introuvable");
+  const userId = params.session.user.id!;
+  const isAssignee =
+    followUp.assignedConseillerMsdpId === userId || followUp.assignedProfile?.userId === userId;
+  if (!isAssignee && !(await hasFollowupManagementAccess(params.session, followUp.churchId)))
+    throw new ApiError(404, "Suivi introuvable");
+  const updated = await prisma.msdpFollowUp.update({
+    where: { id: followUp.id },
+    data: params.shared
+      ? { sharedWithBergerAt: new Date(), sharedWithBergerById: userId }
+      : { sharedWithBergerAt: null, sharedWithBergerById: null },
+    include: FOLLOWUP_INCLUDE,
+  });
+  await recordCareHistory({
+    userId,
+    churchId: followUp.churchId,
+    kind: "followups",
+    itemId: followUp.id,
+    action: params.shared ? "share_berger" : "unshare_berger",
+    from: followUp.status,
+    to: followUp.status,
+    assignee: null,
+    note: null,
+  });
   return updated;
 }
 

@@ -53,7 +53,7 @@ const INTENTION_LABELS: Record<string, string> = {
 
 /** Demande sans famille obligatoire : miroir client de `isFamilylessIntention`. */
 function isFamilyless(req: { intention?: string | null }): boolean {
-  return req.intention === "DISCOVER" || req.intention === "ACCOMPANY";
+  return req.intention === "DISCOVER" || req.intention === "ACCOMPANY" || req.intention === "OTHER";
 }
 
 const STATUS_TONES: Record<string, StatusTone> = {
