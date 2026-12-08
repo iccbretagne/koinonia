@@ -174,7 +174,7 @@ entrées. Chacun n'y voit que ce que ses droits lui ouvrent :
 | **Nouveaux convertis** | la partie « nouveaux convertis » de Pastoral › Suivi pastoral | équipe MSDP (tous) ; référent hors équipe (ses suivis) ; Référent soins pastoraux |
 | **Supervision** | (nouveau) | responsables Intégration et MSDP, Admin, Secrétaire |
 | **Parcours** | « Parcours d'intégration » | équipes Intégration et MSDP, pôle formation, Secrétaire |
-| **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail d'accueil** (renommage à décider), **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
+| **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail des nouveaux** (ex-« Portail d'accueil », libellés seulement : l'adresse publique ne change pas), **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
 
 - Dans l'espace **Pastoral**, « Suivi pastoral » devient **« Soins pastoraux »** et ne contient
   plus que les demandes de rendez-vous de soins pastoraux ; ses statistiques et réglages restent
