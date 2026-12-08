@@ -69,6 +69,7 @@ export const prismaMock = {
   taskAssignment: createModelMock(),
   departmentNotice: createModelMock(),
   eventReport: createModelMock(),
+  eventReportSection: createModelMock(),
   discipleship: createModelMock(),
   discipleshipAttendance: createModelMock(),
   announcementEvent: createModelMock(),
@@ -134,6 +135,7 @@ export const prismaMock = {
   integrationSettings: createModelMock(),
   familyLeaderAssignment: createModelMock(),
   personJourney: createModelMock(),
+  integrationFormDraft: createModelMock(),
   // Module comptabilité
   financialSeries: createModelMock(),
   financialRequest: createModelMock(),
