@@ -1699,8 +1699,8 @@ Dossier de parcours d'une personne, en quatre jalons : intégration dans une fam
 | `sourceRequestId` | String? | Ref vers `family_integration_requests` (unique, `SetNull`) |
 | `integratedInFamily` | Boolean | Jalon 1 : intégré dans une famille d'impact (défaut `false`) |
 | `familyIntegratedAt` | DateTime? | Date du jalon 1 |
-| `followsPcnc` | Boolean | Jalon 2 : suit le PCNC (défaut `false`) |
-| `pcncStartedAt` | DateTime? | Date du jalon 2 |
+| `pcnc001At`, `pcnc101At`, `pcnc201At`, `rttAt` | DateTime? | Formations suivies (spec 100) : PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT |
+| `assiduous` / `assiduousAt` | Boolean / DateTime? | « Assidu » : observation, sans pointage (spec 100) |
 | `isStar` | Boolean | Jalon 3 : serviteur actif (défaut `false`) |
 | `starSince` | DateTime? | Date du jalon 3 |
 | `inDiscipleship` | Boolean | Jalon 4 : suivi de discipolat (défaut `false`) |
@@ -1709,7 +1709,7 @@ Dossier de parcours d'une personne, en quatre jalons : intégration dans une fam
 | `createdById` | String? | Ref vers `users` (`SetNull`) — auteur, nul si création automatique |
 | `createdAt` / `updatedAt` | DateTime | Horodatages |
 
-Index : `[churchId, createdAt]`, `[churchId, integratedInFamily]`, `[churchId, followsPcnc]`, `[churchId, isStar]`, `[churchId, inDiscipleship]` ; unicité : `[sourceRequestId]`
+Index : `[churchId, createdAt]`, `[churchId, integratedInFamily]`, `[churchId, isStar]`, `[churchId, inDiscipleship]` ; unicité : `[sourceRequestId]`
 
 Relations : `appointment_requests`, `msdp_follow_ups`.
 
