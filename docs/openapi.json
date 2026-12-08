@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.54.1",
+    "version": "1.54.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -16694,6 +16694,86 @@
         }
       }
     },
+    "/api/care/followups/{id}/share": {
+      "put": {
+        "tags": [
+          "care"
+        ],
+        "summary": "Ouvrir un suivi de nouveau converti au berger",
+        "description": "**Accès** : toute personne connectée — accompagnant en charge du suivi, `care:qualify` ou équipe MSDP, dans l'église du suivi ; sinon 404.\n\nLe berger de la famille de la personne voit alors les étapes et les formations du suivi, jamais les notes ni l'historique (spec 100). Journalisé dans l'historique du suivi.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suivi mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "care"
+        ],
+        "summary": "Refermer un suivi de nouveau converti au berger",
+        "description": "**Accès** : toute personne connectée — accompagnant en charge du suivi, `care:qualify` ou équipe MSDP, dans l'église du suivi ; sinon 404.\n\nLe berger ne voit plus que l'existence du suivi et le nom du référent. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suivi mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/care/items/{kind}/{id}/history": {
       "get": {
         "tags": [
@@ -23810,6 +23890,333 @@
         }
       }
     },
+    "/api/integration/convertis": {
+      "post": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Nouveau converti — saisie rapide par l'équipe MSDP",
+        "description": "**Accès** : permission `integration:manage` — ou `care:qualify`, ou équipe MSDP de l'église ; sinon 404.\n\nSpec 100. Avec `existingRequestId` : ouvre la piste MSDP sur une fiche existante (409 si un suivi existe déjà). Sinon : crée une fiche sans piste Intégration (nouveau converti déjà connu : appel au salut, pas de première venue, accord daté), son parcours et son suivi MSDP, dans une transaction. Une fiche au même téléphone renvoie 409 avec les fiches trouvées, sauf `confirmDuplicate: true`. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "churchId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "existingRequestId": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "churchId",
+                      "existingRequestId"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "churchId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "firstName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "phone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30
+                      },
+                      "address": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              ""
+                            ]
+                          }
+                        ]
+                      },
+                      "ageRange": {
+                        "type": "string",
+                        "enum": [
+                          "YOUTH",
+                          "YOUNG_ADULT",
+                          "ADULT",
+                          "SENIOR"
+                        ]
+                      },
+                      "consent": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "confirmDuplicate": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "churchId",
+                      "firstName",
+                      "lastName",
+                      "phone",
+                      "ageRange",
+                      "consent"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ requestId }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/integration/convertis/search": {
+      "get": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Recherche d'une fiche existante avant la saisie d'un nouveau converti",
+        "description": "**Accès** : permission `integration:manage` — ou `care:qualify`, ou équipe MSDP de l'église ; sinon 404.\n\nFiches d'accueil non archivées de l'église dont le prénom, le nom ou le téléphone contient la recherche (10 au plus), avec la présence d'un suivi MSDP — pour rattacher plutôt que créer un doublon (spec 100).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "churchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "q",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste `{ id, name, phone, newcomer, hasFollowUp }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/integration/drafts": {
+      "post": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Ouverture d'un formulaire d'accueil en cours (brouillon)",
+        "description": "**Accès** : public, sans session.\n\nFormulaire public par étapes (spec 100), enregistré à chaque étape à l'état « non envoyé ». Renvoie l'identifiant du brouillon et un secret que seul le navigateur détient (empreinte SHA-256 en base). Rattaché à l'événement du jour dont un compte rendu est attendu, s'il y en a un. Limité à 10 appels par minute et par IP.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "churchId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "churchId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id, secret }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
+    "/api/integration/drafts/{id}": {
+      "patch": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Enregistrement d'une étape du formulaire d'accueil",
+        "description": "**Accès** : public, sans session.\n\nLe secret du brouillon est passé dans l'en-tête `X-Draft-Secret`. L'étape ne revient jamais en arrière ; les réponses ne contiennent jamais l'appel au salut (refusé par le schéma). Brouillon inconnu, secret faux ou formulaire déjà envoyé : 404. Limité à 60 appels par minute et par IP.",
+        "security": [],
+        "x-access": "public",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "answers": {
+                    "type": "object",
+                    "properties": {
+                      "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "ageRange": {
+                        "type": "string",
+                        "enum": [
+                          "YOUTH",
+                          "YOUNG_ADULT",
+                          "ADULT",
+                          "SENIOR"
+                        ]
+                      },
+                      "contactConsent": {
+                        "type": "string",
+                        "enum": [
+                          "NOW",
+                          "LATER"
+                        ]
+                      },
+                      "phone": {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "address": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "firstVisit": {
+                        "type": "boolean"
+                      },
+                      "intention": {
+                        "type": "string",
+                        "enum": [
+                          "DISCOVER",
+                          "ACCOMPANY",
+                          "JOIN_FAMILY",
+                          "OTHER"
+                        ]
+                      },
+                      "intentionOther": {
+                        "type": "string",
+                        "maxLength": 300
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "step",
+                  "answers"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          }
+        }
+      }
+    },
     "/api/integration/families": {
       "get": {
         "tags": [
@@ -27707,14 +28114,6 @@
                     "nullable": true,
                     "format": "date-time"
                   },
-                  "followsPcnc": {
-                    "type": "boolean"
-                  },
-                  "pcncStartedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
                   "isStar": {
                     "type": "boolean"
                   },
@@ -27791,6 +28190,76 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/integration/parcours/{id}/training": {
+      "patch": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Formations et assiduité d'un parcours",
+        "description": "**Accès** : permission `integration:manage` — dans l'église du parcours ; ou pôle formation, équipe MSDP, référent MSDP en charge de la personne.\n\nCoche ou décoche PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT et la case « Assidu » (observation, sans pointage). Cocher date à maintenant ; décocher efface la date. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pcnc001": {
+                    "type": "boolean"
+                  },
+                  "pcnc101": {
+                    "type": "boolean"
+                  },
+                  "pcnc201": {
+                    "type": "boolean"
+                  },
+                  "rtt": {
+                    "type": "boolean"
+                  },
+                  "assiduous": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Formations et assiduité du parcours",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
           },
           "401": {
             "description": "Session absente"
@@ -27878,7 +28347,7 @@
           "integration"
         ],
         "summary": "Dépôt d'une demande d'intégration",
-        "description": "**Accès** : public, sans session.\n\nFormulaire public « rejoindre », limité à 5 appels par minute et par IP et protégé par Turnstile (400 si la vérification échoue). Le consentement au traitement des données (`dataConsent: true`) est obligatoire et sa date est conservée. Si l'église a activé le choix de l'intention, `intention` est enregistrée ; pour `DISCOVER` et `ACCOMPANY`, l'adresse est ignorée (aucun géocodage, aucune famille suggérée) et la confirmation est neutre ; sinon `intention` est ignorée. Géocode l'adresse pour suggérer une famille, crée un dossier de parcours (sans bloquer en cas de doublon) et émet l'événement `request.submitted` dans la même transaction (le module `care` y crée un rendez-vous pastoral ou un suivi de nouveau converti, spec 052). Prévient l'équipe Intégration et envoie un email de confirmation au demandeur s'il a donné une adresse.",
+        "description": "**Accès** : public, sans session.\n\nFormulaire public « rejoindre », limité à 5 appels par minute et par IP et protégé par Turnstile (400 si la vérification échoue). Le consentement au traitement des données (`dataConsent: true`) est obligatoire et sa date est conservée. Si l'église a activé le choix de l'intention, `intention` est enregistrée ; pour `DISCOVER` et `ACCOMPANY`, l'adresse est ignorée (aucun géocodage, aucune famille suggérée) et la confirmation est neutre ; sinon `intention` est ignorée. Spec 100 : `firstVisit: false` avec l'appel au salut n'ouvre que la piste MSDP (dossier sans piste Intégration) ; le dossier est rattaché à l'événement du jour dont un compte rendu est attendu ; le brouillon `draftId`/`draftSecret` est clos dans la même transaction. Géocode l'adresse pour suggérer une famille, crée un dossier de parcours (sans bloquer en cas de doublon) et émet l'événement `request.submitted` dans la même transaction (le module `care` y crée un rendez-vous pastoral ou un suivi de nouveau converti, spec 052). Prévient l'équipe Intégration et envoie un email de confirmation au demandeur s'il a donné une adresse.",
         "security": [],
         "x-access": "public",
         "requestBody": {
@@ -27989,8 +28458,34 @@
                     "enum": [
                       "DISCOVER",
                       "ACCOMPANY",
-                      "JOIN_FAMILY"
+                      "JOIN_FAMILY",
+                      "OTHER"
                     ]
+                  },
+                  "intentionOther": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          ""
+                        ]
+                      }
+                    ]
+                  },
+                  "firstVisit": {
+                    "type": "boolean"
+                  },
+                  "draftId": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "draftSecret": {
+                    "type": "string",
+                    "maxLength": 100
                   },
                   "memberId": {
                     "type": "string"
@@ -28147,7 +28642,39 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "explain"
+                        ]
+                      },
+                      "done": {
+                        "type": "boolean",
+                        "default": true
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "whatsapp"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "openTrack"
                         ]
                       }
                     },
@@ -28721,6 +29248,126 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/integration/welcome": {
+      "get": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Accueil du dimanche",
+        "description": "**Accès** : permission `integration:manage` — ou équipe Intégration ou MSDP de l'église (fonction de département) ; sinon 404.\n\nÉvénements du jour (heure de Paris) dont un compte rendu est attendu, comptage de la section Intégration du compte rendu de l'événement choisi (par défaut le seul, ou le dernier commencé), et formulaires du jour : dossiers envoyés et formulaires non envoyés, anonymes (étape d'arrêt seulement). Spec 100.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "churchId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "eventId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ events, eventId, counts, canCount, forms }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/integration/welcome/count": {
+      "put": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Comptage de l'accueil du dimanche",
+        "description": "**Accès** : permission `integration:manage` — ou équipe Intégration de l'église de l'événement ; sinon 404.\n\nÉcrit une rubrique de la section Intégration du compte rendu de l'événement (créé au besoin) : nouveaux arrivants hommes, femmes, de passage, nouveaux convertis, renouvellement de vœux. Même donnée que le compte rendu ; écriture clé par clé sous verrou (deux téléphones ne s'écrasent pas). 400 si aucun compte rendu n'est attendu pour l'événement. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eventId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "hommes",
+                      "femmes",
+                      "passage",
+                      "convertis",
+                      "voeux"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "eventId",
+                  "key",
+                  "value"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Comptage à jour de la section Intégration",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
           },
           "401": {
             "description": "Session absente"
@@ -44649,18 +45296,6 @@
                     "nullable": true,
                     "maxLength": 60
                   },
-                  "required": {
-                    "type": "boolean"
-                  },
-                  "dependsOn": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 40
-                    },
-                    "maxItems": 30
-                  },
                   "variants": {
                     "type": "array",
                     "items": {
@@ -44812,18 +45447,6 @@
                     "type": "string",
                     "nullable": true,
                     "maxLength": 60
-                  },
-                  "required": {
-                    "type": "boolean"
-                  },
-                  "dependsOn": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 40
-                    },
-                    "maxItems": 30
                   }
                 },
                 "additionalProperties": false

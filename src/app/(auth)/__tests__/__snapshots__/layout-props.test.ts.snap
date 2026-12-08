@@ -13,7 +13,7 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
     },
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -164,16 +164,28 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
   "homeHref": "/accueil",
   "integrationLinks": [
     {
+      "href": "/personnes/integration/accueil",
+      "label": "Accueil du dimanche",
+    },
+    {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+    {
+      "href": "/personnes/integration/supervision",
+      "label": "Supervision",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -189,7 +201,7 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
     },
     {
       "href": "/personnes/portail-accueil",
-      "label": "Portail d'accueil",
+      "label": "Portail des nouveaux",
     },
   ],
   "isPastoral": false,
@@ -249,7 +261,7 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
     },
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -400,16 +412,28 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
   "homeHref": "/accueil",
   "integrationLinks": [
     {
+      "href": "/personnes/integration/accueil",
+      "label": "Accueil du dimanche",
+    },
+    {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+    {
+      "href": "/personnes/integration/supervision",
+      "label": "Supervision",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -425,7 +449,7 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
     },
     {
       "href": "/personnes/portail-accueil",
-      "label": "Portail d'accueil",
+      "label": "Portail des nouveaux",
     },
   ],
   "isPastoral": false,
@@ -485,7 +509,7 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
     },
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -632,16 +656,28 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
   "homeHref": "/accueil",
   "integrationLinks": [
     {
+      "href": "/personnes/integration/accueil",
+      "label": "Accueil du dimanche",
+    },
+    {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+    {
+      "href": "/personnes/integration/supervision",
+      "label": "Supervision",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -657,7 +693,7 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
     },
     {
       "href": "/personnes/portail-accueil",
-      "label": "Portail d'accueil",
+      "label": "Portail des nouveaux",
     },
   ],
   "isPastoral": false,
@@ -1132,15 +1168,15 @@ exports[`AuthLayout — props de navigation > Resp. département Production Méd
   "integrationLinks": [
     {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -1191,7 +1227,7 @@ exports[`AuthLayout — props de navigation > Référent soins pastoraux 1`] = `
   "agendaLinks": [
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -1239,7 +1275,12 @@ exports[`AuthLayout — props de navigation > Référent soins pastoraux 1`] = `
   "hasTreasury": false,
   "headerColor": "#123456",
   "homeHref": "/accueil",
-  "integrationLinks": [],
+  "integrationLinks": [
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+  ],
   "isPastoral": false,
   "mediaLinks": [
     {
@@ -1405,7 +1446,7 @@ exports[`AuthLayout — props de navigation > STAR lié, berger de famille 1`] =
   "integrationLinks": [
     {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Mes nouveaux arrivants",
     },
   ],
   "isPastoral": false,
@@ -1453,7 +1494,7 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
     },
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -1552,16 +1593,28 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
   "homeHref": "/accueil",
   "integrationLinks": [
     {
+      "href": "/personnes/integration/accueil",
+      "label": "Accueil du dimanche",
+    },
+    {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+    {
+      "href": "/personnes/integration/supervision",
+      "label": "Supervision",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -1577,7 +1630,7 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
     },
     {
       "href": "/personnes/portail-accueil",
-      "label": "Portail d'accueil",
+      "label": "Portail des nouveaux",
     },
   ],
   "isPastoral": false,
@@ -1632,7 +1685,7 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
     },
     {
       "href": "/pastoral/suivi",
-      "label": "Suivi pastoral",
+      "label": "Soins pastoraux",
     },
   ],
   "assistant": {
@@ -1807,16 +1860,28 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
   "homeHref": "/accueil",
   "integrationLinks": [
     {
+      "href": "/personnes/integration/accueil",
+      "label": "Accueil du dimanche",
+    },
+    {
       "href": "/personnes/integration/dossiers",
-      "label": "Dossiers d'intégration",
+      "label": "Nouveaux arrivants",
+    },
+    {
+      "href": "/personnes/integration/convertis",
+      "label": "Nouveaux convertis",
+    },
+    {
+      "href": "/personnes/integration/supervision",
+      "label": "Supervision",
+    },
+    {
+      "href": "/personnes/integration/parcours",
+      "label": "Parcours",
     },
     {
       "href": "/personnes/integration/bergers",
       "label": "Bergers de famille",
-    },
-    {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours d'intégration",
     },
     {
       "href": "/personnes/integration/stats",
@@ -1832,7 +1897,7 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
     },
     {
       "href": "/personnes/portail-accueil",
-      "label": "Portail d'accueil",
+      "label": "Portail des nouveaux",
     },
   ],
   "isPastoral": false,

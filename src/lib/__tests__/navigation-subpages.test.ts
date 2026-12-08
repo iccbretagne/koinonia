@@ -40,7 +40,10 @@ const everything: NavigationInput = {
     { href: "/pastoral/suivi", label: "Suivi pastoral" },
   ],
   integrationLinks: [
+    { href: "/personnes/integration/accueil", label: "Accueil du dimanche" },
     { href: "/personnes/integration/dossiers", label: "Intégration" },
+    { href: "/personnes/integration/convertis", label: "Nouveaux convertis" },
+    { href: "/personnes/integration/supervision", label: "Supervision" },
     { href: "/personnes/integration/bergers", label: "Bergers de famille" },
     { href: "/personnes/integration/parcours", label: "Parcours d'intégration" },
     { href: "/personnes/integration/stats", label: "Statistiques intégration" },
