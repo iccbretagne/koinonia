@@ -176,8 +176,9 @@ entrées. Chacun n'y voit que ce que ses droits lui ouvrent :
 | **Parcours** | « Parcours d'intégration » | équipes Intégration et MSDP, pôle formation, Secrétaire |
 | **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail d'accueil** (renommage à décider), **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
 
-- Dans l'espace **Pastoral**, « Suivi pastoral » devient **« Rendez-vous pastoraux »** et ne
-  contient plus que les demandes de rendez-vous ; ses statistiques et réglages restent les siens.
+- Dans l'espace **Pastoral**, « Suivi pastoral » devient **« Soins pastoraux »** et ne contient
+  plus que les demandes de rendez-vous de soins pastoraux ; ses statistiques et réglages restent
+  les siens.
 - Disparaissent comme entrées : « Dossiers d'intégration » et la partie nouveaux convertis du suivi
   pastoral ; leurs anciennes adresses mènent aux nouvelles (fiche de la personne).
 - Sur téléphone, l'Accueil propose un raccourci vers la page de l'équipe : « Accueil du dimanche »
