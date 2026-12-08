@@ -341,7 +341,7 @@ export const SCREEN_META: Record<ScreenKey, ScreenMeta> = {
   "integration.stats": m("people", null, "Statistiques intégration"),
   "integration.supervision": m("people", null, "Supervision"),
   "integration.welcome": m("people", null, "Accueil du dimanche"),
-  portail: m("people", null, "Portail d'accueil"),
+  portail: m("people", null, "Portail des nouveaux"),
   jobs: m("resources", null, "Offres"),
   "jobs.offer": m("resources", "jobs", "Offre"),
   "jobs.editOffer": m("resources", "jobs.offer", "Modification"),

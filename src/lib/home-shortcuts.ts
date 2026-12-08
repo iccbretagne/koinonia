@@ -155,7 +155,7 @@ const SCREENS: Record<Exclude<ScreenShortcutKey, "departmentPlanning" | "audioPr
   care: { paths: [paths.care()], description: "Rendez-vous et suivis", icon: HeartHandshake },
   serving: { paths: [paths.candidatures()], description: "Candidatures au service", icon: UserPlus },
   media: { paths: [paths.media()], description: "Photos, visuels, réseaux sociaux", icon: Image },
-  integration: { paths: [paths.integration.requests()], description: "Accueil des nouveaux", icon: UserRound },
+  integration: { paths: [paths.integration.welcome(), paths.integration.requests()], description: "Comptage, liens et formulaires du jour", icon: UserRound },
   ticketing: { paths: [paths.billetterie()], description: "Événements, inscriptions, règlements", icon: Ticket },
   bookshop: { paths: [paths.bookshop()], description: "Caisse, catalogue, stock", icon: BookOpen },
 };

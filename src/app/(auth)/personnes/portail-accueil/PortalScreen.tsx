@@ -175,7 +175,7 @@ export default function PortalScreen({
       )}
 
       <Tabs
-        ariaLabel="Portail d'accueil"
+        ariaLabel="Portail des nouveaux"
         idBase="portal"
         value={tab}
         onChange={setTab}
@@ -250,7 +250,7 @@ export default function PortalScreen({
       {confirm && (
         <ConfirmModal
           open
-          title={confirm === "publish" ? "Publier le portail d'accueil ?" : "Retirer le portail d'accueil ?"}
+          title={confirm === "publish" ? "Publier le portail des nouveaux ?" : "Retirer le portail des nouveaux ?"}
           message={
             confirm === "publish"
               ? "Le dernier brouillon enregistré sera visible de tout le monde, sans connexion."

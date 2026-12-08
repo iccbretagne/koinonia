@@ -10,7 +10,7 @@ test("portail d'accueil : éditer, publier, consulter sans compte à 390 px", as
   test.skip(info.project.name !== "desktop");
   const page = await asRole("admin");
   await page.goto("/personnes/portail-accueil");
-  await expect(page.getByRole("heading", { level: 1, name: "Portail d'accueil" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Portail des nouveaux" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Aperçu du brouillon" })).toBeVisible();
 
   await page.getByRole("button", { name: /^(Publier|Republier)$/ }).click();
