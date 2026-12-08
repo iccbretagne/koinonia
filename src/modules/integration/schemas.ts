@@ -131,6 +131,33 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
+/**
+ * Réponses d'un formulaire en cours (spec 100), enregistrées à chaque étape. **Jamais** l'appel au
+ * salut : donnée religieuse, conservée seulement à l'envoi avec le consentement.
+ */
+export const draftAnswersSchema = z
+  .object({
+    firstName: z.string().max(100).optional(),
+    lastName: z.string().max(100).optional(),
+    ageRange: z.enum(AGE_RANGES).optional(),
+    contactConsent: z.enum(["NOW", "LATER"]).optional(),
+    phone: z.string().max(30).optional(),
+    address: z.string().max(500).optional(),
+    firstVisit: z.boolean().optional(),
+    intention: z.enum(INTENTION_VALUES).optional(),
+    intentionOther: z.string().max(300).optional(),
+  })
+  .strict();
+export type DraftAnswers = z.infer<typeof draftAnswersSchema>;
+
+/** Nombre d'étapes du formulaire public par étapes (spec 100). */
+export const FORM_STEPS = 5;
+export const FORM_STEP_LABELS = ["Identité", "Recontact", "Coordonnées", "Situation", "Récapitulatif"] as const;
+
+/** Rubriques de la section Intégration du compte rendu (même liste que `REPORT_STAT_FIELDS.integration`). */
+export const WELCOME_COUNT_KEYS = ["hommes", "femmes", "passage", "convertis", "voeux"] as const;
+export type WelcomeCountKey = (typeof WELCOME_COUNT_KEYS)[number];
+
 /** Guide du conseiller (spec 094) : document, lecture, recherche, structure de départ. */
 export * from "./guide-schemas";
 

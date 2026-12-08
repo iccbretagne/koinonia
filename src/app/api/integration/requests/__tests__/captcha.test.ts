@@ -40,6 +40,10 @@ vi.mock("@/modules/integration", async () => {
     notifyIntegrationTeamNewRequest: (...args: unknown[]) => mockNotifyTeam(...args),
     getIntegrationSettings: async () => ({ intentionChoiceEnabled: false }),
     isFamilylessIntention: (i: unknown) => i === "DISCOVER" || i === "ACCOMPANY",
+    openTracks: () => ({ integration: true, msdp: false }),
+    welcomeEvents: async () => [],
+    pickWelcomeEvent: () => null,
+    submitDraft: vi.fn(),
   };
 });
 

@@ -153,6 +153,12 @@ function authorizeCron(request: Request) {
   }
 }
 
+// ─── Task: integration drafts (spec 100) ─────────────────────────────────────
+async function runIntegrationDraftsPurge() {
+  const { purgeDrafts } = await import("@/modules/integration");
+  return { anonymized: await purgeDrafts() };
+}
+
 // ─── Task: integration inactivity ────────────────────────────────────────────
 // Délégué au service du module integration.
 
@@ -476,6 +482,8 @@ function cronTasks(appUrl: string): CronTask[] {
     { key: "campaigns", module: "campaigns", schedule: { kind: "daily", hour: 7 }, run: runCampaignTasks },
     // Librairie (spec 097, lots 5-6) : réservations closes depuis 365 jours anonymisées, paniers du téléphone de plus de 7 jours supprimés.
     { key: "bookshop-reservations", module: "bookshop", schedule: { kind: "daily", hour: 3 }, run: () => runBookshopMaintenance() },
+    // Formulaire d'accueil (spec 100) : réponses des formulaires jamais envoyés effacées après 7 jours.
+    { key: "integration-drafts", module: "integration", schedule: { kind: "daily", hour: 3 }, run: runIntegrationDraftsPurge },
   ];
   return tasks.filter((t) => !t.module || registry.has(t.module));
 }

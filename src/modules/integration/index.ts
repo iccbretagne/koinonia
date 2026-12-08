@@ -86,4 +86,23 @@ export {
   uploadGuideAsset,
 } from "./services/guide-assets";
 
+// Accueil et suivi à deux pistes (spec 100)
+export {
+  parisDayBounds,
+  welcomeEvents,
+  pickWelcomeEvent,
+  integrationCounts,
+  setIntegrationCount,
+  todayForms,
+} from "./services/welcome";
+export type { WelcomeEvent, TodayFormRow } from "./services/welcome";
+export { DRAFT_RETENTION_DAYS, createDraft, updateDraft, submitDraft, purgeDrafts, draftFunnel } from "./services/drafts";
+export {
+  draftAnswersSchema,
+  FORM_STEPS,
+  FORM_STEP_LABELS,
+  WELCOME_COUNT_KEYS,
+} from "./schemas";
+export type { DraftAnswers, WelcomeCountKey } from "./schemas";
+
 export { integrationModule } from "./manifest";
