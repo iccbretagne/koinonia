@@ -5,7 +5,14 @@ import type {
   TicketingOptionType,
 } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
-import { isMinor, type OptionSelection, type TicketingQuestion } from "../schemas";
+import {
+  applicableOptionIds,
+  isMinor,
+  missingChoiceMessage,
+  missingRequired,
+  type OptionSelection,
+  type TicketingQuestion,
+} from "../schemas";
 
 /**
  * Règles pures de la billetterie (spec 074) : mineurs, options choisies, états de paiement,
@@ -23,6 +30,10 @@ export interface RuleOption {
   refundable: boolean;
   refundDeadline: Date | null;
   choiceGroup?: string | null;
+  /** Spec 098 : choix obligatoire quand l'option est proposée. */
+  required?: boolean;
+  /** Spec 098 : proposée seulement si l'une de ces options est choisie par le même porteur. */
+  dependsOn?: string[];
   variants: { id: string; label: string; stock: number | null; closed: boolean }[];
 }
 
@@ -69,13 +80,45 @@ export function checkAnswers(questions: TicketingQuestion[], answers: Record<str
   return clean;
 }
 
-/** Contrôle d'un choix d'options pour un porteur (participant ou réservation). */
+/** Nom du porteur dans les messages : la personne, sinon son rang, sinon la réservation. */
+export const holderName = (holder: number | null, who?: string) => who ?? (holder === null ? "Pour la réservation" : `Pour le participant ${holder + 1}`);
+
+/**
+ * Contrôle d'un choix d'options pour un porteur (participant ou réservation) : chaque option
+ * envoyée, puis les conditions et obligations (spec 098) sur l'ensemble du porteur.
+ */
 export function planSelections(
   holder: number | null,
   selections: OptionSelection[],
-  options: Map<string, RuleOption>
+  options: Map<string, RuleOption>,
+  who?: string
 ): PlannedItem[] {
   const scope: TicketingOptionScope = holder === null ? "BOOKING" : "PARTICIPANT";
+  const planned = planEach(holder, scope, selections, options);
+  checkDependencies(holderName(holder, who), scope, planned.map((p) => p.optionId), options);
+  return planned;
+}
+
+/** Conditions et obligations d'un porteur, sur les options de sa portée. */
+function checkDependencies(who: string, scope: TicketingOptionScope, chosen: string[], options: Map<string, RuleOption>) {
+  const own = [...options.values()].filter((o) => o.scope === scope);
+  const applicable = applicableOptionIds(own, chosen);
+  const stray = chosen.find((id) => !applicable.has(id));
+  if (stray) {
+    const option = options.get(stray)!;
+    const parents = (option.dependsOn ?? []).map((d) => options.get(d)?.label).filter(Boolean);
+    throw new ApiError(400, `${who} : « ${option.label} » n'est proposé qu'avec ${parents.map((l) => `« ${l} »`).join(" ou ")}.`);
+  }
+  const [missing] = missingRequired(own, chosen);
+  if (missing) throw new ApiError(400, missingChoiceMessage(who, missing));
+}
+
+function planEach(
+  holder: number | null,
+  scope: TicketingOptionScope,
+  selections: OptionSelection[],
+  options: Map<string, RuleOption>
+): PlannedItem[] {
   const seen = new Set<string>();
   const groups = new Map<string, string>();
   return selections.map((s) => {

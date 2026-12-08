@@ -3718,6 +3718,10 @@ model TicketingOption {
   position       Int                  @default(0)
   /// Groupe au choix unique : une seule option du groupe par participant ou par réservation.
   choiceGroup    String?              @db.VarChar(60)
+  /// Choix obligatoire (pour un groupe au choix unique : le groupe entier) quand l'option est proposée.
+  required       Boolean              @default(false)
+  /// Proposée seulement si l'une de ces options (identifiants, même porteur) est choisie ; `null` : toujours.
+  dependsOn      Json?
 
   event    TicketingEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
   variants TicketingVariant[]

@@ -3,7 +3,14 @@
 import { useId, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Button, Checkbox, RadioGroup, Select } from "@/components/ui";
-import { formatEuros, type PublicOption } from "@/modules/ticketing/schemas";
+import {
+  applicableOptionIds,
+  formatEuros,
+  missingChoiceMessage,
+  missingRequired,
+  pruneSelected,
+  type PublicOption,
+} from "@/modules/ticketing/schemas";
 
 export type Choice = { variantId?: string; quantity: number };
 export type Choices = Record<string, Choice | undefined>;
@@ -12,6 +19,22 @@ export function optionAmount(option: PublicOption, choice: Choice | undefined): 
   if (!choice) return 0;
   return option.price * (option.type === "QUANTITY" ? choice.quantity : 1);
 }
+
+const chosenIds = (choices: Choices) => Object.keys(choices).filter((id) => choices[id]);
+
+/** Choix nettoyés des options qui ne sont plus proposées (spec 098), en cascade. */
+export function pruneChoices(options: PublicOption[], choices: Choices): Choices {
+  const kept = pruneSelected(options, chosenIds(choices));
+  return Object.fromEntries(Object.entries(choices).filter(([id, c]) => c && kept.has(id)));
+}
+
+/** Premier choix obligatoire manquant d'un porteur, en message prêt à afficher, ou `null`. */
+export function missingChoice(options: PublicOption[], choices: Choices, who: string): string | null {
+  const [missing] = missingRequired(options, chosenIds(choices));
+  return missing ? missingChoiceMessage(who, missing) : null;
+}
+
+const mandatory = " (obligatoire)";
 
 export function toSelections(options: PublicOption[], choices: Choices) {
   return options
@@ -34,13 +57,17 @@ export default function OptionField({
 }) {
   const price = option.price > 0 ? ` (${formatEuros(option.price)})` : "";
   const soldOut = option.remaining === 0 && !choice;
+  const req = option.required ? mandatory : "";
   if (option.type === "CHOICE") {
+    // Obligatoire : jamais « Aucun », ni plat présélectionné ; « Choisir… » tant que rien n'est choisi.
+    const placeholder = soldOut ? "Épuisé" : option.required ? (choice ? undefined : "Choisir…") : "Aucun";
     return (
       <Select
-        label={label ?? `${option.label}${price}`}
+        label={`${label ?? `${option.label}${price}`}${req}`}
         value={choice?.variantId ?? ""}
         disabled={soldOut}
-        placeholder={soldOut ? "Épuisé" : "Aucun"}
+        required={option.required}
+        placeholder={placeholder}
         hint={option.description ?? undefined}
         options={option.variants.map((v) => ({
           value: v.id,
@@ -56,7 +83,7 @@ export default function OptionField({
     return (
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[15px] font-medium text-ink">{option.label}{price}</p>
+          <p className="text-[15px] font-medium text-ink">{option.label}{price}{req}</p>
           {option.description && <p className="text-[13px] text-ink-muted">{option.description}</p>}
         </div>
         <div className="flex items-center gap-2">
@@ -77,6 +104,7 @@ export default function OptionField({
       <span className="text-[15px] text-ink">
         {option.label}
         {price}
+        {req}
         {soldOut && " — épuisé"}
       </span>
     </label>
@@ -137,19 +165,21 @@ function ChoiceGroup({
     onChange(next);
   }
   const detail = options.find((o) => o.id === current && o.type !== "CHECKBOX");
+  // Groupe obligatoire (spec 098) : une seule question, sans « Aucun ».
+  const required = options.some((o) => o.required);
   return (
     <div className="space-y-2">
       <RadioGroup
         legend={
           <>
-            {name} <span className="font-normal text-ink-muted">(un seul choix)</span>
+            {name} <span className="font-normal text-ink-muted">({required ? "un seul choix, obligatoire" : "un seul choix"})</span>
           </>
         }
         name={radio}
-        value={current ?? NONE}
+        value={current ?? (required ? "" : NONE)}
         onChange={(v) => pick(v === NONE ? null : v)}
         options={[
-          { value: NONE, label: "Aucun" },
+          ...(required ? [] : [{ value: NONE, label: "Aucun" }]),
           ...options.map((o) => {
             const soldOut = o.remaining === 0 && !choices[o.id];
             return {
@@ -185,13 +215,17 @@ export function OptionList({
   readonly choices: Choices;
   readonly onChange: (next: Choices) => void;
 }) {
+  // Seules les options proposées s'affichent ; un choix devenu sans objet est retiré (spec 098).
+  const applicable = applicableOptionIds(options, chosenIds(choices));
+  const shown = options.filter((o) => applicable.has(o.id));
+  const change = (next: Choices) => onChange(pruneChoices(options, next));
   return (
     <>
-      {entries(options).map((e) =>
+      {entries(shown).map((e) =>
         e.kind === "single" ? (
-          <OptionField key={e.option.id} option={e.option} choice={choices[e.option.id]} onChange={(c) => onChange({ ...choices, [e.option.id]: c })} />
+          <OptionField key={e.option.id} option={e.option} choice={choices[e.option.id]} onChange={(c) => change({ ...choices, [e.option.id]: c })} />
         ) : (
-          <ChoiceGroup key={`group-${e.name}`} name={e.name} options={e.options} choices={choices} onChange={onChange} />
+          <ChoiceGroup key={`group-${e.name}`} name={e.name} options={e.options} choices={choices} onChange={change} />
         )
       )}
     </>

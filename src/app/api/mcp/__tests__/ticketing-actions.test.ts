@@ -389,6 +389,54 @@ describe("lot B : événement, état, options, plats", () => {
   });
 });
 
+describe("choix obligatoires et conditions (spec 098, T24)", () => {
+  const ADULT = { ...MENU, id: "o1", label: "Repas adulte", choiceGroup: "Repas", required: false, dependsOn: [] };
+  const DESSERT = { ...MENU, id: "o2", label: "Dessert", choiceGroup: null, required: false, dependsOn: [] };
+
+  it("lecture : obligation et condition restituées", async () => {
+    detail.options = [ADULT, { ...DESSERT, required: true, dependsOn: ["o1"] }];
+    const out = await t.TICKETING_READS.find((a) => a.name === "ticketing_event")!.run({ event: "tk-1" } as never, ctx);
+    expect(JSON.stringify(out.structured)).toContain('"required":true');
+    expect(JSON.stringify(out.structured)).toContain('"dependsOn":["o1"]');
+  });
+
+  it("modification : aperçu en libellés, puis service appelé avec les identifiants", async () => {
+    detail.options = [ADULT, DESSERT];
+    const { p, c } = await full("edit_ticketing_option", { event: "tk-1", op: "update", optionId: "o2", option: { required: true, dependsOn: ["o1"] } });
+    expect(p.text).toMatch(/obligatoire/i);
+    expect(p.text).toContain("Repas adulte");
+    expect(p.text).not.toContain("o1");
+    expect(svc.updateOption).toHaveBeenCalledWith("tk-1", "o2", "user-1", expect.objectContaining({ required: true, dependsOn: ["o1"] }));
+    expect(c.structured.done).toBe(true);
+  });
+
+  it("obligation d'une option groupée : l'aperçu prévient qu'elle vaut pour tout le groupe", async () => {
+    detail.options = [ADULT, DESSERT];
+    const { p } = await full("edit_ticketing_option", { event: "tk-1", op: "update", optionId: "o1", option: { required: true } });
+    expect(p.text).toContain("tout le groupe");
+  });
+
+  it("création : obligation et condition dans l'aperçu et transmises", async () => {
+    detail.options = [ADULT];
+    const { p } = await full("edit_ticketing_option", {
+      event: "tk-1",
+      op: "create",
+      option: { label: "Dessert", type: "CHOICE", scope: "PARTICIPANT", price: 0, required: true, dependsOn: ["o1"] },
+      variants: ["Tiramisu"],
+    });
+    expect(p.text).toMatch(/obligatoire/i);
+    expect(p.text).toContain("Repas adulte");
+    expect(svc.createOption).toHaveBeenCalledWith("tk-1", "user-1", expect.objectContaining({ required: true, dependsOn: ["o1"] }));
+  });
+
+  it("condition inconnue : refus du service propagé, rien n'est fait", async () => {
+    detail.options = [ADULT, DESSERT];
+    svc.updateOption.mockRejectedValueOnce(new ApiError(400, "« Dessert » dépend d'une option inconnue."));
+    const { c } = await full("edit_ticketing_option", { event: "tk-1", op: "update", optionId: "o2", option: { dependsOn: ["zz"] } });
+    expect(c.structured.done).toBe(false);
+  });
+});
+
 describe("lot C : équipe", () => {
   it("rôles : liste finale montrée, changement concurrent ⇒ CHANGED", async () => {
     const p = await A("set_ticketing_roles_preview").run({ event: "tk-1", userId: "u1", role: "RECEPTION", grant: true } as never, ctx);

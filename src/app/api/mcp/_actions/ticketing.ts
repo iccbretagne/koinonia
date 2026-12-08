@@ -283,6 +283,8 @@ async function readEvent(input: z.infer<typeof eventInput>, ctx: ActionContext):
         price: o.price,
         active: o.active,
         choiceGroup: o.choiceGroup,
+        required: o.required,
+        dependsOn: o.dependsOn,
         used: o.used,
         variants: o.variants.map((v) => ({ id: v.id, label: v.label, closed: v.closed, stock: v.stock, used: v.used })),
       })),
@@ -786,6 +788,8 @@ const OPTION_LABELS: Record<string, string> = {
   refundDeadline: "Date limite de remboursement",
   active: "Active",
   choiceGroup: "Groupe au choix unique",
+  required: "Choix obligatoire",
+  dependsOn: "Proposée seulement si l'une de ces options est choisie",
 };
 
 const optionFields = z
@@ -802,9 +806,22 @@ const optionFields = z
     refundDeadline: localField("Date limite de remboursement").nullable(),
     active: z.boolean(),
     choiceGroup: z.string().max(60).nullable(),
+    required: z
+      .boolean()
+      .describe("Choix obligatoire quand l'option est proposée (« Aucun » n'est plus proposé) ; pour une option groupée, s'applique à tout le groupe"),
+    dependsOn: z
+      .array(z.string().trim().min(1).max(40))
+      .max(30)
+      .describe("Identifiants d'options (voir ticketing_event) : l'option n'est proposée que si l'une d'elles est choisie par la même personne ; [] : toujours proposée"),
   })
   .partial()
   .strict();
+
+/** Conditions lisibles : libellés des options au lieu de leurs identifiants. */
+const conditionText = (options: readonly { id: string; label: string }[], ids: unknown) => {
+  const list = Array.isArray(ids) ? ids.map((id) => `« ${options.find((o) => o.id === id)?.label ?? id} »`) : [];
+  return list.length ? list.join(" ou ") : "toujours proposée";
+};
 
 const optionAction = eventAction({
   action: "edit_ticketing_option",
@@ -828,6 +845,8 @@ const optionAction = eventAction({
         lines: [
           `Créer l'option « ${data.label} » sur « ${e.title} » : ${data.type}, ${data.scope}, ${euros(data.price)}${data.stock != null ? `, stock ${data.stock}` : ""}`,
           ...(data.variants?.length ? [`Plats : ${data.variants.map((v) => v.label).join(", ")}`] : []),
+          ...(data.required ? [`Choix obligatoire${data.choiceGroup ? ` (tout le groupe « ${data.choiceGroup} »)` : ""}`] : []),
+          ...(data.dependsOn?.length ? [`Proposée seulement si : ${conditionText(e.options, data.dependsOn)}`] : []),
         ],
         payload: { eventId: e.id, op: "create" as const, data: jsonify(data) as Record<string, unknown> },
       };
@@ -842,8 +861,14 @@ const optionAction = eventAction({
     }
     const data = defined(optionUpdateSchema.parse(raw)) as Record<string, unknown>;
     if (Object.keys(data).length === 0) return "Aucun changement demandé.";
+    const shown = (o: Record<string, unknown>) => ("dependsOn" in o ? { ...o, dependsOn: conditionText(e.options, o.dependsOn) } : o);
+    const group = (data.choiceGroup as string | null | undefined) ?? (data.choiceGroup === null ? null : option.choiceGroup);
     return {
-      lines: [`Option « ${option.label} » — modifications :`, ...diff(OPTION_LABELS, option as unknown as Record<string, unknown>, data)],
+      lines: [
+        `Option « ${option.label} » — modifications :`,
+        ...diff(OPTION_LABELS, shown(option as unknown as Record<string, unknown>), shown(data)),
+        ...("required" in data && group ? [`Le choix obligatoire s'applique à tout le groupe « ${group} ».`] : []),
+      ],
       payload: { eventId: e.id, op: "update" as const, optionId: option.id, data: jsonify(data) },
     };
   },

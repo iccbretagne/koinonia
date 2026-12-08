@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/errors";
 import { readPaymentMethods, type EventExport, type PaymentMethodsConfig } from "../schemas";
 import { assetIdsOf, siteDocumentSchema, remapAssetIds } from "@/lib/site-engine/site-schemas";
-import { createEvent, getEventDetail, updateEvent, createOption } from "./events";
+import { createEvent, getEventDetail, updateEvent, createOption, updateOption } from "./events";
 import { addVariant } from "./menu";
 import { createPost } from "./team";
 import { confirmAsset, copyAssets, decodeBase64Image, discardSiteAssets, exportAssets, stageAsset } from "./site-assets";
@@ -67,6 +67,9 @@ async function readContent(eventId: string, mode: "duplicate" | "export"): Promi
       active: o.active,
       position: o.position,
       choiceGroup: o.choiceGroup,
+      required: o.required,
+      // Conditions vers des options de l'export seulement (clés oN).
+      dependsOn: o.dependsOn.map((d) => optionKey.get(d)).filter((k): k is string => !!k),
     })),
     variants: detail.options.flatMap((o) => o.variants.map((v) => ({ optionId: optionKey.get(o.id)!, label: v.label, description: v.description, allergens: v.allergens, stock: v.stock, position: v.position }))),
     posts: posts.map((p) => ({ name: p.name, position: p.position })),
@@ -103,8 +106,18 @@ async function createFromContent(churchId: string, userId: string, content: Cont
     });
     const created = new Map<string, string>();
     for (const o of [...content.options].sort((a, b) => a.position - b.position)) {
-      const { id, ...fields } = o;
+      const { id, dependsOn: _later, ...fields } = o;
       created.set(id, (await createOption(event.id, userId, fields)).id);
+    }
+    // Conditions (spec 098) une fois toutes les options créées : elles se référencent entre elles.
+    for (const o of content.options) {
+      if (o.dependsOn.length === 0) continue;
+      const dependsOn = o.dependsOn.map((key) => {
+        const id = created.get(key);
+        if (!id) throw new ApiError(400, `« ${o.label} » dépend d'une option absente de l'export (${key}).`);
+        return id;
+      });
+      await updateOption(event.id, created.get(o.id)!, userId, { dependsOn });
     }
     for (const v of [...content.variants].sort((a, b) => a.position - b.position)) {
       const { optionId, ...fields } = v;
@@ -128,12 +141,15 @@ async function discard(eventId: string) {
 
 export interface TransferSummary {
   options: number;
+  /** Options obligatoires ou proposées sous condition (spec 098). */
+  choiceRules: number;
   variants: number;
   posts: number;
   images: number;
   site: boolean;
 }
-const summaryOf = (c: Content, images: number, site: boolean): TransferSummary => ({ options: c.options.length, variants: c.variants.length, posts: c.posts.length, images, site });
+const choiceRulesOf = (options: readonly { required: boolean; dependsOn: readonly string[] }[]) => options.filter((o) => o.required || o.dependsOn.length > 0).length;
+const summaryOf = (c: Content, images: number, site: boolean): TransferSummary => ({ options: c.options.length, choiceRules: choiceRulesOf(c.options), variants: c.variants.length, posts: c.posts.length, images, site });
 
 // ─── Duplication ─────────────────────────────────────────────────────────────
 
@@ -249,5 +265,5 @@ export async function importEvent(churchId: string, userId: string, data: EventE
 
 /** Résumé de ce qu'un import créerait, sans rien écrire. */
 export function summarizeImport(data: EventExport): TransferSummary {
-  return { options: data.options.length, variants: data.variants.length, posts: data.posts.length, images: data.site ? data.assets.length : 0, site: !!data.site };
+  return { options: data.options.length, choiceRules: choiceRulesOf(data.options), variants: data.variants.length, posts: data.posts.length, images: data.site ? data.assets.length : 0, site: !!data.site };
 }

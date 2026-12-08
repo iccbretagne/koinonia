@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Pencil, QrCode, Share2, UserPlus, X } from "lucide-react";
 import CopyRow from "@/app/donner/_components/CopyRow";
-import { OptionList, toSelections, type Choices } from "@/components/ticketing/OptionField";
+import { OptionList, missingChoice, toSelections, type Choices } from "@/components/ticketing/OptionField";
 import QrSvg from "@/components/ticketing/QrSvg";
 import { formatDateTime } from "@/components/ticketing/format";
 import { Alert, Button, ConfirmModal, Input, Modal, Select, StatusChip, buttonClasses, useToast, type StatusTone } from "@/components/ui";
@@ -68,8 +68,13 @@ function OptionsEditor({
   const [byPerson, setByPerson] = useState<Record<string, Choices>>(Object.fromEntries(people.map((p) => [p.id, initial(p.id)])));
   const [booking, setBooking] = useState<Choices>(initial(null));
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
   const bOptions = event.options.filter((o) => o.scope === "BOOKING");
+  // Choix obligatoires (spec 098) : contrôlés avant l'envoi, avec le message du serveur.
+  const missing = () =>
+    people.map((p) => missingChoice(pOptions, byPerson[p.id] ?? {}, `Pour ${p.firstName} ${p.lastName}`)).find(Boolean) ??
+    missingChoice(bOptions, booking, "Pour la réservation");
   return (
     <div className="space-y-4">
       {people.map((p) => (
@@ -87,10 +92,14 @@ function OptionsEditor({
         </fieldset>
       )}
       <p className="text-[13px] text-ink-muted">Une option déjà payée que vous retirez suit les règles de remboursement de l&apos;événement.</p>
+      {error && <Alert tone="danger">{error}</Alert>}
       <Button
         type="button"
         disabled={saving}
         onClick={async () => {
+          const message = missing();
+          setError(message);
+          if (message) return;
           setSaving(true);
           await onSave({
             action: "updateOptions",
@@ -110,6 +119,7 @@ function AddParticipant({ event, onSave }: { readonly event: PublicEvent; readon
   const [p, setP] = useState({ firstName: "", lastName: "", ageGroup: (event.tariffs[0]?.ageGroup ?? "ADULT") as TicketingAgeGroup });
   const [choices, setChoices] = useState<Choices>({});
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
   return (
     <div className="space-y-3">
@@ -122,10 +132,14 @@ function AddParticipant({ event, onSave }: { readonly event: PublicEvent; readon
         onChange={(e) => setP({ ...p, ageGroup: e.target.value as TicketingAgeGroup })}
       />
       <OptionList options={pOptions} choices={choices} onChange={setChoices} />
+      {error && <Alert tone="danger">{error}</Alert>}
       <Button
         type="button"
         disabled={saving || !p.firstName.trim() || !p.lastName.trim()}
         onClick={async () => {
+          const message = missingChoice(pOptions, choices, `Pour ${p.firstName.trim()} ${p.lastName.trim()}`);
+          setError(message);
+          if (message) return;
           setSaving(true);
           await onSave({ action: "addParticipant", participant: { ...p, options: toSelections(pOptions, choices) } });
           setSaving(false);

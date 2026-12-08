@@ -38,6 +38,10 @@ interface Draft {
   refundDeadline: string;
   active: boolean;
   choiceGroup: string;
+  /** Spec 098 : choix obligatoire quand l'option est proposée. */
+  required: boolean;
+  /** Spec 098 : proposée seulement si l'une de ces options est choisie. */
+  dependsOn: string[];
   variants: string;
 }
 
@@ -54,6 +58,8 @@ const emptyDraft: Draft = {
   refundDeadline: "",
   active: true,
   choiceGroup: "",
+  required: false,
+  dependsOn: [],
   variants: "",
 };
 
@@ -71,6 +77,8 @@ function draftOf(o: Option): Draft {
     refundDeadline: toLocalInput(o.refundDeadline),
     active: o.active,
     choiceGroup: o.choiceGroup ?? "",
+    required: o.required,
+    dependsOn: o.dependsOn,
     variants: "",
   };
 }
@@ -139,6 +147,17 @@ function OptionEditor({
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD((x) => ({ ...x, [key]: value }));
   const groups = [...new Set(event.options.map((o) => o.choiceGroup).filter((g): g is string => !!g))];
   const locked = !!option && option.used > 0;
+  const others = event.options.filter((o) => o.id !== option?.id);
+  const group = d.choiceGroup.trim();
+  // Conditions possibles : options du même porteur, hors de son groupe (jamais choisies ensemble).
+  const candidates = others.filter((o) => o.scope === d.scope && !(group && o.choiceGroup === group));
+  // Un groupe est une seule question : rejoindre un groupe en reprend l'obligation.
+  function setGroup(value: string) {
+    const joined = others.find((o) => o.choiceGroup && o.choiceGroup === value.trim());
+    setD((x) => ({ ...x, choiceGroup: value, ...(joined ? { required: joined.required } : {}) }));
+  }
+  const toggleCondition = (id: string, on: boolean) =>
+    set("dependsOn", on ? [...d.dependsOn, id] : d.dependsOn.filter((x) => x !== id));
 
   async function save() {
     const body = {
@@ -154,6 +173,8 @@ function OptionEditor({
       refundDeadline: d.refundable ? fromLocalInput(d.refundDeadline) : null,
       active: d.active,
       choiceGroup: d.choiceGroup.trim() || null,
+      required: d.required,
+      dependsOn: d.dependsOn.filter((id) => candidates.some((o) => o.id === id)),
     };
     const ok = option
       ? await call(`/api/ticketing/events/${event.id}/options/${option.id}`, "PATCH", body, "Option enregistrée")
@@ -211,6 +232,29 @@ function OptionEditor({
 
         <Input label="Description (facultative)" value={d.description} maxLength={500} onChange={(e) => set("description", e.target.value)} />
 
+        <fieldset className="space-y-2 rounded-control border border-line p-3">
+          <legend className="px-1 font-display text-[15px] font-semibold text-ink">Quand la proposer et l&apos;exiger</legend>
+          <Flag
+            label="Choix obligatoire"
+            hint={
+              group
+                ? `S'applique à tout le groupe « ${group} » : l'inscrit doit prendre une de ses options dès qu'elle lui est proposée (pas de « Aucun »).`
+                : "L'inscrit doit choisir dès que l'option lui est proposée : « Aucun » n'est plus proposé et aucun plat n'est choisi à sa place."
+            }
+            checked={d.required}
+            onChange={(v) => set("required", v)}
+          />
+          {candidates.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[15px] text-ink">Proposer seulement si l&apos;inscrit a choisi…</p>
+              <p className="text-[13px] text-ink-muted">Aucune case cochée : toujours proposée. Plusieurs : l&apos;une d&apos;elles suffit. Retirée d&apos;office si l&apos;inscrit retire ce choix.</p>
+              {candidates.map((o) => (
+                <Flag key={o.id} label={o.label} checked={d.dependsOn.includes(o.id)} onChange={(v) => toggleCondition(o.id, v)} />
+              ))}
+            </div>
+          )}
+        </fieldset>
+
         <details className="rounded-control border border-line p-3" open={!!(d.choiceGroup || !d.refundable || d.refundDeadline)}>
           <summary className="flex min-h-11 cursor-pointer items-center rounded-control font-display text-[15px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Réglages avancés</summary>
           <div className="mt-3 space-y-3">
@@ -220,7 +264,7 @@ function OptionEditor({
               maxLength={60}
               value={d.choiceGroup}
               hint="Même groupe (par exemple « Repas ») : l'inscrit ne prend qu'une de ces options."
-              onChange={(e) => set("choiceGroup", e.target.value)}
+              onChange={(e) => setGroup(e.target.value)}
             />
             <datalist id={`${event.id}-groups`}>
               {groups.map((g) => (
@@ -270,6 +314,12 @@ function OptionCard({ event, option, onEdit }: { readonly event: EventDetail; re
           <p className="text-[13px] text-ink-muted">{facts.join(" · ")}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {option.choiceGroup && <StatusChip tone="info">Groupe « {option.choiceGroup} »</StatusChip>}
+            {option.required && <StatusChip tone="warning">Obligatoire</StatusChip>}
+            {option.dependsOn.length > 0 && (
+              <StatusChip tone="info">
+                Si : {option.dependsOn.map((id) => event.options.find((o) => o.id === id)?.label ?? "option retirée").join(" ou ")}
+              </StatusChip>
+            )}
             {!option.active && <StatusChip>Non proposée</StatusChip>}
           </div>
         </div>
