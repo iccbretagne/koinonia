@@ -164,8 +164,8 @@ Les droits viennent des **équipes** (fonctions de département) autant que des 
 
 ### Navigation
 
-Le bloc « Intégration » de l'espace **Personnes** devient **« Accueil & suivi »**. Chacun n'y voit
-que ce que ses droits lui ouvrent :
+Le bloc **« Intégration »** de l'espace **Personnes** garde son nom et accueille les nouvelles
+entrées. Chacun n'y voit que ce que ses droits lui ouvrent :
 
 | Entrée | Remplace | Qui la voit |
 |---|---|---|
@@ -174,7 +174,7 @@ que ce que ses droits lui ouvrent :
 | **Nouveaux convertis** | la partie « nouveaux convertis » de Pastoral › Suivi pastoral | équipe MSDP (tous) ; référent hors équipe (ses suivis) ; Référent soins pastoraux |
 | **Supervision** | (nouveau) | responsables Intégration et MSDP, Admin, Secrétaire |
 | **Parcours** | « Parcours d'intégration » | équipes Intégration et MSDP, pôle formation, Secrétaire |
-| **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail d'accueil**, **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
+| **Bergers de famille**, **Statistiques**, **Guide du conseiller**, **Portail d'accueil** (renommage à décider), **Paramètres** | inchangés (Statistiques regroupe intégration, MSDP et arrêts du formulaire) | inchangé |
 
 - Dans l'espace **Pastoral**, « Suivi pastoral » devient **« Rendez-vous pastoraux »** et ne
   contient plus que les demandes de rendez-vous ; ses statistiques et réglages restent les siens.
