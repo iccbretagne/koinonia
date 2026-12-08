@@ -7,6 +7,7 @@ import {
   canDeleteIntegrationRequest,
   canEditTraining,
   getWelcomeAccess,
+  isIntegrationMember,
 } from "@/modules/integration";
 import { registry } from "@/lib/registry";
 import { prisma } from "@/lib/prisma";
@@ -74,8 +75,12 @@ export default async function IntegrationRequestDetailPage({
 
   const integration = await requireIntegrationAccess(churchId).catch(() => null);
   const userId = session.user.id!;
-  const [welcome, trainingRole, careAccess, canStart] = await Promise.all([
+  // Équipes au sens des gardes existantes (responsables et adjoints, `user_departments`) : le
+  // détail MSDP suit la règle du module care, l'intégration celle de `requireIntegrationAccess`.
+  const [welcome, integrationTeam, msdpTeam, trainingRole, careAccess, canStart] = await Promise.all([
     getWelcomeAccess(session, churchId),
+    isIntegrationMember(session, churchId),
+    care ? care.isMsdpTeamMember(session, churchId) : false,
     canEditTraining(session, churchId),
     care ? care.getCareAccess(session, churchId) : null,
     care ? care.canStartFollowUp(session, churchId) : false,
@@ -91,8 +96,8 @@ export default async function IntegrationRequestDetailPage({
         ? { scoped: true, inScope: isInIntegrationScope(integration.scope, req.assignedFamilyId) }
         : { scoped: false }
       : null,
-    isIntegrationSide: welcome.manage || welcome.integration,
-    isMsdpTeam: welcome.msdp,
+    isIntegrationSide: welcome.manage || integrationTeam,
+    isMsdpTeam: msdpTeam,
     careOverview: careAccess?.canOverview ?? false,
     careQualify: careAccess?.canQualify ?? false,
     isMsdpAssignee,

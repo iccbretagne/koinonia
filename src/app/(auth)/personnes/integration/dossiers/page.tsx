@@ -18,6 +18,8 @@ export default async function IntegrationRequestsPage() {
       where: {
         churchId,
         archivedAt: null,
+        // Nouveaux arrivants (spec 100) : piste Intégration ouverte seulement.
+        integrationTrack: true,
         ...(scope.scoped && { assignedFamilyId: { in: scope.familyIds } }),
       },
       include: {
@@ -37,18 +39,18 @@ export default async function IntegrationRequestsPage() {
     <div>
       <PageHeader
         className="mb-6"
-        title="Demandes d'intégration"
+        title={scope.scoped ? "Mes nouveaux arrivants" : "Nouveaux arrivants"}
         description={
           pending > 0
-            ? `${pending} ${pending > 1 ? "demandes reçues attendent" : "demande reçue attend"} un premier traitement.`
-            : undefined
+            ? `${pending} ${pending > 1 ? "personnes reçues attendent" : "personne reçue attend"} une famille et un berger.`
+            : "Personnes accueillies : piste Intégration, de l'accueil à l'intégration dans une famille."
         }
       />
       {church?.slug && !scope.scoped && (
         <div className="mb-6">
           <PublicFormBanner
             path={`/rejoindre/${church.slug}`}
-            label="Lien public — formulaire de rejoindre une famille"
+            label="Lien public — formulaire nouvel arrivant"
           />
         </div>
       )}
