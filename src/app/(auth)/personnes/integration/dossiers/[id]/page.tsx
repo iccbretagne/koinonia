@@ -24,10 +24,13 @@ import { ficheRights } from "./fiche-rights";
  */
 export default async function IntegrationRequestDetailPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ id: string }>;
+  readonly searchParams: Promise<{ piste?: string }>;
 }) {
   const { id } = await params;
+  const { piste } = await searchParams;
   const session = await requireAuth();
   const churchId = await getCurrentChurchId(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
@@ -98,6 +101,8 @@ export default async function IntegrationRequestDetailPage({
     canStartFollowUp: canStart,
   });
   if (!rights) return notFound();
+  // Lien d'une notification MSDP (`?piste=msdp`) : la piste MSDP s'ouvre la première.
+  if (piste === "msdp" && rights.msdp !== "none") rights.primary = "msdp";
 
   // Projection du suivi selon le niveau : notes retirées hors « detail ».
   const projectedFollowUp =

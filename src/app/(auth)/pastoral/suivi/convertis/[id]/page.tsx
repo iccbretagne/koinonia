@@ -1,6 +1,6 @@
 import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getMsdpFollowUpById, getCareAccess, getCareHistory, listRelatedItems } from "@/modules/care";
 import FollowupActions from "./FollowupActions";
 import DeleteItemButton from "@/components/DeleteItemButton";
@@ -58,6 +58,9 @@ export default async function CareFollowupDetailPage({
   const { id } = await params;
   const followUp = await getMsdpFollowUpById(id);
   if (!followUp) return notFound();
+  // Spec 100 : un suivi né d'un dossier d'accueil se gère sur la fiche de la personne (deux
+  // pistes). Les liens déjà envoyés par notification continuent donc de fonctionner.
+  if (followUp.requestId) redirect(`${paths.integration.request(followUp.requestId)}?piste=msdp`);
 
   const session = await requireAuth();
   const access = await getCareAccess(session, followUp.churchId);
