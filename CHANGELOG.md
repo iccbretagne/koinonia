@@ -4,6 +4,17 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [v1.54.1] - 2026-12-08
+
+### Corrigé
+
+- Billetterie : « Aperçu » partage désormais l'adresse du site de l'événement quand il est en ligne ; le lien d'inscription reste proposé en second. (PR #853.)
+- Suivi d'un nouveau converti : la page affiche les coordonnées de la personne et les liens vers son dossier d'accueil et son parcours, selon les droits de chacun. (PR #854.)
+
+### Sécurité
+
+- Dépendances : `unzipper` forcé en 0.12.5 (alerte GHSA-2756-j7rr-9464). (PR #854.)
+
 ## [v1.54.0] - 2026-12-07
 
 ### Ajouté
