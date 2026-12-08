@@ -3,7 +3,7 @@
 import { Fragment, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, ExternalLink, Info, Mail, Pencil, Phone, Plus, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ExternalLink, Info, Mail, MessageCircle, Pencil, Phone, Plus, X } from "lucide-react";
 import {
   Alert,
   Button,
@@ -22,6 +22,9 @@ import HistoryTimeline from "@/components/HistoryTimeline";
 import RadioGroup, { choiceChipClasses } from "@/components/ui/RadioGroup";
 import { paths } from "@/lib/paths";
 import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
+import TrainingCard from "@/components/integration/TrainingCard";
+import FollowupActions from "@/app/(auth)/pastoral/suivi/convertis/[id]/FollowupActions";
+import type { FicheRights } from "./fiche-rights";
 
 type DateLike = Date | string;
 
@@ -48,7 +51,8 @@ const STATUS_LABELS: Record<string, string> = {
 const INTENTION_LABELS: Record<string, string> = {
   DISCOVER: "Découvrir l'église",
   ACCOMPANY: "Être accompagné·e",
-  JOIN_FAMILY: "Rejoindre une Famille",
+  JOIN_FAMILY: "Rencontrer des membres près de chez moi",
+  OTHER: "Autre chose",
 };
 
 /** Demande sans famille obligatoire : miroir client de `isFamilylessIntention`. */
@@ -139,7 +143,7 @@ interface MsdpFollowUpType {
   status: string;
   assignedConseillerMsdpId: string | null;
   assignedConseillerMsdp: { id: string; name: string | null; email: string | null } | null;
-  assignedProfile: { id: string; name: string } | null;
+  assignedProfile: { id: string; name: string; userId?: string | null } | null;
   assignedAt: DateLike | null;
   contactedAt: DateLike | null;
   inFormationAt: DateLike | null;
@@ -147,6 +151,8 @@ interface MsdpFollowUpType {
   abandonedAt: DateLike | null;
   notes: string | null;
   createdAt: DateLike;
+  /** Ouvert au berger par le référent (spec 100). */
+  sharedWithBergerAt?: DateLike | null;
 }
 
 interface Request {
@@ -178,6 +184,7 @@ interface Request {
   assignedFamilyId: number | null;
   assignedFamilyName: string | null;
   assignedBerger: { id: string; name: string | null; email: string | null } | null;
+  assignedBergerId: string | null;
   member: { id: string; firstName: string; lastName: string } | null;
   pastoralCareRequested: boolean;
   salvationCall: boolean;
@@ -185,6 +192,11 @@ interface Request {
   lat: number | null;
   lng: number | null;
   personJourney: PersonJourneyData | null;
+  /** Spec 100 : piste Intégration ouverte, première venue, souhait libre, familles comprises. */
+  integrationTrack: boolean;
+  firstVisit: boolean | null;
+  intentionOther: string | null;
+  familiesExplainedAt: DateLike | null;
 }
 
 interface Family { id: number; name: string; }
@@ -207,6 +219,8 @@ interface Props {
   readonly currentUserId: string;
   /** Échéance de relance dépassée à l'ouverture de la fiche (spec 051). */
   readonly relanceDue: boolean;
+  /** Droits de la fiche à deux pistes (spec 100), calculés côté serveur. */
+  readonly rights: FicheRights;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -402,84 +416,6 @@ function MilestoneChips({
 // machine à états à jour (deux populations d'accompagnants, motifs qualifiés) — pas de
 // duplication de logique ici.
 
-interface MsdpActionsProps {
-  readonly followUp: MsdpFollowUpType | null;
-  readonly onFollowUpChange: (f: MsdpFollowUpType) => void;
-  readonly requestId: string;
-  readonly churchId: string;
-  readonly canAct: boolean;
-  readonly hideStatus?: boolean;
-}
-
-function MsdpActions({ followUp, onFollowUpChange, requestId, churchId, canAct, hideStatus = false }: MsdpActionsProps) {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (!followUp) {
-    return (
-      <div className="space-y-3">
-        <p className="text-sm text-ink-muted">Aucun suivi MSDP démarré.</p>
-        {canAct && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={async () => {
-              setLoading(true);
-              try {
-                const res = await fetch("/api/care/followups", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ integrationRequestId: requestId, churchId }),
-                });
-                const json = await res.json();
-                if (!res.ok) { setError(json.error ?? "Erreur"); return; }
-                onFollowUpChange(json);
-              } catch { setError("Erreur réseau"); }
-              finally { setLoading(false); }
-            }}
-            disabled={loading}
-          >
-            {loading ? "Création en cours…" : "Démarrer le suivi MSDP"}
-          </Button>
-        )}
-        {error && <p className="text-sm text-danger">{error}</p>}
-      </div>
-    );
-  }
-
-  const assigneeName = followUp.assignedConseillerMsdp?.name ?? followUp.assignedConseillerMsdp?.email
-    ?? followUp.assignedProfile?.name ?? null;
-
-  return (
-    <div className="space-y-3">
-      {!hideStatus && (
-        <div className="flex flex-wrap items-center gap-3">
-          <StatusChip tone={MSDP_STATUS_TONES[followUp.status] ?? "neutral"}>
-            {MSDP_STATUS_LABELS[followUp.status] ?? followUp.status}
-          </StatusChip>
-          {assigneeName && (
-            <span className="text-sm text-ink-muted">Référent : <strong>{assigneeName}</strong></span>
-          )}
-        </div>
-      )}
-      {hideStatus && assigneeName && (
-        <p className="text-xs text-ink-muted">
-          Référent : <strong className="text-ink-muted">{assigneeName}</strong>
-        </p>
-      )}
-      {followUp.notes && (
-        <p className="text-sm text-ink-muted whitespace-pre-line">{followUp.notes}</p>
-      )}
-      <Link
-        href={paths.care.followup(followUp.id)}
-        className={buttonClasses("ghost", "sm")}
-      >
-        Voir et gérer le suivi
-        <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
-      </Link>
-    </div>
-  );
-}
 
 /** Droits de l'appelant sur la demande et étape affichée dans la frise (spec 051). */
 function requestPermissions(req: Request, isScoped: boolean, currentUserId: string) {
@@ -539,7 +475,8 @@ function integrationStepsFor(req: Request, trackStatus: string): StepData[] {
   return [
     { label: "Soumise",     done: true,                                                                    current: trackStatus === "SUBMITTED",      ts: req.submittedAt },
     { label: "Assignée",    done: ["ASSIGNED","CONTACTED","WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus), current: trackStatus === "ASSIGNED",   ts: req.assignedAt },
-    { label: "Contacté·e",  done: ["CONTACTED","WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus),        current: trackStatus === "CONTACTED",      ts: req.contactedAt },
+    { label: "Contacté·e",  done: ["CONTACTED","WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus),        current: trackStatus === "CONTACTED" && !req.familiesExplainedAt, ts: req.contactedAt },
+    { label: "Familles comprises", done: Boolean(req.familiesExplainedAt) || ["WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus), current: trackStatus === "CONTACTED" && Boolean(req.familiesExplainedAt), ts: req.familiesExplainedAt },
     { label: "WhatsApp",    done: ["WHATSAPP_ADDED","INTEGRATED"].includes(trackStatus),                    current: trackStatus === "WHATSAPP_ADDED", ts: req.whatsappAddedAt },
     { label: "Intégré·e",   done: trackStatus === "INTEGRATED",                                            current: trackStatus === "INTEGRATED",     ts: req.integratedAt },
   ];
@@ -560,17 +497,19 @@ function msdpStepsFor(msdpFollowUp: MsdpFollowUpType): StepData[] {
 function RequestHeader({
   req,
   hasJourney,
+  hasFollowUp,
   canEdit,
   onEdit,
 }: {
   readonly req: Request;
   readonly hasJourney: boolean;
+  readonly hasFollowUp: boolean;
   readonly canEdit: boolean;
   readonly onEdit: () => void;
 }) {
   return (
     <PageHeader
-      eyebrow="Demande d'intégration"
+      eyebrow="Fiche d'accueil"
       title={`${req.firstName} ${req.lastName}`}
       description={`Reçue le ${fmt(req.submittedAt)}`}
       actions={
@@ -582,10 +521,16 @@ function RequestHeader({
         ) : undefined
       }
     >
-      {(req.salvationCall || req.pastoralCareRequested || hasJourney || req.intention) && (
+      {(req.integrationTrack || hasFollowUp || req.salvationCall || req.pastoralCareRequested || hasJourney || req.intention) && (
         <div className="flex flex-wrap items-center gap-2">
-          {req.intention && <StatusChip>{INTENTION_LABELS[req.intention] ?? req.intention}</StatusChip>}
-          {req.salvationCall && <StatusChip tone="brand">Appel au salut</StatusChip>}
+          {req.integrationTrack && <StatusChip tone="info">Nouvel arrivant</StatusChip>}
+          {(hasFollowUp || req.salvationCall) && <StatusChip tone="brand">Nouveau converti</StatusChip>}
+          {req.intention && (
+            <StatusChip>
+              {INTENTION_LABELS[req.intention] ?? req.intention}
+              {req.intention === "OTHER" && req.intentionOther ? ` : ${req.intentionOther}` : ""}
+            </StatusChip>
+          )}
           {req.pastoralCareRequested && <StatusChip tone="warning">Soin pastoral</StatusChip>}
           {hasJourney && (
             <Link href={paths.integration.parcours()} className={buttonClasses("ghost", "sm")}>
@@ -689,6 +634,14 @@ function nextTransitionFor(req: Request, canActAsBerger: boolean, isIntegrationM
         description: (r) => `Confirmer la fin de l'accompagnement de ${r.firstName} ${r.lastName} ? Il sera compté à part des abandons et des intégrations.`,
       };
   }
+  if (canActAsBerger && req.status === "CONTACTED" && !req.familiesExplainedAt)
+    return {
+      action: "explain",
+      label: "Familles de disciples et d'impact comprises",
+      button: "Familles comprises",
+      description: (r) =>
+        `Confirmer que ${r.firstName} ${r.lastName} a compris ce qu'est une famille de disciples et une famille d'impact ?`,
+    };
   return canActAsBerger ? NEXT_TRANSITION[req.status] : undefined;
 }
 
@@ -1019,6 +972,214 @@ function TransitionConfirmModal({
   );
 }
 
+
+/** Appeler et écrire sur WhatsApp en un geste : premier usage d'un berger ou d'un référent (spec 100). */
+function ContactActions({ req }: { readonly req: Request }) {
+  if (!req.phone) return null;
+  const digits = req.phone.replaceAll(/[^\d+]/g, "");
+  const international = digits.startsWith("+") ? digits.slice(1) : digits.startsWith("0") ? `33${digits.slice(1)}` : digits;
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <a href={`tel:${digits}`} className={buttonClasses("primary", "md")}>
+        <Phone aria-hidden="true" className="size-4" strokeWidth={1.75} />
+        Appeler
+      </a>
+      <a href={`https://wa.me/${international}`} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "md")}>
+        <MessageCircle aria-hidden="true" className="size-4" strokeWidth={1.75} />
+        WhatsApp
+      </a>
+      <span className="col-span-2 self-center text-sm text-ink-muted sm:col-span-1">{req.phone}</span>
+    </div>
+  );
+}
+
+/** Piste Intégration, repliée par défaut pour un lecteur côté MSDP (spec 100). */
+function IntegrationBody({ collapsed, children }: { readonly collapsed: boolean; readonly children: ReactNode }) {
+  const [open, setOpen] = useState(!collapsed);
+  if (open) return <div className="flex flex-col gap-4">{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className={`${buttonClasses("ghost", "sm")} -ml-3 self-start`}
+      aria-expanded={false}
+    >
+      Voir les étapes de l&apos;intégration
+      <ChevronDown aria-hidden="true" className="size-4" strokeWidth={1.75} />
+    </button>
+  );
+}
+
+const MSDP_HISTORY_ACTION_LABELS: Record<string, string> = {
+  assign: "Affectée",
+  reassign: "Réaffectée",
+  contact: "Marquée contactée",
+  in_formation: "Passée en formation",
+  complete: "Marquée terminée",
+  abandon: "Abandonnée",
+  reopen: "Rouverte",
+  handback: "Rendue au référent",
+  note: "Note enregistrée",
+  share_berger: "Ouverte au berger",
+  unshare_berger: "Refermée au berger",
+};
+
+/**
+ * Piste MSDP selon le niveau de lecture (spec 100) : tout pour l'équipe MSDP et le référent ;
+ * étapes et formations pour un berger à qui le suivi a été ouvert ; « pris en charge » pour
+ * l'équipe d'intégration ; nom du référent seulement pour un berger sans ouverture.
+ */
+function MsdpPanel({
+  level,
+  followUp,
+  req,
+  churchId,
+  currentUserId,
+  canStart,
+  canShare,
+  canQualify,
+  onChange,
+}: {
+  readonly level: FicheRights["msdp"];
+  readonly followUp: MsdpFollowUpType | null;
+  readonly req: Request;
+  readonly churchId: string;
+  readonly currentUserId: string;
+  readonly canStart: boolean;
+  readonly canShare: boolean;
+  readonly canQualify: boolean;
+  readonly onChange: () => void;
+}) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const assigneeName =
+    followUp?.assignedConseillerMsdp?.name ?? followUp?.assignedConseillerMsdp?.email ?? followUp?.assignedProfile?.name ?? null;
+
+  async function call(url: string, init: RequestInit) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(url, init);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(json.error ?? "Erreur"); return; }
+      onChange();
+    } catch { setError("Erreur réseau"); }
+    finally { setLoading(false); }
+  }
+
+  const title = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className={sectionTitleClasses}>MSDP</h2>
+      {followUp && level !== "referent" && level !== "status" && (
+        <StatusChip tone={MSDP_STATUS_TONES[followUp.status] ?? "neutral"}>
+          {MSDP_STATUS_LABELS[followUp.status] ?? followUp.status}
+        </StatusChip>
+      )}
+    </div>
+  );
+
+  if (!followUp) {
+    return (
+      <section className={cardClasses}>
+        {title}
+        <p className="text-sm text-ink-muted">Aucun suivi MSDP pour cette personne.</p>
+        {canStart && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={loading}
+            className="self-start"
+            onClick={() =>
+              call("/api/care/followups", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ integrationRequestId: req.id, churchId }),
+              })
+            }
+          >
+            {loading ? "Création en cours…" : "Démarrer le suivi MSDP"}
+          </Button>
+        )}
+        {error && <p className="text-sm text-danger">{error}</p>}
+      </section>
+    );
+  }
+
+  if (level === "referent") {
+    return (
+      <section className={`${cardClasses} rounded-card bg-surface-sunken p-4`}>
+        {title}
+        <p className="text-[15px] text-ink-muted">
+          Suivi par le MSDP{assigneeName ? <> — référent : <strong className="text-ink">{assigneeName}</strong></> : ", en attente de référent"}.
+          {" "}Rapprochez-vous de lui pour échanger des nouvelles. Le détail reste à l&apos;équipe MSDP, sauf si le référent vous l&apos;ouvre.
+        </p>
+      </section>
+    );
+  }
+
+  if (level === "status") {
+    const taken = followUp.status !== "SUBMITTED";
+    return (
+      <section className={`${cardClasses} rounded-card bg-surface-sunken p-4`}>
+        {title}
+        <StatusChip tone={taken ? "success" : "warning"}>
+          {followUp.status === "COMPLETED" ? "Suivi terminé" : followUp.status === "ABANDONED" ? "Suivi arrêté" : taken ? "Pris en charge" : "En attente de référent"}
+        </StatusChip>
+        <p className="text-sm text-ink-muted">Information seule : le détail appartient à l&apos;équipe MSDP.</p>
+      </section>
+    );
+  }
+
+  const isCurrentAssignee =
+    followUp.assignedConseillerMsdpId === currentUserId || followUp.assignedProfile?.userId === currentUserId;
+  const shared = Boolean(followUp.sharedWithBergerAt);
+  return (
+    <section className={cardClasses}>
+      {title}
+      <p className="-mt-2 text-sm text-ink-muted">
+        Référent : <strong className="text-ink">{assigneeName ?? "à affecter"}</strong>
+      </p>
+      <MsdpProgress steps={msdpStepsFor(followUp)} followUp={followUp} />
+      {level === "detail" && (
+        <>
+          <FollowupActions
+            followUpId={followUp.id}
+            churchId={churchId}
+            status={followUp.status}
+            isReferent={canQualify}
+            isCurrentAssignee={isCurrentAssignee}
+            notes={followUp.notes ?? ""}
+          />
+          {canShare && req.assignedBergerId !== null && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={loading}
+                onClick={() => call(`/api/care/followups/${followUp.id}/share`, { method: shared ? "DELETE" : "PUT" })}
+              >
+                {shared ? "Refermer le suivi au berger" : "Ouvrir le suivi au berger"}
+              </Button>
+              <span className="text-[13px] text-ink-muted">
+                {shared ? "Le berger voit les étapes et les formations, jamais les notes." : "Le berger ne voit que votre nom."}
+              </span>
+            </div>
+          )}
+          {error && <p className="text-sm text-danger">{error}</p>}
+          <HistoryTimeline
+            fetchUrl={`/api/care/items/followups/${followUp.id}/history`}
+            statusLabels={MSDP_STATUS_LABELS}
+            actionLabels={MSDP_HISTORY_ACTION_LABELS}
+            title="Historique du suivi"
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Avancement du suivi MSDP : frise, ou abandon daté. */
 function MsdpProgress({ steps, followUp }: { readonly steps: StepData[]; readonly followUp: MsdpFollowUpType | null }) {
   return (
@@ -1086,8 +1247,9 @@ function JourneyCard({
 // ── Main component ────────────────────────────────────────────────────────────
 
 type TabId = "contact" | "profil" | "famille" | "notes";
+type MobileTabId = "integration" | "msdp" | "parcours" | "infos";
 
-export default function RequestDetail({ request: initial, appointmentRequest, msdpFollowUp: initialMsdpFollowUp, churchId, isScoped, currentUserId, relanceDue: initialRelanceDue }: Props) {
+export default function RequestDetail({ request: initial, appointmentRequest, msdpFollowUp, churchId, isScoped, currentUserId, relanceDue: initialRelanceDue, rights }: Props) {
   const router = useRouter();
   const uid = useId();
   const [req, setReq] = useState(initial);
@@ -1095,8 +1257,8 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
   const [error, setError] = useState<string | null>(null);
   const [notes, setNotes] = useState(initial.notes ?? "");
   const [notesLoading, setNotesLoading] = useState(false);
-  const [msdpFollowUp, setMsdpFollowUp] = useState(initialMsdpFollowUp);
   const [activeTab, setActiveTab] = useState<TabId>("contact");
+  const [mobileTab, setMobileTab] = useState<MobileTabId>(rights.integration === "none" ? "msdp" : rights.primary);
 
   // Confirmation modale transitions workflow
   const [pendingTransition, setPendingTransition] = useState<{
@@ -1340,7 +1502,19 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
   // ── Timeline steps ───────────────────────────────────────────────────────────
 
   const integrationSteps = integrationStepsFor(req, trackStatus);
-  const msdpSteps = msdpFollowUp ? msdpStepsFor(msdpFollowUp) : null;
+
+  // ── Pistes (spec 100) : ordre d'affichage et onglets sur téléphone ─────────────
+  const pistes: ("integration" | "msdp")[] = [
+    ...(rights.integration === "none" ? [] : (["integration"] as const)),
+    ...(rights.msdp === "none" ? [] : (["msdp"] as const)),
+  ];
+  if (rights.primary === "msdp") pistes.reverse();
+  const mobileTabs: { id: MobileTabId; label: string }[] = [
+    ...pistes.map((p) => ({ id: p, label: p === "integration" ? "Intégration" : "MSDP" })),
+    { id: "parcours", label: "Parcours" },
+    ...(rights.integration === "none" ? [] : [{ id: "infos" as const, label: "Infos" }]),
+  ];
+  const showOnMobile = (id: MobileTabId) => (mobileTab === id ? "" : "max-md:hidden");
 
   // ── Tabs config ──────────────────────────────────────────────────────────────
 
@@ -1359,11 +1533,12 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
   return (
     <div className="flex max-w-3xl flex-col gap-4">
 
-      {/* ── Header ── */}
+      {/* ── En-tête de la fiche : identité, pistes, appeler / WhatsApp ── */}
       <RequestHeader
         req={req}
         hasJourney={Boolean(journey)}
-        canEdit={canEditOrAbandon}
+        hasFollowUp={Boolean(msdpFollowUp)}
+        canEdit={canEditOrAbandon && rights.integration !== "readonly" && req.integrationTrack}
         onEdit={() => {
           setEditForm({
             firstName: req.firstName, lastName: req.lastName,
@@ -1373,92 +1548,149 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           setEditOpen(true);
         }}
       />
+      <ContactActions req={req} />
 
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {/* ── Card 1 : Intégration famille ── */}
-      <section className={cardClasses}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className={sectionTitleClasses}>Intégration famille</h2>
-          <StatusChip tone={STATUS_TONES[req.status] ?? "neutral"}>
-            {STATUS_LABELS[req.status] ?? req.status}
-          </StatusChip>
-        </div>
+      {/* ── Onglets sur téléphone : la piste du lecteur d'abord (spec 100) ── */}
+      <div role="tablist" aria-label="Sections de la fiche" className="-mx-1 flex overflow-x-auto border-b border-line md:hidden">
+        {mobileTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={mobileTab === tab.id}
+            onClick={() => setMobileTab(tab.id)}
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-3 font-display text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
+              mobileTab === tab.id ? "border-brand text-brand-text" : "border-transparent text-ink-muted hover:text-ink"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-        <IntegrationProgress req={req} steps={integrationSteps} isAbandoned={isAbandoned} isWaiting={isWaiting} relanceDue={relanceDue} />
-
-        {canActAsBerger && (
-          <IntegrationActions
-            req={req}
-            loading={loading}
-            showBergerNotice={isAssignedBerger && !isIntegrationMember}
-            canAssign={canAssign}
-            canReopen={canReopen}
-            canActAsBerger={canActAsBerger}
-            isIntegrationMember={isIntegrationMember}
-            canLiftWait={canLiftWait}
-            canWaitRecontact={canWaitRecontact}
-            canSendToMission={canSendToMission}
-            canHandback={canHandback}
-            canAbandon={canEditOrAbandon}
-            onAssign={openAssignModal}
-            onReopen={() => setReopenOpen(true)}
-            onTransition={setPendingTransition}
-            onRelance={() => setRelanceOpen(true)}
-            onWait={(kind) => { setWaitKind(kind); setWaitOpen(true); }}
-            onHandback={() => setHandbackOpen(true)}
-            onAbandon={() => setAbandonOpen(true)}
-          />
+      <div className="grid gap-6 md:grid-cols-2 md:items-start">
+        {pistes.map((piste) =>
+          piste === "integration" ? (
+            <div key="integration" className={`${showOnMobile("integration")} flex flex-col gap-4 md:rounded-card md:border md:border-line md:bg-surface md:p-5`}>
+              <section className={cardClasses}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className={sectionTitleClasses}>Intégration</h2>
+                  {req.integrationTrack && (
+                    <StatusChip tone={STATUS_TONES[req.status] ?? "neutral"}>
+                      {STATUS_LABELS[req.status] ?? req.status}
+                    </StatusChip>
+                  )}
+                </div>
+                {req.assignedBerger && (
+                  <p className="-mt-2 text-sm text-ink-muted">
+                    Berger : <strong className="text-ink">{req.assignedBerger.name ?? req.assignedBerger.email}</strong>
+                    {req.assignedFamilyName ? ` · ${req.assignedFamilyName}` : ""}
+                  </p>
+                )}
+                {!req.integrationTrack ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-ink-muted">
+                      Pas de piste Intégration : nouveau converti déjà connu de l&apos;église.
+                    </p>
+                    {rights.integration === "full" && (
+                      <Button type="button" variant="secondary" size="sm" disabled={loading} onClick={() => patch({ action: "openTrack" })}>
+                        Ouvrir la piste Intégration
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <IntegrationBody collapsed={rights.integrationCollapsed}>
+                    <IntegrationProgress req={req} steps={integrationSteps} isAbandoned={isAbandoned} isWaiting={isWaiting} relanceDue={relanceDue} />
+                    {canActAsBerger && rights.integration !== "readonly" && (
+                      <div className="max-md:sticky max-md:bottom-[calc(64px+env(safe-area-inset-bottom))] max-md:z-sticky max-md:-mx-4 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:py-3" data-k-bottom-bar>
+                        <IntegrationActions
+                          req={req}
+                          loading={loading}
+                          showBergerNotice={isAssignedBerger && !isIntegrationMember}
+                          canAssign={canAssign}
+                          canReopen={canReopen}
+                          canActAsBerger={canActAsBerger}
+                          isIntegrationMember={isIntegrationMember}
+                          canLiftWait={canLiftWait}
+                          canWaitRecontact={canWaitRecontact}
+                          canSendToMission={canSendToMission}
+                          canHandback={canHandback}
+                          canAbandon={canEditOrAbandon}
+                          onAssign={openAssignModal}
+                          onReopen={() => setReopenOpen(true)}
+                          onTransition={setPendingTransition}
+                          onRelance={() => setRelanceOpen(true)}
+                          onWait={(kind) => { setWaitKind(kind); setWaitOpen(true); }}
+                          onHandback={() => setHandbackOpen(true)}
+                          onAbandon={() => setAbandonOpen(true)}
+                        />
+                      </div>
+                    )}
+                    {rights.integration !== "readonly" && (
+                      <HistoryTimeline
+                        fetchUrl={`/api/integration/requests/${req.id}/history`}
+                        statusLabels={STATUS_LABELS}
+                        actionLabels={HISTORY_ACTION_LABELS}
+                        refreshKey={historyKey}
+                        title="Historique de l'intégration"
+                      />
+                    )}
+                  </IntegrationBody>
+                )}
+              </section>
+            </div>
+          ) : (
+            <div key="msdp" className={`${showOnMobile("msdp")} flex flex-col gap-4 md:rounded-card md:border md:border-line md:bg-surface md:p-5`}>
+              <MsdpPanel
+                level={rights.msdp}
+                followUp={msdpFollowUp}
+                req={req}
+                churchId={churchId}
+                currentUserId={currentUserId}
+                canStart={rights.canStartMsdp}
+                canShare={rights.canShareWithBerger}
+                canQualify={rights.canQualifyMsdp}
+                onChange={() => router.refresh()}
+              />
+            </div>
+          )
         )}
-      </section>
+      </div>
 
-      <HistoryTimeline
-        fetchUrl={`/api/integration/requests/${req.id}/history`}
-        statusLabels={STATUS_LABELS}
-        actionLabels={HISTORY_ACTION_LABELS}
-        refreshKey={historyKey}
-        title="Historique des statuts"
-      />
-
-      {/* ── Card 2 : Suivi MSDP — démarrable même sans appel au salut (#550) ── */}
-      <section className={cardClasses}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className={sectionTitleClasses}>{req.salvationCall ? "Appel au salut — MSDP" : "Suivi MSDP"}</h2>
-          {msdpFollowUp && (
-            <StatusChip tone={MSDP_STATUS_TONES[msdpFollowUp.status] ?? "neutral"}>
-              {MSDP_STATUS_LABELS[msdpFollowUp.status] ?? msdpFollowUp.status}
-            </StatusChip>
+      {/* ── Parcours : formations, assiduité, étapes clés ── */}
+      {(rights.integration === "full" || rights.msdp === "detail" || rights.msdp === "steps" || rights.canEditTraining) && (
+        <section className={`${showOnMobile("parcours")} ${cardClasses} md:rounded-card md:border md:border-line md:bg-surface md:p-5`}>
+          <h2 className={sectionTitleClasses}>Parcours</h2>
+          {journey ? (
+            <TrainingCard journeyId={journey.id} initial={{
+              pcnc001At: journey.pcnc001At, pcnc101At: journey.pcnc101At, pcnc201At: journey.pcnc201At,
+              rttAt: journey.rttAt, assiduous: journey.assiduous, assiduousAt: journey.assiduousAt,
+            }} canEdit={rights.canEditTraining} />
+          ) : (
+            <p className="text-sm text-ink-muted">Aucun dossier de parcours.</p>
           )}
-        </div>
+          {rights.integration === "full" && (
+            <JourneyCard
+              journey={journey}
+              isIntegrationMember={isIntegrationMember}
+              creating={journeyLoading}
+              error={journeyError}
+              onCreate={createJourney}
+              onToggleMilestone={(key, currentValue) => {
+                const milestone = MILESTONES.find((m) => m.key === key)!;
+                setMilestoneModal({ key, label: milestone.label, currentValue });
+              }}
+            />
+          )}
+        </section>
+      )}
 
-        {msdpSteps && <MsdpProgress steps={msdpSteps} followUp={msdpFollowUp} />}
-
-        <MsdpActions
-          followUp={msdpFollowUp}
-          onFollowUpChange={setMsdpFollowUp}
-          requestId={req.id}
-          churchId={churchId}
-          canAct={isIntegrationMember || msdpFollowUp?.assignedConseillerMsdpId === currentUserId}
-          hideStatus
-        />
-      </section>
-
-      {/* ── Card 3 : Étapes clés du parcours ── */}
-      <JourneyCard
-        journey={journey}
-        isIntegrationMember={isIntegrationMember}
-        creating={journeyLoading}
-        error={journeyError}
-        onCreate={createJourney}
-        onToggleMilestone={(key, currentValue) => {
-          const milestone = MILESTONES.find((m) => m.key === key)!;
-          setMilestoneModal({ key, label: milestone.label, currentValue });
-        }}
-      />
-
-      {/* ── Onglets (contenu de la fiche, sans URL propre) ── */}
-      <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
-        <div role="tablist" aria-label="Fiche de la demande" className="flex overflow-x-auto border-b border-line">
+      {/* ── Informations (contenu de la fiche, sans URL propre) ── */}
+      {rights.integration !== "none" && (
+      <section className={`${showOnMobile("infos")} overflow-hidden rounded-card border border-line bg-surface shadow-card`}>
+        <div role="tablist" aria-label="Informations sur la personne" className="flex overflow-x-auto border-b border-line">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -1485,7 +1717,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           {activeTab === "famille" && <FamilyTab req={req} />}
           {activeTab === "notes" && (
             <NotesTab
-              canEdit={canActAsBerger}
+              canEdit={canActAsBerger && rights.integration !== "readonly"}
               notes={notes}
               savedNotes={req.notes}
               saving={notesLoading}
@@ -1495,6 +1727,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           )}
         </div>
       </section>
+      )}
 
       {/* ── Modals ── */}
 
