@@ -4,8 +4,6 @@ import { defineContract } from "@/lib/openapi/contract";
 export const patchSchema = z.object({
   integratedInFamily: z.boolean().optional(),
   familyIntegratedAt: z.iso.datetime().optional().nullable(),
-  followsPcnc: z.boolean().optional(),
-  pcncStartedAt: z.iso.datetime().optional().nullable(),
   isStar: z.boolean().optional(),
   starSince: z.iso.datetime().optional().nullable(),
   inDiscipleship: z.boolean().optional(),

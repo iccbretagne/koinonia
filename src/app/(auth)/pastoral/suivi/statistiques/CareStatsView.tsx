@@ -88,7 +88,7 @@ interface MsdpStats {
   avgDaysToContact: number | null;
   avgDaysToCompletion: number | null;
   byMonth: { month: string; count: number }[];
-  journeyMilestones: { integratedInFamily: number; followsPcnc: number; isStar: number; inDiscipleship: number };
+  journeyMilestones: { integratedInFamily: number; pcnc001: number; isStar: number; inDiscipleship: number };
 }
 
 interface Props {
@@ -250,7 +250,7 @@ export default function CareStatsView({ appointments, msdp }: Props) {
                   {[
                     { label: "Intégré en famille", value: msdp.journeyMilestones.integratedInFamily },
                     { label: "Devenu STAR", value: msdp.journeyMilestones.isStar },
-                    { label: "Suit le PCNC", value: msdp.journeyMilestones.followsPcnc },
+                    { label: "PCNC 001 suivi", value: msdp.journeyMilestones.pcnc001 },
                     { label: "En discipolat", value: msdp.journeyMilestones.inDiscipleship },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex items-center gap-2">

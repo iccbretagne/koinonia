@@ -10,6 +10,9 @@ export {
   requireIntegrationDelete,
   canDeleteIntegrationRequest,
   isInIntegrationScope,
+  isFunctionTeamMember,
+  canEditTraining,
+  getWelcomeAccess,
 } from "./auth";
 export { deleteIntegrationRequest } from "./services/deletion";
 export type { IntegrationScope } from "./auth";

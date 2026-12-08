@@ -1,6 +1,6 @@
 import { forbidden } from "next/navigation";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { requireIntegrationAccess } from "@/modules/integration";
+import { canEditTraining, requireIntegrationAccess } from "@/modules/integration";
 import { prisma } from "@/lib/prisma";
 import ParcoursView, { type Journey } from "./ParcoursView";
 
@@ -9,8 +9,12 @@ export default async function ParcoursPage() {
   const churchId = await getCurrentChurchId(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
-  const { scope } = await requireIntegrationAccess(churchId);
-  if (scope.scoped) {
+  // Accès complet à l'intégration (jalons, création) ou droit de cocher les formations (pôle
+  // formation, spec 100) : ce dernier ne voit que les formations et l'assiduité en écriture.
+  const trainingEditable = await canEditTraining(session, churchId);
+  const integration = await requireIntegrationAccess(churchId).catch(() => null);
+  const fullAccess = Boolean(integration && !integration.scope.scoped);
+  if (!fullAccess && !trainingEditable) {
     forbidden();
   }
 
@@ -22,5 +26,12 @@ export default async function ParcoursPage() {
     },
   });
 
-  return <ParcoursView churchId={churchId} initialJourneys={journeys as unknown as Journey[]} />;
+  return (
+    <ParcoursView
+      churchId={churchId}
+      initialJourneys={journeys as unknown as Journey[]}
+      canEditTraining={trainingEditable}
+      canEditMilestones={fullAccess}
+    />
+  );
 }

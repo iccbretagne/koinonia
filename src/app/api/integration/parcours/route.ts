@@ -17,7 +17,7 @@ export async function GET(request: Request) {
 
     const where: Record<string, unknown> = { churchId };
     if (milestone === "FAMILY") where.integratedInFamily = false;
-    if (milestone === "PCNC") where.followsPcnc = false;
+    if (milestone === "PCNC") where.pcnc001At = null;
     if (milestone === "STAR") where.isStar = false;
     if (milestone === "DISCIPLESHIP") where.inDiscipleship = false;
     if (search) {

@@ -110,7 +110,6 @@ const MSDP_STATUS_TONES: Record<string, StatusTone> = {
 
 const MILESTONES = [
   { key: "integratedInFamily" as const, label: "Famille",    tsKey: "familyIntegratedAt" as const },
-  { key: "followsPcnc"        as const, label: "PCNC",       tsKey: "pcncStartedAt"      as const },
   { key: "isStar"             as const, label: "Service",    tsKey: "starSince"           as const },
   { key: "inDiscipleship"     as const, label: "Discipolat", tsKey: "discipleshipSince"   as const },
 ] as const;
@@ -123,8 +122,12 @@ interface PersonJourneyData {
   id: string;
   integratedInFamily: boolean;
   familyIntegratedAt: DateLike | null;
-  followsPcnc: boolean;
-  pcncStartedAt: DateLike | null;
+  pcnc001At: DateLike | null;
+  pcnc101At: DateLike | null;
+  pcnc201At: DateLike | null;
+  rttAt: DateLike | null;
+  assiduous: boolean;
+  assiduousAt: DateLike | null;
   isStar: boolean;
   starSince: DateLike | null;
   inDiscipleship: boolean;

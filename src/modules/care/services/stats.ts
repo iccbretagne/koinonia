@@ -24,7 +24,7 @@ export interface MsdpStats {
   avgDaysToContact: number | null;
   avgDaysToCompletion: number | null;
   byMonth: { month: string; count: number }[];
-  journeyMilestones: { integratedInFamily: number; followsPcnc: number; isStar: number; inDiscipleship: number };
+  journeyMilestones: { integratedInFamily: number; pcnc001: number; isStar: number; inDiscipleship: number };
 }
 
 export interface CareStats {
@@ -118,7 +118,7 @@ async function getMsdpStats(churchId: string): Promise<MsdpStats> {
       select: { createdAt: true },
     }),
     prisma.personJourney.count({ where: { churchId, integratedInFamily: true } }),
-    prisma.personJourney.count({ where: { churchId, followsPcnc: true } }),
+    prisma.personJourney.count({ where: { churchId, pcnc001At: { not: null } } }),
     prisma.personJourney.count({ where: { churchId, isStar: true } }),
     prisma.personJourney.count({ where: { churchId, inDiscipleship: true } }),
   ]);
@@ -171,7 +171,7 @@ async function getMsdpStats(churchId: string): Promise<MsdpStats> {
     byMonth,
     journeyMilestones: {
       integratedInFamily: pjIntegratedInFamily,
-      followsPcnc: pjFollowsPcnc,
+      pcnc001: pjFollowsPcnc,
       isStar: pjIsStar,
       inDiscipleship: pjInDiscipleship,
     },

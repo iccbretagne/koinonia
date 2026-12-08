@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, ChevronRight, Plus } from "lucide-react";
 import { Alert, Button, EmptyState, FilterChip, Input, Modal, PageHeader, SearchInput, StatusChip, Textarea, buttonClasses, type StatusTone } from "@/components/ui";
 import { paths } from "@/lib/paths";
+import TrainingCard from "@/components/integration/TrainingCard";
 
 export type SourceRequest = {
   id: string;
@@ -21,8 +22,12 @@ export type Journey = {
   email: string | null;
   integratedInFamily: boolean;
   familyIntegratedAt: string | null;
-  followsPcnc: boolean;
-  pcncStartedAt: string | null;
+  pcnc001At: string | null;
+  pcnc101At: string | null;
+  pcnc201At: string | null;
+  rttAt: string | null;
+  assiduous: boolean;
+  assiduousAt: string | null;
   isStar: boolean;
   starSince: string | null;
   inDiscipleship: boolean;
@@ -34,7 +39,6 @@ export type Journey = {
 
 const MILESTONES = [
   { key: "integratedInFamily", label: "Famille", tone: "info" },
-  { key: "followsPcnc", label: "PCNC", tone: "brand" },
   { key: "isStar", label: "Service", tone: "success" },
   { key: "inDiscipleship", label: "Discipolat", tone: "warning" },
 ] as const satisfies readonly { key: string; label: string; tone: StatusTone }[];
@@ -42,7 +46,7 @@ const MILESTONES = [
 type MilestoneKey = (typeof MILESTONES)[number]["key"];
 
 function milestoneCount(j: Journey): number {
-  return [j.integratedInFamily, j.followsPcnc, j.isStar, j.inDiscipleship].filter(Boolean).length;
+  return [j.integratedInFamily, j.isStar, j.inDiscipleship].filter(Boolean).length;
 }
 
 function JourneyMilestoneBadges({ journey }: { readonly journey: Journey }) {
@@ -61,9 +65,11 @@ function JourneyMilestoneBadges({ journey }: { readonly journey: Journey }) {
 type Props = {
   readonly churchId: string;
   readonly initialJourneys: Journey[];
+  readonly canEditTraining?: boolean;
+  readonly canEditMilestones?: boolean;
 };
 
-export default function ParcoursView({ churchId, initialJourneys }: Props) {
+export default function ParcoursView({ churchId, initialJourneys, canEditTraining = false, canEditMilestones = true }: Props) {
   const [journeys, setJourneys] = useState<Journey[]>(initialJourneys);
   const [filter, setFilter] = useState<"ALL" | MilestoneKey>("ALL");
   const [search, setSearch] = useState("");
@@ -85,7 +91,6 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
     const matchFilter =
       filter === "ALL" ||
       (filter === "integratedInFamily" && !j.integratedInFamily) ||
-      (filter === "followsPcnc" && !j.followsPcnc) ||
       (filter === "isStar" && !j.isStar) ||
       (filter === "inDiscipleship" && !j.inDiscipleship);
     const q = search.toLowerCase();
@@ -143,7 +148,6 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
   const filterCounts = {
     ALL: journeys.length,
     integratedInFamily: journeys.filter((j) => !j.integratedInFamily).length,
-    followsPcnc: journeys.filter((j) => !j.followsPcnc).length,
     isStar: journeys.filter((j) => !j.isStar).length,
     inDiscipleship: journeys.filter((j) => !j.inDiscipleship).length,
   };
@@ -152,12 +156,14 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <PageHeader
         title="Parcours"
-        description="Suivi des jalons d'intégration pour chaque personne."
+        description="Formations, assiduité et jalons de chaque personne."
         actions={
-          <Button onClick={() => setShowCreate(true)}>
-            <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            Créer un dossier
-          </Button>
+          canEditMilestones && (
+            <Button onClick={() => setShowCreate(true)}>
+              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              Créer un dossier
+            </Button>
+          )
         }
       />
 
@@ -251,6 +257,8 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
               )}
             </div>
 
+            <TrainingCard key={selected.id} journeyId={selected.id} initial={selected} canEdit={canEditTraining} compact />
+
             <div>
               <h3 className="mb-3 text-sm font-semibold text-ink">Jalons</h3>
               <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
@@ -258,7 +266,6 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
                   const reached = selected[m.key];
                   const dateKey = {
                     integratedInFamily: "familyIntegratedAt",
-                    followsPcnc: "pcncStartedAt",
                     isStar: "starSince",
                     inDiscipleship: "discipleshipSince",
                   }[m.key] as keyof Journey;
@@ -285,14 +292,16 @@ export default function ParcoursView({ churchId, initialJourneys }: Props) {
                           )}
                         </div>
                       </div>
-                      <Button
-                        type="button"
-                        variant={reached ? "ghost" : "secondary"}
-                        size="sm"
-                        onClick={() => toggleMilestone(selected, m.key)}
-                      >
-                        {reached ? "Retirer le jalon" : "Marquer atteint"}
-                      </Button>
+                      {canEditMilestones && (
+                        <Button
+                          type="button"
+                          variant={reached ? "ghost" : "secondary"}
+                          size="sm"
+                          onClick={() => toggleMilestone(selected, m.key)}
+                        >
+                          {reached ? "Retirer le jalon" : "Marquer atteint"}
+                        </Button>
+                      )}
                     </li>
                   );
                 })}

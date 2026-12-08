@@ -229,3 +229,85 @@ export async function isGuideVisible(session: Session, churchId: string | null |
   if (!registry.has("integration")) return false;
   return getGuideAccess(session, churchId).then((a) => a.read, () => false);
 }
+
+// ─── Accueil et suivi à deux pistes (spec 100) ───────────────────────────────
+
+/**
+ * Appartenance à l'équipe d'une fonction de département : responsable ou adjoint
+ * (`user_departments`) ou membre dont la fiche STAR est liée au compte — même règle que
+ * l'équipe librairie ou navette (ADR-0014).
+ */
+export async function isFunctionTeamMember(
+  session: Session,
+  churchId: string,
+  functions: readonly string[]
+): Promise<boolean> {
+  const departments = await prisma.department.findMany({
+    where: { function: { in: [...functions] }, ministry: { churchId } },
+    select: { id: true },
+  });
+  if (departments.length === 0) return false;
+  const deptIds = new Set(departments.map((d) => d.id));
+  const lead = session.user.churchRoles
+    .filter((r) => r.churchId === churchId)
+    .some((r) => r.departments.some((d) => deptIds.has(d.department.id)));
+  if (lead) return true;
+  const link = await prisma.memberUserLink.findUnique({
+    where: { userId_churchId: { userId: session.user.id!, churchId } },
+    select: { memberId: true },
+  });
+  if (!link) return false;
+  const count = await prisma.memberDepartment.count({
+    where: { memberId: link.memberId, departmentId: { in: [...deptIds] } },
+  });
+  return count > 0;
+}
+
+async function hasIntegrationManage(session: Session, churchId: string): Promise<boolean> {
+  if (session.user.isSuperAdmin) return true;
+  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId);
+  const { rolePermissions } = await import("@/lib/registry");
+  return roles.some((r) => (rolePermissions[r.role] ?? []).includes("integration:manage"));
+}
+
+/**
+ * Droit de cocher les formations et l'assiduité d'un parcours (spec 100) : `integration:manage`
+ * (Admin, Secrétaire), pôle formation, équipe MSDP. Le référent MSDP en charge de la personne
+ * est ajouté par l'appelant (donnée du module `care`).
+ */
+export async function canEditTraining(session: Session, churchId: string): Promise<boolean> {
+  if (await hasIntegrationManage(session, churchId)) return true;
+  return isFunctionTeamMember(session, churchId, ["FORMATION", "MSDP"]);
+}
+
+/**
+ * Accès d'équipe à l'accueil (spec 100) : `integration:manage`, équipe Intégration ou MSDP —
+ * l'accueil du dimanche, la saisie rapide d'un nouveau converti et la supervision s'en servent.
+ * `team` distingue l'équipe qui compte (Intégration) de celle qui ne fait que recevoir (MSDP).
+ */
+export async function getWelcomeAccess(session: Session, churchId: string): Promise<{
+  manage: boolean;
+  integration: boolean;
+  msdp: boolean;
+  integrationLead: boolean;
+  msdpLead: boolean;
+}> {
+  const manage = await hasIntegrationManage(session, churchId);
+  const [integration, msdp] = await Promise.all([
+    isFunctionTeamMember(session, churchId, ["INTEGRATION"]),
+    isFunctionTeamMember(session, churchId, ["MSDP"]),
+  ]);
+  const leadDeptIds = session.user.churchRoles
+    .filter((r) => r.churchId === churchId && r.role === "DEPARTMENT_HEAD")
+    .flatMap((r) => r.departments.map((d) => d.department.id));
+  const leads = leadDeptIds.length
+    ? await prisma.department.findMany({ where: { id: { in: leadDeptIds }, ministry: { churchId } }, select: { function: true } })
+    : [];
+  return {
+    manage,
+    integration,
+    msdp,
+    integrationLead: leads.some((d) => d.function === "INTEGRATION"),
+    msdpLead: leads.some((d) => d.function === "MSDP"),
+  };
+}

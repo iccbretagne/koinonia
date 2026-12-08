@@ -10,7 +10,6 @@ type JourneyPatch = z.infer<typeof patchSchema>;
 /** Étapes du parcours : l'indicateur et sa date, posée à maintenant si l'étape est cochée sans date. */
 const MILESTONES = [
   ["integratedInFamily", "familyIntegratedAt"],
-  ["followsPcnc", "pcncStartedAt"],
   ["isStar", "starSince"],
   ["inDiscipleship", "discipleshipSince"],
 ] as const;

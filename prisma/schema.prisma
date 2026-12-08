@@ -181,6 +181,7 @@ model Church {
   bookshopOrdersReceived BookshopOrder[]         @relation("BookshopOrderSupplier")
   bookshopOrdersPlaced   BookshopOrder[]         @relation("BookshopOrderClient")
   bookshopClientSales    BookshopSale[]          @relation("BookshopSaleClient")
+  integrationFormDrafts  IntegrationFormDraft[]
 
   @@map("churches")
 }
@@ -1670,6 +1671,7 @@ enum IntegrationContactIntention {
   DISCOVER // Découvrir l'église
   ACCOMPANY // Être accompagné
   JOIN_FAMILY // Rejoindre une Famille
+  OTHER // Autre chose (texte libre, spec 100)
 }
 
 enum FamilyAgeRange {
@@ -1762,6 +1764,14 @@ model FamilyIntegrationRequest {
   // Notes internes (équipe intégration)
   notes String? @db.Text
 
+  // Deux pistes (spec 100) : piste Intégration ouverte ou non (un nouveau converti déjà connu
+  // n'a que la piste MSDP), première venue déclarée (null = historique), texte libre du souhait
+  // « Autre chose » et étape « familles comprises » franchie par le berger (horodatage, sans statut).
+  integrationTrack    Boolean   @default(true)
+  firstVisit          Boolean?
+  intentionOther      String?   @db.VarChar(300)
+  familiesExplainedAt DateTime?
+
   // Suppression douce (archivage à 12 mois)
   archivedAt DateTime?
 
@@ -1843,6 +1853,11 @@ model MsdpFollowUp {
 
   notes String? @db.Text
 
+  // Le référent ouvre au berger de la famille les étapes et les formations (jamais les notes ni
+  // l'historique) — spec 100.
+  sharedWithBergerAt   DateTime?
+  sharedWithBergerById String?
+
   church Church @relation(fields: [churchId], references: [id])
 
   createdAt DateTime @default(now())
@@ -1919,9 +1934,16 @@ model PersonJourney {
   integratedInFamily Boolean   @default(false)
   familyIntegratedAt DateTime?
 
-  // Jalon 2 : suivi PCNC (Parcours de Croissance de la Nouvelle Création)
-  followsPcnc   Boolean   @default(false)
-  pcncStartedAt DateTime?
+  // Formations (spec 100, dans l'ordre) : PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT —
+  // datées quand elles sont cochées. Remplacent l'ancienne case « PCNC », jamais renseignée.
+  pcnc001At DateTime?
+  pcnc101At DateTime?
+  pcnc201At DateTime?
+  rttAt     DateTime?
+
+  // Assiduité (spec 100) : simple observation, sans pointage.
+  assiduous   Boolean   @default(false)
+  assiduousAt DateTime?
 
   // Jalon 3 : serviteur actif (STAR)
   isStar    Boolean   @default(false)
@@ -1949,7 +1971,6 @@ model PersonJourney {
 
   @@index([churchId, createdAt])
   @@index([churchId, integratedInFamily])
-  @@index([churchId, followsPcnc])
   @@index([churchId, isStar])
   @@index([churchId, inDiscipleship])
   @@map("person_journeys")
@@ -5865,4 +5886,31 @@ model BookshopOrderLine {
   @@index([orderId])
   @@index([bagId])
   @@map("bookshop_order_lines")
+}
+
+/// Formulaire public d'accueil en cours de saisie (spec 100) : enregistré à chaque étape, à l'état
+/// « non envoyé » tant que `submittedAt` est nul. Ne contient jamais la réponse « appel au salut »
+/// (donnée religieuse, conservée seulement à l'envoi). Réponses effacées à l'envoi et, sinon, au
+/// bout de 7 jours (`anonymizedAt`) : la ligne reste, sans donnée personnelle, pour compter les
+/// étapes où le formulaire s'arrête.
+model IntegrationFormDraft {
+  id           String    @id @default(cuid())
+  churchId     String
+  /// Empreinte SHA-256 du secret détenu par le navigateur (seul à pouvoir écrire le brouillon).
+  secretHash   String    @db.Char(64)
+  /// Dernière étape franchie (1 à 5).
+  step         Int       @default(1)
+  answers      Json?
+  /// Événement du jour pour lequel un compte rendu est attendu, s'il y en a un.
+  eventId      String?
+  submittedAt  DateTime?
+  anonymizedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, createdAt])
+  @@index([createdAt])
+  @@map("integration_form_drafts")
 }
