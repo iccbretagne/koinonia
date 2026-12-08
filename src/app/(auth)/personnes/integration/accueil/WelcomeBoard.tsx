@@ -88,15 +88,14 @@ export default function WelcomeBoard({
   }, [churchId, eventId]);
 
   useEffect(() => {
-    // Événement retenu sur cet appareil différent du choix par défaut : charger son comptage.
-    if (eventId && eventId !== initial.eventId) void load(eventId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois au montage
-  }, []);
-
-  useEffect(() => {
     // Mise à jour en direct : formulaires du jour et comptage saisi sur un autre téléphone.
+    // Premier tour aussitôt : l'événement retenu sur l'appareil peut différer du choix par défaut.
+    const first = setTimeout(refresh, 0);
     const timer = setInterval(refresh, 15_000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [refresh]);
 
 
