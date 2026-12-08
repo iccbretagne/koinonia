@@ -105,4 +105,6 @@ export {
 } from "./schemas";
 export type { DraftAnswers, WelcomeCountKey } from "./schemas";
 
+export { integrationLateness, SUPERVISION_STALE_DAYS } from "./services/supervision";
+
 export { integrationModule } from "./manifest";
