@@ -326,25 +326,18 @@ function TrackTimeline({ steps, theme = "violet" }: { readonly steps: StepData[]
         ))}
       </div>
 
-      {/* Mobile: ligne compacte */}
-      <div className="sm:hidden flex items-center gap-2">
-        <div className="flex items-center gap-1.5">
-          {steps.map((step, i) => (
-            <div
-              key={i}
-              className={`w-2.5 h-2.5 rounded-full ${
-                stepTone(step, t.dotActive, t.dotDone, t.dotPending)
-              }`}
-            />
-          ))}
-        </div>
-        <span className="text-xs text-ink-muted">
-          {steps.find((s) => s.current)?.label ??
-            (steps.every((s) => s.done)
-              ? "Terminé"
-              : steps.findLast((s) => s.done)?.label ?? "—")}
-        </span>
-      </div>
+      {/* Téléphone : liste verticale des étapes, datées (spec 100) */}
+      <ol className="flex flex-col gap-2 sm:hidden">
+        {steps.map((step, i) => (
+          <li key={i} className={`grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-3 text-[15px] ${step.current ? "font-semibold text-ink" : step.done ? "text-ink" : "text-ink-subtle"}`}>
+            <span className={`grid size-[18px] place-items-center rounded-full text-[10px] font-bold ${stepTone(step, t.circleCurrent, t.circleDone, t.circlePending)}`}>
+              {step.done && !step.current ? <Check aria-hidden="true" className="size-3" strokeWidth={3} /> : i + 1}
+            </span>
+            <span>{step.label}</span>
+            {step.ts && <span className="text-[13px] font-normal text-ink-subtle">{fmtShort(step.ts)}</span>}
+          </li>
+        ))}
+      </ol>
     </>
   );
 }
@@ -516,7 +509,7 @@ function RequestHeader({
         canEdit ? (
           <Button type="button" variant="secondary" onClick={onEdit}>
             <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            Modifier la demande
+            Modifier la fiche
           </Button>
         ) : undefined
       }
@@ -1604,7 +1597,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
                   <IntegrationBody collapsed={rights.integrationCollapsed}>
                     <IntegrationProgress req={req} steps={integrationSteps} isAbandoned={isAbandoned} isWaiting={isWaiting} relanceDue={relanceDue} />
                     {canActAsBerger && rights.integration !== "readonly" && (
-                      <div className="max-md:sticky max-md:bottom-[calc(64px+env(safe-area-inset-bottom))] max-md:z-sticky max-md:-mx-4 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:py-3" data-k-bottom-bar>
+                      <div>
                         <IntegrationActions
                           req={req}
                           loading={loading}

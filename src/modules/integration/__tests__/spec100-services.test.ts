@@ -80,7 +80,8 @@ describe("événement du jour", () => {
 describe("comptage dans le compte rendu", () => {
   it("fusion clé par clé dans la section Intégration existante", async () => {
     prismaMock.event.findUnique.mockResolvedValue({ id: "e1", churchId: "c1", reportEnabled: true } as never);
-    prismaMock.eventReport.upsert.mockResolvedValue({ id: "r1" } as never);
+    prismaMock.eventReport.create.mockResolvedValue({ id: "r1" } as never);
+    prismaMock.eventReport.findUniqueOrThrow.mockResolvedValue({ id: "r1" } as never);
     prismaMock.$queryRaw.mockResolvedValue([] as never);
     prismaMock.eventReportSection.findMany.mockResolvedValue([{ id: "s1", label: "Intégration", stats: { hommes: 2, femmes: 1 }, position: 0 }] as never);
     await setIntegrationCount({ eventId: "e1", churchId: "c1", key: "femmes", value: 4, userId: "u1" });
@@ -88,7 +89,8 @@ describe("comptage dans le compte rendu", () => {
   });
   it("crée la section si elle manque ; refuse un événement d'une autre église ou sans compte rendu", async () => {
     prismaMock.event.findUnique.mockResolvedValue({ id: "e1", churchId: "c1", reportEnabled: true } as never);
-    prismaMock.eventReport.upsert.mockResolvedValue({ id: "r1" } as never);
+    prismaMock.eventReport.create.mockResolvedValue({ id: "r1" } as never);
+    prismaMock.eventReport.findUniqueOrThrow.mockResolvedValue({ id: "r1" } as never);
     prismaMock.$queryRaw.mockResolvedValue([] as never);
     prismaMock.eventReportSection.findMany.mockResolvedValue([{ id: "s0", label: "Accueil", stats: null, position: 0 }] as never);
     prismaMock.department.findFirst.mockResolvedValue({ id: "dep", name: "Intégration" } as never);

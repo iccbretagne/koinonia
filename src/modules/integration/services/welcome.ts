@@ -79,13 +79,19 @@ export async function setIntegrationCount(params: {
   if (!event || event.churchId !== churchId) throw new ApiError(404, "Événement introuvable");
   if (!event.reportEnabled) throw new ApiError(400, "Aucun compte rendu n'est attendu pour cet événement");
 
+  // Compte rendu créé hors transaction : deux téléphones qui comptent la première rubrique au
+  // même instant se heurtent à l'unicité `eventId` ; le perdant relit simplement la ligne créée.
+  const existing = await prisma.eventReport.findUnique({ where: { eventId }, select: { id: true } });
+  if (!existing) {
+    await prisma.eventReport
+      .create({ data: { eventId, churchId, authorId: userId }, select: { id: true } })
+      .catch((error: unknown) => {
+        if ((error as { code?: string }).code !== "P2002") throw error;
+      });
+  }
+
   await prisma.$transaction(async (tx) => {
-    const report = await tx.eventReport.upsert({
-      where: { eventId },
-      create: { eventId, churchId, authorId: userId },
-      update: {},
-      select: { id: true },
-    });
+    const report = await tx.eventReport.findUniqueOrThrow({ where: { eventId }, select: { id: true } });
     // Verrou de la ligne du compte rendu : sérialise les saisies concurrentes de ses sections.
     await tx.$queryRaw`SELECT id FROM event_reports WHERE id = ${report.id} FOR UPDATE`;
     const sections = await tx.eventReportSection.findMany({
