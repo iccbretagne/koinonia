@@ -94,7 +94,11 @@ export {
   integrationCounts,
   setIntegrationCount,
   todayForms,
+  eventChurchId,
 } from "./services/welcome";
+export { searchConvertCandidates, phoneDuplicates, markSalvationCall, createConvertFile } from "./services/converts";
+export { journeyChurchId, isJourneyReferent, updateJourneyTraining } from "./services/training";
+export type { TrainingPatch } from "./services/training";
 export type { WelcomeEvent, TodayFormRow } from "./services/welcome";
 export { DRAFT_RETENTION_DAYS, createDraft, updateDraft, submitDraft, purgeDrafts, draftFunnel } from "./services/drafts";
 export {

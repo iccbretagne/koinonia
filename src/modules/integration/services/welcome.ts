@@ -46,6 +46,11 @@ export function pickWelcomeEvent(events: WelcomeEvent[], now: Date): WelcomeEven
   return started.at(-1) ?? events[0];
 }
 
+/** Église d'un événement (celle qui fait foi), ou `null`. */
+export async function eventChurchId(eventId: string): Promise<string | null> {
+  return (await prisma.event.findUnique({ where: { id: eventId }, select: { churchId: true } }))?.churchId ?? null;
+}
+
 /** Valeurs actuelles de la section Intégration du compte rendu (`null` = non saisie). */
 export async function integrationCounts(eventId: string): Promise<Record<WelcomeCountKey, number | null>> {
   const sections = await prisma.eventReportSection.findMany({
