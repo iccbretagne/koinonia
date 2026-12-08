@@ -34,7 +34,7 @@ export default async function RejoindrePublicPage({
   // Rendu dynamique : la clé Turnstile est lue dans l'environnement du serveur, pas au build.
   await connection();
   const turnstileSiteKey = getTurnstileSiteKey();
-  const { privacyNotice, intentionChoiceEnabled } = await getPublicIntakeSettings(church);
+  const { privacyNotice } = await getPublicIntakeSettings(church);
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -44,12 +44,10 @@ export default async function RejoindrePublicPage({
             {church.name}
           </p>
           <h1 className="font-display text-[22px] font-bold leading-7 text-on-brand">
-            {intentionChoiceEnabled ? "Prendre contact" : "Rejoindre une famille"}
+            Bienvenue !
           </h1>
           <p className="text-sm text-on-brand mt-1">
-            {intentionChoiceEnabled
-              ? "Remplis ce formulaire : l'équipe d'accueil te recontactera."
-              : "Remplis ce formulaire pour rejoindre une famille près de chez toi."}
+            Quelques questions pour que l&apos;équipe d&apos;accueil puisse prendre de tes nouvelles.
           </p>
         </div>
       </header>
@@ -62,7 +60,6 @@ export default async function RejoindrePublicPage({
             showPastoralCare={registry.has("care")}
             turnstileSiteKey={turnstileSiteKey}
             privacyNotice={privacyNotice}
-            intentionChoiceEnabled={intentionChoiceEnabled}
             initialIntention={initialIntention}
           />
         ) : (
