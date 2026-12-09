@@ -259,15 +259,15 @@ export const AUTRES: readonly KnowledgeEntry[] = [
   {
     key: "KB-191",
     kind: "howto",
-    title: "Suivre le parcours d'intégration",
-    questions: ["parcours d'intégration", "jalons d'une famille", "marquer un jalon atteint", "familles sans PCNC", "qui n'a pas encore de discipolat"],
+    title: "Suivre les arrivants (jalons du suivi)",
+    questions: ["parcours d'intégration", "suivi des arrivants", "jalons d'une famille", "marquer un jalon atteint", "cocher une formation", "familles sans PCNC", "qui n'a pas encore de discipolat", "paramétrer les jalons"],
     answer:
-      "Dans l'espace « Personnes », « Intégration » › « Parcours » suit quatre jalons par personne : Famille, PCNC, Service et Discipolat. Filtrez avec « Sans … » pour voir qui n'a pas atteint un jalon, puis « Marquer atteint » (ou « Retirer le jalon »).",
-    href: paths.integration.parcours(),
-    hrefLabel: "Parcours",
+      "Dans l'espace « Personnes », « Intégration » › « Suivi » suit les jalons de chaque personne, paramétrés par l'église (par défaut : Famille, Formation, Assiduité, Service, Discipolat). Un jalon peut avoir des étapes (Formation : PCNC 001, 101, 201, RTT) : il est « en cours » tant que le seuil n'est pas atteint. Filtrez avec « Sans … », puis cochez dans la fiche. Les jalons, leurs étapes, le seuil et les équipes qui cochent se règlent dans « Paramètres » de l'intégration ; leurs chiffres sont dans « Statistiques ».",
+    href: paths.integration.suivi(),
+    hrefLabel: "Suivi des arrivants",
     audience: INTEGRATION_AUDIENCE,
     otherwise: INTEGRATION_OTHERWISE,
-    screens: [paths.integration.parcours()],
+    screens: [paths.integration.suivi()],
   },
   {
     key: "KB-192",

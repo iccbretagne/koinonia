@@ -124,7 +124,7 @@ export default async function CareFollowupDetailPage({
               </Link>
             )}
             {showParcoursLink && (
-              <Link href={paths.integration.parcours()} className="font-medium text-brand-text underline">
+              <Link href={paths.integration.suivi()} className="font-medium text-brand-text underline">
                 Voir le parcours
               </Link>
             )}

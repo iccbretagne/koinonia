@@ -22,7 +22,8 @@ import HistoryTimeline from "@/components/HistoryTimeline";
 import RadioGroup, { choiceChipClasses } from "@/components/ui/RadioGroup";
 import { paths } from "@/lib/paths";
 import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
-import TrainingCard from "@/components/integration/TrainingCard";
+import JourneyProgressCard from "@/components/integration/JourneyProgress";
+import type { JourneyMilestoneDef, JourneyProgressRow } from "@/modules/integration/schemas";
 import FollowupActions from "@/app/(auth)/pastoral/suivi/convertis/[id]/FollowupActions";
 import type { FicheRights } from "./fiche-rights";
 
@@ -110,32 +111,11 @@ const MSDP_STATUS_TONES: Record<string, StatusTone> = {
 };
 
 
-// ── Milestones ─────────────────────────────────────────────────────────────────
-
-const MILESTONES = [
-  { key: "integratedInFamily" as const, label: "Famille",    tsKey: "familyIntegratedAt" as const },
-  { key: "isStar"             as const, label: "Service",    tsKey: "starSince"           as const },
-  { key: "inDiscipleship"     as const, label: "Discipolat", tsKey: "discipleshipSince"   as const },
-] as const;
-
-type MilestoneKey = (typeof MILESTONES)[number]["key"];
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PersonJourneyData {
   id: string;
-  integratedInFamily: boolean;
-  familyIntegratedAt: DateLike | null;
-  pcnc001At: DateLike | null;
-  pcnc101At: DateLike | null;
-  pcnc201At: DateLike | null;
-  rttAt: DateLike | null;
-  assiduous: boolean;
-  assiduousAt: DateLike | null;
-  isStar: boolean;
-  starSince: DateLike | null;
-  inDiscipleship: boolean;
-  discipleshipSince: DateLike | null;
+  progress: JourneyProgressRow[];
 }
 
 interface MsdpFollowUpType {
@@ -221,6 +201,9 @@ interface Props {
   readonly relanceDue: boolean;
   /** Droits de la fiche à deux pistes (spec 100), calculés côté serveur. */
   readonly rights: FicheRights;
+  /** Jalons du suivi paramétrés par l'église (spec 102) et ceux que l'appelant peut cocher. */
+  readonly milestones: readonly JourneyMilestoneDef[];
+  readonly editableMilestones: readonly string[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -282,12 +265,6 @@ function resumeHint(waitingFrom: string | null): string {
   return "La demande reprendra à l'affectation d'une famille.";
 }
 
-function milestoneInteractiveClass(canToggle: boolean, done: boolean): string {
-  if (canToggle && !done) return "hover:bg-surface-sunken cursor-pointer";
-  if (canToggle && done) return "hover:bg-success/20 cursor-pointer";
-  return "cursor-default disabled:opacity-100";
-}
-
 function TrackTimeline({ steps, theme = "violet" }: { readonly steps: StepData[]; readonly theme?: keyof typeof TRACK_THEME }) {
   const t = TRACK_THEME[theme];
   return (
@@ -339,67 +316,6 @@ function TrackTimeline({ steps, theme = "violet" }: { readonly steps: StepData[]
         ))}
       </ol>
     </>
-  );
-}
-
-// ── Milestone chips ───────────────────────────────────────────────────────────
-
-function MilestoneChips({
-  journey,
-  canToggle,
-  onToggle,
-}: {
-  readonly journey: PersonJourneyData | null;
-  readonly canToggle: boolean;
-  readonly onToggle: (key: MilestoneKey, currentValue: boolean) => void;
-}) {
-  if (!journey) {
-    return (
-      <div className="flex flex-wrap gap-2">
-        {MILESTONES.map((m) => (
-          <span
-            key={m.key}
-            className="inline-flex min-h-9 items-center rounded-full border border-dashed border-control-line px-3 text-xs text-ink-muted"
-          >
-            {m.label}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {MILESTONES.map((m) => {
-        const done = journey[m.key];
-        const ts = journey[m.tsKey];
-        const base = done
-          ? "bg-success-soft text-success border-success/30"
-          : "bg-surface text-ink-muted border-control-line";
-        const interactive = milestoneInteractiveClass(canToggle, done);
-
-        return (
-          <button
-            key={m.key}
-            type="button"
-            disabled={!canToggle}
-            aria-pressed={done}
-            onClick={canToggle ? () => onToggle(m.key, done) : undefined}
-            className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${base} ${interactive}`}
-          >
-            {done ? (
-              <Check aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            ) : (
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            )}
-            {m.label}
-            {done && ts && (
-              <span className="font-normal text-success ml-0.5">{fmtShort(ts)}</span>
-            )}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -526,8 +442,8 @@ function RequestHeader({
           )}
           {req.pastoralCareRequested && <StatusChip tone="warning">Soin pastoral</StatusChip>}
           {hasJourney && (
-            <Link href={paths.integration.parcours()} className={buttonClasses("ghost", "sm")}>
-              Voir le dossier parcours
+            <Link href={paths.integration.suivi()} className={buttonClasses("ghost", "sm")}>
+              Voir dans le suivi
               <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
             </Link>
           )}
@@ -908,36 +824,6 @@ function NotesTab({
   );
 }
 
-/** Confirmation d'activation ou de désactivation d'un jalon du parcours. */
-function MilestoneConfirmModal({
-  milestone,
-  personName,
-  loading,
-  onClose,
-  onConfirm,
-}: {
-  readonly milestone: { key: MilestoneKey; label: string; currentValue: boolean } | null;
-  readonly personName: string;
-  readonly loading: boolean;
-  readonly onClose: () => void;
-  readonly onConfirm: () => void;
-}) {
-  const verb = milestone?.currentValue ? "Désactiver" : "Activer";
-  return (
-    <ConfirmModal
-      open={milestone !== null}
-      title={`${verb} le jalon « ${milestone?.label ?? ""} » ?`}
-      message={`Le parcours de ${personName} sera mis à jour.`}
-      confirmLabel={`${verb} le jalon`}
-      confirmingLabel="Enregistrement en cours…"
-      variant="primary"
-      confirming={loading}
-      onConfirm={onConfirm}
-      onCancel={onClose}
-    />
-  );
-}
-
 /** Confirmation d'une étape du workflow d'intégration. */
 function TransitionConfirmModal({
   transition,
@@ -1192,57 +1078,12 @@ function MsdpProgress({ steps, followUp }: { readonly steps: StepData[]; readonl
 const cardClasses = "flex flex-col gap-4";
 const sectionTitleClasses = "font-display text-[15px] font-semibold leading-[22px] text-ink";
 
-/** Étapes clés du parcours : jalons (modifiables par l'équipe) ou création du dossier. */
-function JourneyCard({
-  journey,
-  isIntegrationMember,
-  creating,
-  error,
-  onCreate,
-  onToggleMilestone,
-}: {
-  readonly journey: PersonJourneyData | null;
-  readonly isIntegrationMember: boolean;
-  readonly creating: boolean;
-  readonly error: string | null;
-  readonly onCreate: () => void;
-  readonly onToggleMilestone: (key: MilestoneKey, currentValue: boolean) => void;
-}) {
-  return (
-    <section className={cardClasses}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={sectionTitleClasses}>Étapes clés du parcours</h2>
-        {journey && (
-          <Link href={paths.integration.parcours()} className={buttonClasses("ghost", "sm")}>
-            Voir le dossier complet
-            <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
-          </Link>
-        )}
-      </div>
-      <MilestoneChips
-        journey={journey}
-        canToggle={isIntegrationMember && journey !== null}
-        onToggle={onToggleMilestone}
-      />
-      {!journey && isIntegrationMember && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={onCreate} disabled={creating}>
-            <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            {creating ? "Création en cours…" : "Créer le dossier parcours"}
-          </Button>
-          {error && <span className="text-[13px] text-danger">{error}</span>}
-        </div>
-      )}
-    </section>
-  );
-}
-
 // ── Main component ────────────────────────────────────────────────────────────
 
 type TabId = "contact" | "profil" | "famille" | "notes";
 type MobileTabId = "integration" | "msdp" | "parcours" | "infos";
 
-export default function RequestDetail({ request: initial, appointmentRequest, msdpFollowUp, churchId, isScoped, currentUserId, relanceDue: initialRelanceDue, rights }: Props) {
+export default function RequestDetail({ request: initial, appointmentRequest, msdpFollowUp, churchId, isScoped, currentUserId, relanceDue: initialRelanceDue, rights, milestones, editableMilestones }: Props) {
   const router = useRouter();
   const uid = useId();
   const [req, setReq] = useState(initial);
@@ -1280,14 +1121,6 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
   const [journey, setJourney] = useState<PersonJourneyData | null>(initial.personJourney ?? null);
   const [journeyLoading, setJourneyLoading] = useState(false);
   const [journeyError, setJourneyError] = useState<string | null>(null);
-
-  // Milestone toggle modal
-  const [milestoneModal, setMilestoneModal] = useState<{
-    key: MilestoneKey;
-    label: string;
-    currentValue: boolean;
-  } | null>(null);
-  const [milestoneLoading, setMilestoneLoading] = useState(false);
 
   // Assign modal
   const [assignOpen, setAssignOpen] = useState(false);
@@ -1356,28 +1189,9 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
       });
       const json = await res.json();
       if (!res.ok) { setJourneyError(json.error ?? "Erreur"); return; }
-      setJourney(json);
+      setJourney({ id: json.id, progress: [] });
     } catch { setJourneyError("Erreur réseau"); }
     finally { setJourneyLoading(false); }
-  }
-
-  async function confirmMilestoneToggle() {
-    if (!milestoneModal || !journey) return;
-    setMilestoneLoading(true);
-    try {
-      const res = await fetch(`/api/integration/parcours/${journey.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [milestoneModal.key]: !milestoneModal.currentValue }),
-      });
-      const json = await res.json();
-      if (!res.ok) return;
-      setJourney(json);
-    } catch { /* silent */ }
-    finally {
-      setMilestoneLoading(false);
-      setMilestoneModal(null);
-    }
   }
 
   async function openAssignModal() {
@@ -1504,7 +1318,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
   if (rights.primary === "msdp") pistes.reverse();
   const mobileTabs: { id: MobileTabId; label: string }[] = [
     ...pistes.map((p) => ({ id: p, label: p === "integration" ? "Intégration" : "MSDP" })),
-    { id: "parcours", label: "Parcours" },
+    { id: "parcours", label: "Suivi" },
     ...(rights.integration === "none" ? [] : [{ id: "infos" as const, label: "Infos" }]),
   ];
   const showOnMobile = (id: MobileTabId) => (mobileTab === id ? "" : "max-md:hidden");
@@ -1652,30 +1466,36 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
         )}
       </div>
 
-      {/* ── Parcours : formations, assiduité, étapes clés ── */}
+      {/* ── Suivi : jalons paramétrés par l'église (spec 102) ── */}
       {(rights.integration === "full" || rights.msdp === "detail" || rights.msdp === "steps" || rights.canEditTraining) && (
         <section className={`${showOnMobile("parcours")} ${cardClasses} md:rounded-card md:border md:border-line md:bg-surface md:p-5`}>
-          <h2 className={sectionTitleClasses}>Parcours</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className={sectionTitleClasses}>Suivi</h2>
+            {journey && (
+              <Link href={paths.integration.suivi()} className={buttonClasses("ghost", "sm")}>
+                Suivi des arrivants
+                <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              </Link>
+            )}
+          </div>
           {journey ? (
-            <TrainingCard journeyId={journey.id} initial={{
-              pcnc001At: journey.pcnc001At, pcnc101At: journey.pcnc101At, pcnc201At: journey.pcnc201At,
-              rttAt: journey.rttAt, assiduous: journey.assiduous, assiduousAt: journey.assiduousAt,
-            }} canEdit={rights.canEditTraining} />
-          ) : (
-            <p className="text-sm text-ink-muted">Aucun dossier de parcours.</p>
-          )}
-          {rights.integration === "full" && (
-            <JourneyCard
-              journey={journey}
-              isIntegrationMember={isIntegrationMember}
-              creating={journeyLoading}
-              error={journeyError}
-              onCreate={createJourney}
-              onToggleMilestone={(key, currentValue) => {
-                const milestone = MILESTONES.find((m) => m.key === key)!;
-                setMilestoneModal({ key, label: milestone.label, currentValue });
-              }}
+            <JourneyProgressCard
+              journeyId={journey.id}
+              milestones={milestones}
+              initial={journey.progress}
+              editable={editableMilestones}
             />
+          ) : (
+            <p className="text-sm text-ink-muted">Aucun dossier de suivi.</p>
+          )}
+          {!journey && rights.integration === "full" && isIntegrationMember && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" size="sm" onClick={createJourney} disabled={journeyLoading}>
+                <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                {journeyLoading ? "Création en cours…" : "Ouvrir le suivi"}
+              </Button>
+              {journeyError && <span className="text-[13px] text-danger">{journeyError}</span>}
+            </div>
           )}
         </section>
       )}
@@ -1736,15 +1556,6 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           setTransitionLoading(false);
           setPendingTransition(null);
         }}
-      />
-
-      {/* Milestone toggle */}
-      <MilestoneConfirmModal
-        milestone={milestoneModal}
-        personName={`${req.firstName} ${req.lastName}`}
-        loading={milestoneLoading}
-        onClose={() => setMilestoneModal(null)}
-        onConfirm={confirmMilestoneToggle}
       />
 
       {/* Assigner famille/berger */}

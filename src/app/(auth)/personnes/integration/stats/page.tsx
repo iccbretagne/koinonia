@@ -2,7 +2,8 @@ import { forbidden } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
 import Link from "next/link";
-import { draftFunnel, FORM_STEP_LABELS, requireIntegrationAccess } from "@/modules/integration";
+import { draftFunnel, FORM_STEP_LABELS, journeyStats, requireIntegrationAccess } from "@/modules/integration";
+import JourneyStats from "./JourneyStats";
 import { registry } from "@/lib/registry";
 import { paths } from "@/lib/paths";
 import { buttonClasses } from "@/components/ui";
@@ -136,6 +137,9 @@ export default async function IntegrationStatsPage() {
   const funnel = await draftFunnel(churchId, since, new Date());
   const funnelMax = Math.max(1, ...funnel.stoppedAt);
 
+  // ── Suivi des arrivants (spec 102) : jalons paramétrés, sans nom ──
+  const journey = await journeyStats(churchId);
+
   return (
     <div>
       <PageHeader
@@ -159,6 +163,7 @@ export default async function IntegrationStatsPage() {
         byMonth={byMonth}
         pastoralCare={pastoralCare}
       />
+      <JourneyStats {...journey} />
       <section className="mt-8 rounded-card border border-line bg-surface p-4 shadow-card md:p-5" aria-labelledby="funnel-title">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="funnel-title" className="font-display text-[17px] font-semibold text-ink">

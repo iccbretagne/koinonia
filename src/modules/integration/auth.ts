@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentChurchId, requireAuth, requireChurchPermission } from "@/lib/auth";
 import { ApiError } from "@/lib/errors";
 import { forbiddenError } from "@/lib/forbidden";
+import type { JourneyEditor } from "./schemas";
 
 export type IntegrationScope =
   | { scoped: false }
@@ -271,13 +272,33 @@ async function hasIntegrationManage(session: Session, churchId: string): Promise
 }
 
 /**
- * Droit de cocher les formations et l'assiduité d'un parcours (spec 100) : `integration:manage`
- * (Admin, Secrétaire), pôle formation, équipe MSDP. Le référent MSDP en charge de la personne
- * est ajouté par l'appelant (donnée du module `care`).
+ * Accès au suivi des arrivants pour cocher des jalons sans accès complet à l'intégration
+ * (spec 100, 102) : `integration:manage` (Admin, Secrétaire), pôle formation, équipe MSDP. Le
+ * référent MSDP en charge de la personne est ajouté par l'appelant (donnée du module `care`).
  */
 export async function canEditTraining(session: Session, churchId: string): Promise<boolean> {
   if (await hasIntegrationManage(session, churchId)) return true;
   return isFunctionTeamMember(session, churchId, ["FORMATION", "MSDP"]);
+}
+
+/**
+ * Équipes de l'appelant pour cocher les jalons du suivi (spec 102) : `manage` (tout jalon) et
+ * équipes nommées dans le paramétrage. INTEGRATION = accès complet à l'intégration (équipe
+ * Intégration ou MSDP), comme pour les jalons d'avant la spec 102. REFERENT est ajouté par
+ * l'appelant, dossier par dossier (`isJourneyReferent`).
+ */
+export async function getJourneyRoles(session: Session, churchId: string): Promise<{ manage: boolean; teams: JourneyEditor[] }> {
+  if (await hasIntegrationManage(session, churchId)) return { manage: true, teams: ["INTEGRATION", "FORMATION", "MSDP"] };
+  const [integration, msdp, formation] = await Promise.all([
+    isIntegrationMember(session, churchId),
+    isMsdpMember(session, churchId),
+    isFunctionTeamMember(session, churchId, ["FORMATION"]),
+  ]);
+  const teams: JourneyEditor[] = [];
+  if (integration || msdp) teams.push("INTEGRATION");
+  if (formation) teams.push("FORMATION");
+  if (msdp) teams.push("MSDP");
+  return { manage: false, teams };
 }
 
 /**

@@ -533,7 +533,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Statistiques du suivi pastoral",
-    description: "Visualisez depuis /pastoral/suivi/statistiques les volumes de demandes de RDV par état, par référent et les motifs de rejet, ainsi que les statistiques du suivi MSDP (entonnoir, délais, jalons de parcours).",
+    description: "Visualisez depuis /pastoral/suivi/statistiques les volumes de demandes de RDV par état, par référent et les motifs de rejet, ainsi que les statistiques du suivi MSDP (entonnoir, délais, jalons du suivi des arrivants).",
     category: "Suivi pastoral",
     screenshotTitle: "Statistiques du suivi pastoral",
     screenshotFile: "guide-care-stats.png",
@@ -765,10 +765,10 @@ const FEATURES: Feature[] = [
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
   {
-    name: "Parcours & statistiques d'intégration",
-    description: "Consultez le parcours d'intégration type et les statistiques (délais, taux de complétion, répartition des abandons par motif) depuis /personnes/integration/parcours et /personnes/integration/stats.",
+    name: "Suivi des arrivants & statistiques d'intégration",
+    description: "Suivez les jalons de chaque arrivant depuis /personnes/integration/suivi (jalons et étapes paramétrés dans /personnes/integration/parametres : libellé, étapes, seuil « au moins N », équipes qui cochent) et consultez les statistiques (jalons atteints et en cours, délai médian, cohortes par mois, délais, abandons) depuis /personnes/integration/stats.",
     category: "Intégration",
-    screenshotTitle: "Parcours et statistiques d'intégration",
+    screenshotTitle: "Suivi des arrivants et statistiques d'intégration",
     screenshotFile: "guide-integration-stats.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "edit", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },

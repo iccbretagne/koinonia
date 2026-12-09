@@ -2,32 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { requireIntegrationFullAccess } from "@/modules/integration";
 import { logAudit } from "@/lib/audit";
-import type { z } from "zod";
 import { patchSchema } from "./contract";
-
-type JourneyPatch = z.infer<typeof patchSchema>;
-
-/** Étapes du parcours : l'indicateur et sa date, posée à maintenant si l'étape est cochée sans date. */
-const MILESTONES = [
-  ["integratedInFamily", "familyIntegratedAt"],
-  ["isStar", "starSince"],
-  ["inDiscipleship", "discipleshipSince"],
-] as const;
-
-function journeyUpdateData(body: JourneyPatch, now: Date): Record<string, unknown> {
-  const data: Record<string, unknown> = {};
-  for (const [flag, dateKey] of MILESTONES) {
-    const checked = body[flag];
-    const date = body[dateKey];
-    if (checked !== undefined) {
-      data[flag] = checked;
-      if (checked && date === undefined) data[dateKey] = now;
-    }
-    if (date !== undefined) data[dateKey] = date ? new Date(date) : null;
-  }
-  if (body.notes !== undefined) data.notes = body.notes;
-  return data;
-}
 
 export async function GET(
   _request: Request,
@@ -74,7 +49,8 @@ export async function PATCH(
 
     const body = patchSchema.parse(await request.json());
 
-    const data = journeyUpdateData(body, new Date());
+    // Notes seulement : les jalons passent par `…/progress` (spec 102).
+    const data = { notes: body.notes };
 
     const updated = await prisma.personJourney.update({
       where: { id },

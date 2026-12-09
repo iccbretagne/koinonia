@@ -161,3 +161,250 @@ export type WelcomeCountKey = (typeof WELCOME_COUNT_KEYS)[number];
 /** Guide du conseiller (spec 094) : document, lecture, recherche, structure de départ. */
 export * from "./guide-schemas";
 
+
+// ── Jalons du suivi des arrivants (spec 102) ─────────────────────────────────────────────────
+// Règles pures, partagées par l'écran, les routes et les statistiques.
+
+/** Équipes qui peuvent cocher un jalon, en plus de `integration:manage` (toujours autorisé). */
+export const JOURNEY_EDITORS = ["INTEGRATION", "FORMATION", "MSDP", "REFERENT"] as const;
+export type JourneyEditor = (typeof JOURNEY_EDITORS)[number];
+export const JOURNEY_EDITOR_LABELS: Record<JourneyEditor, string> = {
+  INTEGRATION: "Équipe d'intégration",
+  FORMATION: "Pôle formation",
+  MSDP: "Équipe MSDP",
+  REFERENT: "Référent MSDP de la personne",
+};
+
+/** Lecture tolérante de la colonne JSON `editors`. */
+export function readEditors(value: unknown): JourneyEditor[] {
+  if (!Array.isArray(value)) return [];
+  return JOURNEY_EDITORS.filter((e) => value.includes(e));
+}
+
+export interface JourneyStepDef {
+  id: string;
+  label: string;
+  description: string | null;
+}
+
+/** Jalon actif tel que l'écran et les statistiques le lisent (étapes archivées exclues). */
+export interface JourneyMilestoneDef {
+  id: string;
+  label: string;
+  description: string | null;
+  editors: JourneyEditor[];
+  /** Jalon à étapes : atteint à partir de N étapes ; `null` = toutes. */
+  minSteps: number | null;
+  steps: JourneyStepDef[];
+}
+
+/** Avancement d'une personne : `key` = id de l'étape, ou du jalon s'il est simple. */
+export interface JourneyProgressRow {
+  key: string;
+  reachedAt: string | Date;
+}
+
+export type MilestoneStatus = "none" | "partial" | "done";
+
+export interface MilestoneState {
+  status: MilestoneStatus;
+  /** Étapes atteintes (0 ou 1 pour un jalon simple). */
+  done: number;
+  /** Étapes nécessaires pour atteindre le jalon (1 pour un jalon simple). */
+  needed: number;
+  /** Étapes actives (1 pour un jalon simple). */
+  total: number;
+  /** Date à laquelle le jalon a été atteint (la N-ième étape), sinon `null`. */
+  reachedAt: Date | null;
+}
+
+const toDate = (d: string | Date) => (d instanceof Date ? d : new Date(d));
+
+function reachedMap(rows: readonly JourneyProgressRow[]): Map<string, Date> {
+  return new Map(rows.map((r) => [r.key, toDate(r.reachedAt)]));
+}
+
+/** État d'un jalon pour une personne : non commencé, en cours (étapes) ou atteint. */
+export function milestoneState(m: JourneyMilestoneDef, rows: readonly JourneyProgressRow[]): MilestoneState {
+  const reached = reachedMap(rows);
+  if (m.steps.length === 0) {
+    const at = reached.get(m.id) ?? null;
+    return { status: at ? "done" : "none", done: at ? 1 : 0, needed: 1, total: 1, reachedAt: at };
+  }
+  const dates = m.steps.map((s) => reached.get(s.id)).filter((d): d is Date => !!d).sort((a, b) => a.getTime() - b.getTime());
+  const total = m.steps.length;
+  const needed = Math.min(Math.max(m.minSteps ?? total, 1), total);
+  const done = dates.length;
+  const status: MilestoneStatus = done >= needed ? "done" : done > 0 ? "partial" : "none";
+  return { status, done, needed, total, reachedAt: status === "done" ? dates[needed - 1] : null };
+}
+
+/** Avancement global, de 0 à 1 : un jalon en cours compte pour sa part d'étapes nécessaires. */
+export function journeyScore(milestones: readonly JourneyMilestoneDef[], rows: readonly JourneyProgressRow[]): number {
+  if (milestones.length === 0) return 0;
+  const sum = milestones.reduce((n, m) => {
+    const s = milestoneState(m, rows);
+    return n + Math.min(s.done / s.needed, 1);
+  }, 0);
+  return sum / milestones.length;
+}
+
+/** Libellé court d'un état, pour une pastille : « Formation 2/4 ». */
+export function milestoneChipLabel(m: JourneyMilestoneDef, s: MilestoneState): string {
+  return m.steps.length > 0 && s.status !== "done" ? `${m.label} ${s.done}/${s.needed}` : m.label;
+}
+
+/** Droit de cocher : `integration:manage`, ou l'une des équipes du jalon. */
+export function canEditMilestone(m: Pick<JourneyMilestoneDef, "editors">, roles: { manage: boolean; teams: readonly JourneyEditor[] }): boolean {
+  return roles.manage || m.editors.some((e) => roles.teams.includes(e));
+}
+
+/** Jeu proposé à une église qui n'a encore rien paramétré (identique à la reprise de la migration). */
+export const DEFAULT_JOURNEY_MILESTONES: readonly {
+  label: string;
+  description: string | null;
+  editors: JourneyEditor[];
+  steps: { label: string; description: string | null }[];
+}[] = [
+  { label: "Famille", description: "Intégré dans une famille d'impact", editors: ["INTEGRATION"], steps: [] },
+  {
+    label: "Formation",
+    description: null,
+    editors: ["FORMATION", "MSDP", "REFERENT"],
+    steps: [
+      { label: "PCNC 001", description: "Bienvenue dans le royaume" },
+      { label: "PCNC 101", description: null },
+      { label: "PCNC 201", description: null },
+      { label: "RTT", description: null },
+    ],
+  },
+  {
+    label: "Assiduité",
+    description: "Vient régulièrement, on le voit au culte ou aux activités de l'église",
+    editors: ["FORMATION", "MSDP", "REFERENT"],
+    steps: [],
+  },
+  { label: "Service", description: "Serviteur actif (STAR)", editors: ["INTEGRATION"], steps: [] },
+  { label: "Discipolat", description: "Suivi de discipolat", editors: ["INTEGRATION"], steps: [] },
+];
+
+const label = z.string().trim().min(1, "Libellé obligatoire").max(80);
+const description = z.string().trim().max(300).nullish().transform((v) => v || null);
+
+/** Paramétrage complet envoyé par l'écran (ordre = ordre d'affichage). */
+export const journeyMilestonesSchema = z.object({
+  churchId: z.string().min(1),
+  milestones: z
+    .array(
+      z.object({
+        id: z.string().min(1).optional(),
+        label,
+        description,
+        editors: z.array(z.enum(JOURNEY_EDITORS)).max(JOURNEY_EDITORS.length),
+        minSteps: z.number().int().min(1).max(50).nullable(),
+        archived: z.boolean().default(false),
+        steps: z
+          .array(z.object({ id: z.string().min(1).optional(), label, description, archived: z.boolean().default(false) }))
+          .max(30),
+      })
+    )
+    .max(30),
+});
+export type JourneyMilestonesInput = z.infer<typeof journeyMilestonesSchema>;
+
+/** Cocher (`reached: true`) ou décocher un jalon simple ou une étape. */
+export const journeyProgressSchema = z.object({
+  milestoneId: z.string().min(1),
+  stepId: z.string().min(1).nullish(),
+  reached: z.boolean(),
+});
+
+// ── Statistiques du suivi (spec 102) ─────────────────────────────────────────────────────────
+
+export interface JourneyForStats {
+  createdAt: string | Date;
+  progress: readonly JourneyProgressRow[];
+}
+
+export interface MilestoneStat {
+  id: string;
+  label: string;
+  done: number;
+  partial: number;
+  /** Délai médian (jours) entre l'ouverture du dossier et le jalon atteint. */
+  medianDays: number | null;
+  steps: { id: string; label: string; done: number }[];
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const v = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(v.length / 2);
+  return Math.round(v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2);
+}
+
+/** Par jalon, dans l'ordre réglé : atteints, en cours, délai médian, détail des étapes. */
+export function milestoneStats(milestones: readonly JourneyMilestoneDef[], journeys: readonly JourneyForStats[]): MilestoneStat[] {
+  return milestones.map((m) => {
+    let done = 0;
+    let partial = 0;
+    const delays: number[] = [];
+    const stepDone = new Map(m.steps.map((s) => [s.id, 0]));
+    for (const j of journeys) {
+      const s = milestoneState(m, j.progress);
+      if (s.status === "done") {
+        done++;
+        if (s.reachedAt) delays.push(Math.max(0, (s.reachedAt.getTime() - toDate(j.createdAt).getTime()) / 86_400_000));
+      } else if (s.status === "partial") partial++;
+      for (const r of j.progress) if (stepDone.has(r.key)) stepDone.set(r.key, stepDone.get(r.key)! + 1);
+    }
+    return {
+      id: m.id,
+      label: m.label,
+      done,
+      partial,
+      medianDays: median(delays),
+      steps: m.steps.map((s) => ({ id: s.id, label: s.label, done: stepDone.get(s.id) ?? 0 })),
+    };
+  });
+}
+
+export interface JourneyCohort {
+  /** Mois d'ouverture du dossier, `AAAA-MM` (heure de Paris). */
+  month: string;
+  count: number;
+  /** Personnes de la cohorte ayant atteint chaque jalon, dans l'ordre réglé. */
+  done: number[];
+}
+
+const monthKey = (d: Date) =>
+  new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" }).format(d).slice(0, 7);
+
+/** Cohortes par mois d'ouverture du dossier, les plus récentes d'abord. */
+export function journeyCohorts(milestones: readonly JourneyMilestoneDef[], journeys: readonly JourneyForStats[], months = 6, now = new Date()): JourneyCohort[] {
+  const keys: string[] = [];
+  for (let i = 0; i < months; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 15);
+    keys.push(monthKey(d));
+  }
+  const byMonth = new Map(keys.map((k) => [k, { month: k, count: 0, done: milestones.map(() => 0) }]));
+  for (const j of journeys) {
+    const c = byMonth.get(monthKey(toDate(j.createdAt)));
+    if (!c) continue;
+    c.count++;
+    milestones.forEach((m, i) => {
+      if (milestoneState(m, j.progress).status === "done") c.done[i]++;
+    });
+  }
+  return keys.map((k) => byMonth.get(k)!);
+}
+
+/** Jalons qu'un appelant peut cocher sur un dossier (REFERENT : référent MSDP de la personne). */
+export function editableMilestoneIds(
+  milestones: readonly Pick<JourneyMilestoneDef, "id" | "editors">[],
+  roles: { manage: boolean; teams: readonly JourneyEditor[] },
+  isReferent: boolean
+): string[] {
+  const teams: JourneyEditor[] = isReferent ? [...roles.teams, "REFERENT"] : [...roles.teams];
+  return milestones.filter((m) => canEditMilestone(m, { manage: roles.manage, teams })).map((m) => m.id);
+}

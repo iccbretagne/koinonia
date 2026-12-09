@@ -135,6 +135,9 @@ export const prismaMock = {
   integrationSettings: createModelMock(),
   familyLeaderAssignment: createModelMock(),
   personJourney: createModelMock(),
+  journeyMilestone: createModelMock(),
+  journeyMilestoneStep: createModelMock(),
+  journeyProgress: createModelMock(),
   integrationFormDraft: createModelMock(),
   // Module comptabilité
   financialSeries: createModelMock(),

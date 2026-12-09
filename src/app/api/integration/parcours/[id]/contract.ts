@@ -2,13 +2,7 @@ import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
 
 export const patchSchema = z.object({
-  integratedInFamily: z.boolean().optional(),
-  familyIntegratedAt: z.iso.datetime().optional().nullable(),
-  isStar: z.boolean().optional(),
-  starSince: z.iso.datetime().optional().nullable(),
-  inDiscipleship: z.boolean().optional(),
-  discipleshipSince: z.iso.datetime().optional().nullable(),
-  notes: z.string().max(10000).optional().nullable(),
+  notes: z.string().max(10000).nullable(),
 });
 
 export const contract = defineContract({
@@ -19,8 +13,8 @@ export const contract = defineContract({
     response: "Dossier avec sa demande source et le suivi MSDP éventuel",
   },
   PATCH: {
-    summary: "Mise à jour d'un dossier de parcours",
-    description: "Cocher une étape sans date la date à aujourd'hui. Journalisé.",
+    summary: "Notes d'un dossier de suivi",
+    description: "Les jalons se cochent par `PUT …/progress` (spec 102). Journalisé.",
     access: "integration:manage",
     accessNote: "ou équipe Intégration/MSDP ; refusé à un berger/co-berger au périmètre restreint",
     body: patchSchema,

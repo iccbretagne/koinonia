@@ -286,7 +286,7 @@ const INTEGRATION_SHORT_LABELS: Record<string, string> = {
   [paths.integration.converts()]: "Nouveaux convertis",
   [paths.integration.supervision()]: "Supervision",
   [paths.integration.guide()]: "Guide",
-  [paths.integration.parcours()]: "Parcours",
+  [paths.integration.suivi()]: "Suivi",
   [paths.integration.stats()]: "Statistiques",
   [paths.integration.parametres()]: "Paramètres",
 };

@@ -88,15 +88,18 @@ interface MsdpStats {
   avgDaysToContact: number | null;
   avgDaysToCompletion: number | null;
   byMonth: { month: string; count: number }[];
-  journeyMilestones: { integratedInFamily: number; pcnc001: number; isStar: number; inDiscipleship: number };
 }
 
 interface Props {
   readonly appointments: AppointmentStats;
   readonly msdp: MsdpStats;
+  /** Jalons du suivi des arrivants paramétrés par l'église (spec 102) : atteints, en cours. */
+  readonly journeyMilestones: { id: string; label: string; done: number; partial: number }[];
+  /** Dossiers de suivi de l'église : base des pourcentages des jalons. */
+  readonly journeyTotal: number;
 }
 
-export default function CareStatsView({ appointments, msdp }: Props) {
+export default function CareStatsView({ appointments, msdp, journeyMilestones, journeyTotal }: Props) {
   const apptStatusMap = Object.fromEntries(appointments.byStatus.map((r) => [r.status, r.count]));
 
   return (
@@ -245,25 +248,20 @@ export default function CareStatsView({ appointments, msdp }: Props) {
               </div>
 
               <div className="space-y-4">
-                <h3 className="font-display text-[17px] font-semibold text-ink">Jalons parcours (dossiers actifs)</h3>
+                <h3 className="font-display text-[17px] font-semibold text-ink">Jalons du suivi des arrivants</h3>
                 <div className="space-y-3">
-                  {[
-                    { label: "Intégré en famille", value: msdp.journeyMilestones.integratedInFamily },
-                    { label: "Devenu STAR", value: msdp.journeyMilestones.isStar },
-                    { label: "PCNC 001 suivi", value: msdp.journeyMilestones.pcnc001 },
-                    { label: "En discipolat", value: msdp.journeyMilestones.inDiscipleship },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex items-center gap-2">
+                  {journeyMilestones.map(({ id, label, done: value }) => (
+                    <div key={id} className="flex items-center gap-2">
                       <span className="text-xs text-ink-muted w-36 shrink-0">{label}</span>
                       <div className="flex-1 bg-line rounded-full h-2">
                         <div
                           className="bg-brand rounded-full h-2 transition-all"
-                          style={{ width: msdp.total > 0 ? `${Math.round((value / msdp.total) * 100)}%` : "0%" }}
+                          style={{ width: journeyTotal > 0 ? `${Math.round((value / journeyTotal) * 100)}%` : "0%" }}
                         />
                       </div>
                       <span className="text-xs font-medium text-ink-muted w-6 text-right shrink-0">{value}</span>
                       <span className="text-xs text-ink-muted w-8 text-right shrink-0">
-                        {msdp.total > 0 ? `${Math.round((value / msdp.total) * 100)}%` : "–"}
+                        {journeyTotal > 0 ? `${Math.round((value / journeyTotal) * 100)}%` : "–"}
                       </span>
                     </div>
                   ))}

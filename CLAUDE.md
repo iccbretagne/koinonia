@@ -872,8 +872,16 @@ jour à CR attendu (`setIntegrationCount`, clé par clé sous verrou). **Formula
 (`/rejoindre/<slug>`) : brouillons `integration_form_drafts` (secret du navigateur, empreinte seule,
 jamais l'appel au salut), nettoyés après 7 jours (cron `integration-drafts`). Nouveaux convertis
 (`/personnes/integration/convertis`, saisie rapide `…/nouveau` avec rattachement), supervision
-(`…/supervision`), formations et assiduité du parcours (`PATCH /api/integration/parcours/[id]/training`,
-`canEditTraining` : `integration:manage`, pôle formation `FORMATION`, MSDP, référent).
+(`…/supervision`). **Suivi des arrivants** (`/personnes/integration/suivi`, ex-« Parcours », spec 102) :
+jalons **paramétrables par église** (`journey_milestones`, `journey_milestone_steps`, réglés dans
+`/personnes/integration/parametres` par `requireIntegrationSettingsAccess`, `PUT
+/api/integration/journey-milestones`) — simples ou à étapes, seuil `minSteps` (nul = toutes),
+équipes qui cochent (`editors` : `INTEGRATION`, `FORMATION`, `MSDP`, `REFERENT` ; `integration:manage`
+coche tout). Coches dans `journey_progress` (une ligne par jalon simple ou étape, `PUT
+/api/integration/parcours/[id]/progress`, `getJourneyRoles` + référent), états calculés par
+`milestoneState` (`@/modules/integration/schemas`, pur) ; un jalon ou une étape déjà coché
+s'**archive**, jamais supprimé (409). Statistiques par jalon et cohortes (`journeyStats`). Les
+anciennes colonnes de `person_journeys` ne sont plus écrites (suppression à une version ultérieure).
 
 **Prise de contact d'accueil** (spec 094, `/rejoindre/<église>`) : information sur les données (texte simple de
 l'église ou texte par défaut, 24 mois) et **consentement obligatoire** daté (`dataConsentAt`). Si l'Admin active le

@@ -45,7 +45,7 @@ const everything: NavigationInput = {
     { href: "/personnes/integration/convertis", label: "Nouveaux convertis" },
     { href: "/personnes/integration/supervision", label: "Supervision" },
     { href: "/personnes/integration/bergers", label: "Bergers de famille" },
-    { href: "/personnes/integration/parcours", label: "Parcours d'intégration" },
+    { href: "/personnes/integration/suivi", label: "Suivi des arrivants" },
     { href: "/personnes/integration/stats", label: "Statistiques intégration" },
     { href: "/personnes/integration/parametres", label: "Paramètres intégration" },
     { href: "/personnes/integration/guide", label: "Guide du conseiller" },

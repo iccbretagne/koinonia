@@ -27713,6 +27713,182 @@
         }
       }
     },
+    "/api/integration/journey-milestones": {
+      "get": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Jalons du suivi des arrivants",
+        "description": "**Accès** : permission `integration:manage` — ou responsable d'un département de fonction INTEGRATION.\n\nParamétrage complet des jalons de l'église (spec 102), archivés compris, avec le nombre de coches de chaque jalon et de chaque étape. Une église sans jalon reçoit d'abord le jeu par défaut (Famille, Formation, Assiduité, Service, Discipolat).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Église visée"
+            },
+            "required": true,
+            "description": "Église visée",
+            "name": "churchId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jalons dans l'ordre, avec leurs étapes",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "integration"
+        ],
+        "summary": "Paramétrage des jalons du suivi des arrivants",
+        "description": "**Accès** : permission `integration:manage` — ou responsable d'un département de fonction INTEGRATION.\n\nRemplace le paramétrage (l'ordre reçu est l'ordre d'affichage). Un jalon ou une étape déjà cochés ne se suppriment pas : 409, il faut les archiver. Ajouter des étapes à un jalon déjà coché comme jalon simple : 409. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "integration:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "churchId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "milestones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "description": {
+                          "type": "string",
+                          "nullable": true,
+                          "maxLength": 300
+                        },
+                        "editors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "INTEGRATION",
+                              "FORMATION",
+                              "MSDP",
+                              "REFERENT"
+                            ]
+                          },
+                          "maxItems": 4
+                        },
+                        "minSteps": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 1,
+                          "maximum": 50
+                        },
+                        "archived": {
+                          "type": "boolean",
+                          "default": false
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "description": {
+                                "type": "string",
+                                "nullable": true,
+                                "maxLength": 300
+                              },
+                              "archived": {
+                                "type": "boolean",
+                                "default": false
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          },
+                          "maxItems": 30
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "editors",
+                        "minSteps",
+                        "steps"
+                      ]
+                    },
+                    "maxItems": 30
+                  }
+                },
+                "required": [
+                  "churchId",
+                  "milestones"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Paramétrage enregistré",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/integration/leaders": {
       "get": {
         "tags": [
@@ -27909,16 +28085,10 @@
           {
             "schema": {
               "type": "string",
-              "enum": [
-                "FAMILY",
-                "PCNC",
-                "STAR",
-                "DISCIPLESHIP"
-              ],
-              "description": "Ne garde que les dossiers n'ayant pas encore franchi cette étape"
+              "description": "Identifiant d'un jalon (spec 102) : ne garde que les dossiers qui ne l'ont pas encore atteint"
             },
             "required": false,
-            "description": "Ne garde que les dossiers n'ayant pas encore franchi cette étape",
+            "description": "Identifiant d'un jalon (spec 102) : ne garde que les dossiers qui ne l'ont pas encore atteint",
             "name": "milestone",
             "in": "query"
           },
@@ -27935,7 +28105,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Dossiers, du plus récent au plus ancien, avec leur demande source",
+            "description": "Dossiers, du plus récent au plus ancien, avec leur demande source et leur avancement (`progress`)",
             "content": {
               "application/json": {
                 "schema": {}
@@ -28082,8 +28252,8 @@
         "tags": [
           "integration"
         ],
-        "summary": "Mise à jour d'un dossier de parcours",
-        "description": "**Accès** : permission `integration:manage` — ou équipe Intégration/MSDP ; refusé à un berger/co-berger au périmètre restreint.\n\nCocher une étape sans date la date à aujourd'hui. Journalisé.",
+        "summary": "Notes d'un dossier de suivi",
+        "description": "**Accès** : permission `integration:manage` — ou équipe Intégration/MSDP ; refusé à un berger/co-berger au périmètre restreint.\n\nLes jalons se cochent par `PUT …/progress` (spec 102). Journalisé.",
         "security": [
           {
             "session": []
@@ -28106,36 +28276,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "integratedInFamily": {
-                    "type": "boolean"
-                  },
-                  "familyIntegratedAt": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "isStar": {
-                    "type": "boolean"
-                  },
-                  "starSince": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
-                  "inDiscipleship": {
-                    "type": "boolean"
-                  },
-                  "discipleshipSince": {
-                    "type": "string",
-                    "nullable": true,
-                    "format": "date-time"
-                  },
                   "notes": {
                     "type": "string",
                     "nullable": true,
                     "maxLength": 10000
                   }
-                }
+                },
+                "required": [
+                  "notes"
+                ]
               }
             }
           }
@@ -28200,13 +28349,13 @@
         }
       }
     },
-    "/api/integration/parcours/{id}/training": {
-      "patch": {
+    "/api/integration/parcours/{id}/progress": {
+      "put": {
         "tags": [
           "integration"
         ],
-        "summary": "Formations et assiduité d'un parcours",
-        "description": "**Accès** : permission `integration:manage` — dans l'église du parcours ; ou pôle formation, équipe MSDP, référent MSDP en charge de la personne.\n\nCoche ou décoche PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT et la case « Assidu » (observation, sans pointage). Cocher date à maintenant ; décocher efface la date. Journalisé.",
+        "summary": "Cocher un jalon du suivi d'un arrivant",
+        "description": "**Accès** : permission `integration:manage` — dans l'église du dossier ; ou l'une des équipes choisies dans le paramétrage du jalon (Intégration, pôle formation, MSDP, référent MSDP de la personne).\n\nCoche (date à maintenant) ou décoche un jalon simple ou une étape d'un jalon à étapes (spec 102). Le jalon doit être actif et de l'église du dossier. Journalisé.",
         "security": [
           {
             "session": []
@@ -28229,29 +28378,30 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "pcnc001": {
-                    "type": "boolean"
+                  "milestoneId": {
+                    "type": "string",
+                    "minLength": 1
                   },
-                  "pcnc101": {
-                    "type": "boolean"
+                  "stepId": {
+                    "type": "string",
+                    "nullable": true,
+                    "minLength": 1
                   },
-                  "pcnc201": {
-                    "type": "boolean"
-                  },
-                  "rtt": {
-                    "type": "boolean"
-                  },
-                  "assiduous": {
+                  "reached": {
                     "type": "boolean"
                   }
-                }
+                },
+                "required": [
+                  "milestoneId",
+                  "reached"
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Formations et assiduité du parcours",
+            "description": "Avancement complet du dossier (`key`, `reachedAt`)",
             "content": {
               "application/json": {
                 "schema": {}

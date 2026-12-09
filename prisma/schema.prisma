@@ -182,6 +182,7 @@ model Church {
   bookshopOrdersPlaced   BookshopOrder[]         @relation("BookshopOrderClient")
   bookshopClientSales    BookshopSale[]          @relation("BookshopSaleClient")
   integrationFormDrafts  IntegrationFormDraft[]
+  journeyMilestones      JourneyMilestone[]
 
   @@map("churches")
 }
@@ -1964,6 +1965,11 @@ model PersonJourney {
   appointmentRequests AppointmentRequest[]
   msdpFollowUps       MsdpFollowUp[]
 
+  // Avancement sur les jalons paramétrables (spec 102). Les colonnes de jalons et de formations
+  // ci-dessus ne sont plus écrites : reprises dans `journey_progress`, supprimées à la release
+  // suivante (retour arrière possible d'ici là).
+  progress JourneyProgress[]
+
   church Church @relation(fields: [churchId], references: [id])
 
   createdAt DateTime @default(now())
@@ -1974,6 +1980,72 @@ model PersonJourney {
   @@index([churchId, isStar])
   @@index([churchId, inDiscipleship])
   @@map("person_journeys")
+}
+
+/// Jalon du suivi des arrivants (spec 102), paramétré par église : simple (atteint ou non) ou à
+/// étapes (ex. Formation : PCNC 001, 101, 201, RTT). Jamais supprimé une fois utilisé : archivé.
+model JourneyMilestone {
+  id          String    @id @default(cuid())
+  churchId    String
+  label       String    @db.VarChar(80)
+  description String?   @db.VarChar(300)
+  position    Int       @default(0)
+  /// Équipes qui cochent, en plus de `integration:manage` : INTEGRATION, FORMATION, MSDP, REFERENT.
+  editors     Json
+  /// Jalon à étapes : atteint à partir de N étapes (null = toutes les étapes actives).
+  minSteps    Int?
+  archivedAt  DateTime?
+
+  steps    JourneyMilestoneStep[]
+  progress JourneyProgress[]
+  church   Church                 @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([churchId, position])
+  @@map("journey_milestones")
+}
+
+/// Étape d'un jalon à étapes (spec 102). Archivée, jamais supprimée, si elle a été cochée.
+model JourneyMilestoneStep {
+  id          String    @id @default(cuid())
+  milestoneId String
+  label       String    @db.VarChar(80)
+  description String?   @db.VarChar(300)
+  position    Int       @default(0)
+  archivedAt  DateTime?
+
+  milestone JourneyMilestone  @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  progress  JourneyProgress[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([milestoneId, position])
+  @@map("journey_milestone_steps")
+}
+
+/// Jalon simple ou étape atteint par une personne (spec 102) : `key` = id de l'étape, ou du jalon
+/// s'il est simple (unicité sans NULL).
+model JourneyProgress {
+  id          String   @id @default(cuid())
+  journeyId   String
+  milestoneId String
+  stepId      String?
+  key         String   @db.VarChar(191)
+  reachedAt   DateTime
+  byId        String?
+
+  journey   PersonJourney         @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  milestone JourneyMilestone      @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  step      JourneyMilestoneStep? @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([journeyId, key])
+  @@index([milestoneId])
+  @@map("journey_progress")
 }
 
 // ─── Module Comptabilité ──────────────────────────────────────────────────────

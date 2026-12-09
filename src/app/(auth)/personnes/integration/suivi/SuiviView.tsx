@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Plus } from "lucide-react";
-import { Alert, Button, EmptyState, FilterChip, Input, Modal, PageHeader, SearchInput, StatusChip, Textarea, buttonClasses, type StatusTone } from "@/components/ui";
+import { ChevronRight, Plus } from "lucide-react";
+import { Alert, Button, EmptyState, FilterChip, Input, Modal, PageHeader, SearchInput, Textarea, buttonClasses } from "@/components/ui";
 import { paths } from "@/lib/paths";
-import TrainingCard from "@/components/integration/TrainingCard";
+import JourneyProgressCard, { JourneyBadges, JourneyBar } from "@/components/integration/JourneyProgress";
+import { milestoneState, type JourneyMilestoneDef, type JourneyProgressRow } from "@/modules/integration/schemas";
 
 export type SourceRequest = {
   id: string;
@@ -15,63 +16,31 @@ export type SourceRequest = {
 
 export type Journey = {
   id: string;
-  churchId: string;
   firstName: string;
   lastName: string;
   phone: string | null;
   email: string | null;
-  integratedInFamily: boolean;
-  familyIntegratedAt: string | null;
-  pcnc001At: string | null;
-  pcnc101At: string | null;
-  pcnc201At: string | null;
-  rttAt: string | null;
-  assiduous: boolean;
-  assiduousAt: string | null;
-  isStar: boolean;
-  starSince: string | null;
-  inDiscipleship: boolean;
-  discipleshipSince: string | null;
   notes: string | null;
   sourceRequest: SourceRequest | null;
   createdAt: string;
+  progress: JourneyProgressRow[];
+  /** Jalons que l'appelant peut cocher sur ce dossier. */
+  editable: string[];
 };
-
-const MILESTONES = [
-  { key: "integratedInFamily", label: "Famille", tone: "info" },
-  { key: "isStar", label: "Service", tone: "success" },
-  { key: "inDiscipleship", label: "Discipolat", tone: "warning" },
-] as const satisfies readonly { key: string; label: string; tone: StatusTone }[];
-
-type MilestoneKey = (typeof MILESTONES)[number]["key"];
-
-function milestoneCount(j: Journey): number {
-  return [j.integratedInFamily, j.isStar, j.inDiscipleship].filter(Boolean).length;
-}
-
-function JourneyMilestoneBadges({ journey }: { readonly journey: Journey }) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {MILESTONES.map((m) => (
-        <StatusChip key={m.key} tone={journey[m.key] ? m.tone : "neutral"}>
-          {m.label}
-          <span className="sr-only">{journey[m.key] ? " (atteint)" : " (non atteint)"}</span>
-        </StatusChip>
-      ))}
-    </div>
-  );
-}
 
 type Props = {
   readonly churchId: string;
+  readonly milestones: readonly JourneyMilestoneDef[];
   readonly initialJourneys: Journey[];
-  readonly canEditTraining?: boolean;
-  readonly canEditMilestones?: boolean;
+  /** Jalons cochables sur un dossier créé à l'écran (sans référent). */
+  readonly defaultEditable: string[];
+  readonly canCreate?: boolean;
 };
 
-export default function ParcoursView({ churchId, initialJourneys, canEditTraining = false, canEditMilestones = true }: Props) {
+export default function SuiviView({ churchId, milestones, initialJourneys, defaultEditable, canCreate = false }: Props) {
   const [journeys, setJourneys] = useState<Journey[]>(initialJourneys);
-  const [filter, setFilter] = useState<"ALL" | MilestoneKey>("ALL");
+  // "ALL" ou l'id d'un jalon : dossiers qui ne l'ont pas encore atteint.
+  const [filter, setFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Journey | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -87,12 +56,16 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
   });
   const [createError, setCreateError] = useState<string | null>(null);
 
+  const missing = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const m of milestones) {
+      map.set(m.id, new Set(journeys.filter((j) => milestoneState(m, j.progress).status !== "done").map((j) => j.id)));
+    }
+    return map;
+  }, [milestones, journeys]);
+
   const filtered = journeys.filter((j) => {
-    const matchFilter =
-      filter === "ALL" ||
-      (filter === "integratedInFamily" && !j.integratedInFamily) ||
-      (filter === "isStar" && !j.isStar) ||
-      (filter === "inDiscipleship" && !j.inDiscipleship);
+    const matchFilter = filter === "ALL" || missing.get(filter)?.has(j.id);
     const q = search.toLowerCase();
     const matchSearch =
       !q ||
@@ -118,7 +91,7 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Erreur");
-      setJourneys((prev) => [json, ...prev]);
+      setJourneys((prev) => [{ ...json, progress: [], editable: defaultEditable }, ...prev]);
       setShowCreate(false);
       setForm({ firstName: "", lastName: "", phone: "", email: "", notes: "" });
     } catch (e: unknown) {
@@ -128,37 +101,18 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
     }
   };
 
-  const toggleMilestone = useCallback(
-    async (journey: Journey, key: MilestoneKey) => {
-      const newValue = !journey[key];
-      const res = await fetch(`/api/integration/parcours/${journey.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [key]: newValue }),
-      });
-      if (!res.ok) return;
-      const json = await res.json();
-      const updated: Journey = json;
-      setJourneys((prev) => prev.map((j) => (j.id === updated.id ? updated : j)));
-      if (selected?.id === updated.id) setSelected(updated);
-    },
-    [selected]
-  );
-
-  const filterCounts = {
-    ALL: journeys.length,
-    integratedInFamily: journeys.filter((j) => !j.integratedInFamily).length,
-    isStar: journeys.filter((j) => !j.isStar).length,
-    inDiscipleship: journeys.filter((j) => !j.inDiscipleship).length,
+  const updateProgress = (id: string, progress: JourneyProgressRow[]) => {
+    setJourneys((prev) => prev.map((j) => (j.id === id ? { ...j, progress } : j)));
+    setSelected((cur) => (cur?.id === id ? { ...cur, progress } : cur));
   };
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <PageHeader
-        title="Parcours"
-        description="Formations, assiduité et jalons de chaque personne."
+        title="Suivi des arrivants"
+        description="Où en est chaque personne : jalons et étapes paramétrés dans les réglages de l'intégration."
         actions={
-          canEditMilestones && (
+          canCreate && (
             <Button onClick={() => setShowCreate(true)}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Créer un dossier
@@ -171,12 +125,12 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
       <div role="group" aria-label="Filtrer par jalon manquant" className="flex flex-wrap gap-2">
         <FilterChip pressed={filter === "ALL"} onClick={() => setFilter("ALL")}>
           Tous
-          <span className="font-normal tabular-nums">{filterCounts.ALL}</span>
+          <span className="font-normal tabular-nums">{journeys.length}</span>
         </FilterChip>
-        {MILESTONES.map((m) => (
-          <FilterChip key={m.key} pressed={filter === m.key} onClick={() => setFilter(m.key)}>
+        {milestones.map((m) => (
+          <FilterChip key={m.id} pressed={filter === m.id} onClick={() => setFilter(m.id)}>
             Sans {m.label}
-            <span className="font-normal tabular-nums">{filterCounts[m.key]}</span>
+            <span className="font-normal tabular-nums">{missing.get(m.id)?.size ?? 0}</span>
           </FilterChip>
         ))}
       </div>
@@ -215,20 +169,11 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
                     </p>
                   </div>
                   <div className="shrink-0">
-                    <JourneyMilestoneBadges journey={j} />
+                    <JourneyBadges milestones={milestones} progress={j.progress} />
                   </div>
                 </div>
-                <div
-                  className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-line"
-                  role="img"
-                  aria-label={`${milestoneCount(j)} jalon${milestoneCount(j) > 1 ? "s" : ""} sur 4`}
-                >
-                  {Array.from({ length: milestoneCount(j) }, (_, i) => (
-                    <div key={i} className="flex-1 bg-brand" />
-                  ))}
-                  {Array.from({ length: 4 - milestoneCount(j) }, (_, i) => (
-                    <div key={i} className="flex-1" />
-                  ))}
+                <div className="mt-2">
+                  <JourneyBar milestones={milestones} progress={j.progress} />
                 </div>
               </button>
             </li>
@@ -257,56 +202,19 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
               )}
             </div>
 
-            <TrainingCard key={selected.id} journeyId={selected.id} initial={selected} canEdit={canEditTraining} compact />
-
-            <div>
-              <h3 className="mb-3 text-sm font-semibold text-ink">Jalons</h3>
-              <ul className="flex flex-col divide-y divide-line rounded-card border border-line">
-                {MILESTONES.map((m) => {
-                  const reached = selected[m.key];
-                  const dateKey = {
-                    integratedInFamily: "familyIntegratedAt",
-                    isStar: "starSince",
-                    inDiscipleship: "discipleshipSince",
-                  }[m.key] as keyof Journey;
-                  const dateVal = selected[dateKey] as string | null;
-                  return (
-                    <li key={m.key} className="flex items-center justify-between gap-4 p-3">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
-                            reached ? "border-brand bg-brand text-on-brand" : "border-control-line bg-surface"
-                          }`}
-                        >
-                          {reached && <Check aria-hidden="true" className="size-3" strokeWidth={3} />}
-                        </span>
-                        <div>
-                          <p className="text-sm font-semibold text-ink">
-                            {m.label}
-                            <span className="sr-only">{reached ? " (atteint)" : " (non atteint)"}</span>
-                          </p>
-                          {reached && dateVal && (
-                            <p className="text-xs text-ink-muted">
-                              {new Date(dateVal).toLocaleDateString("fr-FR")}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      {canEditMilestones && (
-                        <Button
-                          type="button"
-                          variant={reached ? "ghost" : "secondary"}
-                          size="sm"
-                          onClick={() => toggleMilestone(selected, m.key)}
-                        >
-                          {reached ? "Retirer le jalon" : "Marquer atteint"}
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+            <section aria-labelledby="suivi-jalons">
+              <h3 id="suivi-jalons" className="mb-2 text-sm font-semibold text-ink">
+                Jalons
+              </h3>
+              <JourneyProgressCard
+                key={selected.id}
+                journeyId={selected.id}
+                milestones={milestones}
+                initial={selected.progress}
+                editable={selected.editable}
+                onChange={(p) => updateProgress(selected.id, p)}
+              />
+            </section>
 
             {selected.notes && (
               <div>
@@ -323,7 +231,7 @@ export default function ParcoursView({ churchId, initialJourneys, canEditTrainin
       )}
 
       {/* Modale création */}
-      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Nouveau dossier parcours">
+      <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Nouveau dossier de suivi">
         <div className="flex flex-col gap-4">
           {createError && <Alert tone="danger">{createError}</Alert>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

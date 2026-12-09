@@ -293,7 +293,7 @@ async function integrationLinks(
   if (welcome.manage || welcome.integrationLead || welcome.msdpLead) {
     links.push({ href: paths.integration.supervision(), label: "Supervision" });
   }
-  if (isIntegrationMember || formationTeam) links.push({ href: paths.integration.parcours(), label: "Parcours" });
+  if (isIntegrationMember || formationTeam) links.push({ href: paths.integration.suivi(), label: "Suivi des arrivants" });
   if (isIntegrationMember) {
     links.push(
       { href: paths.integration.leaders(), label: "Bergers de famille" },

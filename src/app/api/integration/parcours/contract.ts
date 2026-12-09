@@ -18,10 +18,10 @@ export const contract = defineContract({
     accessNote: "ou équipe Intégration/MSDP ; refusé à un berger/co-berger au périmètre restreint",
     query: z.object({
       churchId: z.string().describe("Église visée"),
-      milestone: z.enum(["FAMILY", "PCNC", "STAR", "DISCIPLESHIP"]).optional().describe("Ne garde que les dossiers n'ayant pas encore franchi cette étape"),
+      milestone: z.string().optional().describe("Identifiant d'un jalon (spec 102) : ne garde que les dossiers qui ne l'ont pas encore atteint"),
       search: z.string().optional().describe("Recherche sur nom, prénom, téléphone, email"),
     }),
-    response: "Dossiers, du plus récent au plus ancien, avec leur demande source",
+    response: "Dossiers, du plus récent au plus ancien, avec leur demande source et leur avancement (`progress`)",
   },
   POST: {
     summary: "Création d'un dossier de parcours",

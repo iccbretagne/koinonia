@@ -98,7 +98,7 @@ export const PAGE_GATES: Readonly<Record<string, PageGate>> = {
   // Guide du conseiller : sans droit de lecture, 404 ; un lecteur sur la rédaction reçoit 403.
   "/personnes/integration/guide": moduleGuard("requireGuideRead(churchId)", async (c) => (await import("@/modules/integration/auth")).requireGuideRead(c)),
   "/personnes/integration/guide/edit": moduleGuard("requireGuideEdit(churchId)", async (c) => (await import("@/modules/integration/auth")).requireGuideEdit(c)),
-  "/personnes/integration/parcours": integration,
+  "/personnes/integration/suivi": integration,
   "/personnes/integration/stats": integration,
   "/personnes/integration/parametres": moduleGuard(
     "requireIntegrationSettingsAccess(churchId)",

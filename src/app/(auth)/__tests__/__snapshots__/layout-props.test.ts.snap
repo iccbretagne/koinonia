@@ -180,8 +180,8 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
       "label": "Supervision",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",
@@ -428,8 +428,8 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
       "label": "Supervision",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",
@@ -672,8 +672,8 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
       "label": "Supervision",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",
@@ -1171,8 +1171,8 @@ exports[`AuthLayout — props de navigation > Resp. département Production Méd
       "label": "Nouveaux arrivants",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",
@@ -1609,8 +1609,8 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
       "label": "Supervision",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",
@@ -1876,8 +1876,8 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
       "label": "Supervision",
     },
     {
-      "href": "/personnes/integration/parcours",
-      "label": "Parcours",
+      "href": "/personnes/integration/suivi",
+      "label": "Suivi des arrivants",
     },
     {
       "href": "/personnes/integration/bergers",

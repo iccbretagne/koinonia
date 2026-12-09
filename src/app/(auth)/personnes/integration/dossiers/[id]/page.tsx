@@ -6,6 +6,8 @@ import {
   isRelanceDue,
   canDeleteIntegrationRequest,
   canEditTraining,
+  getJourneyRoles,
+  listJourneyMilestones,
   getWelcomeAccess,
   isIntegrationMember,
 } from "@/modules/integration";
@@ -16,6 +18,7 @@ import RequestDetail from "./RequestDetail";
 import DeleteItemButton from "@/components/DeleteItemButton";
 import { paths } from "@/lib/paths";
 import { ficheRights } from "./fiche-rights";
+import { editableMilestoneIds } from "@/modules/integration/schemas";
 
 /**
  * Fiche d'une personne reçue (spec 100) : le dossier d'accueil, avec ses deux pistes —
@@ -42,21 +45,7 @@ export default async function IntegrationRequestDetailPage({
       assignedBerger: { select: { id: true, name: true, email: true } },
       member: { select: { id: true, firstName: true, lastName: true } },
       personJourney: {
-        select: {
-          id: true,
-          integratedInFamily: true,
-          familyIntegratedAt: true,
-          pcnc001At: true,
-          pcnc101At: true,
-          pcnc201At: true,
-          rttAt: true,
-          assiduous: true,
-          assiduousAt: true,
-          isStar: true,
-          starSince: true,
-          inDiscipleship: true,
-          discipleshipSince: true,
-        },
+        select: { id: true, progress: { select: { key: true, reachedAt: true } } },
       },
     },
   });
@@ -118,6 +107,11 @@ export default async function IntegrationRequestDetailPage({
   const projectedRequest =
     rights.integration === "full" || rights.integration === "berger" ? req : { ...req, notes: null };
 
+  // Jalons du suivi (spec 102) : cochables selon le paramétrage ; le référent MSDP en charge
+  // compte pour REFERENT.
+  const [milestones, journeyRoles] = await Promise.all([listJourneyMilestones(churchId), getJourneyRoles(session, churchId)]);
+  const editableMilestones = rights.canEditTraining || rights.integration === "full" ? editableMilestoneIds(milestones, journeyRoles, isMsdpAssignee) : [];
+
   const relanceDue = isRelanceDue(req, await getIntegrationSettings(churchId), new Date());
   const canDelete = await canDeleteIntegrationRequest(session, churchId);
   const blockedBy = [
@@ -138,6 +132,8 @@ export default async function IntegrationRequestDetailPage({
         currentUserId={userId}
         relanceDue={relanceDue}
         rights={rights}
+        milestones={milestones}
+        editableMilestones={editableMilestones}
       />
       {canDelete && (
         <div className="mt-6 flex justify-end">

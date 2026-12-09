@@ -12,6 +12,7 @@ export {
   isInIntegrationScope,
   isFunctionTeamMember,
   canEditTraining,
+  getJourneyRoles,
   getWelcomeAccess,
 } from "./auth";
 export { deleteIntegrationRequest } from "./services/deletion";
@@ -97,8 +98,19 @@ export {
   eventChurchId,
 } from "./services/welcome";
 export { searchConvertCandidates, phoneDuplicates, markSalvationCall, createConvertFile } from "./services/converts";
-export { journeyChurchId, isJourneyReferent, updateJourneyTraining } from "./services/training";
-export type { TrainingPatch } from "./services/training";
+export {
+  journeyChurchId,
+  isJourneyReferent,
+  referentJourneyIds,
+  ensureJourneyMilestones,
+  getJourneyMilestoneConfig,
+  listJourneyMilestones,
+  saveJourneyMilestones,
+  progressByJourney,
+  setJourneyProgress,
+  journeyStats,
+} from "./services/journey-milestones";
+export type { JourneyMilestoneConfig } from "./services/journey-milestones";
 export type { WelcomeEvent, TodayFormRow } from "./services/welcome";
 export { DRAFT_RETENTION_DAYS, createDraft, updateDraft, submitDraft, purgeDrafts, draftFunnel } from "./services/drafts";
 export {
