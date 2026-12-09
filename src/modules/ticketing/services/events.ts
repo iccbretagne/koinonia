@@ -248,7 +248,7 @@ async function checkChoiceGroup(
 }
 
 /**
- * Conditions et obligation d'une option (spec 100) : paramétrage de l'événement après changement
+ * Conditions et obligation d'une option (spec 101) : paramétrage de l'événement après changement
  * cohérent (`dependencyError`). Renvoie l'obligation retenue : explicite, sinon celle du groupe
  * rejoint, sinon non obligatoire.
  */

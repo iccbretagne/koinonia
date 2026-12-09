@@ -113,7 +113,7 @@ export default function BookingForm({
     if (participants.some((p) => !p.firstName.trim() || !p.lastName.trim())) return "Indiquez le prénom et le nom de chaque participant.";
     if (participants.length > event.seatsRemaining) return event.seatsRemaining > 1 ? `Il ne reste que ${event.seatsRemaining} places.` : `Il ne reste que ${event.seatsRemaining} place.`;
     if (unaccompanied && !event.allowUnaccompaniedMinors) return "Un adulte doit faire partie de la réservation pour accompagner les mineurs.";
-    // Choix obligatoires (spec 100) : même message que le serveur, qui contrôle de toute façon.
+    // Choix obligatoires (spec 101) : même message que le serveur, qui contrôle de toute façon.
     for (const p of participants) {
       const message = missingChoice(participantOptions, p.options, `Pour ${p.firstName.trim()} ${p.lastName.trim()}`);
       if (message) return message;

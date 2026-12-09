@@ -1,10 +1,10 @@
 /**
- * Tests — choix obligatoires et options conditionnelles (spec 100, ANO-09).
+ * Tests — choix obligatoires et options conditionnelles (spec 101, ANO-09).
  *
  * Le paramétrage de référence est générique (aucun code propre à un événement) : deux repas adultes
  * exclusifs, un repas enfant, un dessert proposé et exigé avec un repas adulte, un mode de
  * consommation proposé et exigé avec n'importe quel repas. Les identifiants T01…T25 renvoient à la
- * grille de l'ANO-09 (correspondance complète dans specs/100-options-obligatoires/tasks.md).
+ * grille de l'ANO-09 (correspondance complète dans specs/101-options-obligatoires/tasks.md).
  */
 import { describe, it, expect } from "vitest";
 import { planSelections, type RuleOption } from "../services/rules";
@@ -55,7 +55,7 @@ const plan = (selections: ReturnType<typeof pick>[], who = "Pour Awa K") => plan
 const total = (selections: ReturnType<typeof pick>[]) => plan(selections).reduce((n, p) => n + p.unitPrice * p.quantity, 0);
 const adultMeal = (meal = "classic", variant = "yassa") => [pick(meal, variant), pick("dessert", "tiramisu"), pick("conso", "sur-place")];
 
-describe("choix obligatoires et options conditionnelles (spec 100)", () => {
+describe("choix obligatoires et options conditionnelles (spec 101)", () => {
   describe("contrôle serveur du panier d'un participant", () => {
     it("T01/T02 : sans repas, rien n'est exigé (0 €)", () => {
       expect(plan([])).toEqual([]);

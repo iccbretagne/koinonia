@@ -270,7 +270,7 @@ export const optionSchema = z
     position: z.coerce.number().int().min(0).max(1000),
     /** Groupe au choix unique (« Repas ») : une seule de ses options par participant ou réservation. */
     choiceGroup: optionalText(60),
-    /** Choix obligatoire quand l'option est proposée (spec 100) ; groupe entier pour une option groupée. */
+    /** Choix obligatoire quand l'option est proposée (spec 101) ; groupe entier pour une option groupée. */
     required: z.boolean(),
     /** Proposée seulement si l'une de ces options est choisie (identifiants) ; vide : toujours. */
     dependsOn: dependsOnSchema,
@@ -448,7 +448,7 @@ export interface PublicOption {
   refundDeadline: string | null;
   /** Groupe au choix unique, ou `null`. */
   choiceGroup: string | null;
-  /** Choix obligatoire quand l'option est proposée (spec 100). */
+  /** Choix obligatoire quand l'option est proposée (spec 101). */
   required: boolean;
   /** Proposée seulement si l'une de ces options est choisie ; vide : toujours. */
   dependsOn: string[];
@@ -506,7 +506,7 @@ export function formatEuros(value: number): string {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value);
 }
 
-// ── Choix obligatoires et conditionnels (spec 100, client et serveur) ────────
+// ── Choix obligatoires et conditionnels (spec 101, client et serveur) ────────
 
 /** Ce que les règles d'obligation lisent d'une option. */
 export interface DependencyOption {
@@ -826,7 +826,7 @@ export const eventExportSchema = z
             active: z.boolean(),
             position: rank,
             choiceGroup: optionalText(60),
-            // Spec 100 : facultatifs, un export antérieur reste valide.
+            // Spec 101 : facultatifs, un export antérieur reste valide.
             required: z.boolean().default(false),
             dependsOn: z.array(exportId).max(30).default([]),
           })
@@ -861,7 +861,7 @@ export const eventExportSchema = z
     const optionIds = new Set(d.options.map((o) => o.id));
     if (optionIds.size !== d.options.length) issue(["options"], "Identifiants d'option en double");
     d.variants.forEach((v, i) => !optionIds.has(v.optionId) && issue(["variants", i, "optionId"], `Option inconnue : « ${v.optionId} »`));
-    // Conditions des options (spec 100) : mêmes contrôles qu'à l'écran, dès l'aperçu.
+    // Conditions des options (spec 101) : mêmes contrôles qu'à l'écran, dès l'aperçu.
     const ruleError = dependencyError(d.options);
     if (ruleError) issue(["options"], ruleError);
     const assetIds = new Set(d.assets.map((a) => a.id));

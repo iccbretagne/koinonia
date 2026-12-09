@@ -30,9 +30,9 @@ export interface RuleOption {
   refundable: boolean;
   refundDeadline: Date | null;
   choiceGroup?: string | null;
-  /** Spec 100 : choix obligatoire quand l'option est proposée. */
+  /** Spec 101 : choix obligatoire quand l'option est proposée. */
   required?: boolean;
-  /** Spec 100 : proposée seulement si l'une de ces options est choisie par le même porteur. */
+  /** Spec 101 : proposée seulement si l'une de ces options est choisie par le même porteur. */
   dependsOn?: string[];
   variants: { id: string; label: string; stock: number | null; closed: boolean }[];
 }
@@ -85,7 +85,7 @@ export const holderName = (holder: number | null, who?: string) => who ?? (holde
 
 /**
  * Contrôle d'un choix d'options pour un porteur (participant ou réservation) : chaque option
- * envoyée, puis les conditions et obligations (spec 100) sur l'ensemble du porteur.
+ * envoyée, puis les conditions et obligations (spec 101) sur l'ensemble du porteur.
  */
 export function planSelections(
   holder: number | null,
