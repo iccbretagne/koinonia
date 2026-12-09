@@ -22,6 +22,7 @@ import {
   listPayments,
   getDomain,
   getSite,
+  getSharedLink,
   getSiteStatus,
   previewEvent,
 } from "@/modules/ticketing";
@@ -117,7 +118,9 @@ export default async function TicketingEventPage({
   const domain = view === "site" && can.configure ? await getDomain(id) : null;
   const forms = view === "apercu" && registry.has("forms") ? await (await import("@/modules/forms")).listFormsForEvent({ ticketingEventId: id }) : [];
   const formsManager = forms.length > 0 && (await hasChurchPermission(session, "forms:manage", access.churchId));
-  const publicUrl = `${appUrl()}/inscription/${event.church.slug}/${event.slug}`;
+  const registrationUrl = `${appUrl()}/inscription/${event.church.slug}/${event.slug}`;
+  // Aperçu : le site de l'événement s'il est en ligne, sinon la page d'inscription.
+  const link = view === "apercu" ? await getSharedLink(id, registrationUrl) : null;
   const pending = payments.filter((p) => p.kind === "DECLARATION" && p.status === "PENDING").length;
   const tabs = VIEWS.filter((v) => allowed[v]).map((v) => ({
     view: v,
@@ -167,7 +170,7 @@ export default async function TicketingEventPage({
         {activeGroup && <Tabs tabs={activeGroup.tabs} ariaLabel={activeGroup.label} />}
       </PageHeader>
       {view === "apercu" && <EventFormsBlock forms={forms} manage={formsManager} />}
-      {view === "apercu" && <Overview event={event} bookings={bookings} publicUrl={publicUrl} publicQr={qrPath(publicUrl)} canConfigure={can.configure} />}
+      {view === "apercu" && link && <Overview event={event} bookings={bookings} link={link} publicQr={qrPath(link.primary.url)} canConfigure={can.configure} siteHref={allowed.site ? paths.billetterie.event(id, { vue: "site" }) : null} />}
       {view === "billet" && visual && <TicketVisualTab eventId={id} initial={visual} images={ticketImages} canEdit={can.configure} />}
       {view === "parametres" && <SettingsTab event={event} />}
       {view === "options" && <OptionsTab event={event} />}

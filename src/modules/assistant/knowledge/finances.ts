@@ -18,9 +18,10 @@ export const FINANCES: readonly KnowledgeEntry[] = [
       "avance de budget",
       "j'ai payé de ma poche",
       "demander de l'argent pour mon département",
+      "modifier ma note de frais",
     ],
     answer:
-      "Dans « Mes demandes », section « Demandes comptables », déposez une note de frais (dépense faite) ou une avance de budget (dépense à venir), avec les justificatifs. Suivez ensuite son traitement au même endroit.",
+      "Dans « Mes demandes », section « Demandes comptables », déposez une note de frais (dépense faite) ou une avance de budget (dépense à venir), avec les justificatifs. Suivez ensuite son traitement au même endroit ; tant qu'elle est « En attente », « Modifier » sur la demande permet de la corriger.",
     href: paths.accounting.newRequest(),
     hrefLabel: "Nouvelle demande financière",
     audience: { permissions: ["accounting:submit"], predicates: ["pastoral"] },

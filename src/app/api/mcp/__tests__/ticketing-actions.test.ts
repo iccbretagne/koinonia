@@ -78,6 +78,20 @@ const BOOKING = () => ({
 });
 let bookingView = BOOKING();
 let team = { posts: [{ id: "p1", name: "Porte" }], assignments: [{ id: "a1", name: "benevole@exemple.fr", userId: "u5", guest: false, postId: "p1", postName: "Porte", startsAt: null, endsAt: null }] };
+const PURGE = () => ({
+  eventId: "tk-1",
+  title: "Nuit de la traversée",
+  purgeable: true,
+  reason: null as string | null,
+  counts: { bookings: 2, participants: 3, items: 1, deliveredItems: 1, payments: 1, confirmedAmount: 15, passages: 4, staffPassages: 1, onsiteSales: 1, onsiteAmount: 8 },
+  bookings: [
+    { reference: "NDT-001", contactName: "Jean Dupont", participants: 2, status: "ACTIVE", createdAt: new Date() },
+    { reference: "NDT-002", contactName: "Awa Traoré", participants: 1, status: "ACTIVE", createdAt: new Date() },
+  ],
+  confirmText: "nuit",
+  fingerprint: "f".repeat(64),
+});
+let purgePreview = PURGE();
 vi.mock("@/modules/ticketing", () => ({
   slugify: (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
   createEvent: vi.fn(async (_c: string, _u: string, d: { title: string }) => ({ id: "tk-9", title: d.title, slug: "nuit" })),
@@ -108,6 +122,8 @@ vi.mock("@/modules/ticketing", () => ({
     items: [{ id: "i1", holder: "Jean Dupont", label: "Repas — Poulet", quantity: 2, deliveredQty: 0, amountDue: 0 }],
     sale: [{ id: "o1", label: "Repas", price: 8, variants: [{ id: "v1", label: "Poulet" }] }],
   })),
+  previewTestPurge: vi.fn(async () => purgePreview),
+  purgeTestBookings: vi.fn(async () => ({ counts: purgePreview.counts })),
   isTicketingManager: vi.fn(async () => manager),
   listEvents: vi.fn(async () => EVENTS),
   getEventAccess: vi.fn(async (_s: unknown, id: string) => ({ eventId: id, churchId: eventChurch, status: "DRAFT", manager, roles })),
@@ -696,12 +712,41 @@ describe("lot E : réservations et restauration", () => {
   });
 });
 
+describe("purge des réservations de test (spec 099)", () => {
+  beforeEach(() => {
+    purgePreview = PURGE();
+    roles = new Set(["ORGANIZER"]);
+  });
+
+  it("aperçu chiffré avec les références, sans nom ; la confirmation passe l'empreinte et le texte de l'aperçu", async () => {
+    const { p, c } = await full("purge_ticketing_test_bookings", { event: "tk-1" });
+    expect(p.text).toContain("2 réservation(s)");
+    expect(p.text).toContain("NDT-001, NDT-002");
+    expect(p.text).toContain("irréversible");
+    expect(JSON.stringify(p)).not.toMatch(/Jean Dupont|Awa Traoré/);
+    expect(svc.purgeTestBookings).toHaveBeenCalledWith("tk-1", "user-1", { fingerprint: "f".repeat(64), confirmText: "nuit" });
+    expect(c.structured.done).toBe(true);
+  });
+
+  it("refuse un événement non purgeable, et une confirmation si l'état a changé", async () => {
+    purgePreview = { ...PURGE(), purgeable: false, reason: "Rien à purger." };
+    expect((await A("purge_ticketing_test_bookings_preview").run({ event: "tk-1" } as never, ctx)).text).toContain("Rien à purger");
+    purgePreview = PURGE();
+    await A("purge_ticketing_test_bookings_preview").run({ event: "tk-1" } as never, ctx);
+    purgePreview = { ...PURGE(), fingerprint: "e".repeat(64) };
+    svc.purgeTestBookings.mockClear();
+    expect((await A("purge_ticketing_test_bookings_confirm").run(TOKEN as never, ctx)).text).toBe(CHANGED_TEXT);
+    expect(svc.purgeTestBookings).not.toHaveBeenCalled();
+  });
+});
+
 describe("matrice des rôles", () => {
   const ALL = ["ORGANIZER", "TREASURER", "RECEPTION", "CATERING", "OBSERVER"];
   const entry = { event: "tk-1", bookingId: "b1", method: "CASH", charges: [{ type: "entry", id: "pa1" }] };
   const TABLE: [string, string[], unknown][] = [
     ["update_ticketing_event", MATRIX.configure, { event: "tk-1", changes: { capacity: 10 } }],
     ["set_ticketing_status", MATRIX.configure, { event: "tk-1", op: "close" }],
+    ["purge_ticketing_test_bookings", MATRIX.configure, { event: "tk-1" }],
     ["edit_ticketing_option", MATRIX.configure, { event: "tk-1", op: "delete", optionId: "zz" }],
     ["edit_ticketing_dish", MATRIX.menu, { event: "tk-1", op: "delete", variantId: "zz" }],
     ["set_ticketing_roles", MATRIX.configure, { event: "tk-1", userId: "u1", role: "OBSERVER", grant: true }],
@@ -729,7 +774,7 @@ describe("matrice des rôles", () => {
     manager = true;
     expect((await A("create_ticketing_event_preview").run(create as never, ctx)).structured.confirmation).toBe("kmx_tok");
     const names = t.TICKETING_ACTIONS.filter((a) => a.kind !== "read").map((a) => a.name);
-    expect(names).toHaveLength(28);
+    expect(names).toHaveLength(30);
     for (const a of t.TICKETING_ACTIONS) {
       expect(a.available(viewerFor("STAR")), a.name).toBe(false);
       expect(a.available(viewerFor("ADMIN", { predicates: ["ticketing"], modules: ["core"] })), a.name).toBe(false);

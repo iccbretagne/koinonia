@@ -49,6 +49,7 @@ export const EVAL_CASES: readonly EvalCase[] = [
   { question: "importer une campagne de collecte", expected: "KB-155" },
   { question: "piloter le site de l'événement avec mon assistant IA", expected: "KB-SITE-IA" },
   { question: "dupliquer un événement de billetterie", expected: "KB-EVT-DUP" },
+  { question: "purger les réservations de test", expected: "KB-EVT-PURGE" },
   { question: "comment déclarer une absense", expected: "KB-021" },
   { question: "je serai pas là dimanche", expected: "KB-021", semanticOnly: true },
   { question: "dimanche je pourrai pas venir", expected: "KB-021" },

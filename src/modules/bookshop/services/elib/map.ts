@@ -44,7 +44,10 @@ export function buyerGender(label: string | null): BookshopBuyerGender | null | 
   return undefined;
 }
 
-/** Tranches d'eLib, reprises telles quelles : ce sont aussi celles de la caisse (lot 8b). */
+/**
+ * Tranches d'eLib rangées dans les tranches de Koinonia (lot 8f) : « Senior » d'eLib (« 60+ »)
+ * devient « Plus de 65 ans », la seule tranche senior tenue désormais.
+ */
 export function buyerAge(label: string | null): BookshopBuyerAge | null | undefined {
   if (!label) return null;
   const n = norm(label);

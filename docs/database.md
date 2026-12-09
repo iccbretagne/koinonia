@@ -228,7 +228,7 @@ Demandes de liaison entre un compte utilisateur et un profil membre. Soumises pa
 | `allowAnnouncements` | Boolean | Autorise la soumission d'annonces pour cet événement (default: false) |
 | `planningDeadline` | DateTime? | Date limite de modification du planning |
 | `recurrenceRule` | String? | Règle de récurrence (format iCal RRULE) |
-| `seriesId` | String? | ID de l'événement parent de la série |
+| `seriesId` | String? | ID de l'événement parent de la série (`null` sur le parent lui-même). Sans clé étrangère : quand le parent est supprimé ou retiré de la série, `promoteSeriesSuccessors` (`@/modules/planning`) promeut la prochaine occurrence en parent et y rattache les autres ; une occurrence restée seule devient indépendante (issue #849, migration de réparation `20261213090000_events_series_parent_repair`) |
 | `isRecurrenceParent` | Boolean | Indique si cet événement est le parent d'une série |
 | `trackedForDiscipleship` | Boolean | Événement suivi pour la présences discipolat (default: false) |
 | `reportEnabled` | Boolean | Activation du compte-rendu pour cet événement (default: false) |
@@ -2501,7 +2501,10 @@ Lot 3 (caisse), migration additive `20261203090000_097_bookshop_sales` :
   église.
 - **`bookshop_sales`** : vente ou avoir (`refundOfId`), immuable, `sellerId`, `total`,
   `idempotencyKey` unique par église, typologie anonyme de l'acheteur (`buyerGender`,
-  `buyerAge`, `buyerStar`).
+  `buyerAge`, `buyerStar`). Depuis le lot 8f, `buyerAge` ne prend que les quatre tranches de
+  Koinonia (`UNDER_18`, `YOUNG_ADULT` 18–35, `ADULT` 35–65, `OVER_65`, libellés dans
+  `src/lib/age-bands.ts`) — migration `20261212090000_097_bookshop_buyer_profile`, qui reclasse
+  les tranches chiffrées — et `buyerGender` garde `COUPLE` pour l'historique, sans plus le proposer.
 - **`bookshop_sale_lines`** : livre ou pack, `quantity` (négative pour un avoir,
   `refundOfLineId`), `unitPrice`, `discountPct`, `total`.
 - **`bookshop_sale_allocations`** : répartition d'une ligne par (livre, origine, part) :
@@ -2536,6 +2539,18 @@ Lot 6 (scanner sur téléphone), migration additive `20261206090000_097_bookshop
 - **`bookshop_baskets`** : panier envoyé du téléphone à la caisse — `createdById`, `lines` (JSON
   `[{ bookId, quantity }]`, validé à l'envoi), `takenAt`/`takenById` (prise conditionnelle). Plus
   proposé après 24 h, supprimé après 7 jours par la tâche cron `bookshop-reservations`.
+
+Lot 8f (connexion rapide à la caisse, ADR-0037), migration `20261212100000_097_bookshop_quick_login` :
+
+- **`bookshop_quick_logins`** : code de connexion rapide affiché en QR par l'ordinateur de la
+  caisse — `churchId`, `tokenHash` (unique) et `deviceSecretHash` (empreintes SHA-256 du jeton du
+  QR et du secret du cookie de l'ordinateur), `createdById`, `expiresAt` (2 minutes),
+  `approvedById`/`approvedAt` (confirmation du téléphone), `consumedAt` (ouverture de la session,
+  une seule fois). `createdById` (compte connecté sur l'ordinateur) **ou** `tillId` (poste enregistré,
+  lien de démarrage). Sans clé étrangère ; supprimées après 24 h à la création d'un nouveau code.
+- **`bookshop_tills`** : poste de caisse enregistré — `churchId`, `name`, `keyHash` (unique,
+  empreinte SHA-256 de la clé gardée par l'ordinateur dans le cookie `koinonia-till`),
+  `createdById`, `lastUsedAt`, `revokedAt`/`revokedById` (retrait). Sans clé étrangère.
 
 Lot 7 (commandes entre églises, ADR-0036), migration `20261207090000_097_bookshop_orders` :
 

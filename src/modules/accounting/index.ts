@@ -4,10 +4,12 @@ export { computeAccountingStats, type Period } from "./services/stats";
 export {
   cancelOwnRequest,
   createLinkedExpenseReport,
+  editRequest,
   getRequestsProgress,
   listDepartmentExpenseReports,
   listReleasedBudgetAdvances,
   notifyAccountingNewRequest,
+  type EditRequestInput,
   type LinkedExpenseReportInput,
 } from "./services/requests";
 export { cancelPieceRequest, PIECE_MAX_FILES, requestPiece, submitPieces, getRequestChurchId, type PieceActor } from "./services/piece-requests";

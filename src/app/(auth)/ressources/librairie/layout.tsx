@@ -19,8 +19,8 @@ export default async function BookshopLayout({ children }: { readonly children: 
   const access = churchId ? await getBookshopAccess(session, churchId) : null;
   const allowed = !!access && hasBookshopAccess(access);
   const state = allowed && churchId ? await bookshopImportState(churchId) : null;
-  // Onglets entre écrans ; masqués sur la caisse elle-même, qui occupe tout l'écran.
-  const nav = allowed ? <BookshopNav homeHref={paths.bookshop()} fullscreenHref={paths.bookshop.caisse()} tabs={bookshopCards(access).map((c) => ({ href: c.href, label: c.title }))} /> : null;
+  // Onglets entre écrans ; masqués sur la caisse et le scanner, qui occupent tout l'écran.
+  const nav = allowed ? <BookshopNav homeHref={paths.bookshop()} fullscreenHrefs={[paths.bookshop.caisse(), paths.bookshop.scanner()]} tabs={bookshopCards(access).map((c) => ({ href: c.href, label: c.title }))} /> : null;
   if (!state?.importing) {
     return (
       <BookshopModeProvider writable>

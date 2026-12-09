@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.52.0",
+    "version": "1.54.1",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -2620,7 +2620,7 @@
           "accounting"
         ],
         "summary": "Action sur une demande financière",
-        "description": "**Accès** : toute personne connectée — `cancel` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`.\n\nCycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée.",
+        "description": "**Accès** : toute personne connectée — `cancel`, `edit` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`.\n\nCycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `edit` : le demandeur modifie type, intitulé, description, montant et département tant que la compta ne l'a pas prise en charge (400 sinon) ; un complément reste une note de frais dans la limite du dépassement, une occurrence de série garde un département. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée.",
         "security": [
           {
             "session": []
@@ -2740,6 +2740,50 @@
                     },
                     "required": [
                       "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "edit"
+                        ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "EXPENSE_REPORT",
+                          "BUDGET_ADVANCE"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "description": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "exclusiveMinimum": true
+                      },
+                      "departmentId": {
+                        "type": "string",
+                        "nullable": true,
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "type",
+                      "label",
+                      "amount",
+                      "departmentId"
                     ]
                   },
                   {
@@ -12111,6 +12155,67 @@
         }
       }
     },
+    "/api/bookshop/public/till-login": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "État du code affiché par le poste de caisse",
+        "description": "**Accès** : public, sans session — sans session.\n\nLu toutes les 2 s avec le cookie du code. Sans cookie ou code passé : « expired ».",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "`{ status: \"pending\" | \"approved\" | \"expired\" }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Afficher un code de connexion sur un poste de caisse enregistré",
+        "description": "**Accès** : public, sans session — sans session ; poste de caisse enregistré.\n\nLien de démarrage `/caisse` (ADR-0037) : sans session, seul un poste enregistré (cookie `koinonia-till`, poste actif) obtient un code de connexion rapide de 2 minutes. Poste inconnu ou retiré : 404. Débit limité par adresse.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "201": {
+            "description": "`{ path, expiresAt, till }` + cookie `koinonia-quick-login`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bookshop/public/till-login/complete": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Ouvrir la caisse sur le poste enregistré",
+        "description": "**Accès** : public, sans session — sans session ; poste de caisse enregistré et cookie du code.\n\nCode confirmé par le téléphone d'un vendeur : consommé une seule fois, venu de ce poste et de son église, droit de vendre revérifié ; le poste reçoit une session de 12 h au nom du vendeur et revient à la caisse. Sinon 409 ; poste inconnu ou retiré : 404.",
+        "security": [],
+        "x-access": "public",
+        "responses": {
+          "200": {
+            "description": "`{ redirect }` + cookie de session",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bookshop/publisher-sites": {
       "get": {
         "tags": [
@@ -12296,6 +12401,150 @@
         "responses": {
           "200": {
             "description": "`{ deleted: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/quick-login": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "État du code de connexion rapide",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante.\n\nLu par l'ordinateur de la caisse avec son cookie, toutes les 2 s. Sans cookie, secret faux, code consommé ou passé : « expired ».",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "200": {
+            "description": "`{ status: \"pending\" | \"approved\" | \"expired\" }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Afficher un code de connexion rapide à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante (équipe librairie comprise) ; refusé pendant la reprise d'eLib.\n\nL'ordinateur de la caisse, déjà connecté, demande un code (ADR-0037) : la réponse donne l'adresse à mettre dans le QR, et un cookie réservé à ces routes garde le secret de l'ordinateur. Valable 2 minutes, à usage unique. Le téléphone qui lit le QR confirme, puis l'ordinateur ouvre une session au nom de ce vendeur.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "201": {
+            "description": "`{ path, expiresAt }` + cookie `koinonia-quick-login`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/quick-login/approve": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Confirmer la connexion rapide depuis le téléphone",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église du code (équipe librairie comprise).\n\nLe vendeur, connecté sur son téléphone, confirme le code lu sur l'ordinateur de la caisse : l'ordinateur ouvrira une session à son nom. Code inconnu : 404 ; expiré ou déjà servi : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/quick-login/complete": {
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Ouvrir la session du vendeur à la caisse",
+        "description": "**Accès** : permission `bookshop:sell` — dans l'église courante, pour le compte de l'ordinateur comme pour celui du vendeur.\n\nAppelé par l'ordinateur de la caisse quand le code est confirmé : consomme le code (une seule fois, avec le secret du cookie), remplace la session de l'ordinateur par une session de 12 h au nom du vendeur qui a confirmé, et ramène à la caisse. Non confirmé, expiré, déjà consommé ou vendeur sans accès à la caisse : 409.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:sell",
+        "responses": {
+          "200": {
+            "description": "`{ redirect }` + nouveau cookie de session",
             "content": {
               "application/json": {
                 "schema": {}
@@ -13049,7 +13298,6 @@
                     "enum": [
                       "FEMALE",
                       "MALE",
-                      "COUPLE",
                       null
                     ]
                   },
@@ -14042,6 +14290,129 @@
         "responses": {
           "200": {
             "description": "`{ categories, publishers }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/tills": {
+      "get": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Postes de caisse enregistrés",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante (responsables de l'équipe librairie compris).\n\nPostes actifs de l'église (ADR-0037) ; `current` désigne l'ordinateur qui fait la requête s'il est enregistré.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "responses": {
+          "200": {
+            "description": "`[{ id, name, createdAt, lastUsedAt, current }]`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Enregistrer cet ordinateur comme poste de caisse",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église courante ; refusé pendant la reprise d'eLib.\n\nLe poste garde une clé dans un cookie longue durée (empreinte seule en base) : son lien de démarrage `/caisse` affiche alors un code de connexion rapide même quand personne n'y est connecté. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "`{ id }` + cookie `koinonia-till`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/bookshop/tills/{id}": {
+      "delete": {
+        "tags": [
+          "bookshop"
+        ],
+        "summary": "Retirer un poste de caisse",
+        "description": "**Accès** : permission `bookshop:manage` — dans l'église du poste.\n\nSon lien de démarrage n'affiche plus de code (poste volé, ordinateur remplacé). Retirer l'ordinateur qui fait la requête efface aussi son cookie. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "bookshop:manage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ ok: true }`",
             "content": {
               "application/json": {
                 "schema": {}
@@ -16676,11 +17047,10 @@
                   "ageRange": {
                     "type": "string",
                     "enum": [
-                      "18-20 ans",
-                      "21-30 ans",
-                      "31-40 ans",
-                      "41-50 ans",
-                      "+50 ans"
+                      "Jeune (moins de 18 ans)",
+                      "Jeune adulte (18–35 ans)",
+                      "Adulte (35–65 ans)",
+                      "Senior (plus de 65 ans)"
                     ]
                   },
                   "membershipDuration": {
@@ -49079,6 +49449,113 @@
         "responses": {
           "200": {
             "description": "`{ results, counts, capacity, serverTime }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
+    "/api/ticketing/events/{id}/test-purge": {
+      "get": {
+        "tags": [
+          "ticketing"
+        ],
+        "summary": "Aperçu de la purge des réservations de test",
+        "description": "**Accès** : toute personne connectée — organisateur de l'événement (`ticketing:manage` est organisateur implicite).\n\nNe modifie rien. Nombres de réservations, participants, options réservées et remises, paiements (total confirmé), passages (dont équipe), ventes sur place (total) ; compteurs remis à zéro ; réservations (référence, contact, participants) ; texte à recopier (nom court) et empreinte de l'état. `purgeable: false` avec une raison pour un événement clôturé ou sans rien à purger (spec 099).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aperçu",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ticketing"
+        ],
+        "summary": "Purge des réservations de test",
+        "description": "**Accès** : toute personne connectée — organisateur de l'événement (`ticketing:manage` est organisateur implicite).\n\nSupprime en une transaction toutes les réservations de l'événement et leurs participants, options, paiements, passages et ventes sur place, remet la numérotation à 1 et les alertes de jauge à zéro. Paramétrage, équipe, site et visuel du billet conservés. 400 si le texte recopié ne correspond pas ; 409 si l'état a changé depuis l'aperçu ou si l'événement est clôturé. Journalisée (nombres seulement). Les écrans de terrain refusent ensuite toute opération datée d'avant (spec 099).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fingerprint": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "confirmText": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "fingerprint",
+                  "confirmText"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ counts }`",
             "content": {
               "application/json": {
                 "schema": {}

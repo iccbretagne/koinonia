@@ -4,6 +4,47 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [v1.54.1] - 2026-12-08
+
+### Corrigé
+
+- Billetterie : « Aperçu » partage désormais l'adresse du site de l'événement quand il est en ligne ; le lien d'inscription reste proposé en second. (PR #853.)
+- Suivi d'un nouveau converti : la page affiche les coordonnées de la personne et les liens vers son dossier d'accueil et son parcours, selon les droits de chacun. (PR #854.)
+
+### Sécurité
+
+- Dépendances : `unzipper` forcé en 0.12.5 (alerte GHSA-2756-j7rr-9464). (PR #854.)
+
+## [v1.54.0] - 2026-12-07
+
+### Ajouté
+
+- Librairie, connexion rapide à la caisse : « Changer de vendeur » affiche un QR code ; le vendeur suivant le lit avec son téléphone, déjà connecté à Koinonia, confirme, et la caisse s'ouvre à son nom pour 12 h sans repasser par Google. Code valable 2 minutes, à usage unique, inutilisable sans l'ordinateur qui l'a affiché, réservé à qui peut vendre dans l'église, journalisé. La reconnexion Google reste proposée. (Spec 097, lot 8f, ADR-0037, PR #848.)
+- Librairie, poste de caisse enregistré : un responsable enregistre une fois l'ordinateur de la caisse (Paramètres › Postes de caisse) ; son lien de démarrage, l'adresse de Koinonia suivie de `/caisse`, affiche alors directement le QR même quand personne n'est connecté. Ailleurs, le lien ne propose que la connexion Google. Postes listés et retirables. (Spec 097, lot 8f, PR #848.)
+- Billetterie : purger les réservations de test d'un événement avant son ouverture (aperçu chiffré puis confirmation ; paramétrage, équipe, site et billet conservés ; impossible une fois clôturé), aussi par l'assistant IA. (Spec 099, PR #847.)
+
+### Modifié
+
+- **Tranches d'âge communes à Koinonia**, affichées par leurs bornes : moins de 18 ans, 18–35 ans, 35–65 ans, plus de 65 ans, pour la librairie, l'intégration (dossier, formulaire « Rejoindre », statistiques, export) et les demandes de rendez-vous pastoral. Les anciennes tranches chiffrées des ventes de la librairie sont reclassées par la migration ; les demandes de rendez-vous passées gardent leur texte. (Spec 097, lot 8f, PR #848.)
+- Librairie, encaissement : le profil de l'acheteur (genre, tranche d'âge, STAR) se note en tête de la fenêtre, d'un toucher ; « Non renseigné » par défaut. Genre : Femme ou Homme ; « Couple » n'est plus proposé mais reste lisible sur les ventes passées. (Spec 097, lot 8f, PR #848.)
+- Librairie, scanner : plein écran sur téléphone (deux colonnes sur ordinateur), cadre de visée, envoi du panier toujours en bas. (Spec 097, lot 8f, PR #848.)
+- Dépendances : mises à jour mineures et correctifs (Next.js 16.5, AWS SDK, lucide-react, recharts, sharp, Playwright…). (PR #846.)
+
+### Corrigé
+
+- Librairie, scanner : la caméra s'ouvrait mais lisait mal les codes-barres sur iPhone et sur ordinateur (réglages de lecture perdus à chaque image). Les codes se lisent désormais aussi tenus en travers, en lumière faible ou un peu flous. (PR #848.)
+- Événements : sur certaines séries, « Série » menait à une page introuvable quand l'événement parent avait été supprimé ou retiré de la série. La prochaine occurrence devient désormais le parent, et la migration répare les séries déjà touchées. (PR #850, issue #849.)
+
+## [v1.53.0] - 2026-12-06
+
+### Ajouté
+
+- Finances : « Modifier » une demande comptable tant que la comptabilité ne l'a pas prise en charge (« En attente »), au lieu de l'annuler puis de la soumettre de nouveau. Seul le demandeur modifie le type, l'intitulé, la description, le montant et le département ; les pièces jointes restent gérées sur la fiche. Une prise en charge entre-temps l'emporte ; une note issue de la navette ne change que d'intitulé et de description, une demande récurrente garde son département, un complément reste plafonné au dépassement. La comptabilité est prévenue à chaque modification, la fiche affiche « modifiée le … » et l'historique garde les valeurs avant et après. (Spec 098, PR #844.)
+
+### Modifié
+
+- Fiche d'une demande comptable : actions du demandeur et de la comptabilité réunies dans un seul bloc « Actions », au plus deux visibles, les autres dans le menu « ⋯ ». (Spec 098, PR #844.)
+
 ## [v1.52.0] - 2026-12-05
 
 ### Ajouté

@@ -40,7 +40,7 @@ const validBody = {
   gender: "Homme",
   phone: "0600000000",
   email: "jean@example.org",
-  ageRange: "21-30 ans",
+  ageRange: "Jeune adulte (18–35 ans)",
   membershipDuration: "1 à 2 ans",
   isStar: "Non",
   motifs: ["Renseignements"],

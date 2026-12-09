@@ -773,6 +773,41 @@ const statusAction = eventAction({
   },
 });
 
+// Événement : purge des réservations de test (spec 099) ------------------------------------
+
+const purgeTestAction = eventAction({
+  action: "purge_ticketing_test_bookings",
+  role: "configure",
+  description: previewDesc(
+    "purger toutes les réservations de test d'un événement de billetterie (réservations, participants, options, paiements, passages, ventes sur place ; numérotation et alertes remises à zéro ; paramétrage, équipe, site et billet conservés). Irréversible"
+  ),
+  confirmDescription: confirmDesc("purger les réservations de test de l'événement de billetterie"),
+  input: eventInput,
+  prepare: async (_input, _ctx, event) => {
+    const v = await (await ticketing()).previewTestPurge(event!.id);
+    if (!v.purgeable) return `Impossible : ${v.reason}`;
+    const c = v.counts;
+    const refs = v.bookings.map((b) => b.reference);
+    const lines = [
+      `Purger les réservations de test de « ${untrustedText(v.title)} » : action irréversible, sur TOUTES les réservations de l'événement.`,
+      `Supprimé : ${c.bookings} réservation(s), ${c.participants} participant(s), ${c.items} option(s) réservée(s) dont ${c.deliveredItems} remise(s), ${c.payments} paiement(s) (confirmés : ${euros(c.confirmedAmount)}), ${c.passages} passage(s) au contrôle dont ${c.staffPassages} de l'équipe, ${c.onsiteSales} vente(s) sur place (${euros(c.onsiteAmount)}).`,
+      "Remis à zéro : places et stocks, jauge et présences, alertes de jauge ; la prochaine réservation reprend la référence n° 1.",
+      "Conservé : paramétrage, tarifs, options et menus, équipe, rôles, postes et affectations, site, images, visuel du billet, formulaires liés.",
+    ];
+    if (refs.length) lines.push(`Réservations : ${refs.slice(0, 30).join(", ")}${refs.length > 30 ? ` et ${refs.length - 30} autre(s)` : ""}.`);
+    return {
+      lines,
+      payload: { eventId: v.eventId, fingerprint: v.fingerprint, confirmText: v.confirmText },
+      structured: { counts: c, references: refs },
+    };
+  },
+  state: async (p) => (await (await ticketing()).previewTestPurge(p.eventId!)).fingerprint,
+  execute: async (p, ctx) => {
+    const { counts } = await (await ticketing()).purgeTestBookings(p.eventId!, userId(ctx), { fingerprint: p.fingerprint, confirmText: p.confirmText });
+    return { text: `Réservations de test purgées : ${counts.bookings} réservation(s) et ${counts.participants} participant(s) supprimés ; l'événement repart de zéro.`, vue: "parametres", structured: { counts } };
+  },
+});
+
 // Options ------------------------------------------------------------------------------------
 
 const OPTION_LABELS: Record<string, string> = {
@@ -1387,6 +1422,7 @@ export const TICKETING_ACTIONS: McpActionDef[] = [
   ...createEventAction,
   ...updateAction,
   ...statusAction,
+  ...purgeTestAction,
   ...optionAction,
   ...dishAction,
   ...rolesAction,

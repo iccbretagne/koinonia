@@ -83,6 +83,8 @@ const ticketing = {
   updateVariant: vi.fn(async () => ({ id: "chicken" })),
   updateOption: vi.fn(async () => ({ id: "meal" })),
   listLabels: vi.fn(async () => []),
+  previewTestPurge: vi.fn(async () => ({ purgeable: true, fingerprint: "f".repeat(64), confirmText: "nuit" })),
+  purgeTestBookings: vi.fn(async () => ({ counts: { bookings: 2 } })),
 };
 vi.mock("@/modules/ticketing", () => ticketing);
 
@@ -102,6 +104,7 @@ const sync = await import("../events/[id]/sync/route");
 const variantRoute = await import("../events/[id]/variants/[variantId]/route");
 const optionRoute = await import("../events/[id]/options/[optionId]/route");
 const labels = await import("../events/[id]/labels/route");
+const testPurge = await import("../events/[id]/test-purge/route");
 
 const json = (url: string, body: unknown, method = "POST") =>
   new Request(url, { method, body: JSON.stringify(body), headers: { "content-type": "application/json" } });
@@ -275,5 +278,32 @@ describe("routes de la restauration (spec 074, lot 3)", () => {
     expect((await labels.GET(new Request(`${U}/events/ev-1/labels?set=changed`), ev())).status).toBe(200);
     roles = ["RECEPTION"];
     expect((await labels.GET(new Request(`${U}/events/ev-1/labels`), ev())).status).toBe(403);
+  });
+});
+
+describe("purge des réservations de test (spec 099)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    roles = ["ORGANIZER"];
+  });
+
+  it("réservée à l'organisateur (ticketing:manage compris) ; 404 hors église", async () => {
+    for (const role of ["TREASURER", "RECEPTION", "CATERING", "OBSERVER"]) {
+      roles = [role];
+      expect((await testPurge.GET(new Request(`${U}/events/ev-1/test-purge`), ev())).status, role).toBe(403);
+      expect((await testPurge.POST(json(`${U}/events/ev-1/test-purge`, { fingerprint: "f".repeat(64), confirmText: "nuit" }), ev())).status, role).toBe(403);
+    }
+    roles = ["ORGANIZER"];
+    expect((await testPurge.GET(new Request(`${U}/events/ev-x/test-purge`), ev("ev-x"))).status).toBe(404);
+    expect(ticketing.purgeTestBookings).not.toHaveBeenCalled();
+  });
+
+  it("aperçu puis purge avec l'empreinte et le texte recopié ; corps validé", async () => {
+    expect((await testPurge.GET(new Request(`${U}/events/ev-1/test-purge`), ev())).status).toBe(200);
+    expect((await testPurge.POST(json(`${U}/events/ev-1/test-purge`, { fingerprint: "pas-une-empreinte", confirmText: "nuit" }), ev())).status).toBe(400);
+    expect((await testPurge.POST(json(`${U}/events/ev-1/test-purge`, { fingerprint: "f".repeat(64) }), ev())).status).toBe(400);
+    const res = await testPurge.POST(json(`${U}/events/ev-1/test-purge`, { fingerprint: "f".repeat(64), confirmText: "nuit" }), ev());
+    expect(res.status).toBe(200);
+    expect(ticketing.purgeTestBookings).toHaveBeenCalledWith("ev-1", "user-1", { fingerprint: "f".repeat(64), confirmText: "nuit" });
   });
 });

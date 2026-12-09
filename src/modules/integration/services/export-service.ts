@@ -7,6 +7,7 @@
  * internes, motif d'abandon). L'adresse postale figure au fichier quand elle a été
  * renseignée — cellule vide sinon.
  */
+import { AGE_RANGE_LABELS } from "../schemas";
 
 /** En-têtes de l'export, dans l'ordre imposé par la spec. */
 export const EXPORT_COLUMNS = [
@@ -29,13 +30,6 @@ export const EXPORT_COLUMNS = [
   "Date d'ajout WhatsApp",
   "Date d'intégration",
 ] as const;
-
-const AGE_RANGE_LABELS: Record<string, string> = {
-  YOUTH: "Jeune (−18 ans)",
-  YOUNG_ADULT: "Jeune adulte (18–30 ans)",
-  ADULT: "Adulte (30–60 ans)",
-  SENIOR: "Senior (60+ ans)",
-};
 
 const CHURCH_STATUS_LABELS: Record<string, string> = {
   VISITOR: "Visiteur",
@@ -96,7 +90,7 @@ export function buildIntegrationExportRows(
     Email: r.email ?? "",
     Adresse: r.address ?? "",
     Ville: r.city ?? "",
-    "Tranche d'âge": AGE_RANGE_LABELS[r.ageRange] ?? r.ageRange,
+    "Tranche d'âge": AGE_RANGE_LABELS[r.ageRange as keyof typeof AGE_RANGE_LABELS] ?? r.ageRange,
     "Statut dans l'église": CHURCH_STATUS_LABELS[r.churchStatus] ?? r.churchStatus,
     "Appel au salut": yesNo(r.salvationCall),
     "Soin pastoral demandé": yesNo(r.pastoralCareRequested),

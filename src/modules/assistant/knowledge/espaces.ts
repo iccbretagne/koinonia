@@ -201,6 +201,24 @@ export const ESPACES: readonly KnowledgeEntry[] = [
     screens: [paths.billetterie(), paths.profile.assistants()],
   },
   {
+    key: "KB-EVT-PURGE",
+    kind: "howto",
+    title: "Purger les réservations de test d'un événement",
+    questions: [
+      "purger les réservations de test",
+      "remettre la billetterie à zéro",
+      "supprimer les inscriptions d'essai",
+      "repartir de zéro avant l'ouverture",
+    ],
+    answer:
+      "Ouvrez l'événement, onglet « Paramètres », bloc « Remise à zéro », puis « Purger les réservations de test ». L'aperçu chiffre ce qui sera supprimé (toutes les réservations de l'événement, leurs paiements, passages au contrôle, remises et ventes sur place) ; recopiez le nom court de l'événement pour confirmer. Places, stocks, jauge et numérotation repartent de zéro ; le paramétrage, l'équipe, le site et le visuel du billet sont conservés. À faire avant d'annoncer l'ouverture : une vraie réservation serait supprimée aussi. Un assistant IA connecté peut le faire, en aperçu puis confirmation.",
+    href: paths.billetterie(),
+    hrefLabel: "Billetterie",
+    audience: { permissions: ["ticketing:manage"], predicates: ["ticketing"] },
+    otherwise: "La purge des réservations de test revient à l'organisateur de l'événement et à l'administration de l'église (Admin, Secrétaire).",
+    screens: [paths.billetterie()],
+  },
+  {
     key: "KB-144",
     kind: "howto",
     title: "Publier un message système",
