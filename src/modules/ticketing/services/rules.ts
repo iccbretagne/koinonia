@@ -135,6 +135,7 @@ function planEach(
     let variantId: string | null = null;
     let quantity = s.quantity;
     if (option.type === "CHOICE") {
+      if (!s.variantId) throw new ApiError(400, `Choisissez le plat pour « ${option.label} ».`);
       const variant = option.variants.find((v) => v.id === s.variantId);
       if (!variant || variant.closed) throw new ApiError(400, `Choix indisponible pour « ${option.label} »`);
       variantId = variant.id;

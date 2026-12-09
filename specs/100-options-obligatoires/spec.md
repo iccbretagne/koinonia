@@ -64,6 +64,8 @@ groupe entier, une option choisie parmi celles proposées suffit.
 
 - **Option obligatoire à un seul plat** : pas de « Aucun », mais le plat n'est jamais
   présélectionné : l'inscrit le choisit lui-même.
+- **Groupe facultatif** (repas ou « Aucun ») : choisir un menu ne présélectionne plus de plat ;
+  le plat devient alors exigé, sans « Aucun », sans rendre le groupe lui-même obligatoire.
 - **Plat fermé, épuisé, option désactivée** : refusés, même par un appel direct au serveur.
 - **Option conditionnelle envoyée sans sa condition** (appel direct) : refusée.
 - **Chaîne** : une option dont la condition n'est plus proposée n'est plus proposée non plus.

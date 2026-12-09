@@ -8,6 +8,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { planSelections, type RuleOption } from "../services/rules";
+import { missingChoice } from "@/components/ticketing/OptionField";
+import type { PublicOption } from "../schemas";
 import { applicableOptionIds, dependencyError, missingRequired, pruneSelected, readDependsOn } from "../schemas";
 
 const base = { scope: "PARTICIPANT" as const, stock: null, active: true, refundable: true, refundDeadline: null };
@@ -57,6 +59,16 @@ describe("choix obligatoires et options conditionnelles (spec 100)", () => {
   describe("contrôle serveur du panier d'un participant", () => {
     it("T01/T02 : sans repas, rien n'est exigé (0 €)", () => {
       expect(plan([])).toEqual([]);
+    });
+
+    it("repas facultatif retenu sans plat : refusé, le plat est à choisir", () => {
+      expect(() => plan([pick("classic"), pick("dessert", "tiramisu"), pick("conso", "sur-place")])).toThrow(/Choisissez le plat pour « Repas adulte classique »/);
+    });
+
+    it("formulaire : menu retenu dans un groupe sans plat → message ; sans repas → rien", () => {
+      const pub = all.filter((o) => o.scope === "PARTICIPANT") as unknown as PublicOption[];
+      expect(missingChoice(pub, { classic: { quantity: 1 } }, "Pour Awa K")).toBe("Pour Awa K : choisissez le plat pour « Repas adulte classique ».");
+      expect(missingChoice(pub, {}, "Pour Awa K")).toBeNull();
     });
 
     it("T03 : repas classique, dessert et consommation : 20 €", () => {

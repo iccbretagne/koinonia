@@ -30,6 +30,9 @@ export function pruneChoices(options: PublicOption[], choices: Choices): Choices
 
 /** Premier choix obligatoire manquant d'un porteur, en message prêt à afficher, ou `null`. */
 export function missingChoice(options: PublicOption[], choices: Choices, who: string): string | null {
+  // Menu retenu dans un groupe sans plat choisi : le plat est toujours à choisir explicitement.
+  const noDish = options.find((o) => o.type === "CHOICE" && choices[o.id] && !choices[o.id]?.variantId);
+  if (noDish) return `${who} : choisissez le plat pour « ${noDish.label} ».`;
   const [missing] = missingRequired(options, chosenIds(choices));
   return missing ? missingChoiceMessage(who, missing) : null;
 }
@@ -48,32 +51,37 @@ export default function OptionField({
   choice,
   onChange,
   label,
+  mustPick = false,
 }: {
   readonly option: PublicOption;
   readonly choice: Choice | undefined;
   readonly onChange: (next: Choice | undefined) => void;
   /** Libellé du menu à la place de celui de l'option (option déjà nommée par son groupe). */
   readonly label?: string;
+  /** Menu déjà retenu (groupe au choix unique) : le plat est exigé, sans « Aucun ». */
+  readonly mustPick?: boolean;
 }) {
   const price = option.price > 0 ? ` (${formatEuros(option.price)})` : "";
   const soldOut = option.remaining === 0 && !choice;
-  const req = option.required ? mandatory : "";
+  const exact = option.required || mustPick;
+  const req = exact ? mandatory : "";
   if (option.type === "CHOICE") {
     // Obligatoire : jamais « Aucun », ni plat présélectionné ; « Choisir… » tant que rien n'est choisi.
-    const placeholder = soldOut ? "Épuisé" : option.required ? (choice ? undefined : "Choisir…") : "Aucun";
+    const picked = choice?.variantId;
+    const placeholder = soldOut ? "Épuisé" : exact ? (picked ? undefined : "Choisir…") : "Aucun";
     return (
       <Select
         label={`${label ?? `${option.label}${price}`}${req}`}
         value={choice?.variantId ?? ""}
         disabled={soldOut}
-        required={option.required}
+        required={exact}
         placeholder={placeholder}
         hint={option.description ?? undefined}
         options={option.variants.map((v) => ({
           value: v.id,
           label: [v.label, v.allergens && `— allergènes : ${v.allergens}`, v.remaining === 0 && "(épuisé)"].filter(Boolean).join(" "),
         }))}
-        onChange={(e) => onChange(e.target.value ? { variantId: e.target.value, quantity: 1 } : undefined)}
+        onChange={(e) => onChange(e.target.value ? { variantId: e.target.value, quantity: 1 } : mustPick ? { quantity: 1 } : undefined)}
       />
     );
   }
@@ -157,11 +165,8 @@ function ChoiceGroup({
     const next: Choices = { ...choices };
     for (const o of options) delete next[o.id];
     const option = options.find((o) => o.id === id);
-    // Choisie d'emblée : quantité 1, et pour un menu son premier plat disponible (modifiable).
-    if (option?.type === "CHOICE") {
-      const first = option.variants.find((v) => v.remaining !== 0);
-      if (first) next[option.id] = { variantId: first.id, quantity: 1 };
-    } else if (option) next[option.id] = { quantity: 1 };
+    // Choisie d'emblée (quantité 1) ; un menu sans plat présélectionné : le plat se choisit ensuite.
+    if (option) next[option.id] = { quantity: 1 };
     onChange(next);
   }
   const detail = options.find((o) => o.id === current && o.type !== "CHECKBOX");
@@ -196,6 +201,7 @@ function ChoiceGroup({
           <OptionField
             option={detail}
             label={detail.type === "CHOICE" ? "Plat" : undefined}
+            mustPick={detail.type === "CHOICE"}
             choice={choices[detail.id]}
             onChange={(c) => onChange({ ...choices, [detail.id]: c })}
           />
