@@ -24,7 +24,6 @@ export interface MsdpStats {
   avgDaysToContact: number | null;
   avgDaysToCompletion: number | null;
   byMonth: { month: string; count: number }[];
-  journeyMilestones: { integratedInFamily: number; followsPcnc: number; isStar: number; inDiscipleship: number };
 }
 
 export interface CareStats {
@@ -98,10 +97,6 @@ async function getMsdpStats(churchId: string): Promise<MsdpStats> {
     contactedRaw,
     completedRaw,
     recentRaw,
-    pjIntegratedInFamily,
-    pjFollowsPcnc,
-    pjIsStar,
-    pjInDiscipleship,
   ] = await Promise.all([
     prisma.familyIntegrationRequest.count({ where: { churchId, salvationCall: true } }),
     prisma.msdpFollowUp.groupBy({ by: ["status"], where: { churchId }, _count: true }),
@@ -117,10 +112,6 @@ async function getMsdpStats(churchId: string): Promise<MsdpStats> {
       where: { churchId, createdAt: { gte: since } },
       select: { createdAt: true },
     }),
-    prisma.personJourney.count({ where: { churchId, integratedInFamily: true } }),
-    prisma.personJourney.count({ where: { churchId, followsPcnc: true } }),
-    prisma.personJourney.count({ where: { churchId, isStar: true } }),
-    prisma.personJourney.count({ where: { churchId, inDiscipleship: true } }),
   ]);
 
   const statusMap = Object.fromEntries(byStatusRaw.map((r) => [r.status, r._count]));
@@ -169,12 +160,6 @@ async function getMsdpStats(churchId: string): Promise<MsdpStats> {
     avgDaysToContact,
     avgDaysToCompletion,
     byMonth,
-    journeyMilestones: {
-      integratedInFamily: pjIntegratedInFamily,
-      followsPcnc: pjFollowsPcnc,
-      isStar: pjIsStar,
-      inDiscipleship: pjInDiscipleship,
-    },
   };
 }
 

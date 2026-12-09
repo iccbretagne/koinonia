@@ -193,7 +193,7 @@ export type ScreenTarget = (typeof SCREEN_TARGETS)[number];
 export const SCREEN_TARGET_LABEL: Record<ScreenTarget, string> = {
   dossiers: "Dossiers d'intégration",
   bergers: "Bergers de famille",
-  parcours: "Parcours d'intégration",
+  parcours: "Suivi des arrivants",
   statistiques: "Statistiques d'intégration",
   parametres: "Paramètres d'intégration",
   portail: "Portail d'accueil",

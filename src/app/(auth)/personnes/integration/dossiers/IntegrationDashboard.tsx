@@ -27,7 +27,7 @@ const INTENTION_LABELS: Record<string, string> = {
 
 /** Demande sans famille obligatoire (DISCOVER/ACCOMPANY). */
 function isFamilyless(r: { intention?: string | null }): boolean {
-  return r.intention === "DISCOVER" || r.intention === "ACCOMPANY";
+  return r.intention === "DISCOVER" || r.intention === "ACCOMPANY" || r.intention === "OTHER";
 }
 
 const STATUS_TONES: Record<string, StatusTone> = {

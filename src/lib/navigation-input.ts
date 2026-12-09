@@ -255,6 +255,7 @@ async function hasDepartmentWithFunction(churchId: string, deptIds: string[], fu
 
 /** Section « Intégration familles ». */
 async function integrationLinks(
+  session: Session,
   churchRoles: ChurchRoles,
   currentChurchId: string,
   userId: string,
@@ -265,6 +266,8 @@ async function integrationLinks(
   // integration:manage — remplace events:manage, qui approximait "Admin/Secrétaire" sans
   // couvrir la bonne restriction (spec 054/#583, D4)
   const isIntegrationGlobalManager = isSuperAdmin || userPermissions.has("integration:manage");
+  // Accès aux dossiers : même règle que `requireIntegrationAccess` (responsables et adjoints des
+  // départements INTEGRATION/MSDP).
   const isIntegrationMember =
     isIntegrationGlobalManager ||
     (await hasDepartmentWithFunction(currentChurchId, [...currentDepartmentIds(churchRoles, currentChurchId)], ["INTEGRATION", "MSDP"]));
@@ -273,13 +276,27 @@ async function integrationLinks(
     where: { churchId: currentChurchId, userId },
   }).then((c) => c > 0);
 
+  // Spec 100 : équipes au sens large (fiche STAR liée comprise) pour l'accueil du dimanche et
+  // le pôle formation ; responsables pour la supervision.
+  const { getWelcomeAccess, isFunctionTeamMember } = await import("@/modules/integration/auth");
+  const welcome = await getWelcomeAccess(session, currentChurchId);
+  const welcomeTeam = welcome.manage || welcome.integration || welcome.msdp;
+  const formationTeam = await isFunctionTeamMember(session, currentChurchId, ["FORMATION"]);
+
+  if (welcomeTeam) links.push({ href: paths.integration.welcome(), label: "Accueil du dimanche" });
   if (isIntegrationMember || isBerger) {
-    links.push({ href: paths.integration.requests(), label: "Dossiers d'intégration" });
+    links.push({ href: paths.integration.requests(), label: isIntegrationMember ? "Nouveaux arrivants" : "Mes nouveaux arrivants" });
   }
+  if (registry.has("care") && (welcome.manage || (await hasConvertsAccess(session, currentChurchId, userPermissions)))) {
+    links.push({ href: paths.integration.converts(), label: "Nouveaux convertis" });
+  }
+  if (welcome.manage || welcome.integrationLead || welcome.msdpLead) {
+    links.push({ href: paths.integration.supervision(), label: "Supervision" });
+  }
+  if (isIntegrationMember || formationTeam) links.push({ href: paths.integration.suivi(), label: "Suivi des arrivants" });
   if (isIntegrationMember) {
     links.push(
       { href: paths.integration.leaders(), label: "Bergers de famille" },
-      { href: paths.integration.parcours(), label: "Parcours d'intégration" },
       { href: paths.integration.stats(), label: "Statistiques intégration" },
     );
   }
@@ -292,6 +309,21 @@ async function integrationLinks(
     links.push({ href: paths.integration.parametres(), label: "Paramètres intégration" });
   }
   return links;
+}
+
+/** Nouveaux convertis (spec 100) : `care:view`/`care:qualify`, équipe MSDP ou référent d'au moins un suivi. */
+async function hasConvertsAccess(session: Session, churchId: string, userPermissions: Set<string>) {
+  if (userPermissions.has("care:qualify") || userPermissions.has("care:view")) return true;
+  const care = await import("@/modules/care");
+  if (await care.isMsdpTeamMember(session, churchId)) return true;
+  const access = await care.getCareAccess(session, churchId);
+  const own = await prisma.msdpFollowUp.count({
+    where: {
+      churchId,
+      OR: [{ assignedConseillerMsdpId: session.user.id }, ...(access.ownProfileIds.length ? [{ assignedProfileId: { in: access.ownProfileIds } }] : [])],
+    },
+  });
+  return own > 0;
 }
 
 /** Section « Agenda pastoral », avec le suivi pastoral (module care). */
@@ -321,7 +353,7 @@ async function agendaLinks(
   // convertis, module `care` — remplace l'ancien lien « Qualification » de l'agenda.
   // Accès : care:qualify, care:view, ou accompagnant d'au moins une demande/suivi en charge.
   if (currentChurchId && registry.has("care") && (await hasCareAccess(session, currentChurchId, userPermissions))) {
-    links.push({ href: paths.care(), label: "Suivi pastoral" });
+    links.push({ href: paths.care(), label: "Soins pastoraux" });
   }
   return links;
 }
@@ -401,12 +433,12 @@ export async function loadNavigationInput(
 
   // ── Section "Intégration familles" ──────────────────────────────────────────
   const integrationNavLinks = currentChurchId
-    ? await integrationLinks(churchRoles, currentChurchId, session.user.id!, userPermissions, session.user.isSuperAdmin)
+    ? await integrationLinks(session, churchRoles, currentChurchId, session.user.id!, userPermissions, session.user.isSuperAdmin)
     : [];
   // Guide du conseiller (spec 094) : contenu privé, droit de lecture propre (équipe, bergers).
   if (await isGuideVisible(session, currentChurchId)) integrationNavLinks.push({ href: paths.integration.guide(), label: "Guide du conseiller" });
   // Portail d'accueil (spec 094) : module distinct de l'intégration, ses propres droits.
-  if (await isPortalVisible(session, currentChurchId)) integrationNavLinks.push({ href: paths.portail(), label: "Portail d'accueil" });
+  if (await isPortalVisible(session, currentChurchId)) integrationNavLinks.push({ href: paths.portail(), label: "Portail des nouveaux" });
 
   // ── Candidatures au service (spec 077) ─────────────────────────────────────
   const servingNavLinks =

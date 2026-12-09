@@ -10,6 +10,10 @@ export {
   requireIntegrationDelete,
   canDeleteIntegrationRequest,
   isInIntegrationScope,
+  isFunctionTeamMember,
+  canEditTraining,
+  getJourneyRoles,
+  getWelcomeAccess,
 } from "./auth";
 export { deleteIntegrationRequest } from "./services/deletion";
 export type { IntegrationScope } from "./auth";
@@ -57,6 +61,8 @@ export {
   PRIVACY_NOTICE_MAX,
   intentionSchema,
   isFamilylessIntention,
+  INTENTION_LABELS,
+  openTracks,
 } from "./schemas";
 export type { ContactIntention } from "./schemas";
 export type { FamilyPatchBody, FamilyRequestState, FamilyActor } from "./services/family-state";
@@ -80,5 +86,41 @@ export {
   stageGuideAsset,
   uploadGuideAsset,
 } from "./services/guide-assets";
+
+// Accueil et suivi à deux pistes (spec 100)
+export {
+  parisDayBounds,
+  welcomeEvents,
+  pickWelcomeEvent,
+  integrationCounts,
+  setIntegrationCount,
+  todayForms,
+  eventChurchId,
+} from "./services/welcome";
+export { searchConvertCandidates, phoneDuplicates, markSalvationCall, createConvertFile } from "./services/converts";
+export {
+  journeyChurchId,
+  isJourneyReferent,
+  referentJourneyIds,
+  ensureJourneyMilestones,
+  getJourneyMilestoneConfig,
+  listJourneyMilestones,
+  saveJourneyMilestones,
+  progressByJourney,
+  setJourneyProgress,
+  journeyStats,
+} from "./services/journey-milestones";
+export type { JourneyMilestoneConfig } from "./services/journey-milestones";
+export type { WelcomeEvent, TodayFormRow } from "./services/welcome";
+export { DRAFT_RETENTION_DAYS, createDraft, updateDraft, submitDraft, purgeDrafts, draftFunnel } from "./services/drafts";
+export {
+  draftAnswersSchema,
+  FORM_STEPS,
+  FORM_STEP_LABELS,
+  WELCOME_COUNT_KEYS,
+} from "./schemas";
+export type { DraftAnswers, WelcomeCountKey } from "./schemas";
+
+export { integrationLateness, SUPERVISION_STALE_DAYS } from "./services/supervision";
 
 export { integrationModule } from "./manifest";

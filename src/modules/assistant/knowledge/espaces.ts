@@ -377,7 +377,7 @@ export const ESPACES: readonly KnowledgeEntry[] = [
   {
     key: "KB-PORTAIL",
     kind: "howto",
-    title: "Préparer le portail d'accueil",
+    title: "Préparer le portail des nouveaux",
     questions: [
       "Modifier le portail d'accueil",
       "page des nouveaux arrivants",
@@ -387,18 +387,18 @@ export const ESPACES: readonly KnowledgeEntry[] = [
       "page de bienvenue des visiteurs",
     ],
     answer:
-      "Dans « Personnes » › « Portail d'accueil », onglet « Contenu » : réglez les couleurs, les polices et les images (texte alternatif obligatoire, déposé depuis le champ d'image), puis les pages, bandes et blocs (ajouter, dupliquer, réordonner, masquer). L'aperçu montre le brouillon, en plein écran aux largeurs « Mobile », « Tablette » et « Ordinateur ». « Enregistrer le brouillon » ne change rien pour le public tant que le portail n'est pas publié.",
+      "Dans « Personnes » › « Portail des nouveaux », onglet « Contenu » : réglez les couleurs, les polices et les images (texte alternatif obligatoire, déposé depuis le champ d'image), puis les pages, bandes et blocs (ajouter, dupliquer, réordonner, masquer). L'aperçu montre le brouillon, en plein écran aux largeurs « Mobile », « Tablette » et « Ordinateur ». « Enregistrer le brouillon » ne change rien pour le public tant que le portail n'est pas publié.",
     href: paths.portail(),
-    hrefLabel: "Portail d'accueil",
+    hrefLabel: "Portail des nouveaux",
     audience: { predicates: ["portalEditor"] },
-    otherwise: "Le portail d'accueil est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
+    otherwise: "Le portail des nouveaux est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
     screens: [paths.portail()],
     module: "portal",
   },
   {
     key: "KB-PORTAIL-PUB",
     kind: "howto",
-    title: "Publier ou retirer le portail d'accueil",
+    title: "Publier ou retirer le portail des nouveaux",
     questions: [
       "Publier le portail d'accueil",
       "mettre en ligne la page des visiteurs",
@@ -407,9 +407,9 @@ export const ESPACES: readonly KnowledgeEntry[] = [
       "les visiteurs voient page non disponible",
     ],
     answer:
-      "Dans « Personnes » › « Portail d'accueil », enregistrez le brouillon puis cliquez « Publier » (ou « Republier ») : seule la version publiée est visible, sans connexion. « Retirer » la remplace aussitôt par « page non disponible » et conserve le brouillon ; les images restent en cache cinq minutes au plus.",
+      "Dans « Personnes » › « Portail des nouveaux », enregistrez le brouillon puis cliquez « Publier » (ou « Republier ») : seule la version publiée est visible, sans connexion. « Retirer » la remplace aussitôt par « page non disponible » et conserve le brouillon ; les images restent en cache cinq minutes au plus.",
     href: paths.portail(),
-    hrefLabel: "Portail d'accueil",
+    hrefLabel: "Portail des nouveaux",
     audience: { predicates: ["portalPublisher"] },
     otherwise: "La publication du portail revient au responsable de l'intégration, à l'administration ou au secrétariat.",
     screens: [paths.portail()],
@@ -418,7 +418,7 @@ export const ESPACES: readonly KnowledgeEntry[] = [
   {
     key: "KB-PORTAIL-QR",
     kind: "howto",
-    title: "Adresse et QR code du portail d'accueil",
+    title: "Adresse et QR code du portail des nouveaux",
     questions: [
       "Télécharger le QR code d'accueil",
       "adresse du portail d'accueil",
@@ -427,11 +427,11 @@ export const ESPACES: readonly KnowledgeEntry[] = [
       "imprimer le QR code de bienvenue",
     ],
     answer:
-      "Dans « Personnes » › « Portail d'accueil », onglet « Diffusion » : copiez l'adresse et téléchargez le QR code en « PNG haute définition » ou en « SVG ». L'adresse et le QR code ne changent jamais avec les contenus : ils peuvent être imprimés.",
+      "Dans « Personnes » › « Portail des nouveaux », onglet « Diffusion » : copiez l'adresse et téléchargez le QR code en « PNG haute définition » ou en « SVG ». L'adresse et le QR code ne changent jamais avec les contenus : ils peuvent être imprimés.",
     href: paths.portail(),
-    hrefLabel: "Portail d'accueil",
+    hrefLabel: "Portail des nouveaux",
     audience: { predicates: ["portalEditor"] },
-    otherwise: "Le portail d'accueil est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
+    otherwise: "Le portail des nouveaux est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
     screens: [paths.portail()],
     module: "portal",
   },
@@ -449,9 +449,9 @@ export const ESPACES: readonly KnowledgeEntry[] = [
     answer:
       "Le bloc « Chaîne WhatsApp » n'est montré qu'avec l'adresse d'une chaîne WhatsApp ; un lien d'invitation de groupe est refusé, il exposerait les numéros. Un bouton de démarche (famille, rendez-vous, servir, formulaire) est masqué quand la démarche est indisponible : module coupé, formulaire fermé ou non public, aucun département « Vie des STAR ». L'écran du portail liste ce qui est masqué.",
     href: paths.portail(),
-    hrefLabel: "Portail d'accueil",
+    hrefLabel: "Portail des nouveaux",
     audience: { predicates: ["portalEditor"] },
-    otherwise: "Le portail d'accueil est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
+    otherwise: "Le portail des nouveaux est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
     screens: [paths.portail()],
     module: "portal",
   },
@@ -470,7 +470,7 @@ export const ESPACES: readonly KnowledgeEntry[] = [
     href: paths.profile.assistants(),
     hrefLabel: "Assistants IA connectés",
     audience: { predicates: ["portalEditor"] },
-    otherwise: "Le portail d'accueil est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
+    otherwise: "Le portail des nouveaux est préparé par l'équipe d'intégration, l'administration et le secrétariat.",
     screens: [paths.portail()],
     module: "portal",
   },

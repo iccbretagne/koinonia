@@ -413,7 +413,7 @@ const fullAdmin: NavigationInput = {
   integrationLinks: [
     { href: "/personnes/integration/dossiers", label: "Intégration" },
     { href: "/personnes/integration/bergers", label: "Bergers de famille" },
-    { href: "/personnes/integration/parcours", label: "Parcours d'intégration" },
+    { href: "/personnes/integration/suivi", label: "Suivi des arrivants" },
   ],
   hasMyPlanning: true,
   hasAvailability: true,
@@ -468,7 +468,7 @@ describe("sidebarBlocks (sidebar desktop)", () => {
     const blocks = outline(sidebarBlocks(spaceOf(fullAdmin, "people").pages));
     expect(blocks.map((b) => [b.label, b.pages])).toEqual([
       [null, ["STAR", "Discipolat"]],
-      ["Intégration", ["Dossiers", "Bergers de famille", "Parcours"]],
+      ["Intégration", ["Nouveaux arrivants", "Bergers de famille", "Suivi"]],
     ]);
     // Seul dans son espace, le bloc perd son intitulé et reprend le libellé complet.
     const alone = buildSpaces({ ...star, famillesUrl: null, integrationLinks: [{ href: "/personnes/integration/dossiers", label: "Intégration" }] });
@@ -639,7 +639,7 @@ describe("panneau « Plus » mobile : données inchangées par la sidebar deskto
               false,
             ],
             [
-              "Parcours d'intégration",
+              "Suivi des arrivants",
               null,
               null,
               null,

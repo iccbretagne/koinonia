@@ -8,6 +8,10 @@ import {
   notifyIntegrationTeamNewRequest,
   getIntegrationSettings,
   isFamilylessIntention,
+  openTracks,
+  pickWelcomeEvent,
+  welcomeEvents,
+  submitDraft,
 } from "@/modules/integration";
 import { sendEmail } from "@/lib/email";
 import { geocodeAddress, findFamilyByCoords } from "@/lib/family-geo";
@@ -103,10 +107,14 @@ export async function POST(request: Request) {
     // Intention (spec 094) : ignorée si l'église n'a pas activé le choix ; sans famille
     // (DISCOVER/ACCOMPANY), aucune adresse n'est conservée ni envoyée à un service externe.
     const settings = await getIntegrationSettings(data.churchId);
-    const intention = settings.intentionChoiceEnabled ? (data.intention ?? null) : null;
+    const steppedForm = data.firstVisit !== undefined;
+    const intention = settings.intentionChoiceEnabled || steppedForm ? (data.intention ?? null) : null;
+    const intentionOther = intention === "OTHER" ? data.intentionOther?.trim() || null : null;
+    const tracks = openTracks({ firstVisit: data.firstVisit ?? null, salvationCall: data.salvationCall });
     const familyless = isFamilylessIntention(intention);
     const address = familyless ? null : data.address || null;
     const now = new Date();
+    const welcomeEvent = pickWelcomeEvent(await welcomeEvents(data.churchId, now), now);
 
     // Géolocalisation de l'adresse
     let lat: number | null = null;
@@ -154,6 +162,10 @@ export async function POST(request: Request) {
           contactConsent: data.contactConsent,
           dataConsentAt: now,
           intention,
+          intentionOther,
+          firstVisit: data.firstVisit ?? null,
+          integrationTrack: tracks.integration,
+          eventId: welcomeEvent?.id ?? null,
           ...initialRequestStatusData(data.contactConsent, now),
         },
       });
@@ -192,11 +204,17 @@ export async function POST(request: Request) {
         }
       );
 
+      if (data.draftId && data.draftSecret) {
+        await submitDraft(tx, { id: data.draftId, secret: data.draftSecret, churchId: data.churchId }, now);
+      }
+
       return created;
     });
 
-    // L'équipe intégration est prévenue de l'arrivée de la demande (in-app + email selon sa préférence).
-    await notifyIntegrationTeamNewRequest({
+    // L'équipe intégration est prévenue de l'arrivée de la demande (in-app + email selon sa
+    // préférence) — seulement si la piste Intégration est ouverte (spec 100) : un nouveau converti
+    // déjà connu ne concerne que l'équipe MSDP, prévenue par le module care.
+    if (tracks.integration) await notifyIntegrationTeamNewRequest({
       churchId: data.churchId,
       requestId: integrationRequest.id,
       firstName: data.firstName,

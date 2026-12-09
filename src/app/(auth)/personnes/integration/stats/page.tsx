@@ -1,7 +1,12 @@
 import { forbidden } from "next/navigation";
 import { PageHeader } from "@/components/ui";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { requireIntegrationAccess } from "@/modules/integration";
+import Link from "next/link";
+import { draftFunnel, FORM_STEP_LABELS, journeyStats, requireIntegrationAccess } from "@/modules/integration";
+import JourneyStats from "./JourneyStats";
+import { registry } from "@/lib/registry";
+import { paths } from "@/lib/paths";
+import { buttonClasses } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
 import StatsView from "./StatsView";
 
@@ -17,7 +22,8 @@ export default async function IntegrationStatsPage() {
 
   const scopeFilter = {};
 
-  const baseWhere = { churchId, archivedAt: null as null, ...scopeFilter };
+  // Piste Intégration seulement (spec 100) : un nouveau converti déjà connu n'y entre pas.
+  const baseWhere = { churchId, archivedAt: null as null, integrationTrack: true, ...scopeFilter };
 
   // ── Totaux par statut ─────────────────────────────────────────────────────
   const byStatus = await prisma.familyIntegrationRequest.groupBy({
@@ -127,6 +133,13 @@ export default async function IntegrationStatsPage() {
   // Les statistiques MSDP appartiennent à `care` depuis la spec 052 (ADR-0015) — retirées
   // d'ici, reprises dans `/care/stats` au lot 3.
 
+  // ── Où le formulaire s'arrête (spec 100) : brouillons non envoyés par étape, sans nom ──
+  const funnel = await draftFunnel(churchId, since, new Date());
+  const funnelMax = Math.max(1, ...funnel.stoppedAt);
+
+  // ── Suivi des arrivants (spec 102) : jalons paramétrés, sans nom ──
+  const journey = await journeyStats(churchId);
+
   return (
     <div>
       <PageHeader
@@ -150,6 +163,36 @@ export default async function IntegrationStatsPage() {
         byMonth={byMonth}
         pastoralCare={pastoralCare}
       />
+      <JourneyStats {...journey} />
+      <section className="mt-8 rounded-card border border-line bg-surface p-4 shadow-card md:p-5" aria-labelledby="funnel-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="funnel-title" className="font-display text-[17px] font-semibold text-ink">
+            Où le formulaire s&apos;arrête
+          </h2>
+          <p className="text-sm text-ink-muted">
+            12 derniers mois · {funnel.started} commencé{funnel.started > 1 ? "s" : ""}, {funnel.submitted} envoyé{funnel.submitted > 1 ? "s" : ""}
+          </p>
+        </div>
+        <p className="mt-1 text-[13px] text-ink-muted">Formulaires commencés mais jamais envoyés, par étape d&apos;arrêt. Aucune donnée personnelle n&apos;est gardée.</p>
+        <ul className="mt-3 flex flex-col gap-2">
+          {FORM_STEP_LABELS.map((label, i) => (
+            <li key={label} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+              <span className="text-ink">{i + 1}. {label}</span>
+              <span className="h-3 rounded-full bg-surface-sunken">
+                <span className="block h-3 rounded-full bg-brand" style={{ width: `${(funnel.stoppedAt[i] / funnelMax) * 100}%` }} />
+              </span>
+              <span className="w-8 text-right font-semibold tabular-nums text-ink">{funnel.stoppedAt[i]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {registry.has("care") && (
+        <div className="mt-4">
+          <Link href={paths.care.stats()} className={buttonClasses("ghost", "sm")}>
+            Statistiques des nouveaux convertis (MSDP)
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

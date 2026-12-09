@@ -19,6 +19,7 @@ vi.mock("@/lib/email", () => ({ sendEmail: (...args: unknown[]) => mockSendEmail
 
 const mockSettings = vi.fn();
 const mockConfirmationEmail = vi.fn((..._args: unknown[]) => "<p>ok</p>");
+const mockSubmitDraft = vi.fn();
 vi.mock("@/modules/integration", async () => {
   const { z } = await import("zod");
   return {
@@ -28,6 +29,13 @@ vi.mock("@/modules/integration", async () => {
     initialRequestStatusData: () => ({ status: "SUBMITTED", waitingFrom: null, waitingSince: null }),
     integrationBus: { emit: vi.fn().mockResolvedValue(undefined) },
     notifyIntegrationTeamNewRequest: vi.fn().mockResolvedValue(undefined),
+    openTracks: (i: { firstVisit?: boolean | null; salvationCall: boolean }) => ({
+      integration: !(i.salvationCall && i.firstVisit === false),
+      msdp: i.salvationCall,
+    }),
+    welcomeEvents: vi.fn().mockResolvedValue([]),
+    pickWelcomeEvent: () => null,
+    submitDraft: (...args: unknown[]) => mockSubmitDraft(...args),
     getIntegrationSettings: (...args: unknown[]) => mockSettings(...args),
     isFamilylessIntention: (i: unknown) => i === "DISCOVER" || i === "ACCOMPANY",
   };
@@ -153,7 +161,27 @@ describe("POST /api/integration/requests — consentement et intention (spec 094
   });
 
   it("refuse une intention inconnue", async () => {
-    const res = await POST(post({ ...base, intention: "OTHER" }));
+    const res = await POST(post({ ...base, intention: "UNKNOWN" }));
     expect(res.status).toBe(400);
+  });
+
+  it("spec 100 : formulaire par étapes — souhait pris même réglage coupé, texte libre « Autre chose »", async () => {
+    const res = await POST(post({ ...base, firstVisit: true, intention: "OTHER", intentionOther: "Servir" }));
+    expect(res.status).toBe(201);
+    expect(createdData()).toMatchObject({ intention: "OTHER", intentionOther: "Servir", firstVisit: true, integrationTrack: true });
+  });
+
+  it("spec 100 : nouveau converti déjà connu — pas de piste Intégration, équipe d'intégration non prévenue", async () => {
+    const { notifyIntegrationTeamNewRequest } = await import("@/modules/integration");
+    const res = await POST(post({ ...base, firstVisit: false, salvationCall: true }));
+    expect(res.status).toBe(201);
+    expect(createdData()).toMatchObject({ integrationTrack: false, firstVisit: false, salvationCall: true });
+    expect(notifyIntegrationTeamNewRequest).not.toHaveBeenCalled();
+  });
+
+  it("spec 100 : le brouillon est clos dans la transaction de l'envoi", async () => {
+    const res = await POST(post({ ...base, firstVisit: true, draftId: "d1", draftSecret: "s" }));
+    expect(res.status).toBe(201);
+    expect(mockSubmitDraft).toHaveBeenCalledWith(prismaMock, { id: "d1", secret: "s", churchId: "church-1" }, expect.any(Date));
   });
 });

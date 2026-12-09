@@ -858,6 +858,31 @@ seule (`ENABLED_MODULES`) :
 - Journal sans contenu (`mcp_calls`), 60 appels/min/compte ; révocation par la personne
   (`/profile/assistants`) ou l'Admin d'église ; purge quotidienne (`mcp-maintenance`)
 
+**Accueil et suivi à deux pistes** (spec 100) : la fiche d'une personne est le dossier d'accueil
+(`/personnes/integration/dossiers/[id]`), avec `integrationTrack` (piste Intégration ouverte ; un
+nouveau converti déjà connu n'a que la piste MSDP) et le suivi `MsdpFollowUp` lié. Droits de lecture
+par piste calculés par `ficheRights` (`dossiers/[id]/fiche-rights.ts`, pur, testé) : MSDP en détail
+pour l'équipe MSDP (`isMsdpTeamMember`), `care:view` et l'accompagnant ; « pris en charge » seulement
+pour l'équipe d'intégration ; nom du référent pour le berger, étapes et formations s'il les lui ouvre
+(`sharedWithBergerAt`, jamais les notes). La page `/pastoral/suivi/convertis/[id]` redirige vers la
+fiche (`?piste=msdp`). Étape « familles comprises » = horodatage `familiesExplainedAt` (action
+`explain`, sans statut). **Accueil du dimanche** (`/personnes/integration/accueil`,
+`getWelcomeAccess`) : comptage écrit dans la section Intégration du compte rendu de l'événement du
+jour à CR attendu (`setIntegrationCount`, clé par clé sous verrou). **Formulaire par étapes**
+(`/rejoindre/<slug>`) : brouillons `integration_form_drafts` (secret du navigateur, empreinte seule,
+jamais l'appel au salut), nettoyés après 7 jours (cron `integration-drafts`). Nouveaux convertis
+(`/personnes/integration/convertis`, saisie rapide `…/nouveau` avec rattachement), supervision
+(`…/supervision`). **Suivi des arrivants** (`/personnes/integration/suivi`, ex-« Parcours », spec 102) :
+jalons **paramétrables par église** (`journey_milestones`, `journey_milestone_steps`, réglés dans
+`/personnes/integration/parametres` par `requireIntegrationSettingsAccess`, `PUT
+/api/integration/journey-milestones`) — simples ou à étapes, seuil `minSteps` (nul = toutes),
+équipes qui cochent (`editors` : `INTEGRATION`, `FORMATION`, `MSDP`, `REFERENT` ; `integration:manage`
+coche tout). Coches dans `journey_progress` (une ligne par jalon simple ou étape, `PUT
+/api/integration/parcours/[id]/progress`, `getJourneyRoles` + référent), états calculés par
+`milestoneState` (`@/modules/integration/schemas`, pur) ; un jalon ou une étape déjà coché
+s'**archive**, jamais supprimé (409). Statistiques par jalon et cohortes (`journeyStats`). Les
+anciennes colonnes de `person_journeys` ne sont plus écrites (suppression à une version ultérieure).
+
 **Prise de contact d'accueil** (spec 094, `/rejoindre/<église>`) : information sur les données (texte simple de
 l'église ou texte par défaut, 24 mois) et **consentement obligatoire** daté (`dataConsentAt`). Si l'Admin active le
 choix de l'intention (`IntegrationSettings.intentionChoiceEnabled`, coupé par défaut), `DISCOVER`/`ACCOMPANY` ne

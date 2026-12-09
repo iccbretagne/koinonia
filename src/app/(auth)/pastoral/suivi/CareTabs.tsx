@@ -5,7 +5,6 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import {
   Alert,
-  Badge,
   Button,
   ConfirmModal,
   EmptyState,
@@ -41,16 +40,6 @@ interface AppointmentRequestItem {
   createdAt: Date | string;
   user: Requester | null;
 }
-interface FollowUpItem {
-  id: string;
-  status: string;
-  firstName: string | null;
-  lastName: string | null;
-  createdAt: Date | string;
-  assignedConseillerMsdp: { id: string; name: string | null; email: string | null } | null;
-  assignedProfile: { id: string; name: string } | null;
-  request: { id: string; firstName: string; lastName: string } | null;
-}
 
 interface Props {
   readonly churchId: string;
@@ -58,7 +47,6 @@ interface Props {
   /** À qualifier (`careQueueCounts`, `care:qualify` seulement) : rendez-vous en attente, suivis non confiés. */
   readonly counts: { readonly requests: number; readonly followUps: number };
   readonly requests: AppointmentRequestItem[];
-  readonly followUps: FollowUpItem[];
 }
 
 const REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -75,24 +63,6 @@ const REQUEST_STATUS_TONES: Record<string, StatusTone> = {
   SCHEDULED: "success",
   CLOSED: "neutral",
   REJECTED: "danger",
-};
-
-const MSDP_STATUS_LABELS: Record<string, string> = {
-  SUBMITTED: "Reçu",
-  ASSIGNED: "Référent assigné",
-  CONTACTED: "Contacté",
-  IN_FORMATION: "En formation",
-  COMPLETED: "Terminé",
-  ABANDONED: "Abandonné",
-};
-
-const MSDP_STATUS_TONES: Record<string, StatusTone> = {
-  SUBMITTED: "warning",
-  ASSIGNED: "info",
-  CONTACTED: "info",
-  IN_FORMATION: "brand",
-  COMPLETED: "success",
-  ABANDONED: "danger",
 };
 
 function QualifyForm({ req, churchId, onDone, onCancel }: {
@@ -294,88 +264,22 @@ function RequestsTab({ requests: initial, churchId }: { readonly requests: Appoi
   );
 }
 
-function FollowupsTab({ followUps }: { readonly followUps: FollowUpItem[] }) {
-  if (followUps.length === 0) {
-    return (
-      <div className="rounded-card border border-line bg-surface">
-        <EmptyState size="sm" title="Aucun suivi de nouveau converti" />
-      </div>
-    );
-  }
-  return (
-    <ul className="flex flex-col gap-2">
-      {followUps.map((f) => {
-        const name = f.firstName && f.lastName ? `${f.firstName} ${f.lastName}` : `${f.request?.firstName ?? ""} ${f.request?.lastName ?? ""}`.trim();
-        // Référent : membre du MSDP ou profil pastoral, l'un ou l'autre, jamais les deux.
-        const referent = f.assignedConseillerMsdp
-          ? f.assignedConseillerMsdp.name ?? f.assignedConseillerMsdp.email
-          : f.assignedProfile?.name ?? null;
-        return (
-          <li key={f.id}>
-            <Link href={paths.care.followup(f.id)} className={rowLinkClasses}>
-              <div className="min-w-0">
-                <p className="font-semibold text-ink">{name || "—"}</p>
-                <p className="text-xs text-ink-muted">
-                  {referent ? `Référent : ${referent}` : "Sans référent"}
-                </p>
-              </div>
-              <span className="flex shrink-0 items-center gap-1">
-                <StatusChip tone={MSDP_STATUS_TONES[f.status] ?? "neutral"}>
-                  {MSDP_STATUS_LABELS[f.status] ?? f.status}
-                </StatusChip>
-                <ChevronRight aria-hidden="true" className="size-4 text-ink-subtle" strokeWidth={1.75} />
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
-export default function CareTabs({ canQualify, counts, requests, followUps, churchId }: Props) {
-  const uid = useId();
-  const [tab, setTab] = useState<"requests" | "followups">("requests");
-  const tabs = [
-    { id: "requests" as const, label: "Rendez-vous", count: canQualify ? counts.requests : 0, pending: "demande en attente", pendings: "demandes en attente" },
-    { id: "followups" as const, label: "Nouveaux convertis", count: canQualify ? counts.followUps : 0, pending: "suivi à confier", pendings: "suivis à confier" },
-  ];
-
+/**
+ * Soins pastoraux (spec 100) : les demandes de rendez-vous seulement. Le suivi des nouveaux
+ * convertis a rejoint le bloc Intégration (Personnes › Intégration › Nouveaux convertis).
+ */
+export default function CareTabs({ requests, churchId }: Props) {
   return (
     <div>
-      <div role="tablist" aria-label="Suivi pastoral" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`${uid}-tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`${uid}-panel`}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 font-display text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-              tab === t.id ? "border-brand text-brand-text" : "border-transparent text-ink-muted hover:text-ink"
-            }`}
-          >
-            {t.label}
-            {t.count > 0 && (
-              <>
-                <Badge count={t.count} />
-                <span className="sr-only">
-                  {t.count > 1 ? `${t.count} ${t.pendings}` : `1 ${t.pending}`}
-                </span>
-              </>
-            )}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${tab}`}>
-        {tab === "requests" ? (
-          <RequestsTab requests={requests} churchId={churchId} />
-        ) : (
-          <FollowupsTab followUps={followUps} />
-        )}
-      </div>
+      <p className="mb-4 text-sm text-ink-muted">
+        Le suivi des nouveaux convertis se trouve désormais dans{" "}
+        <Link href={paths.integration.converts()} className="font-semibold text-brand-text underline">
+          Personnes › Intégration › Nouveaux convertis
+        </Link>
+        .
+      </p>
+      <RequestsTab requests={requests} churchId={churchId} />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { forbidden } from "next/navigation";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
 import { getCareAccess, getCareStats } from "@/modules/care";
+import { journeyStats } from "@/modules/integration";
+import { registry } from "@/lib/registry";
 import { PageHeader } from "@/components/ui";
 import CareStatsView from "./CareStatsView";
 
@@ -14,12 +16,16 @@ export default async function CareStatsPage() {
     forbidden();
   }
 
-  const stats = await getCareStats(churchId);
+  // Jalons du suivi des arrivants : module `integration`, lu seulement s'il est actif.
+  const [stats, journey] = await Promise.all([
+    getCareStats(churchId),
+    registry.has("integration") ? journeyStats(churchId) : { total: 0, stats: [] },
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Suivi pastoral" title="Statistiques" />
-      <CareStatsView {...stats} />
+      <CareStatsView {...stats} journeyMilestones={journey.stats} journeyTotal={journey.total} />
     </div>
   );
 }

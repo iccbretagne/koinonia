@@ -5,7 +5,7 @@ import type { ScreenTarget } from "@/lib/site-engine/site-schemas";
 const SCREEN_HREF: Record<ScreenTarget, string> = {
   dossiers: paths.integration.requests(),
   bergers: paths.integration.leaders(),
-  parcours: paths.integration.parcours(),
+  parcours: paths.integration.suivi(),
   statistiques: paths.integration.stats(),
   parametres: paths.integration.parametres(),
   portail: paths.portail(),

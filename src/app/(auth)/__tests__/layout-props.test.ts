@@ -42,6 +42,12 @@ vi.mock("@/modules/portal/auth", () => ({
 vi.mock("@/modules/integration/auth", () => ({
   isGuideVisible: async (session: { user: { isSuperAdmin: boolean; churchRoles: { role: string; churchId: string }[] } }, churchId?: string | null) =>
     !!churchId && (session.user.isSuperAdmin || session.user.churchRoles.some((r) => r.churchId === "church-1" && ["ADMIN", "SECRETARY"].includes(r.role))),
+  // Spec 100 : accueil du dimanche et supervision — `integration:manage` (Admin, Secrétaire) seulement ici.
+  getWelcomeAccess: async (session: { user: { isSuperAdmin: boolean; churchRoles: { role: string; churchId: string }[] } }) => {
+    const manage = session.user.isSuperAdmin || session.user.churchRoles.some((r) => r.churchId === "church-1" && ["ADMIN", "SECRETARY"].includes(r.role));
+    return { manage, integration: false, msdp: false, integrationLead: false, msdpLead: false };
+  },
+  isFunctionTeamMember: async () => false,
 }));
 // Candidatures (spec 077) : seul le câblage du lien est vérifié ici ; les règles d'accès sont
 // testées dans le module serving. Gestionnaires : Super Admin et Admin.
@@ -74,7 +80,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 const mockGetCareAccess = vi.fn();
-vi.mock("@/modules/care", () => ({ getCareAccess: (...a: unknown[]) => mockGetCareAccess(...a) }));
+vi.mock("@/modules/care", () => ({ getCareAccess: (...a: unknown[]) => mockGetCareAccess(...a), isMsdpTeamMember: async () => false }));
 
 const AuthLayout = (await import("../layout")).default;
 const { buildSpaces } = await import("@/lib/navigation");
@@ -227,6 +233,10 @@ describe("AuthLayout — props de navigation", () => {
       "/personnes/portail-accueil",
       // Écran ajouté par la spec 097 (librairie).
       "/ressources/librairie",
+      // Écrans ajoutés par la spec 100 (accueil et suivi à deux pistes).
+      "/personnes/integration/accueil",
+      "/personnes/integration/convertis",
+      "/personnes/integration/supervision",
       "/demandes",
       // Vue pastorale = filtre de la navigation commune : Familles (site externe) en fait partie.
       ...(isPastoralReader ? ["/evenements/comptes-rendus", "/finances/demandes", "/evenements", props.famillesUrl as string] : []),
@@ -255,12 +265,12 @@ describe("AuthLayout — props de navigation", () => {
     expect(hrefsOf("admin").filter((href) => href.startsWith("/accounting") || href === "/finances/dons")).toEqual([]);
   });
 
-  it("assignee d'un suivi pastoral sans care:view : lien « Suivi pastoral »", async () => {
+  it("assignee d'un suivi pastoral sans care:view : lien « Soins pastoraux »", async () => {
     world();
     mockGetCareAccess.mockResolvedValue({ ownProfileIds: ["pp-1"] });
     mockAuth.mockResolvedValue(createStarSession());
     const props = await navProps();
-    expect(props.agendaLinks).toContainEqual({ href: "/pastoral/suivi", label: "Suivi pastoral" });
+    expect(props.agendaLinks).toContainEqual({ href: "/pastoral/suivi", label: "Soins pastoraux" });
   });
 
   it("sans église courante, ni départements d'admin ni sections d'église", async () => {

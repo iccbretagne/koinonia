@@ -33,7 +33,7 @@ export default async function PortalAdminPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Portail d'accueil" description="La page publique des nouveaux arrivants : contenus, adresse et QR code." />
+      <PageHeader title="Portail des nouveaux" description="La page publique des nouveaux arrivants : contenus, adresse et QR code." />
       <PortalScreen
         initial={portal}
         churchName={church.name}

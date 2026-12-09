@@ -1687,7 +1687,7 @@ Unicité : `[churchId]`
 
 #### `person_journeys`
 
-Dossier de parcours d'une personne, en quatre jalons : intégration dans une famille d'impact, suivi PCNC (Parcours de Croissance de la Nouvelle Création), serviteur actif (STAR), suivi de discipolat. Créé automatiquement à la soumission d'une demande d'accueil ou manuellement (`createdById` nul si automatique). Sert aussi, depuis la spec 052, à rapprocher les demandes de rendez-vous et les suivis MSDP d'une même personne.
+Dossier de suivi d'une personne (« Suivi des arrivants »). Depuis la spec 102, ses jalons sont paramétrés par l'église (`journey_milestones`) et ses coches vivent dans `journey_progress` ; les colonnes de jalons ci-dessous ne sont plus écrites (reprises par la migration, supprimées à une version ultérieure). Créé automatiquement à la soumission d'une demande d'accueil ou manuellement (`createdById` nul si automatique). Sert aussi, depuis la spec 052, à rapprocher les demandes de rendez-vous et les suivis MSDP d'une même personne.
 
 | Champ | Type | Description |
 |---|---|---|
@@ -1699,8 +1699,8 @@ Dossier de parcours d'une personne, en quatre jalons : intégration dans une fam
 | `sourceRequestId` | String? | Ref vers `family_integration_requests` (unique, `SetNull`) |
 | `integratedInFamily` | Boolean | Jalon 1 : intégré dans une famille d'impact (défaut `false`) |
 | `familyIntegratedAt` | DateTime? | Date du jalon 1 |
-| `followsPcnc` | Boolean | Jalon 2 : suit le PCNC (défaut `false`) |
-| `pcncStartedAt` | DateTime? | Date du jalon 2 |
+| `pcnc001At`, `pcnc101At`, `pcnc201At`, `rttAt` | DateTime? | Formations suivies (spec 100) : PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT |
+| `assiduous` / `assiduousAt` | Boolean / DateTime? | « Assidu » : observation, sans pointage (spec 100) |
 | `isStar` | Boolean | Jalon 3 : serviteur actif (défaut `false`) |
 | `starSince` | DateTime? | Date du jalon 3 |
 | `inDiscipleship` | Boolean | Jalon 4 : suivi de discipolat (défaut `false`) |
@@ -1709,9 +1709,32 @@ Dossier de parcours d'une personne, en quatre jalons : intégration dans une fam
 | `createdById` | String? | Ref vers `users` (`SetNull`) — auteur, nul si création automatique |
 | `createdAt` / `updatedAt` | DateTime | Horodatages |
 
-Index : `[churchId, createdAt]`, `[churchId, integratedInFamily]`, `[churchId, followsPcnc]`, `[churchId, isStar]`, `[churchId, inDiscipleship]` ; unicité : `[sourceRequestId]`
+Index : `[churchId, createdAt]`, `[churchId, integratedInFamily]`, `[churchId, isStar]`, `[churchId, inDiscipleship]` ; unicité : `[sourceRequestId]`
 
-Relations : `appointment_requests`, `msdp_follow_ups`.
+Relations : `appointment_requests`, `msdp_follow_ups`, `journey_progress`.
+
+#### `journey_milestones` (spec 102)
+
+Jalon du suivi des arrivants, paramétré par église (jeu par défaut créé par la migration puis à la première lecture : Famille, Formation, Assiduité, Service, Discipolat).
+
+| Champ | Type | Description |
+|---|---|---|
+| `id` | String (cuid) | Identifiant |
+| `churchId` | String | Ref vers `churches` (`Cascade`) |
+| `label` | String (80) | Libellé |
+| `description` | String? (300) | Aide affichée |
+| `position` | Int | Ordre d'affichage |
+| `editors` | Json | Équipes qui cochent : `INTEGRATION`, `FORMATION`, `MSDP`, `REFERENT` (`integration:manage` coche toujours) |
+| `minSteps` | Int? | Seuil d'un jalon à étapes ; nul = toutes les étapes actives |
+| `archivedAt` | DateTime? | Archivé (un jalon déjà coché n'est jamais supprimé) |
+
+#### `journey_milestone_steps` (spec 102)
+
+Étape d'un jalon (ex. PCNC 001, 101, 201, RTT) : `milestoneId` (`Cascade`), `label` (80), `description` (300)?, `position`, `archivedAt`.
+
+#### `journey_progress` (spec 102)
+
+Coche d'un dossier : `journeyId` (`Cascade`), `milestoneId`, `stepId`? (nul pour un jalon simple), `key` (= `stepId` ou `milestoneId`), `reachedAt`, `byId`? (auteur, identifiant seul). Unicité `[journeyId, key]`. L'état d'un jalon (non commencé, en cours, atteint) est calculé à la lecture.
 
 ### Enums intégration
 

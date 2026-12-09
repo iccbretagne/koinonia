@@ -94,7 +94,9 @@ export const LEGACY_PATHS: readonly LegacyEntry[] = [
   { from: "/candidatures/ma-fiche", to: "/profile/candidature" },
   { from: "/integration/leaders", to: "/personnes/integration/bergers" },
   { from: "/integration/parametres", to: "/personnes/integration/parametres" },
-  { from: "/integration/parcours", to: "/personnes/integration/parcours" },
+  { from: "/integration/parcours", to: "/personnes/integration/suivi" },
+  // Spec 102 : « Parcours » renommé « Suivi des arrivants ».
+  { from: "/personnes/integration/parcours", to: "/personnes/integration/suivi", alias: true },
   { from: "/integration/requests", to: "/personnes/integration/dossiers" },
   { from: "/integration/requests/:id", to: "/personnes/integration/dossiers/:id" },
   { from: "/integration/stats", to: "/personnes/integration/stats" },

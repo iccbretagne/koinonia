@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { requireIntegrationFullAccess } from "@/modules/integration";
+import { requireIntegrationFullAccess, listJourneyMilestones } from "@/modules/integration";
+import { milestoneState } from "@/modules/integration/schemas";
 import { logAudit } from "@/lib/audit";
 import { createSchema } from "./contract";
 
@@ -12,14 +13,10 @@ export async function GET(request: Request) {
 
     await requireIntegrationFullAccess(churchId);
 
-    const milestone = searchParams.get("milestone"); // FAMILY | PCNC | STAR | DISCIPLESHIP
+    const milestoneId = searchParams.get("milestone"); // id d'un jalon (spec 102)
     const search = searchParams.get("search") ?? "";
 
     const where: Record<string, unknown> = { churchId };
-    if (milestone === "FAMILY") where.integratedInFamily = false;
-    if (milestone === "PCNC") where.followsPcnc = false;
-    if (milestone === "STAR") where.isStar = false;
-    if (milestone === "DISCIPLESHIP") where.inDiscipleship = false;
     if (search) {
       where.OR = [
         { firstName: { contains: search } },
@@ -34,10 +31,14 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
       include: {
         sourceRequest: { select: { id: true, status: true, assignedFamilyName: true } },
+        progress: { select: { key: true, reachedAt: true } },
       },
     });
 
-    return successResponse(journeys);
+    if (!milestoneId) return successResponse(journeys);
+    const milestone = (await listJourneyMilestones(churchId)).find((m) => m.id === milestoneId);
+    if (!milestone) throw new ApiError(404, "Jalon introuvable");
+    return successResponse(journeys.filter((j) => milestoneState(milestone, j.progress).status !== "done"));
   } catch (error) {
     return errorResponse(error);
   }

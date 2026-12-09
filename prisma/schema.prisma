@@ -181,6 +181,8 @@ model Church {
   bookshopOrdersReceived BookshopOrder[]         @relation("BookshopOrderSupplier")
   bookshopOrdersPlaced   BookshopOrder[]         @relation("BookshopOrderClient")
   bookshopClientSales    BookshopSale[]          @relation("BookshopSaleClient")
+  integrationFormDrafts  IntegrationFormDraft[]
+  journeyMilestones      JourneyMilestone[]
 
   @@map("churches")
 }
@@ -1670,6 +1672,7 @@ enum IntegrationContactIntention {
   DISCOVER // Découvrir l'église
   ACCOMPANY // Être accompagné
   JOIN_FAMILY // Rejoindre une Famille
+  OTHER // Autre chose (texte libre, spec 100)
 }
 
 enum FamilyAgeRange {
@@ -1762,6 +1765,14 @@ model FamilyIntegrationRequest {
   // Notes internes (équipe intégration)
   notes String? @db.Text
 
+  // Deux pistes (spec 100) : piste Intégration ouverte ou non (un nouveau converti déjà connu
+  // n'a que la piste MSDP), première venue déclarée (null = historique), texte libre du souhait
+  // « Autre chose » et étape « familles comprises » franchie par le berger (horodatage, sans statut).
+  integrationTrack    Boolean   @default(true)
+  firstVisit          Boolean?
+  intentionOther      String?   @db.VarChar(300)
+  familiesExplainedAt DateTime?
+
   // Suppression douce (archivage à 12 mois)
   archivedAt DateTime?
 
@@ -1843,6 +1854,11 @@ model MsdpFollowUp {
 
   notes String? @db.Text
 
+  // Le référent ouvre au berger de la famille les étapes et les formations (jamais les notes ni
+  // l'historique) — spec 100.
+  sharedWithBergerAt   DateTime?
+  sharedWithBergerById String?
+
   church Church @relation(fields: [churchId], references: [id])
 
   createdAt DateTime @default(now())
@@ -1919,9 +1935,16 @@ model PersonJourney {
   integratedInFamily Boolean   @default(false)
   familyIntegratedAt DateTime?
 
-  // Jalon 2 : suivi PCNC (Parcours de Croissance de la Nouvelle Création)
-  followsPcnc   Boolean   @default(false)
-  pcncStartedAt DateTime?
+  // Formations (spec 100, dans l'ordre) : PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT —
+  // datées quand elles sont cochées. Remplacent l'ancienne case « PCNC », jamais renseignée.
+  pcnc001At DateTime?
+  pcnc101At DateTime?
+  pcnc201At DateTime?
+  rttAt     DateTime?
+
+  // Assiduité (spec 100) : simple observation, sans pointage.
+  assiduous   Boolean   @default(false)
+  assiduousAt DateTime?
 
   // Jalon 3 : serviteur actif (STAR)
   isStar    Boolean   @default(false)
@@ -1942,6 +1965,11 @@ model PersonJourney {
   appointmentRequests AppointmentRequest[]
   msdpFollowUps       MsdpFollowUp[]
 
+  // Avancement sur les jalons paramétrables (spec 102). Les colonnes de jalons et de formations
+  // ci-dessus ne sont plus écrites : reprises dans `journey_progress`, supprimées à la release
+  // suivante (retour arrière possible d'ici là).
+  progress JourneyProgress[]
+
   church Church @relation(fields: [churchId], references: [id])
 
   createdAt DateTime @default(now())
@@ -1949,10 +1977,75 @@ model PersonJourney {
 
   @@index([churchId, createdAt])
   @@index([churchId, integratedInFamily])
-  @@index([churchId, followsPcnc])
   @@index([churchId, isStar])
   @@index([churchId, inDiscipleship])
   @@map("person_journeys")
+}
+
+/// Jalon du suivi des arrivants (spec 102), paramétré par église : simple (atteint ou non) ou à
+/// étapes (ex. Formation : PCNC 001, 101, 201, RTT). Jamais supprimé une fois utilisé : archivé.
+model JourneyMilestone {
+  id          String    @id @default(cuid())
+  churchId    String
+  label       String    @db.VarChar(80)
+  description String?   @db.VarChar(300)
+  position    Int       @default(0)
+  /// Équipes qui cochent, en plus de `integration:manage` : INTEGRATION, FORMATION, MSDP, REFERENT.
+  editors     Json
+  /// Jalon à étapes : atteint à partir de N étapes (null = toutes les étapes actives).
+  minSteps    Int?
+  archivedAt  DateTime?
+
+  steps    JourneyMilestoneStep[]
+  progress JourneyProgress[]
+  church   Church                 @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([churchId, position])
+  @@map("journey_milestones")
+}
+
+/// Étape d'un jalon à étapes (spec 102). Archivée, jamais supprimée, si elle a été cochée.
+model JourneyMilestoneStep {
+  id          String    @id @default(cuid())
+  milestoneId String
+  label       String    @db.VarChar(80)
+  description String?   @db.VarChar(300)
+  position    Int       @default(0)
+  archivedAt  DateTime?
+
+  milestone JourneyMilestone  @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  progress  JourneyProgress[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([milestoneId, position])
+  @@map("journey_milestone_steps")
+}
+
+/// Jalon simple ou étape atteint par une personne (spec 102) : `key` = id de l'étape, ou du jalon
+/// s'il est simple (unicité sans NULL).
+model JourneyProgress {
+  id          String   @id @default(cuid())
+  journeyId   String
+  milestoneId String
+  stepId      String?
+  key         String   @db.VarChar(191)
+  reachedAt   DateTime
+  byId        String?
+
+  journey   PersonJourney         @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  milestone JourneyMilestone      @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  step      JourneyMilestoneStep? @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([journeyId, key])
+  @@index([milestoneId])
+  @@map("journey_progress")
 }
 
 // ─── Module Comptabilité ──────────────────────────────────────────────────────
@@ -5865,4 +5958,31 @@ model BookshopOrderLine {
   @@index([orderId])
   @@index([bagId])
   @@map("bookshop_order_lines")
+}
+
+/// Formulaire public d'accueil en cours de saisie (spec 100) : enregistré à chaque étape, à l'état
+/// « non envoyé » tant que `submittedAt` est nul. Ne contient jamais la réponse « appel au salut »
+/// (donnée religieuse, conservée seulement à l'envoi). Réponses effacées à l'envoi et, sinon, au
+/// bout de 7 jours (`anonymizedAt`) : la ligne reste, sans donnée personnelle, pour compter les
+/// étapes où le formulaire s'arrête.
+model IntegrationFormDraft {
+  id           String    @id @default(cuid())
+  churchId     String
+  /// Empreinte SHA-256 du secret détenu par le navigateur (seul à pouvoir écrire le brouillon).
+  secretHash   String    @db.Char(64)
+  /// Dernière étape franchie (1 à 5).
+  step         Int       @default(1)
+  answers      Json?
+  /// Événement du jour pour lequel un compte rendu est attendu, s'il y en a un.
+  eventId      String?
+  submittedAt  DateTime?
+  anonymizedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+
+  @@index([churchId, createdAt])
+  @@index([createdAt])
+  @@map("integration_form_drafts")
 }

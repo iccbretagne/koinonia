@@ -26,6 +26,8 @@ export const integrationModule = defineModule({
       // soumission POST est publique.
       { path: "/api/integration/requests", method: "POST" },
       { path: "/api/integration/families/suggest" },
+      // Formulaire d'accueil enregistré à chaque étape (spec 100) : secret du navigateur exigé.
+      { path: "/api/integration/drafts" },
     ],
   },
 

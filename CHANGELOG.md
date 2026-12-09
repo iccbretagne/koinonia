@@ -4,6 +4,21 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouté
+
+- **Accueil et suivi à deux pistes** (spec 100) : une fiche par personne reçue, avec la piste **Intégration** (équipe d'accueil puis berger : confiée, recontactée, familles comprises, groupe WhatsApp, intégrée) et la piste **MSDP** (référent, recontact, formation, terminé), suivies en parallèle. Appeler et WhatsApp en un geste ; sur téléphone, pistes en onglets (celle du lecteur d'abord). Le référent MSDP voit l'intégration repliée ; l'équipe d'intégration voit seulement si le suivi MSDP est pris en charge ; le berger voit le nom du référent, et les étapes et formations si le référent les lui ouvre.
+- **Accueil du dimanche** (Personnes › Intégration) : le téléphone du conseiller pendant l'accueil — comptage de la section Intégration du compte rendu de l'événement du jour (même donnée que le compte rendu), QR du formulaire, saisie rapide d'un nouveau converti, formulaires du jour en direct (non envoyés anonymes).
+- **Formulaire nouvel arrivant par étapes** : Identité, Recontact, Coordonnées (sans email ; quartier ou commune), Situation (première venue, appel au salut, souhait sans jargon dont « Autre chose »), Récapitulatif avec le consentement en une ligne et « En savoir plus ». Enregistré à chaque étape à l'état « non envoyé » (jamais l'appel au salut), effacé après 7 jours ; statistiques « Où le formulaire s'arrête ».
+- **Nouveaux convertis** (file MSDP, quitte Pastoral) et **saisie rapide** par l'équipe MSDP, avec recherche d'une fiche existante pour rattacher sans doublon. **Supervision** pour les responsables.
+- **Suivi des arrivants paramétrable** (spec 102) : l'onglet « Parcours » devient **« Suivi des arrivants »** (« Suivi » dans le menu). Chaque église règle ses jalons dans les paramètres de l'intégration : libellé, description, étapes (Formation : PCNC 001 « Bienvenue dans le royaume », 101, 201, RTT par défaut), seuil « au moins N étapes » et équipes qui cochent (intégration, pôle formation, MSDP, référent). Un jalon est « en cours » tant que son seuil n'est pas atteint (pastille « Formation 2/4 », la Formation ne disparaît plus des pastilles) ; un jalon déjà coché s'archive sans perdre l'historique. Statistiques par jalon (atteints, en cours, délai médian, étapes) et par mois d'ouverture, aussi dans les statistiques du suivi pastoral. Les dates déjà saisies sont reprises.
+
+### Modifié
+
+- Pastoral › « Suivi pastoral » devient **« Soins pastoraux »** (rendez-vous seulement) ; « Dossiers d'intégration » devient **« Nouveaux arrivants »** ; « Portail d'accueil » devient **« Portail des nouveaux »** (adresse publique inchangée). Les liens déjà envoyés pour un suivi MSDP ouvrent la fiche de la personne.
+- Page de suivi d'un nouveau converti : coordonnées et lien vers le dossier d'accueil. (Lot 0, PR #854.)
+
 ## [v1.54.1] - 2026-12-08
 
 ### Corrigé

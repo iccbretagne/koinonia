@@ -23,8 +23,15 @@ export const createSchema = z.object({
   // Consentement explicite au traitement des données, obligatoire (spec 094, RGPD art. 9) :
   // daté et conservé avec la demande.
   dataConsent: z.literal(true, { error: "Le consentement au traitement des données est obligatoire" }),
-  // Intention (spec 094) : prise en compte seulement si l'église a activé le choix, sinon ignorée.
+  // Intention (spec 094) : prise en compte si l'église a activé le choix, ou si le formulaire par
+  // étapes l'envoie (spec 100, avec `firstVisit`) ; sinon ignorée.
   intention: intentionSchema.optional(),
+  intentionOther: z.string().max(300).optional().or(z.literal("")),
+  // Première venue (spec 100) : avec l'appel au salut, décide des pistes ouvertes.
+  firstVisit: z.boolean().optional(),
+  // Brouillon du formulaire par étapes (spec 100), clos à l'envoi.
+  draftId: z.string().max(40).optional(),
+  draftSecret: z.string().max(100).optional(),
   // Lien membre optionnel (si connecté)
   memberId:    z.string().optional(),
   churchId:    z.string().min(1),
@@ -51,6 +58,7 @@ export const contract = defineContract({
       "Formulaire public « rejoindre », limité à 5 appels par minute et par IP et protégé par Turnstile (400 si la vérification échoue). " +
       "Le consentement au traitement des données (`dataConsent: true`) est obligatoire et sa date est conservée. " +
       "Si l'église a activé le choix de l'intention, `intention` est enregistrée ; pour `DISCOVER` et `ACCOMPANY`, l'adresse est ignorée (aucun géocodage, aucune famille suggérée) et la confirmation est neutre ; sinon `intention` est ignorée. " +
+      "Spec 100 : `firstVisit: false` avec l'appel au salut n'ouvre que la piste MSDP (dossier sans piste Intégration) ; le dossier est rattaché à l'événement du jour dont un compte rendu est attendu ; le brouillon `draftId`/`draftSecret` est clos dans la même transaction. " +
       "Géocode l'adresse pour suggérer une famille, crée un dossier de parcours (sans bloquer en cas de doublon) et émet l'événement `request.submitted` dans la même transaction " +
       "(le module `care` y crée un rendez-vous pastoral ou un suivi de nouveau converti, spec 052). Prévient l'équipe Intégration et envoie un email de confirmation au demandeur s'il a donné une adresse.",
     access: "public",

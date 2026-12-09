@@ -1,82 +1,14 @@
 "use client";
 
-import { SubmitEvent, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import RadioGroup from "@/components/ui/RadioGroup";
-import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
+import { AGE_RANGE_LABELS, AGE_RANGES, FORM_STEP_LABELS, INTENTION_LABELS } from "@/modules/integration/schemas";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { controlClasses, textareaClasses } from "@/components/ui/field-classes";
 
-interface AddressSuggestion {
-  label: string;
-  context: string;
-}
-
-interface FamilySuggestion {
-  familyId: number | null;
-  familyName: string | null;
-  loading: boolean;
-  searched: boolean;
-}
-
-function useFamilySuggestion(churchId: string) {
-  const [state, setState] = useState<FamilySuggestion>({ familyId: null, familyName: null, loading: false, searched: false });
-
-  async function lookup(address: string) {
-    if (!address) { setState({ familyId: null, familyName: null, loading: false, searched: false }); return; }
-    setState((s) => ({ ...s, loading: true }));
-    try {
-      const res = await fetch(
-        `/api/integration/families/suggest?address=${encodeURIComponent(address)}&churchId=${encodeURIComponent(churchId)}`
-      );
-      if (!res.ok) { setState({ familyId: null, familyName: null, loading: false, searched: true }); return; }
-      const json = await res.json();
-      setState({ familyId: json.familyId ?? null, familyName: json.familyName ?? null, loading: false, searched: true });
-    } catch {
-      setState({ familyId: null, familyName: null, loading: false, searched: true });
-    }
-  }
-
-  function clear() { setState({ familyId: null, familyName: null, loading: false, searched: false }); }
-
-  return { ...state, lookup, clear };
-}
-
-function useAddressSuggestions(query: string) {
-  const [fetched, setFetched] = useState<AddressSuggestion[]>([]);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Liste DERIVEE de la saisie : en dessous du seuil on n'affiche rien, sans reinitialiser
-  // l'etat depuis l'effet (rendus en cascade).
-  const tooShort = query.trim().length < 3;
-  const suggestions = tooShort ? [] : fetched;
-
-  useEffect(() => {
-    if (timer.current) clearTimeout(timer.current);
-    if (tooShort) return;
-
-    timer.current = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(query)}&limit=5&autocomplete=1`
-        );
-        if (!res.ok) return;
-        const json = await res.json();
-        setFetched(
-          (json.features ?? []).map((f: { properties: { label: string; context: string } }) => ({
-            label: f.properties.label,
-            context: f.properties.context,
-          }))
-        );
-      } catch { /* silently ignore */ }
-    }, 300);
-
-    return () => { if (timer.current) clearTimeout(timer.current); };
-  }, [query, tooShort]);
-
-  return { suggestions, clear: () => setFetched([]) };
-}
+type Intention = "DISCOVER" | "ACCOMPANY" | "JOIN_FAMILY" | "OTHER";
 
 interface Props {
   readonly churchId: string;
@@ -87,582 +19,469 @@ interface Props {
   readonly turnstileSiteKey: string;
   /** Information sur les données : texte simple, affiché tel quel (jamais interprété, spec 094). */
   readonly privacyNotice: string;
-  /** Choix de l'intention activé par l'église (spec 094) ; coupé = formulaire historique. */
-  readonly intentionChoiceEnabled: boolean;
-  /** Intention préremplie par le portail (`?intention=`), ignorée si le choix est coupé. */
+  /** Souhait prérempli par le portail des nouveaux (`?intention=`). */
   readonly initialIntention: "DISCOVER" | "ACCOMPANY" | "JOIN_FAMILY" | null;
 }
 
 type FieldErrors = Partial<Record<string, string>>;
+type YesNo = "" | "yes" | "no";
 
 const AGE_RANGE_OPTIONS = AGE_RANGES.map((value) => ({ value, label: AGE_RANGE_LABELS[value] }));
 
-const CHURCH_STATUS_OPTIONS: { value: string; label: string }[] = [
-  { value: "VISITOR", label: "Visiteur — je découvre" },
-  { value: "REGULAR", label: "Régulier — je viens souvent" },
-  { value: "ENGAGED", label: "Engagé — je sers" },
+const CONTACT_OPTIONS = [
+  { value: "NOW", label: "Oui, cette semaine", description: "On te contacte dans les prochains jours." },
+  { value: "LATER", label: "Oui, mais plus tard", description: "On attendra un peu avant de t'appeler." },
 ];
 
+const INTENTION_OPTIONS: { value: Intention; label: string; description: string }[] = [
+  { value: "DISCOVER", label: INTENTION_LABELS.DISCOVER, description: "Comprendre qui nous sommes, à ton rythme." },
+  { value: "ACCOMPANY", label: INTENTION_LABELS.ACCOMPANY, description: "Quelqu'un pour répondre à tes questions." },
+  { value: "JOIN_FAMILY", label: INTENTION_LABELS.JOIN_FAMILY, description: "Un petit groupe de l'église dans ton quartier." },
+  { value: "OTHER", label: INTENTION_LABELS.OTHER, description: "Dis-nous en quelques mots." },
+];
+
+const YES_NO = [
+  { value: "yes", label: "Oui" },
+  { value: "no", label: "Non" },
+] as const;
+
+/** Champ du serveur → étape qui le porte (pour ramener la personne à l'erreur). */
+const FIELD_STEP: Record<string, number> = {
+  firstName: 1, lastName: 1, ageRange: 1,
+  contactConsent: 2,
+  phone: 3, address: 3,
+  firstVisit: 4, salvationCall: 4, intention: 4, intentionOther: 4, pastoralMessage: 4,
+};
 
 function FieldError({ errors, field }: { readonly errors: FieldErrors; readonly field: string }) {
   if (!errors[field]) return null;
-  return <p className="text-xs text-danger mt-1">{errors[field]}</p>;
+  return <p className="mt-1 text-xs text-danger">{errors[field]}</p>;
 }
 
-function inputClass(errors: FieldErrors, field: string, extra = "") {
-  const base = extra.includes("resize-none") ? textareaClasses(Boolean(errors[field])) : controlClasses(Boolean(errors[field]));
-  return `${base} ${extra}`;
+interface Draft {
+  id: string;
+  secret: string;
 }
 
-interface SuccessData {
-  suggestedFamilyName?: string | null;
-  pastoralCare: boolean;
-  contactLater: boolean;
-  /** Demande sans famille (découvrir, être accompagné) : messages neutres. */
-  neutral: boolean;
-}
-
-const INTENTION_OPTIONS = [
-  { value: "DISCOVER", label: "Découvrir l'église" },
-  { value: "ACCOMPANY", label: "Être accompagné·e" },
-  { value: "JOIN_FAMILY", label: "Rejoindre une Famille" },
-];
-
-// Pas d'option « aucun contact » : une personne qui ne souhaite pas être contactée ne
-// remplit simplement pas le formulaire (spec 051).
-const CONTACT_CONSENT_OPTIONS = [
-  { value: "NOW", label: "Être contacté·e maintenant" },
-  { value: "LATER", label: "Être recontacté·e plus tard" },
-];
-
-export default function JoinForm({
-  churchId,
-  churchName,
-  showPastoralCare,
-  turnstileSiteKey,
-  privacyNotice,
-  intentionChoiceEnabled,
-  initialIntention,
-}: Props) {
+/**
+ * Formulaire public d'accueil par étapes horizontales (spec 100) : Identité → Recontact →
+ * Coordonnées → Situation → Récapitulatif, avec un fil d'avancement. Chaque étape franchie est
+ * enregistrée à l'état « non envoyé » (jamais l'appel au salut) ; le consentement, en une ligne,
+ * se donne au récapitulatif, avant l'envoi.
+ */
+export default function JoinForm({ churchId, churchName, showPastoralCare, turnstileSiteKey, privacyNotice, initialIntention }: Props) {
   const uid = useId();
+  const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
-    email: "",
+    ageRange: "",
+    contactConsent: "NOW",
     phone: "",
     address: "",
-    ageRange: "",
-    churchStatus: "VISITOR",
-    contactConsent: "NOW",
+    firstVisit: "" as YesNo,
+    salvationCall: "" as YesNo,
+    intention: (initialIntention ?? "") as Intention | "",
+    intentionOther: "",
     pastoralCareRequested: false,
     pastoralMessage: "",
-    salvationCall: false,
-    intention: intentionChoiceEnabled ? (initialIntention ?? "") : "",
     dataConsent: false,
   });
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<SuccessData | null>(null);
+  const [done, setDone] = useState<{ salvation: boolean; pastoralCare: boolean; later: boolean } | null>(null);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
-  // Sans famille (découvrir, être accompagné) : aucune adresse n'est saisie, donc rien n'est
-  // envoyé à un service externe (autocomplétion, géocodage, suggestion de famille).
-  const familyless = form.intention === "DISCOVER" || form.intention === "ACCOMPANY";
-  // Adresse (et autocomplétion externe) seulement pour « rejoindre une Famille », ou sans choix d'intention.
-  const showAddress = !intentionChoiceEnabled || form.intention === "JOIN_FAMILY";
-  const { suggestions: addressSuggestions, clear: clearSuggestions } = useAddressSuggestions(showAddress ? form.address : "");
-  const familySuggestion = useFamilySuggestion(churchId);
+  const draft = useRef<Draft | null>(null);
+  const draftOpening = useRef<Promise<Draft | null> | null>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
-  function set(field: string, value: string | boolean) {
-    setForm((f) => ({ ...f, [field]: value }));
-    if (fieldErrors[field]) setFieldErrors((e) => ({ ...e, [field]: undefined }));
+  /** Brouillon ouvert à la première saisie : un passage sans rien remplir n'est pas compté. */
+  function ensureDraft(): Promise<Draft | null> {
+    if (draft.current) return Promise.resolve(draft.current);
+    draftOpening.current ??= fetch("/api/integration/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ churchId }),
+    })
+      .then(async (res) => (res.ok ? ((draft.current = (await res.json()) as Draft), draft.current) : null))
+      .catch(() => null);
+    return draftOpening.current;
   }
 
-  async function handleSubmit(e: SubmitEvent) {
-    e.preventDefault();
-    if (intentionChoiceEnabled && !form.intention) {
-      setFieldErrors({ intention: "Choisis ce que tu souhaites faire." });
-      setGlobalError("Choisis ce que tu souhaites faire avant d'envoyer ta demande.");
+  function set<K extends keyof typeof form>(field: K, value: (typeof form)[K]) {
+    setForm((f) => ({ ...f, [field]: value }));
+    if (fieldErrors[field]) setFieldErrors((e) => ({ ...e, [field]: undefined }));
+    void ensureDraft();
+  }
+
+  /** Réponses enregistrables (jamais l'appel au salut, donnée religieuse gardée seulement à l'envoi). */
+  function draftAnswers() {
+    return {
+      firstName: form.firstName || undefined,
+      lastName: form.lastName || undefined,
+      ageRange: form.ageRange || undefined,
+      contactConsent: form.contactConsent,
+      phone: form.phone || undefined,
+      address: form.address || undefined,
+      firstVisit: form.firstVisit ? form.firstVisit === "yes" : undefined,
+      intention: form.intention || undefined,
+      intentionOther: form.intention === "OTHER" ? form.intentionOther || undefined : undefined,
+    };
+  }
+
+  async function saveStep(reached: number) {
+    const d = await ensureDraft();
+    if (!d) return;
+    await fetch(`/api/integration/drafts/${d.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Draft-Secret": d.secret },
+      body: JSON.stringify({ step: reached, answers: draftAnswers() }),
+    }).catch(() => undefined);
+  }
+
+  function stepErrors(n: number): FieldErrors {
+    const errs: FieldErrors = {};
+    if (n === 1) {
+      if (!form.firstName.trim()) errs.firstName = "Ton prénom est nécessaire.";
+      if (!form.lastName.trim()) errs.lastName = "Ton nom est nécessaire.";
+      if (!form.ageRange) errs.ageRange = "Choisis ta tranche d'âge.";
+    }
+    if (n === 3 && !form.phone.trim()) errs.phone = "Ton numéro est nécessaire pour qu'on t'appelle.";
+    if (n === 4) {
+      if (!form.firstVisit) errs.firstVisit = "Réponds par oui ou non.";
+      if (!form.salvationCall) errs.salvationCall = "Réponds par oui ou non.";
+      if (!form.intention) errs.intention = "Choisis ce que tu souhaites.";
+    }
+    return errs;
+  }
+
+  function goTo(n: number) {
+    setStep(n);
+    setGlobalError(null);
+    requestAnimationFrame(() => titleRef.current?.focus());
+  }
+
+  function next() {
+    const errs = stepErrors(step);
+    if (Object.keys(errs).length) {
+      setFieldErrors(errs);
       return;
     }
+    const reached = Math.min(FORM_STEP_LABELS.length, step + 1);
+    void saveStep(reached);
+    goTo(reached);
+  }
+
+  async function submit() {
     if (!form.dataConsent) {
-      setFieldErrors({ dataConsent: "Ton consentement est nécessaire pour envoyer le formulaire." });
+      setFieldErrors({ dataConsent: "Ton accord est nécessaire pour envoyer le formulaire." });
       return;
     }
     if (!turnstileToken) {
-      setGlobalError("Merci de compléter la vérification anti-robots ci-dessus.");
+      setGlobalError("Merci de compléter la vérification anti-robots.");
       return;
     }
     setSubmitting(true);
     setGlobalError(null);
     setFieldErrors({});
-
+    const firstVisit = form.firstVisit === "yes";
     try {
       const res = await fetch("/api/integration/requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim() || undefined,
+          ageRange: form.ageRange,
+          churchStatus: firstVisit ? "VISITOR" : "REGULAR",
+          contactConsent: form.contactConsent,
+          firstVisit,
+          salvationCall: form.salvationCall === "yes",
           intention: form.intention || undefined,
-          email: form.email || undefined,
-          address: showAddress ? form.address || undefined : undefined,
+          intentionOther: form.intention === "OTHER" ? form.intentionOther.trim() || undefined : undefined,
+          pastoralCareRequested: form.pastoralCareRequested,
           pastoralMessage: form.pastoralMessage || undefined,
+          dataConsent: true,
           churchId,
           turnstileToken,
+          draftId: draft.current?.id,
+          draftSecret: draft.current?.secret,
         }),
       });
-
       const json = await res.json().catch(() => ({}));
-
       if (!res.ok) {
         if (json.details?.length) {
           const errs: FieldErrors = {};
-          for (const d of json.details as { field: string; message: string }[]) {
-            errs[d.field] = d.message;
-          }
+          for (const d of json.details as { field: string; message: string }[]) errs[d.field] = d.message;
           setFieldErrors(errs);
-          setGlobalError("Veuillez corriger les erreurs ci-dessous.");
+          const first = Math.min(...Object.keys(errs).map((f) => FIELD_STEP[f] ?? 5));
+          goTo(first);
+          setGlobalError("Une réponse est à corriger.");
         } else {
-          setGlobalError(json.error ?? "Une erreur est survenue. Veuillez réessayer.");
+          setGlobalError(json.error ?? "Une erreur est survenue. Réessaie.");
         }
-        // Jeton à usage unique : un nouveau défi est nécessaire pour réessayer.
         setTurnstileReset((n) => n + 1);
       } else {
-        setSuccess({
-          suggestedFamilyName: json.suggestedFamilyName ?? null,
-          pastoralCare: form.pastoralCareRequested,
-          contactLater: form.contactConsent === "LATER",
-          neutral: familyless,
-        });
+        setDone({ salvation: form.salvationCall === "yes", pastoralCare: form.pastoralCareRequested, later: form.contactConsent === "LATER" });
       }
     } catch {
-      setGlobalError("Une erreur réseau est survenue. Veuillez réessayer.");
+      setGlobalError("Une erreur réseau est survenue. Réessaie.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (success) {
+  if (done) {
+    const teams = [
+      form.firstVisit === "yes" || !done.salvation ? "l'équipe d'accueil va prendre de tes nouvelles" : null,
+      done.salvation ? "l'équipe MSDP te contactera pour t'accompagner dans tes premiers pas" : null,
+    ].filter(Boolean);
     return (
-      <div className="bg-surface rounded-card border border-success/30 p-6 sm:p-8 text-center space-y-4">
+      <div className="space-y-4 rounded-card border border-success/30 bg-surface p-6 text-center sm:p-8">
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-success-soft text-success">
           <Check aria-hidden="true" className="size-7" strokeWidth={1.75} />
         </div>
-        <h2 className="font-display text-[22px] font-bold leading-7 text-ink">Demande envoyée</h2>
-        <p className="text-sm text-ink-muted">
-          {success.neutral ? "Ta demande de contact auprès de " : "Ta demande pour rejoindre une famille à "}
-          <strong>{churchName}</strong> a bien été reçue.{" "}
-          {success.contactLater
-            ? "Comme tu l'as souhaité, notre équipe conserve tes coordonnées et te recontactera plus tard."
-            : "Notre équipe va prendre contact avec toi très prochainement."}
+        <h2 className="font-display text-[22px] font-bold leading-7 text-ink">Merci {form.firstName} !</h2>
+        <p className="text-[15px] text-ink-muted">
+          C&apos;est envoyé : {teams.join(", et ")}
+          {done.later ? ", un peu plus tard comme tu l'as souhaité" : ""}.
         </p>
-        {!success.neutral && success.suggestedFamilyName && (
-          <div className="bg-brand-soft border border-brand/30 rounded-control px-4 py-3 text-sm text-left">
-            <p className="font-medium text-brand-text mb-0.5">Famille suggérée</p>
-            <p className="text-ink-muted">{success.suggestedFamilyName}</p>
-            <p className="text-xs text-ink-muted mt-1">
-              L&apos;équipe confirmera cette affectation lors du suivi.
-            </p>
-          </div>
-        )}
-        {success.pastoralCare && (
-          <div className="bg-warning-soft border border-warning/30 rounded-control px-4 py-3 text-sm text-left">
-            <p className="text-warning">
-              Ta demande de soin pastoral a également été enregistrée. Un pasteur te contactera
-              séparément.
-            </p>
-          </div>
-        )}
-        {form.email && (
-          <p className="text-xs text-ink-subtle">Un email de confirmation a été envoyé à {form.email}.</p>
+        {done.pastoralCare && (
+          <p className="rounded-control border border-warning/30 bg-warning-soft px-4 py-3 text-left text-sm text-warning">
+            Ta demande de soin pastoral a aussi été enregistrée. Un pasteur te contactera séparément.
+          </p>
         )}
       </div>
     );
   }
 
+  const total = FORM_STEP_LABELS.length;
+  const answer = (v: string | undefined | null) => (v && v.trim() ? v : "—");
+  const yesNo = (v: YesNo) => (v === "yes" ? "Oui" : v === "no" ? "Non" : "—");
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Intention : seulement si l'église a activé le choix (spec 094) */}
-      {intentionChoiceEnabled && (
-        <RadioGroup
-          legend={<>Que souhaites-tu&nbsp;? <span className="text-danger">*</span></>}
-          variant="chips"
-          name="intention"
-          options={INTENTION_OPTIONS}
-          value={form.intention}
-          onChange={(v) => {
-            set("intention", v);
-            if (v === "DISCOVER" || v === "ACCOMPANY") {
-              // Aucune adresse conservée ni suggestion de famille pour ces demandes.
-              set("address", "");
-              familySuggestion.clear();
-            }
-          }}
-          error={fieldErrors.intention}
-        />
-      )}
-
-      {/* Identité */}
-      <div className="space-y-4">
-        <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Qui es-tu ?</h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor={`${uid}-firstName`} className="block text-sm font-medium text-ink-muted mb-1">
-              Prénom <span className="text-danger">*</span>
-            </label>
-            <input
-              id={`${uid}-firstName`}
-              type="text"
-              required
-              value={form.firstName}
-              onChange={(e) => set("firstName", e.target.value)}
-              className={inputClass(fieldErrors, "firstName")}
-            />
-            <FieldError errors={fieldErrors} field="firstName" />
-          </div>
-          <div>
-            <label htmlFor={`${uid}-lastName`} className="block text-sm font-medium text-ink-muted mb-1">
-              Nom <span className="text-danger">*</span>
-            </label>
-            <input
-              id={`${uid}-lastName`}
-              type="text"
-              required
-              value={form.lastName}
-              onChange={(e) => set("lastName", e.target.value)}
-              className={inputClass(fieldErrors, "lastName")}
-            />
-            <FieldError errors={fieldErrors} field="lastName" />
-          </div>
+    <div className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      {/* Fil d'avancement : l'étape, la suivante, pour ne pas croire à un formulaire sans fin. */}
+      <div className="border-b border-line px-4 pb-3 pt-4 sm:px-6">
+        <div className="grid grid-cols-5 gap-1" aria-hidden="true">
+          {FORM_STEP_LABELS.map((label, i) => (
+            <span key={label} className={`h-1.5 rounded-full transition-colors ${i < step ? "bg-brand" : "bg-line"}`} />
+          ))}
         </div>
-
-        <div>
-          <label htmlFor={`${uid}-phone`} className="block text-sm font-medium text-ink-muted mb-1">
-            Téléphone <span className="text-danger">*</span>
-          </label>
-          <input
-            id={`${uid}-phone`}
-            type="tel"
-            required
-            value={form.phone}
-            onChange={(e) => set("phone", e.target.value)}
-            placeholder="Ex : 06 12 34 56 78"
-            className={inputClass(fieldErrors, "phone")}
-          />
-          <FieldError errors={fieldErrors} field="phone" />
-        </div>
-
-        <div>
-          <label htmlFor={`${uid}-email`} className="block text-sm font-medium text-ink-muted mb-1">
-            Email <span className="text-ink-subtle text-xs">(pour recevoir une confirmation)</span>
-          </label>
-          <input
-            id={`${uid}-email`}
-            type="email"
-            value={form.email}
-            onChange={(e) => set("email", e.target.value)}
-            placeholder="prenom@exemple.fr"
-            className={inputClass(fieldErrors, "email")}
-          />
-          <FieldError errors={fieldErrors} field="email" />
-        </div>
-      </div>
-
-      {/* Trouve ta famille — absent pour « découvrir » et « être accompagné » (aucune adresse) */}
-      {showAddress && (
-      <div className={`rounded-card border-2 p-4 sm:p-6 space-y-4 transition-colors ${familySuggestion.familyName ? "border-brand/30 bg-brand-soft" : "border-line bg-surface"}`}>
-        <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center shrink-0 mt-0.5">
-            <svg aria-hidden="true" className="w-4 h-4 text-brand-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </div>
-          <div>
-            <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Trouve ta famille</h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Saisis ton adresse pour qu&apos;on t&apos;oriente vers la famille la plus proche de chez toi.
-            </p>
-          </div>
-        </div>
-
-        <div className="relative">
-          <label htmlFor={`${uid}-address`} className="block text-sm font-medium text-ink-muted mb-1">Ton adresse</label>
-          <div className="relative">
-            <svg aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-subtle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              id={`${uid}-address`}
-              type="text"
-              value={form.address}
-              onChange={(e) => { set("address", e.target.value); familySuggestion.clear(); }}
-              onBlur={() => setTimeout(clearSuggestions, 150)}
-              placeholder="Commence à taper ton adresse…"
-              className={`${inputClass(fieldErrors, "address")} pl-9`}
-              autoComplete="off"
-            />
-          </div>
-          <FieldError errors={fieldErrors} field="address" />
-
-          {/* Indice d'utilisation — visible tant que l'utilisateur n'a pas sélectionné */}
-          {!familySuggestion.searched && !familySuggestion.loading && (
-            <p className="text-xs text-ink-subtle mt-1.5 flex items-center gap-1">
-              <svg aria-hidden="true" className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              {form.address.length === 0
-                ? "Tape ton adresse puis sélectionne une suggestion."
-                : "Sélectionne une suggestion dans la liste."}
-            </p>
-          )}
-
-          {addressSuggestions.length > 0 && (
-            <ul className="absolute z-20 left-0 right-0 mt-1 bg-surface border border-line rounded-control shadow-float overflow-y-auto max-h-48">
-              {addressSuggestions.map((s) => (
-                <li key={s.label}>
-                  <button
-                    type="button"
-                    onPointerDown={(e) => {
-                      e.preventDefault();
-                      set("address", s.label);
-                      clearSuggestions();
-                      void familySuggestion.lookup(s.label);
-                    }}
-                    className="w-full text-left px-3 py-2.5 text-sm hover:bg-brand-soft hover:text-brand-text transition-colors flex items-center gap-2"
-                  >
-                    <svg aria-hidden="true" className="w-3.5 h-3.5 text-ink-subtle shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span>
-                      <span className="font-medium">{s.label.split(",")[0]}</span>
-                      <span className="text-ink-subtle text-xs ml-1">{s.label.split(",").slice(1).join(",")}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Résultat famille */}
-        {familySuggestion.loading && (
-          <div className="flex items-center gap-2 text-sm text-ink-muted">
-            <span className="inline-block w-4 h-4 border-2 border-brand border-t-transparent rounded-full animate-spin shrink-0" />
-            <span>Recherche de ta famille en cours…</span>
-          </div>
-        )}
-        {!familySuggestion.loading && familySuggestion.familyName && (
-          <div className="flex items-center gap-3 bg-surface border border-brand/30 rounded-card px-4 py-3.5 shadow-card min-h-[64px]">
-            <div className="w-10 h-10 rounded-full bg-brand flex items-center justify-center shrink-0">
-              <svg aria-hidden="true" className="w-5 h-5 text-on-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-brand-text font-medium uppercase tracking-wide">Ta famille</p>
-              <p className="text-base font-bold text-ink truncate">{familySuggestion.familyName}</p>
-            </div>
-          </div>
-        )}
-        {!familySuggestion.loading && familySuggestion.searched && familySuggestion.familyName === null && (
-          <div className="flex items-center gap-2 text-xs text-ink-muted bg-surface-sunken border border-line rounded-control px-3 py-2.5">
-            <svg aria-hidden="true" className="w-4 h-4 text-ink-subtle shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            Aucune famille trouvée pour ce secteur — l&apos;équipe d&apos;intégration te contactera pour t&apos;orienter.
-          </div>
-        )}
-      </div>
-
-      )}
-
-      {/* Profil */}
-      <div className="space-y-4">
-        <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Ton profil</h2>
-
-        <RadioGroup
-          legend={<>Tranche d&apos;âge <span className="text-danger">*</span></>}
-          variant="chips"
-          name="ageRange"
-          options={AGE_RANGE_OPTIONS}
-          value={form.ageRange}
-          onChange={(v) => set("ageRange", v)}
-          error={fieldErrors.ageRange}
-        />
-
-        <RadioGroup
-          legend={<>Quelle est ta situation à l&apos;église ? <span className="text-danger">*</span></>}
-          variant="chips"
-          name="churchStatus"
-          options={CHURCH_STATUS_OPTIONS}
-          value={form.churchStatus}
-          onChange={(v) => set("churchStatus", v)}
-          error={fieldErrors.churchStatus}
-        />
-
-        <RadioGroup
-          legend={<>Quand souhaites-tu être contacté·e ? <span className="text-danger">*</span></>}
-          variant="chips"
-          name="contactConsent"
-          options={CONTACT_CONSENT_OPTIONS}
-          value={form.contactConsent}
-          onChange={(v) => set("contactConsent", v)}
-          error={fieldErrors.contactConsent}
-        />
-      </div>
-
-      {/* Appel au salut */}
-      <div className="space-y-3">
-        <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Appel au salut</h2>
-        <label className="flex items-start gap-3 cursor-pointer group">
-          <div className="mt-0.5">
-            <input
-              type="checkbox"
-              checked={form.salvationCall}
-              onChange={(e) => set("salvationCall", e.target.checked)}
-              className="sr-only"
-            />
-            <div
-              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                form.salvationCall
-                  ? "bg-brand border-brand"
-                  : "border-control-line group-hover:border-brand"
-              }`}
-            >
-              {form.salvationCall && (
-                <svg aria-hidden="true" className="w-3 h-3 text-on-brand" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-          </div>
-          <span className="text-sm text-ink-muted">
-            J&apos;ai fait l&apos;appel au salut lors du culte
+        <p className="mt-2 flex justify-between gap-3 text-[13px] text-ink-muted" aria-live="polite">
+          <span>
+            Étape <strong className="text-ink">{step}</strong> sur {total} · {FORM_STEP_LABELS[step - 1]}
           </span>
-        </label>
-      </div>
-
-      {/* Soin pastoral — case affichée seulement si `care` est actif (spec 052) */}
-      {showPastoralCare && (
-      <div className="space-y-3">
-        <div>
-          <h2 className="font-display text-[17px] font-semibold leading-6 text-ink">Soins pastoraux</h2>
-          <p className="text-sm text-ink-muted mt-1">
-            Tu traverses une épreuve spirituelle, émotionnelle ou relationnelle&nbsp;? Tu portes des blessures
-            du passé, une dépression ou des difficultés familiales dont tu voudrais te libérer&nbsp;?
-          </p>
-        </div>
-
-        <label className="flex items-start gap-3 cursor-pointer group">
-          <div className="mt-0.5">
-            <input
-              type="checkbox"
-              checked={form.pastoralCareRequested}
-              onChange={(e) => set("pastoralCareRequested", e.target.checked)}
-              className="sr-only"
-            />
-            <div
-              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                form.pastoralCareRequested
-                  ? "bg-brand border-brand"
-                  : "border-control-line group-hover:border-brand"
-              }`}
-            >
-              {form.pastoralCareRequested && (
-                <svg aria-hidden="true" className="w-3 h-3 text-on-brand" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-          </div>
-          <span className="text-sm text-ink-muted">
-            Oui, je souhaite être accompagné par l&apos;équipe des soins pastoraux
-          </span>
-        </label>
-
-        {form.pastoralCareRequested && (
-          <div>
-            <label htmlFor={`${uid}-pastoral-message`} className="block text-sm font-medium text-ink-muted mb-1">
-              Précise ta demande <span className="text-ink-subtle text-xs">(facultatif)</span>
-            </label>
-            <textarea
-              id={`${uid}-pastoral-message`}
-              value={form.pastoralMessage}
-              onChange={(e) => set("pastoralMessage", e.target.value)}
-              rows={3}
-              placeholder="Décris brièvement ce pour quoi tu souhaites être accompagné…"
-              className={inputClass(fieldErrors, "pastoralMessage", "resize-none")}
-            />
-            <FieldError errors={fieldErrors} field="pastoralMessage" />
-          </div>
-        )}
-      </div>
-      )}
-
-      {/* Information sur les données et consentement explicite (spec 094, RGPD art. 9) */}
-      <section aria-labelledby={`${uid}-privacy-title`} className="space-y-3 rounded-card border border-line bg-surface-sunken p-4">
-        <h2 id={`${uid}-privacy-title`} className="font-display text-[17px] font-semibold leading-6 text-ink">
-          Tes données
-        </h2>
-        {/* Texte simple : React l'échappe, les retours à la ligne sont conservés. */}
-        <p className="whitespace-pre-line break-words text-sm text-ink-muted">{privacyNotice}</p>
-        <label className="flex items-start gap-3 cursor-pointer group">
-          <div className="mt-0.5">
-            <input
-              type="checkbox"
-              required
-              checked={form.dataConsent}
-              onChange={(e) => set("dataConsent", e.target.checked)}
-              aria-describedby={fieldErrors.dataConsent ? `${uid}-consent-error` : undefined}
-              className="sr-only peer"
-            />
-            <div
-              className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
-                form.dataConsent ? "bg-brand border-brand" : "border-control-line group-hover:border-brand"
-              }`}
-            >
-              {form.dataConsent && (
-                <svg aria-hidden="true" className="w-3 h-3 text-on-brand" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-          </div>
-          <span className="text-sm text-ink">
-            J&apos;ai lu cette information et j&apos;accepte que {churchName} traite mes données pour me contacter. <span className="text-danger">*</span>
-          </span>
-        </label>
-        {fieldErrors.dataConsent && (
-          <p id={`${uid}-consent-error`} className="text-xs text-danger">{fieldErrors.dataConsent}</p>
-        )}
-      </section>
-
-      <div>
-        <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} resetSignal={turnstileReset} />
-        {!turnstileToken && <p className="text-xs text-ink-subtle mt-1">Vérification anti-robots requise.</p>}
-      </div>
-
-      {globalError && (
-        <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-control px-4 py-3">
-          {globalError}
+          <span>{step < total ? `Ensuite : ${FORM_STEP_LABELS[step]}` : "Dernière étape"}</span>
         </p>
-      )}
+      </div>
 
-      <button
-        type="submit"
-        disabled={submitting || !turnstileToken || !form.dataConsent}
-        className={`${buttonClasses("primary")} w-full`}
-      >
-        {submitting ? "Envoi en cours…" : "Envoyer ma demande"}
-      </button>
+      <div className="space-y-4 px-4 py-5 sm:px-6">
+        {step === 1 && (
+          <StepTitle ref={titleRef} title="Qui es-tu ?" hint="Pour que l'équipe sache comment t'appeler." />
+        )}
+        {step === 1 && (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField id={`${uid}-firstName`} label="Prénom" value={form.firstName} onChange={(v) => set("firstName", v)} errors={fieldErrors} field="firstName" autoComplete="given-name" />
+              <TextField id={`${uid}-lastName`} label="Nom" value={form.lastName} onChange={(v) => set("lastName", v)} errors={fieldErrors} field="lastName" autoComplete="family-name" />
+            </div>
+            <RadioGroup legend="Tranche d'âge" variant="chips" name="ageRange" options={AGE_RANGE_OPTIONS} value={form.ageRange} onChange={(v) => set("ageRange", v)} error={fieldErrors.ageRange} />
+          </>
+        )}
 
-      <p className="text-xs text-ink-subtle text-center">
-        * Champs obligatoires.
-      </p>
-    </form>
+        {step === 2 && (
+          <>
+            <StepTitle ref={titleRef} title="On peut te recontacter ?" hint="Un membre de l'équipe t'appellera pour faire connaissance. Rien ne t'engage." />
+            <RadioGroup legend="Quand ?" hideLegend variant="cards" name="contactConsent" options={CONTACT_OPTIONS} value={form.contactConsent} onChange={(v) => set("contactConsent", v)} error={fieldErrors.contactConsent} />
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <StepTitle ref={titleRef} title="Tes coordonnées" hint="Seule l'équipe qui t'accompagne les voit." />
+            <TextField id={`${uid}-phone`} label="Téléphone" type="tel" inputMode="tel" value={form.phone} onChange={(v) => set("phone", v)} errors={fieldErrors} field="phone" placeholder="Ex : 06 12 34 56 78" autoComplete="tel" />
+            <TextField
+              id={`${uid}-address`}
+              label="Ton quartier ou ta commune"
+              optional
+              value={form.address}
+              onChange={(v) => set("address", v)}
+              errors={fieldErrors}
+              field="address"
+              hint="Pour qu'une personne de l'église qui habite près de chez toi puisse prendre de tes nouvelles."
+              autoComplete="address-level2"
+            />
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <StepTitle ref={titleRef} title="Ta situation" hint="Trois questions et c'est presque fini." />
+            <RadioGroup legend="C'est ta première fois avec nous ?" variant="chips" name="firstVisit" options={YES_NO} value={form.firstVisit} onChange={(v) => set("firstVisit", v)} error={fieldErrors.firstVisit} />
+            <RadioGroup legend="As-tu fait l'appel au salut ?" variant="chips" name="salvationCall" options={YES_NO} value={form.salvationCall} onChange={(v) => set("salvationCall", v)} error={fieldErrors.salvationCall} />
+            <RadioGroup legend="Ce que tu souhaites" variant="cards" name="intention" options={INTENTION_OPTIONS} value={form.intention} onChange={(v) => set("intention", v)} error={fieldErrors.intention} />
+            {form.intention === "OTHER" && (
+              <TextField id={`${uid}-other`} label="Dis-nous en quelques mots" value={form.intentionOther} onChange={(v) => set("intentionOther", v)} errors={fieldErrors} field="intentionOther" placeholder="Ex : servir, poser une question…" maxLength={300} />
+            )}
+            {showPastoralCare && (
+              <div className="space-y-2 rounded-control border border-line p-3">
+                <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink">
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-brand" checked={form.pastoralCareRequested} onChange={(e) => set("pastoralCareRequested", e.target.checked)} />
+                  <span>
+                    Je souhaite être accompagné·e par l&apos;équipe des soins pastoraux
+                    <span className="block text-[13px] text-ink-muted">Une épreuve, des blessures, des difficultés dont tu voudrais parler.</span>
+                  </span>
+                </label>
+                {form.pastoralCareRequested && (
+                  <textarea
+                    aria-label="Précise ta demande (facultatif)"
+                    value={form.pastoralMessage}
+                    onChange={(e) => set("pastoralMessage", e.target.value)}
+                    rows={3}
+                    placeholder="Précise ta demande (facultatif)"
+                    className={`${textareaClasses(false)} resize-none`}
+                  />
+                )}
+              </div>
+            )}
+          </>
+        )}
+
+        {step === 5 && (
+          <>
+            <StepTitle ref={titleRef} title="Récapitulatif" hint="Vérifie tes réponses avant d'envoyer." />
+            <RecapCard title="Identité" onEdit={() => goTo(1)} rows={[["Nom", `${form.firstName} ${form.lastName}`], ["Âge", form.ageRange ? AGE_RANGE_LABELS[form.ageRange as keyof typeof AGE_RANGE_LABELS] : "—"]]} />
+            <RecapCard title="Recontact" onEdit={() => goTo(2)} rows={[["Quand", form.contactConsent === "LATER" ? "Oui, mais plus tard" : "Oui, cette semaine"]]} />
+            <RecapCard title="Coordonnées" onEdit={() => goTo(3)} rows={[["Téléphone", answer(form.phone)], ["Quartier", answer(form.address)]]} />
+            <RecapCard
+              title="Situation"
+              onEdit={() => goTo(4)}
+              rows={[
+                ["Première fois", yesNo(form.firstVisit)],
+                ["Appel au salut", yesNo(form.salvationCall)],
+                ["Souhait", form.intention ? (form.intention === "OTHER" ? `Autre : ${answer(form.intentionOther)}` : INTENTION_LABELS[form.intention]) : "—"],
+                ...(form.pastoralCareRequested ? ([["Soins pastoraux", "Oui"]] as [string, string][]) : []),
+              ]}
+            />
+            <div className="rounded-control border border-line bg-surface-sunken p-3">
+              <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-5 shrink-0 accent-brand"
+                  checked={form.dataConsent}
+                  onChange={(e) => set("dataConsent", e.target.checked)}
+                  aria-describedby={fieldErrors.dataConsent ? `${uid}-consent-error` : undefined}
+                />
+                <span>J&apos;accepte que {churchName} utilise ces informations pour me recontacter et m&apos;accompagner, pendant 24 mois au plus.</span>
+              </label>
+              <details className="ml-8 mt-1">
+                <summary className="cursor-pointer text-sm font-semibold text-brand-text">En savoir plus</summary>
+                {/* Texte simple : React l'échappe, les retours à la ligne sont conservés. */}
+                <p className="mt-1 whitespace-pre-line break-words text-sm text-ink-muted">{privacyNotice}</p>
+              </details>
+              {fieldErrors.dataConsent && <p id={`${uid}-consent-error`} className="ml-8 mt-1 text-xs text-danger">{fieldErrors.dataConsent}</p>}
+            </div>
+            <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} resetSignal={turnstileReset} />
+          </>
+        )}
+
+        {globalError && (
+          <p role="alert" className="rounded-control border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+            {globalError}
+          </p>
+        )}
+      </div>
+
+      <div className="flex gap-3 border-t border-line px-4 py-4 sm:px-6">
+        {step > 1 && (
+          <button type="button" onClick={() => goTo(step - 1)} className={buttonClasses("secondary")}>
+            Retour
+          </button>
+        )}
+        {step < total ? (
+          <button type="button" onClick={next} className={`${buttonClasses("primary")} flex-1`}>
+            Continuer
+          </button>
+        ) : (
+          <button type="button" onClick={submit} disabled={submitting || !form.dataConsent || !turnstileToken} className={`${buttonClasses("primary")} flex-1`}>
+            {submitting ? "Envoi en cours…" : "Envoyer"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepTitle({ ref, title, hint }: { readonly ref: React.Ref<HTMLHeadingElement>; readonly title: string; readonly hint: string }) {
+  return (
+    <div>
+      <h2 ref={ref} tabIndex={-1} className="font-display text-[19px] font-bold leading-6 text-ink outline-none">
+        {title}
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">{hint}</p>
+    </div>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  errors,
+  field,
+  optional = false,
+  hint,
+  ...input
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (v: string) => void;
+  readonly errors: FieldErrors;
+  readonly field: string;
+  readonly optional?: boolean;
+  readonly hint?: ReactNode;
+  readonly type?: string;
+  readonly inputMode?: "tel" | "text";
+  readonly placeholder?: string;
+  readonly autoComplete?: string;
+  readonly maxLength?: number;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-ink-muted">
+        {label} {optional && <span className="text-xs text-ink-subtle">(facultatif)</span>}
+      </label>
+      <input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={controlClasses(Boolean(errors[field]))} {...input} type={input.type ?? "text"} />
+      {hint && <p className="mt-1 text-[13px] text-ink-muted">{hint}</p>}
+      <FieldError errors={errors} field={field} />
+    </div>
+  );
+}
+
+function RecapCard({ title, rows, onEdit }: { readonly title: string; readonly rows: [string, string][]; readonly onEdit: () => void }) {
+  return (
+    <section className="rounded-control border border-line px-3 py-2.5">
+      <header className="flex items-center justify-between gap-2">
+        <h3 className="font-display text-sm font-bold text-ink">{title}</h3>
+        <button type="button" onClick={onEdit} className="min-h-11 px-2 text-sm font-semibold text-brand-text">
+          Modifier
+        </button>
+      </header>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[15px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-ink-muted">{k}</dt>
+            <dd className="m-0 break-words text-ink">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

@@ -248,6 +248,8 @@ export async function runInactivityNotifications(appUrl: string): Promise<{ noti
   const staleRequests = await prisma.familyIntegrationRequest.findMany({
     where: {
       archivedAt: null,
+      // Piste Intégration seulement (spec 100) : un dossier sans piste n'est jamais relancé ici.
+      integrationTrack: true,
       status: { in: ["SUBMITTED", "ASSIGNED", "CONTACTED"] },
       updatedAt: { lt: threshold },
     },
@@ -494,6 +496,7 @@ export async function runWaitingRelanceNotifications(
   const waiting = await prisma.familyIntegrationRequest.findMany({
     where: {
       archivedAt: null,
+      integrationTrack: true,
       status: { in: ["WAITING_RECONTACT", "WAITING_MISSION"] },
       waitingSince: { not: null },
     },

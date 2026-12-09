@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import {
   getCareAccess,
   listAppointmentRequests,
-  listMsdpFollowUps,
   resolveRequestReaderAccess,
   projectRequest,
   getCareSettings,
@@ -37,9 +36,8 @@ export default async function CarePage() {
     );
   }
 
-  const [allRequests, allFollowUps, church, queue] = await Promise.all([
+  const [allRequests, church, queue] = await Promise.all([
     listAppointmentRequests(churchId, ["PENDING", "VALIDATED", "SCHEDULED", "CLOSED", "REJECTED"]),
-    listMsdpFollowUps(churchId),
     prisma.church.findUnique({ where: { id: churchId }, select: { slug: true } }),
     // Pastilles des onglets : même compte que la carte « À traiter » de l'Accueil (spec 092).
     careQueueCounts(access, churchId),
@@ -65,14 +63,6 @@ export default async function CarePage() {
     )
   );
 
-  const followUps = access.canOverview
-    ? allFollowUps
-    : allFollowUps.filter(
-        (f) =>
-          f.assignedConseillerMsdpId === access.userId ||
-          (f.assignedProfile && access.ownProfileIds.includes(f.assignedProfile.id))
-      );
-
   const delays = await getCareSettings(churchId);
   const now = new Date();
   const unassignedCount = requests.filter(
@@ -82,29 +72,17 @@ export default async function CarePage() {
     const isOwn = (r.assignedTo && access.ownProfileIds.includes(r.assignedTo.id)) || r.assignedMemberId === access.userId;
     return (access.canQualify || isOwn) && isUnscheduledDue(r, delays, now);
   }).length;
-  // Suivis de nouveaux convertis : non confiés (référents) et confiés sans premier contact.
-  const unassignedFollowUpCount = followUps.filter(
-    (f) => access.canQualify && isUnassignedDue(f, delays, now)
-  ).length;
-  const uncontactedCount = followUps.filter((f) => {
-    const isOwn =
-      f.assignedConseillerMsdpId === access.userId ||
-      (f.assignedProfile && access.ownProfileIds.includes(f.assignedProfile.id));
-    return (access.canQualify || isOwn) && isUnscheduledDue(f, delays, now);
-  }).length;
   const relances = [
     unassignedCount > 0 && `${unassignedCount} demande${unassignedCount > 1 ? "s" : ""} de RDV non confiée${unassignedCount > 1 ? "s" : ""}`,
     unscheduledCount > 0 && `${unscheduledCount} RDV sans date fixée`,
-    unassignedFollowUpCount > 0 && `${unassignedFollowUpCount} suivi${unassignedFollowUpCount > 1 ? "s" : ""} non confié${unassignedFollowUpCount > 1 ? "s" : ""}`,
-    uncontactedCount > 0 && `${uncontactedCount} suivi${uncontactedCount > 1 ? "s" : ""} sans premier contact`,
   ].filter(Boolean);
 
   return (
     <div className="max-w-4xl mx-auto">
       <PageHeader
         className="mb-4"
-        title="Suivi pastoral"
-        description="Demandes de rendez-vous pastoral et suivi des nouveaux convertis."
+        title="Soins pastoraux"
+        description="Demandes de rendez-vous pastoral."
         actions={
           (access.canOverview || access.canQualify) && (
             <>
@@ -142,7 +120,6 @@ export default async function CarePage() {
         canQualify={access.canQualify}
         counts={queue ?? { requests: 0, followUps: 0 }}
         requests={projectedRequests}
-        followUps={followUps}
       />
     </div>
   );

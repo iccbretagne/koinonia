@@ -48,7 +48,7 @@ export const NAV_BY_ROLE: Record<string, RoleNav> = {
   reporter: { spaces: ["Accueil", "Événements", "Demandes", "Médias", "Ressources"], bottom: ["Accueil", "Comptes rendus", "Calendrier", "Mes demandes"] },
   star: { spaces: DEPT_HEAD.filter((s) => s !== "Personnes"), bottom: ["Accueil", "Mon planning", "Calendrier", "Mes demandes"] },
   comptable: { spaces: ["Accueil", "Demandes", "Finances", "Médias", "Ressources"], bottom: ["Accueil", "Demandes", "Trésorerie", "Mes demandes"] },
-  "referent-soins": { spaces: ["Accueil", "Pastoral", "Demandes", "Médias", "Ressources"], bottom: ["Accueil", "Suivi", "Mes demandes"] },
+  "referent-soins": { spaces: ["Accueil", "Pastoral", "Personnes", "Demandes", "Médias", "Ressources"], bottom: ["Accueil", "Soins", "Mes demandes", "Personnes"] },
   // Profil pastoral seul, sans rôle d'église (lecture pastorale, spec 092 lot 3).
   pasteur: { spaces: ["Accueil", "Événements", "Pastoral", "Personnes", "Demandes", "Finances", "Ressources"], bottom: ["Accueil", "Mes membres"] },
 };

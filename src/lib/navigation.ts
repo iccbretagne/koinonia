@@ -281,9 +281,12 @@ function splitConfig(input: NavigationInput) {
 
 /** Libellés des pages d'intégration sous l'intitulé « Intégration » de la sidebar desktop. */
 const INTEGRATION_SHORT_LABELS: Record<string, string> = {
-  [paths.integration.requests()]: "Dossiers",
+  [paths.integration.welcome()]: "Accueil du dimanche",
+  [paths.integration.requests()]: "Nouveaux arrivants",
+  [paths.integration.converts()]: "Nouveaux convertis",
+  [paths.integration.supervision()]: "Supervision",
   [paths.integration.guide()]: "Guide",
-  [paths.integration.parcours()]: "Parcours",
+  [paths.integration.suivi()]: "Suivi",
   [paths.integration.stats()]: "Statistiques",
   [paths.integration.parametres()]: "Paramètres",
 };
@@ -903,7 +906,7 @@ const PAGE_DESTINATIONS: Partial<Record<DestinationKey, { hrefs: readonly string
   accountingRequests: { hrefs: [paths.accounting.requests()], label: "Demandes", icon: Wallet },
   treasury: { hrefs: [paths.accounting.tresorerie()], label: "Trésorerie", icon: Landmark },
   shuttle: { hrefs: [paths.accounting.navette()], label: "Navette", icon: Bus },
-  care: { hrefs: [CARE_HREF], label: "Suivi", icon: HeartHandshake },
+  care: { hrefs: [CARE_HREF], label: "Soins", icon: HeartHandshake },
   reports: { hrefs: [paths.admin.reports()], label: "Comptes rendus", icon: FileText },
   discipleship: { hrefs: [paths.admin.discipleship()], label: "Discipolat", icon: Sprout },
 };

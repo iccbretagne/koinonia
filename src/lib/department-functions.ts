@@ -23,6 +23,7 @@ export const DEPT_FN = {
   NAVETTE: "NAVETTE",
   VIE_DES_STAR: "VIE_DES_STAR",
   LIBRAIRIE: "LIBRAIRIE",
+  FORMATION: "FORMATION",
 } as const;
 
 export type DeptFunction = (typeof DEPT_FN)[keyof typeof DEPT_FN];
@@ -46,6 +47,7 @@ export const DEPT_FN_LABEL: Record<DeptFunction, string> = {
   NAVETTE: "Navette",
   VIE_DES_STAR: "Vie des STAR (PVS)",
   LIBRAIRIE: "Librairie",
+  FORMATION: "Pôle formation",
 };
 
 /**

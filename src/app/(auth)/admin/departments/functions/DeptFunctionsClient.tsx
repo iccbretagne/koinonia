@@ -94,6 +94,12 @@ const FUNCTIONS = [
     description: "Tient la librairie : ses membres vendent et réceptionnent, ses responsables et adjoints la gèrent (spec 097). Y ajouter quelqu'un lui donne accès à la caisse.",
     icon: "📚",
   },
+  {
+    key: "FORMATION" as const,
+    label: "Pôle formation",
+    description: "Coche les formations suivies (PCNC 001, 101, 201, RTT) sur le parcours des nouveaux (spec 100).",
+    icon: "🎓",
+  },
 ];
 
 type FnKey = (typeof FUNCTIONS)[number]["key"];
