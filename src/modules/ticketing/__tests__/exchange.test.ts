@@ -33,7 +33,7 @@ const SOURCE = {
   paymentMethods: { wero: { target: "06 11 22 33 44" }, transfer: { iban: "FR7630006000011234567890189", holder: "Trésorerie NDT" }, cash: true, cheque: false },
   tariffs: [{ ageGroup: "ADULT", price: 15 }, { ageGroup: "CHILD", price: 5 }],
   options: [
-    { id: "opt-1", label: "Repas", description: null, type: "CHOICE", scope: "PARTICIPANT", price: 12, stock: 100, pickup: true, namedPrep: false, refundable: true, refundDeadline: new Date("2030-12-26T19:00:00Z"), active: true, position: 0, choiceGroup: "Repas", variants: [{ id: "v1", label: "Poulet", description: "Rôti", allergens: "gluten", stock: 50, position: 0 }, { id: "v2", label: "Végé", description: null, allergens: null, stock: null, position: 1 }] },
+    { id: "opt-1", label: "Repas", description: null, type: "CHOICE", scope: "PARTICIPANT", price: 12, stock: 100, pickup: true, namedPrep: false, refundable: true, refundDeadline: new Date("2030-12-26T19:00:00Z"), active: true, position: 0, choiceGroup: "Repas", required: false, dependsOn: [], variants: [{ id: "v1", label: "Poulet", description: "Rôti", allergens: "gluten", stock: 50, position: 0 }, { id: "v2", label: "Végé", description: null, allergens: null, stock: null, position: 1 }] },
   ],
   // Données qui ne doivent jamais sortir de l'événement source.
   roles: [{ userId: "u9", role: "TREASURER", name: "Awa Traoré", email: "tresorier@exemple.fr" }],
@@ -44,6 +44,7 @@ const events = {
   createEvent: vi.fn(async (..._a: unknown[]) => ({ id: "new", title: (_a[2] as { title: string }).title })),
   updateEvent: vi.fn(async (..._a: unknown[]) => ({})),
   createOption: vi.fn(async (..._a: unknown[]) => ({ id: `new-${(_a[2] as { label: string }).label}` })),
+  updateOption: vi.fn(async (..._a: unknown[]) => ({})),
   getEventDetail: vi.fn(async () => SOURCE),
 };
 const menu = { addVariant: vi.fn(async (..._a: unknown[]) => ({})) };
@@ -102,7 +103,7 @@ describe("duplicateEvent", () => {
     expect(menu.addVariant).toHaveBeenCalledTimes(2);
     expect(menu.addVariant).toHaveBeenCalledWith("new", "new-Repas", "user-1", expect.objectContaining({ label: "Poulet", allergens: "gluten", stock: 50, position: 0 }));
     expect(team.createPost.mock.calls.map((c) => c[2])).toEqual(["Porte", "Vestiaire"]);
-    expect(summary).toEqual({ options: 1, variants: 2, posts: 2, images: 1, site: true });
+    expect(summary).toEqual({ options: 1, choiceRules: 0, variants: 2, posts: 2, images: 1, site: true });
   });
 
   it("moyens de paiement sans l'IBAN ; aucune donnée d'inscrit, de rôle ou de paiement transmise", async () => {
@@ -255,5 +256,56 @@ describe("création : champs facultatifs rétrocompatibles", () => {
     expect(variantCreateSchema.parse({ label: "Poulet" }).position).toBeUndefined();
     expect(variantCreateSchema.parse({ label: "Poulet", position: 3 })).toMatchObject({ position: 3 });
     expect(variantCreateSchema.safeParse({ label: "Poulet", position: -1 }).success).toBe(false);
+  });
+});
+
+describe("choix obligatoires et conditions (spec 100)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON de test modifié librement
+  const exported = async (): Promise<Record<string, any>> => JSON.parse(JSON.stringify(await buildEventExport("src")));
+  const dessert = {
+    ...SOURCE.options[0],
+    id: "opt-2",
+    label: "Dessert",
+    price: 0,
+    choiceGroup: null,
+    required: true,
+    dependsOn: ["opt-1"],
+    position: 1,
+    variants: [{ id: "v3", label: "Tiramisu", description: null, allergens: null, stock: null, position: 0 }],
+  };
+  const withRules = { ...SOURCE, options: [SOURCE.options[0], dessert] };
+
+  it("export : obligation et condition par clés oN ; import : conditions posées après création de toutes les options (T25)", async () => {
+    events.getEventDetail.mockResolvedValueOnce(withRules as typeof SOURCE);
+    prismaMock.ticketingSite.findUnique.mockResolvedValueOnce(null);
+    const json = await buildEventExport("src");
+    const data = eventExportSchema.parse(JSON.parse(JSON.stringify(json)));
+    expect(data.options[1]).toMatchObject({ id: "o2", required: true, dependsOn: ["o1"] });
+
+    await importEvent("c1", "user-1", data);
+    expect(events.createOption).toHaveBeenCalledWith("new", "user-1", expect.objectContaining({ label: "Dessert", required: true }));
+    expect(events.createOption.mock.calls.every((c) => !("dependsOn" in (c[2] as object)))).toBe(true);
+    expect(events.updateOption).toHaveBeenCalledTimes(1);
+    expect(events.updateOption).toHaveBeenCalledWith("new", "new-Dessert", "user-1", { dependsOn: ["new-Repas"] });
+  });
+
+  it("duplication : mêmes règles sur la copie", async () => {
+    events.getEventDetail.mockResolvedValueOnce(withRules as typeof SOURCE);
+    const { summary } = await duplicateEvent("src", "c1", "user-1", { startsAt: new Date("2031-12-30T19:00:00Z") });
+    expect(summary.choiceRules).toBe(1);
+    expect(events.updateOption).toHaveBeenCalledWith("new", "new-Dessert", "user-1", { dependsOn: ["new-Repas"] });
+  });
+
+  it("ancien export sans ces champs : valide, options facultatives et toujours proposées (T19)", async () => {
+    const j = await exported();
+    const old = { ...j, options: j.options.map(({ required: _r, dependsOn: _d, ...o }: Record<string, unknown>) => o) };
+    const data = eventExportSchema.parse(old);
+    expect(data.options.every((o) => o.required === false && o.dependsOn.length === 0)).toBe(true);
+  });
+
+  it("conditions incohérentes refusées dès la lecture du fichier : clé absente, sur elle-même", async () => {
+    const j = await exported();
+    expect(eventExportSchema.safeParse({ ...j, options: [{ ...j.options[0], dependsOn: ["o9"] }] }).success).toBe(false);
+    expect(eventExportSchema.safeParse({ ...j, options: [{ ...j.options[0], dependsOn: ["o1"] }] }).success).toBe(false);
   });
 });

@@ -31,7 +31,7 @@ let manager = true;
 const A = "a".repeat(25);
 const DETAIL = {
   id: "tk-1", title: "Nuit de la traversée", startsAt: new Date("2099-12-31T19:00:00Z"), endsAt: new Date("2100-01-01T05:00:00Z"), capacity: 150,
-  updatedAt: new Date("2099-01-01T00:00:00Z"), options: [{ id: "o1", variants: [{ id: "v1" }] }],
+  updatedAt: new Date("2099-01-01T00:00:00Z"), options: [{ id: "o1", required: false, dependsOn: [], variants: [{ id: "v1" }] }],
 };
 const EXPORT = () => {
   const site = defaultSiteDocument("Nuit");

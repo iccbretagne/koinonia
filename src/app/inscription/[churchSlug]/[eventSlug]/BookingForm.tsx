@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
-import { OptionList, optionAmount, toSelections, type Choices } from "@/components/ticketing/OptionField";
+import { OptionList, missingChoice, optionAmount, toSelections, type Choices } from "@/components/ticketing/OptionField";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
 import {
@@ -113,7 +113,12 @@ export default function BookingForm({
     if (participants.some((p) => !p.firstName.trim() || !p.lastName.trim())) return "Indiquez le prénom et le nom de chaque participant.";
     if (participants.length > event.seatsRemaining) return event.seatsRemaining > 1 ? `Il ne reste que ${event.seatsRemaining} places.` : `Il ne reste que ${event.seatsRemaining} place.`;
     if (unaccompanied && !event.allowUnaccompaniedMinors) return "Un adulte doit faire partie de la réservation pour accompagner les mineurs.";
-    return null;
+    // Choix obligatoires (spec 100) : même message que le serveur, qui contrôle de toute façon.
+    for (const p of participants) {
+      const message = missingChoice(participantOptions, p.options, `Pour ${p.firstName.trim()} ${p.lastName.trim()}`);
+      if (message) return message;
+    }
+    return missingChoice(bookingOptions, booking, "Pour la réservation");
   }
   function stepTwoError(): string | null {
     const missing = event.questions.find((q) => q.required && !answers[q.id]?.trim());

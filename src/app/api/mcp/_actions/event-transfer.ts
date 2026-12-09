@@ -28,8 +28,8 @@ const hasManage = (viewer: ActionContext["viewer"]) => viewer.isSuperAdmin || vi
 const ticketingAvailable = (viewer: ActionContext["viewer"]) => viewer.modules.includes("ticketing") && viewer.predicates.includes("ticketing");
 
 /** Ce qui sera (ou a été) créé : la copie a toujours son site en brouillon non publié. */
-const SUMMARY = (s: { options: number; variants: number; posts: number; images: number; site: boolean }) =>
-  `${s.options} option(s), ${s.variants} plat(s), ${s.posts} poste(s) sans affectation, ${s.site ? `site repris (${s.images} image(s)), créé en brouillon non publié dans la copie` : "pas de site"}`;
+const SUMMARY = (s: { options: number; choiceRules: number; variants: number; posts: number; images: number; site: boolean }) =>
+  `${s.options} option(s)${s.choiceRules ? ` dont ${s.choiceRules} avec choix obligatoire ou condition` : ""}, ${s.variants} plat(s), ${s.posts} poste(s) sans affectation, ${s.site ? `site repris (${s.images} image(s)), créé en brouillon non publié dans la copie` : "pas de site"}`;
 
 /** État du site de la **source**, distinct de ce que deviendra la copie. */
 const SOURCE = (s: { exists: boolean; publishedAt: Date | null; draftChanged: boolean }) =>
@@ -66,11 +66,11 @@ const duplicateAction = eventAction({
     const delta = startsAt.getTime() - source.startsAt.getTime();
     const end = endsAt ?? new Date(source.endsAt.getTime() + delta);
     const title = input.title ?? `${source.title} (copie)`;
-    const summary = { options: source.options.length, variants: source.options.reduce((n, o) => n + o.variants.length, 0), posts: 0, images: 0, site: false };
+    const summary = { options: source.options.length, choiceRules: source.options.filter((o) => o.required || o.dependsOn.length > 0).length, variants: source.options.reduce((n, o) => n + o.variants.length, 0), posts: 0, images: 0, site: false };
     return {
       lines: [
         `Dupliquer « ${source.title} » en brouillon : « ${title} », du ${when(startsAt)} au ${when(end)} (décalage de ${Math.round(delta / 86_400_000)} jour(s) pour les échéances)`,
-        `Repris : paramétrage, jauge ${source.capacity}, tarifs, règles, ${summary.options} option(s) et ${summary.variants} plat(s), postes (sans affectations), site avec ses images (créé en brouillon non publié dans la copie)`,
+        `Repris : paramétrage, jauge ${source.capacity}, tarifs, règles, ${summary.options} option(s)${summary.choiceRules ? ` (dont ${summary.choiceRules} avec choix obligatoire ou condition)` : ""} et ${summary.variants} plat(s), postes (sans affectations), site avec ses images (créé en brouillon non publié dans la copie)`,
         SOURCE(await m.siteSourceState(event!.id)),
         "Non repris : inscrits, paiements, rôles, affectations, IBAN (à ressaisir dans le paramétrage)",
         "La copie est en brouillon : personne ne peut encore s'inscrire.",

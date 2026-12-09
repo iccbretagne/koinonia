@@ -251,6 +251,8 @@ export const variantCreateSchema = z
   })
   .strict();
 
+const dependsOnSchema = z.array(z.string().min(1).max(40)).max(30).transform((ids) => [...new Set(ids)]);
+
 /** Champs d'une option réservés à l'organisateur (ce qui engage les inscrits). */
 export const optionSchema = z
   .object({
@@ -268,10 +270,26 @@ export const optionSchema = z
     position: z.coerce.number().int().min(0).max(1000),
     /** Groupe au choix unique (« Repas ») : une seule de ses options par participant ou réservation. */
     choiceGroup: optionalText(60),
+    /** Choix obligatoire quand l'option est proposée (spec 100) ; groupe entier pour une option groupée. */
+    required: z.boolean(),
+    /** Proposée seulement si l'une de ces options est choisie (identifiants) ; vide : toujours. */
+    dependsOn: dependsOnSchema,
   })
   .strict();
 export const optionCreateSchema = optionSchema
-  .partial({ description: true, stock: true, pickup: true, namedPrep: true, refundable: true, refundDeadline: true, active: true, position: true, choiceGroup: true })
+  .partial({
+    description: true,
+    stock: true,
+    pickup: true,
+    namedPrep: true,
+    refundable: true,
+    refundDeadline: true,
+    active: true,
+    position: true,
+    choiceGroup: true,
+    required: true,
+    dependsOn: true,
+  })
   .extend({ variants: z.array(z.object({ label: text(120) })).max(20).optional() });
 export const optionUpdateSchema = optionSchema.partial();
 
@@ -430,6 +448,10 @@ export interface PublicOption {
   refundDeadline: string | null;
   /** Groupe au choix unique, ou `null`. */
   choiceGroup: string | null;
+  /** Choix obligatoire quand l'option est proposée (spec 100). */
+  required: boolean;
+  /** Proposée seulement si l'une de ces options est choisie ; vide : toujours. */
+  dependsOn: string[];
   variants: PublicVariant[];
 }
 export interface PublicEvent {
@@ -482,6 +504,114 @@ export function paymentInstructions(reference: string, config: PaymentMethodsCon
 
 export function formatEuros(value: number): string {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(value);
+}
+
+// ── Choix obligatoires et conditionnels (spec 100, client et serveur) ────────
+
+/** Ce que les règles d'obligation lisent d'une option. */
+export interface DependencyOption {
+  id: string;
+  label: string;
+  scope: TicketingOptionScope;
+  active?: boolean;
+  choiceGroup?: string | null;
+  required?: boolean;
+  dependsOn?: readonly string[] | null;
+}
+
+/** Lit la colonne JSON `dependsOn` : liste d'identifiants, `[]` sinon. */
+export function readDependsOn(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+/**
+ * Options proposées à un porteur selon ce qu'il a choisi : active, et sans condition ou l'une de
+ * ses conditions choisie et elle-même proposée (chaînes). Une boucle n'est jamais proposée.
+ */
+export function applicableOptionIds(options: readonly DependencyOption[], selected: Iterable<string>): Set<string> {
+  const byId = new Map(options.map((o) => [o.id, o]));
+  const chosen = new Set(selected);
+  const memo = new Map<string, boolean>();
+  const visit = (id: string, path: Set<string>): boolean => {
+    const known = memo.get(id);
+    if (known !== undefined) return known;
+    const option = byId.get(id);
+    if (!option || option.active === false || path.has(id)) return false;
+    const deps = option.dependsOn ?? [];
+    const next = new Set(path).add(id);
+    const ok = deps.length === 0 || deps.some((d) => chosen.has(d) && visit(d, next));
+    memo.set(id, ok);
+    return ok;
+  };
+  return new Set(options.filter((o) => visit(o.id, new Set())).map((o) => o.id));
+}
+
+/** Retire, jusqu'à stabilité, les choix d'options qui ne sont plus proposées. */
+export function pruneSelected(options: readonly DependencyOption[], selected: Iterable<string>): Set<string> {
+  let current = new Set(selected);
+  for (;;) {
+    const applicable = applicableOptionIds(options, current);
+    const next = new Set([...current].filter((id) => applicable.has(id)));
+    if (next.size === current.size) return next;
+    current = next;
+  }
+}
+
+/** Question obligatoire restée sans réponse : une option seule ou un groupe au choix unique. */
+export interface MissingChoice {
+  label: string;
+  optionIds: string[];
+}
+
+/** Obligations proposées et non satisfaites (un groupe : une option choisie suffit). */
+export function missingRequired(options: readonly DependencyOption[], selected: Iterable<string>): MissingChoice[] {
+  const chosen = new Set(selected);
+  const applicable = applicableOptionIds(options, chosen);
+  const units = new Map<string, DependencyOption[]>();
+  for (const o of options) {
+    if (!applicable.has(o.id)) continue;
+    const key = o.choiceGroup ? `g:${o.choiceGroup}` : `o:${o.id}`;
+    units.set(key, [...(units.get(key) ?? []), o]);
+  }
+  const missing: MissingChoice[] = [];
+  for (const [key, members] of units) {
+    if (!members.some((m) => m.required) || members.some((m) => chosen.has(m.id))) continue;
+    missing.push({ label: key.startsWith("g:") ? key.slice(2) : members[0].label, optionIds: members.map((m) => m.id) });
+  }
+  return missing;
+}
+
+/** Message d'une obligation manquante, nommant le porteur. */
+export const missingChoiceMessage = (who: string, m: MissingChoice) => `${who} : choix requis pour « ${m.label} ».`;
+
+/**
+ * Premier défaut d'un paramétrage d'options, `null` s'il est cohérent : condition inconnue, sur
+ * elle-même, d'un autre porteur, dans le même groupe au choix unique (jamais réunies), boucle.
+ */
+export function dependencyError(options: readonly DependencyOption[]): string | null {
+  const byId = new Map(options.map((o) => [o.id, o]));
+  for (const o of options) {
+    for (const d of o.dependsOn ?? []) {
+      const dep = byId.get(d);
+      if (!dep) return `« ${o.label} » dépend d'une option inconnue.`;
+      if (dep.id === o.id) return `« ${o.label} » ne peut pas dépendre d'elle-même.`;
+      if (dep.scope !== o.scope) return `« ${o.label} » et « ${dep.label} » doivent être toutes deux par participant ou toutes deux par réservation.`;
+      if (o.choiceGroup && dep.choiceGroup === o.choiceGroup) {
+        return `« ${o.label} » ne peut pas dépendre de « ${dep.label} » : elles sont dans le même groupe au choix unique et ne sont jamais choisies ensemble.`;
+      }
+    }
+  }
+  const state = new Map<string, "visiting" | "done">();
+  const cycle = (id: string): boolean => {
+    if (state.get(id) === "done") return false;
+    if (state.get(id) === "visiting") return true;
+    state.set(id, "visiting");
+    const found = (byId.get(id)?.dependsOn ?? []).some(cycle);
+    state.set(id, "done");
+    return found;
+  };
+  const looping = options.find((o) => cycle(o.id));
+  return looping ? `Les conditions de « ${looping.label} » forment une boucle.` : null;
 }
 
 // ── Codes scannés (client et serveur) ────────────────────────────────────────
@@ -696,6 +826,9 @@ export const eventExportSchema = z
             active: z.boolean(),
             position: rank,
             choiceGroup: optionalText(60),
+            // Spec 100 : facultatifs, un export antérieur reste valide.
+            required: z.boolean().default(false),
+            dependsOn: z.array(exportId).max(30).default([]),
           })
           .strict()
       )
@@ -728,6 +861,9 @@ export const eventExportSchema = z
     const optionIds = new Set(d.options.map((o) => o.id));
     if (optionIds.size !== d.options.length) issue(["options"], "Identifiants d'option en double");
     d.variants.forEach((v, i) => !optionIds.has(v.optionId) && issue(["variants", i, "optionId"], `Option inconnue : « ${v.optionId} »`));
+    // Conditions des options (spec 100) : mêmes contrôles qu'à l'écran, dès l'aperçu.
+    const ruleError = dependencyError(d.options);
+    if (ruleError) issue(["options"], ruleError);
     const assetIds = new Set(d.assets.map((a) => a.id));
     if (assetIds.size !== d.assets.length) issue(["assets"], "Identifiants d'image en double");
     if (d.assets.reduce((n, a) => n + a.base64.length, 0) > MAX_IMPORT_IMAGES_CHARS) issue(["assets"], "Images trop lourdes ensemble (10 Mo environ au plus)");

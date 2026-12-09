@@ -2,8 +2,10 @@ import { Prisma, type TicketingEvent, type TicketingEventStatus, type TicketingO
 import { ApiError } from "@/lib/errors";
 import { sniffImage } from "@/lib/site-engine/images";
 import {
+  dependencyError,
   enabledMethods,
   readPaymentMethods,
+  readDependsOn,
   readQuestions,
   type EventUpdateInput,
   type PublicEvent,
@@ -144,6 +146,7 @@ export async function getEventDetail(eventId: string) {
     options: event.options.map((o) => ({
       ...o,
       price: Number(o.price),
+      dependsOn: readDependsOn(o.dependsOn),
       used: usage.options.get(o.id) ?? 0,
       variants: o.variants.map((v) => ({ ...v, used: usage.variants.get(v.id) ?? 0 })),
     })),
@@ -244,21 +247,58 @@ async function checkChoiceGroup(
   }
 }
 
+/**
+ * Conditions et obligation d'une option (spec 100) : paramétrage de l'événement après changement
+ * cohérent (`dependencyError`). Renvoie l'obligation retenue : explicite, sinon celle du groupe
+ * rejoint, sinon non obligatoire.
+ */
+async function checkOptionRules(
+  prisma: Awaited<ReturnType<typeof db>>,
+  eventId: string,
+  optionId: string | null,
+  next: { label: string; scope: TicketingOptionScope; choiceGroup: string | null; required: boolean | undefined; dependsOn: string[] | undefined }
+): Promise<boolean> {
+  const all = await prisma.ticketingOption.findMany({
+    where: { eventId },
+    select: { id: true, label: true, scope: true, choiceGroup: true, required: true, dependsOn: true },
+  });
+  const others = all.filter((o) => o.id !== optionId).map((o) => ({ ...o, dependsOn: readDependsOn(o.dependsOn) }));
+  const required = next.required ?? others.find((o) => next.choiceGroup && o.choiceGroup === next.choiceGroup)?.required ?? false;
+  const self = { id: optionId ?? "__new__", label: next.label, scope: next.scope, choiceGroup: next.choiceGroup, required, dependsOn: next.dependsOn ?? [] };
+  const error = dependencyError([...others, self]);
+  if (error) throw new ApiError(400, error);
+  return required;
+}
+
+/** Un groupe au choix unique est une seule question : son caractère obligatoire est commun. */
+async function shareRequired(prisma: Awaited<ReturnType<typeof db>>, eventId: string, group: string, required: boolean) {
+  await prisma.ticketingOption.updateMany({ where: { eventId, choiceGroup: group }, data: { required } });
+}
+
 export async function createOption(eventId: string, userId: string, input: z.infer<typeof optionCreateSchema>) {
   const prisma = await db();
   const event = await prisma.ticketingEvent.findUniqueOrThrow({ where: { id: eventId }, select: { churchId: true } });
   const { variants, ...fields } = input;
   if (fields.choiceGroup) await checkChoiceGroup(prisma, eventId, null, fields.choiceGroup, fields.scope);
+  const required = await checkOptionRules(prisma, eventId, null, {
+    label: fields.label,
+    scope: fields.scope,
+    choiceGroup: fields.choiceGroup ?? null,
+    required: fields.required,
+    dependsOn: fields.dependsOn,
+  });
   // Une option à choix peut être créée sans plat : la restauration compose le menu ensuite.
   const position = fields.position ?? (await prisma.ticketingOption.count({ where: { eventId } }));
   const option = await prisma.ticketingOption.create({
     data: {
       ...fields,
+      required,
       eventId,
       position,
       variants: variants?.length ? { create: variants.map((v, i) => ({ label: v.label, position: i })) } : undefined,
     },
   });
+  if (fields.choiceGroup && fields.required !== undefined) await shareRequired(prisma, eventId, fields.choiceGroup, required);
   await audit(userId, event.churchId, "CREATE", "TicketingOption", option.id, { eventId, label: option.label });
   return option;
 }
@@ -279,7 +319,21 @@ export async function updateOption(eventId: string, optionId: string, userId: st
   if (group && (input.choiceGroup !== undefined || input.scope !== undefined)) {
     await checkChoiceGroup(prisma, eventId, optionId, group, input.scope ?? option.scope);
   }
-  const updated = await prisma.ticketingOption.update({ where: { id: optionId }, data: input });
+  const data: Prisma.TicketingOptionUpdateInput = { ...input };
+  // Rejoindre un groupe ou changer de porteur peut contredire une condition ; en sortir, jamais.
+  const rulesTouched = "required" in input || "dependsOn" in input || "scope" in input || !!input.choiceGroup;
+  if (rulesTouched) {
+    data.required = await checkOptionRules(prisma, eventId, optionId, {
+      label: input.label ?? option.label,
+      scope: input.scope ?? option.scope,
+      choiceGroup: group ?? null,
+      // Une option qui rejoint un groupe en prend le réglage, sauf réglage explicite.
+      required: input.required ?? (input.choiceGroup !== undefined && group ? undefined : option.required),
+      dependsOn: input.dependsOn ?? readDependsOn(option.dependsOn),
+    });
+  }
+  const updated = await prisma.ticketingOption.update({ where: { id: optionId }, data });
+  if (group && input.required !== undefined) await shareRequired(prisma, eventId, group, input.required);
   await audit(userId, option.event.churchId, "UPDATE", "TicketingOption", optionId, { eventId, fields: Object.keys(input) });
   return updated;
 }
@@ -292,6 +346,11 @@ export async function deleteOption(eventId: string, optionId: string, userId: st
     prisma.ticketingItem.count({ where: { optionId } }),
     prisma.ticketingOnsiteSale.count({ where: { optionId } }),
   ]);
+  if (items + sales === 0) {
+    const siblings = await prisma.ticketingOption.findMany({ where: { eventId, id: { not: optionId } }, select: { label: true, dependsOn: true } });
+    const dependent = siblings.find((o) => readDependsOn(o.dependsOn).includes(optionId));
+    if (dependent) throw new ApiError(400, `« ${dependent.label} » n'est proposée qu'avec cette option : retirez d'abord cette condition.`);
+  }
   if (items + sales > 0) {
     await prisma.ticketingOption.update({ where: { id: optionId }, data: { active: false } });
     await audit(userId, option.event.churchId, "UPDATE", "TicketingOption", optionId, { eventId, active: false });
@@ -454,6 +513,8 @@ export async function getPublicEvent(churchSlug: string, eventSlug: string, anyS
       refundable: o.refundable,
       refundDeadline: o.refundDeadline?.toISOString() ?? null,
       choiceGroup: o.choiceGroup,
+      required: o.required,
+      dependsOn: readDependsOn(o.dependsOn),
       variants: o.variants.map((v) => ({
         id: v.id,
         label: v.label,

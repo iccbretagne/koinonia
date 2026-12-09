@@ -884,6 +884,16 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
 - Options : un **groupe au choix unique** (`choiceGroup`, libellé libre) n'autorise qu'une de ses
   options par participant ou par réservation, règle tenue par `planSelections` ; les options d'un
   groupe ont la même portée
+- **Choix obligatoires et conditions** (spec 100, ANO-09) : `required` (choix exigé dès que
+  l'option est proposée, commun à un groupe : un groupe = une question) et `dependsOn` (proposée
+  seulement si l'une des options listées, même portée, hors de son groupe, est choisie par le même
+  porteur ; en chaîne, jamais en boucle). Règles **pures et partagées** client/serveur dans
+  `@/modules/ticketing/schemas` (`applicableOptionIds`, `pruneSelected`, `missingRequired`,
+  `dependencyError`) : le formulaire masque, retire d'office et n'affiche plus « Aucun » ;
+  `planSelections` refuse en 400 une option non proposée ou un choix manquant (participant
+  nommé), à l'inscription comme à la modification d'une réservation. Contrôle de cohérence à
+  l'enregistrement (écran, MCP, import), conservé à l'export/import/duplication (clés `oN`).
+  Sans réglage : facultative et toujours proposée (rétrocompatible)
 - Koinonia n'encaisse rien : Wero, Revolut, virement sur un IBAN **propre à l'événement** (jamais
   celui de l'église), espèces, chèque. État de paiement **par élément** (entrée, option) ;
   « J'ai payé » → déclaré → confirmé ou refusé par le trésorier ; encaissement direct borné par

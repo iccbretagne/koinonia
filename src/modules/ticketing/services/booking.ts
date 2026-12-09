@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import {
   paymentInstructions,
+  readDependsOn,
   readPaymentMethods,
   readQuestions,
   type BookingCreateInput,
@@ -76,11 +77,16 @@ function ruleOptions(event: EventWithRules): Map<string, RuleOption> {
         refundable: o.refundable,
         refundDeadline: o.refundDeadline,
         choiceGroup: o.choiceGroup,
+        required: o.required,
+        dependsOn: readDependsOn(o.dependsOn),
         variants: o.variants.map((v) => ({ id: v.id, label: v.label, stock: v.stock, closed: v.closed })),
       },
     ])
   );
 }
+
+/** Porteur nommé dans les messages d'obligation (spec 100). */
+const personName = (p: { firstName: string; lastName: string }) => `Pour ${p.firstName} ${p.lastName}`.trim();
 
 function entryPrice(event: EventWithRules, ageGroup: ParticipantInput["ageGroup"]): number {
   const tariff = event.tariffs.find((t) => t.ageGroup === ageGroup);
@@ -155,7 +161,7 @@ export async function createBooking(eventId: string, input: BookingCreateInput) 
     const answers = checkAnswers(readQuestions(event.questions), input.answers);
     const options = ruleOptions(event);
     const planned = [
-      ...input.participants.flatMap((p, i) => planSelections(i, p.options, options)),
+      ...input.participants.flatMap((p, i) => planSelections(i, p.options, options, personName(p))),
       ...planSelections(null, input.bookingOptions, options),
     ];
     checkStock(planned, options, usage);
@@ -447,7 +453,8 @@ async function updateOptions(tx: Tx, booking: FullBooking, input: Extract<Bookin
   for (const entry of input.participants) {
     const index = indexOf.get(entry.participantId);
     if (index === undefined) throw new ApiError(404, "Participant introuvable");
-    desired.push(...planSelections(index, entry.options, options).map((p) => ({ ...p, participantId: entry.participantId })));
+    const who = personName(activeParticipants[index]);
+    desired.push(...planSelections(index, entry.options, options, who).map((p) => ({ ...p, participantId: entry.participantId })));
   }
   desired.push(...planSelections(null, input.bookingOptions, options).map((p) => ({ ...p, participantId: null })));
 
@@ -470,7 +477,7 @@ async function addParticipant(tx: Tx, booking: FullBooking, input: ParticipantIn
   const groups = [...booking.participants.filter((p) => p.status === "ACTIVE").map((p) => p.ageGroup), input.ageGroup];
   checkMinors(groups, event.allowUnaccompaniedMinors, !!booking.guardianName);
   const options = ruleOptions(event);
-  const planned = planSelections(0, input.options, options);
+  const planned = planSelections(0, input.options, options, personName(input));
   checkStock(planned, options, usage);
   const [participant] = participantRows(event, booking.id, booking.tokenSalt, [input]);
   await tx.ticketingParticipant.create({ data: participant });
