@@ -1543,7 +1543,7 @@ jeton étant dérivé à la demande d'un sel (`tokenSalt`) et d'un secret serveu
 - **`ticketing_options`** : `type` (`CHOICE`, `QUANTITY`, `CHECKBOX`), `scope` (`PARTICIPANT`,
   `BOOKING`), `price`, `stock`, `pickup` (à retirer sur place), `namedPrep` (étiquettes),
   `refundable`/`refundDeadline`, `active`, `choiceGroup` (groupe au choix unique : une seule de
-  ses options par participant ou par réservation, options de même portée), `required` (spec 100 :
+  ses options par participant ou par réservation, options de même portée), `required` (spec 101 :
   choix exigé dès que l'option est proposée ; commun à tout un groupe) et `dependsOn` (JSON, liste
   d'identifiants d'options de même portée hors du groupe : proposée seulement si l'une est choisie
   par le même porteur ; `null` = toujours proposée). **`ticketing_variants`** : plats du menu, composés par

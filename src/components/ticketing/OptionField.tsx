@@ -22,7 +22,7 @@ export function optionAmount(option: PublicOption, choice: Choice | undefined): 
 
 const chosenIds = (choices: Choices) => Object.keys(choices).filter((id) => choices[id]);
 
-/** Choix nettoyés des options qui ne sont plus proposées (spec 100), en cascade. */
+/** Choix nettoyés des options qui ne sont plus proposées (spec 101), en cascade. */
 export function pruneChoices(options: PublicOption[], choices: Choices): Choices {
   const kept = pruneSelected(options, chosenIds(choices));
   return Object.fromEntries(Object.entries(choices).filter(([id, c]) => c && kept.has(id)));
@@ -170,7 +170,7 @@ function ChoiceGroup({
     onChange(next);
   }
   const detail = options.find((o) => o.id === current && o.type !== "CHECKBOX");
-  // Groupe obligatoire (spec 100) : une seule question, sans « Aucun ».
+  // Groupe obligatoire (spec 101) : une seule question, sans « Aucun ».
   const required = options.some((o) => o.required);
   return (
     <div className="space-y-2">
@@ -221,7 +221,7 @@ export function OptionList({
   readonly choices: Choices;
   readonly onChange: (next: Choices) => void;
 }) {
-  // Seules les options proposées s'affichent ; un choix devenu sans objet est retiré (spec 100).
+  // Seules les options proposées s'affichent ; un choix devenu sans objet est retiré (spec 101).
   const applicable = applicableOptionIds(options, chosenIds(choices));
   const shown = options.filter((o) => applicable.has(o.id));
   const change = (next: Choices) => onChange(pruneChoices(options, next));

@@ -884,7 +884,7 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
 - Options : un **groupe au choix unique** (`choiceGroup`, libellé libre) n'autorise qu'une de ses
   options par participant ou par réservation, règle tenue par `planSelections` ; les options d'un
   groupe ont la même portée
-- **Choix obligatoires et conditions** (spec 100, ANO-09) : `required` (choix exigé dès que
+- **Choix obligatoires et conditions** (spec 101, ANO-09) : `required` (choix exigé dès que
   l'option est proposée, commun à un groupe : un groupe = une question) et `dependsOn` (proposée
   seulement si l'une des options listées, même portée, hors de son groupe, est choisie par le même
   porteur ; en chaîne, jamais en boucle). Règles **pures et partagées** client/serveur dans

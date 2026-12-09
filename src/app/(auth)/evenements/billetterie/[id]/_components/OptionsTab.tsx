@@ -38,9 +38,9 @@ interface Draft {
   refundDeadline: string;
   active: boolean;
   choiceGroup: string;
-  /** Spec 100 : choix obligatoire quand l'option est proposée. */
+  /** Spec 101 : choix obligatoire quand l'option est proposée. */
   required: boolean;
-  /** Spec 100 : proposée seulement si l'une de ces options est choisie. */
+  /** Spec 101 : proposée seulement si l'une de ces options est choisie. */
   dependsOn: string[];
   variants: string;
 }

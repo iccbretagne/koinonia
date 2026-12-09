@@ -85,7 +85,7 @@ function ruleOptions(event: EventWithRules): Map<string, RuleOption> {
   );
 }
 
-/** Porteur nommé dans les messages d'obligation (spec 100). */
+/** Porteur nommé dans les messages d'obligation (spec 101). */
 const personName = (p: { firstName: string; lastName: string }) => `Pour ${p.firstName} ${p.lastName}`.trim();
 
 function entryPrice(event: EventWithRules, ageGroup: ParticipantInput["ageGroup"]): number {

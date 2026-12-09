@@ -259,7 +259,7 @@ describe("création : champs facultatifs rétrocompatibles", () => {
   });
 });
 
-describe("choix obligatoires et conditions (spec 100)", () => {
+describe("choix obligatoires et conditions (spec 101)", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON de test modifié librement
   const exported = async (): Promise<Record<string, any>> => JSON.parse(JSON.stringify(await buildEventExport("src")));
   const dessert = {
