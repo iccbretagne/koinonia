@@ -238,8 +238,8 @@ function OptionEditor({
             label="Choix obligatoire"
             hint={
               group
-                ? `S'applique à tout le groupe « ${group} » : l'inscrit doit prendre une de ses options dès qu'elle lui est proposée (pas de « Aucun »).`
-                : "L'inscrit doit choisir dès que l'option lui est proposée : « Aucun » n'est plus proposé et aucun plat n'est choisi à sa place."
+                ? `Le plat d'un menu est toujours exigé une fois le menu choisi. Cochez seulement pour rendre le groupe « ${group} » obligatoire pour tous : l'inscrit doit prendre une de ses options (plus de « Aucun »).`
+                : "Le plat d'un menu est toujours exigé une fois le menu choisi. Cochez seulement pour rendre cette option obligatoire pour tous dès qu'elle est proposée (plus de « Aucun »)."
             }
             checked={d.required}
             onChange={(v) => set("required", v)}
