@@ -116,8 +116,8 @@ export default function MilestonesSettings({ churchId, initial }: { readonly chu
   return (
     <section aria-labelledby="jalons-titre" className="flex flex-col gap-3">
       <div>
-        <h2 id="jalons-titre" className="font-display text-[17px] font-semibold text-ink">
-          Suivi des arrivants
+        <h2 id="jalons-titre" className="sr-only">
+          Jalons du suivi des arrivants
         </h2>
         <p className="text-sm text-ink-muted">
           Jalons cochés sur chaque dossier de suivi, dans cet ordre. Un jalon peut avoir des étapes (ex. Formation : PCNC 001,

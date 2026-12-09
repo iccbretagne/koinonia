@@ -275,7 +275,7 @@ export const AUTRES: readonly KnowledgeEntry[] = [
     title: "Bergers, statistiques et délais de relance de l'intégration",
     questions: ["affecter un berger", "co-berger", "statistiques d'intégration", "délai de relance de l'intégration", "paramètres de l'intégration"],
     answer:
-      "Dans l'espace « Personnes », « Intégration » : « Bergers » gère les bergers et co-bergers (chacun ne voit que ses familles) ; « Statistiques » donne les volumes ; « Paramètres » règle les délais de relance, réservés aux responsables de l'intégration et à l'administration.",
+      "Dans l'espace « Personnes », « Intégration » : « Bergers » gère les bergers et co-bergers (chacun ne voit que ses familles) ; « Statistiques » donne les volumes ; « Paramètres » se range en trois onglets — « Jalons du suivi », « Formulaire d'accueil » (choix de l'intention, information sur les données) et « Relances » (délais) —, réservés aux responsables de l'intégration et à l'administration.",
     href: paths.integration.leaders(),
     hrefLabel: "Bergers",
     audience: INTEGRATION_AUDIENCE,
