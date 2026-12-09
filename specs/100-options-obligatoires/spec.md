@@ -1,6 +1,6 @@
 # Spec — Choix obligatoires et conditionnels des options de billetterie
 
-- **Numéro** : 098
+- **Numéro** : 100
 - **Statut** : Implémentée
 - **Créée le** : 2026-12-09
 - **Branche** : `feat/billetterie-options-obligatoires`

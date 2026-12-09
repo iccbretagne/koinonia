@@ -71,7 +71,7 @@ function OptionsEditor({
   const [error, setError] = useState<string | null>(null);
   const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
   const bOptions = event.options.filter((o) => o.scope === "BOOKING");
-  // Choix obligatoires (spec 098) : contrôlés avant l'envoi, avec le message du serveur.
+  // Choix obligatoires (spec 100) : contrôlés avant l'envoi, avec le message du serveur.
   const missing = () =>
     people.map((p) => missingChoice(pOptions, byPerson[p.id] ?? {}, `Pour ${p.firstName} ${p.lastName}`)).find(Boolean) ??
     missingChoice(bOptions, booking, "Pour la réservation");

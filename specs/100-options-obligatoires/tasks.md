@@ -1,4 +1,4 @@
-# Tâches — Choix obligatoires et options conditionnelles (spec 098, ANO-09)
+# Tâches — Choix obligatoires et options conditionnelles (spec 100, ANO-09)
 
 - **Spec** : `./spec.md` · **Plan** : `./plan.md`
 - **Branche** : `feat/billetterie-options-obligatoires` (PR vers `main`)

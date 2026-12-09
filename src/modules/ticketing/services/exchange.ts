@@ -109,7 +109,7 @@ async function createFromContent(churchId: string, userId: string, content: Cont
       const { id, dependsOn: _later, ...fields } = o;
       created.set(id, (await createOption(event.id, userId, fields)).id);
     }
-    // Conditions (spec 098) une fois toutes les options créées : elles se référencent entre elles.
+    // Conditions (spec 100) une fois toutes les options créées : elles se référencent entre elles.
     for (const o of content.options) {
       if (o.dependsOn.length === 0) continue;
       const dependsOn = o.dependsOn.map((key) => {
@@ -141,7 +141,7 @@ async function discard(eventId: string) {
 
 export interface TransferSummary {
   options: number;
-  /** Options obligatoires ou proposées sous condition (spec 098). */
+  /** Options obligatoires ou proposées sous condition (spec 100). */
   choiceRules: number;
   variants: number;
   posts: number;

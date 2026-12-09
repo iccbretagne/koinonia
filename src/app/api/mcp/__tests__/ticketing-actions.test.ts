@@ -405,7 +405,7 @@ describe("lot B : événement, état, options, plats", () => {
   });
 });
 
-describe("choix obligatoires et conditions (spec 098, T24)", () => {
+describe("choix obligatoires et conditions (spec 100, T24)", () => {
   const ADULT = { ...MENU, id: "o1", label: "Repas adulte", choiceGroup: "Repas", required: false, dependsOn: [] };
   const DESSERT = { ...MENU, id: "o2", label: "Dessert", choiceGroup: null, required: false, dependsOn: [] };
 

@@ -1,5 +1,5 @@
 /**
- * Tests — paramétrage des choix obligatoires et conditions (spec 098) par l'écran d'administration
+ * Tests — paramétrage des choix obligatoires et conditions (spec 100) par l'écran d'administration
  * et l'assistant IA (même service) : contrôles de cohérence, obligation commune à un groupe,
  * suppression d'une option dont une autre dépend.
  */
@@ -32,7 +32,7 @@ const rows = (list: typeof options) => (args: { where?: { choiceGroup?: string }
   Promise.resolve(args?.where?.choiceGroup ? list.filter((o) => o.choiceGroup === args.where!.choiceGroup) : list);
 const input = { label: "Consommation", type: "CHOICE" as const, scope: "PARTICIPANT" as const, price: 0 };
 
-describe("paramétrage des choix obligatoires (spec 098)", () => {
+describe("paramétrage des choix obligatoires (spec 100)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     prismaMock.ticketingEvent.findUniqueOrThrow.mockResolvedValue({ churchId: "church-1" });
