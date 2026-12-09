@@ -16,6 +16,7 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- **Paramètres de l'intégration** rangés en trois onglets — « Jalons du suivi », « Formulaire d'accueil », « Relances » —, chacun avec son propre enregistrement et sa propre adresse (`?onglet=`).
 - Pastoral › « Suivi pastoral » devient **« Soins pastoraux »** (rendez-vous seulement) ; « Dossiers d'intégration » devient **« Nouveaux arrivants »** ; « Portail d'accueil » devient **« Portail des nouveaux »** (adresse publique inchangée). Les liens déjà envoyés pour un suivi MSDP ouvrent la fiche de la personne.
 - Page de suivi d'un nouveau converti : coordonnées et lien vers le dossier d'accueil. (Lot 0, PR #854.)
 

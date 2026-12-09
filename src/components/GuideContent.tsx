@@ -750,7 +750,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Paramètres intégration (délais de relance)",
-    description: "Depuis /personnes/integration/parametres, réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Vous y réglez aussi le texte d'information sur les données affiché avant la case de consentement du formulaire d'accueil (texte simple ; par défaut : conservation 24 mois sans activité) et l'interrupteur « Proposer le choix de l'intention » (Découvrir, Être accompagné·e, Rejoindre une Famille ; l'adresse du formulaire est alors réservée à « Rejoindre une Famille »). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
+    description: "Depuis /personnes/integration/parametres, rangé en trois onglets (« Jalons du suivi », « Formulaire d'accueil », « Relances »), chacun avec son bouton Enregistrer. Dans « Relances », réglez les deux délais au-delà desquels une demande en attente est signalée comme à relancer : l'attente de recontact (60 jours par défaut) et l'attente du département mission (30 jours par défaut). Dans « Formulaire d'accueil », réglez le texte d'information sur les données affiché avant la case de consentement du formulaire d'accueil (texte simple ; par défaut : conservation 24 mois sans activité) et l'interrupteur « Proposer le choix de l'intention » (Découvrir, Être accompagné·e, Rejoindre une Famille ; l'adresse du formulaire est alors réservée à « Rejoindre une Famille »). Accessible à l'Admin, au Secrétaire et au responsable du département intégration.",
     category: "Intégration",
     screenshotTitle: "Paramètres intégration",
     screenshotFile: "guide-integration-parametres.png",
@@ -766,7 +766,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Suivi des arrivants & statistiques d'intégration",
-    description: "Suivez les jalons de chaque arrivant depuis /personnes/integration/suivi (jalons et étapes paramétrés dans /personnes/integration/parametres : libellé, étapes, seuil « au moins N », équipes qui cochent) et consultez les statistiques (jalons atteints et en cours, délai médian, cohortes par mois, délais, abandons) depuis /personnes/integration/stats.",
+    description: "Suivez les jalons de chaque arrivant depuis /personnes/integration/suivi (jalons et étapes paramétrés dans l'onglet « Jalons du suivi » de /personnes/integration/parametres : libellé, étapes, seuil « au moins N », équipes qui cochent) et consultez les statistiques (jalons atteints et en cours, délai médian, cohortes par mois, délais, abandons) depuis /personnes/integration/stats.",
     category: "Intégration",
     screenshotTitle: "Suivi des arrivants et statistiques d'intégration",
     screenshotFile: "guide-integration-stats.png",
