@@ -203,43 +203,7 @@ export const responsesQuerySchema = z.object({
   levelId: z.string().min(1).max(40).optional(),
 });
 
-// ─── Affichage conditionnel (partagé par le serveur et la page de réponse) ───
+// ─── Affichage conditionnel : moteur partagé (`src/lib/form-engine`, spec 103) ───
 
-/** Réponse à « session et niveau » (lot 2). */
-export interface RegistrationValue {
-  sessionId: string;
-  levelId: string;
-  /** Indicatif, null pour un niveau d'entrée. */
-  previousLevelDone: boolean | null;
-}
-
-export type AnswerValue = string | number | boolean | string[] | RegistrationValue;
-
-/** Une valeur vaut-elle la valeur attendue par une condition ? */
-export function matchesCondition(value: unknown, expected: string): boolean {
-  if (value === undefined || value === null) return false;
-  if (Array.isArray(value)) return value.includes(expected);
-  if (typeof value === "object") return false;
-  return String(value) === expected;
-}
-
-interface Conditional {
-  id: string;
-  position: number;
-  conditionQuestionId: string | null;
-  conditionValue: string | null;
-}
-
-/**
- * Questions visibles pour ces valeurs : une question conditionnelle n'apparaît que si la question
- * dont elle dépend est elle-même visible et vaut la valeur attendue.
- */
-export function visibleQuestionIds(questions: readonly Conditional[], values: Record<string, unknown>): Set<string> {
-  const visible = new Set<string>();
-  for (const q of [...questions].sort((a, b) => a.position - b.position)) {
-    if (!q.conditionQuestionId || (visible.has(q.conditionQuestionId) && matchesCondition(values[q.conditionQuestionId], q.conditionValue ?? ""))) {
-      visible.add(q.id);
-    }
-  }
-  return visible;
-}
+export { matchesCondition, visibleQuestionIds } from "@/lib/form-engine/conditions";
+export type { AnswerValue, RegistrationValue } from "@/lib/form-engine/conditions";

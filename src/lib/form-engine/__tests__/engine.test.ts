@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseAnswers, displayValue, type EngineQuestion } from "../engine";
-import { visibleQuestionIds } from "../../schemas";
+import { visibleQuestionIds } from "../conditions";
 
 const q = (id: string, type: EngineQuestion["type"], extra: Partial<EngineQuestion> = {}): EngineQuestion => ({
   id,
@@ -115,5 +115,36 @@ describe("affichage d'une valeur", () => {
     expect(displayValue({ type: "YES_NO", choices: [] }, true)).toBe("Oui");
     expect(displayValue({ type: "CONSENT", choices: [] }, true)).toBe("Accepté");
     expect(displayValue({ type: "NUMBER", choices: [] }, undefined)).toBe("");
+  });
+});
+
+describe("réglages ajoutés pour le formulaire de candidature (spec 103)", () => {
+  it("borne la longueur d'un texte, d'un email et d'un téléphone", () => {
+    const qs = [
+      q("q1", "SHORT_TEXT", { config: { maxLength: 5 } }),
+      q("q2", "EMAIL", { config: { maxLength: 12 } }),
+      q("q3", "PHONE", { config: { maxLength: 8 } }),
+    ];
+    expect(() => parseAnswers(qs, { q1: "abcdef" })).toThrow(/5 caractères/);
+    expect(parseAnswers(qs, { q1: "abcde" }).values.get("q1")).toBe("abcde");
+    expect(() => parseAnswers(qs, { q2: "long@exemple.fr" })).toThrow(/12 caractères/);
+    expect(() => parseAnswers(qs, { q3: "06 12 34 56 78" })).toThrow(/8 caractères/);
+  });
+
+  it("refuse une date future quand la question l'exige, et une date impossible", () => {
+    const qs = [q("q1", "DATE", { config: { pastOnly: true } })];
+    expect(() => parseAnswers(qs, { q1: "2999-01-01" })).toThrow(/futur/);
+    expect(() => parseAnswers(qs, { q1: "2001-02-31" })).toThrow(/date invalide/);
+    expect(parseAnswers(qs, { q1: "2001-02-28" }).values.get("q1")).toBe("2001-02-28");
+  });
+
+  it("valide et affiche une adresse, vide = non renseignée", () => {
+    const qs = [q("q1", "ADDRESS"), q("q2", "ADDRESS", { required: true })];
+    const parsed = parseAnswers(qs, { q1: { street: " 1 rue X ", city: "Rennes", postalCode: "35000", country: "" }, q2: { city: "Brest" } });
+    expect(parsed.values.get("q1")).toEqual({ street: "1 rue X", city: "Rennes", postalCode: "35000" });
+    expect(displayValue(qs[0], parsed.values.get("q1"))).toBe("1 rue X, 35000 Rennes");
+    expect(() => parseAnswers(qs, { q2: { street: "", city: " " } })).toThrow(/obligatoire/);
+    expect(parseAnswers(qs, { q1: { street: "" }, q2: { country: "France" } }).values.has("q1")).toBe(false);
+    expect(() => parseAnswers(qs, { q2: { city: "x".repeat(101) } })).toThrow(/100 caractères/);
   });
 });
