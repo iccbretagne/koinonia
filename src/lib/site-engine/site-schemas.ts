@@ -486,12 +486,27 @@ const enginePageSchema = pageOf(engineBlockSchema, anyPageKind);
 /** `parent` et `hidden` : chapitres du guide seulement (son schéma les déclare). */
 export type SitePage = z.infer<typeof enginePageSchema> & { parent?: string; hidden?: boolean };
 
+/** Partie de l'image d'en-tête gardée visible quand elle est recadrée (bandeau, grands écrans). */
+export const HEADER_POSITIONS = ["top", "center", "bottom"] as const;
+export const HEADER_POSITION_LABEL: Record<(typeof HEADER_POSITIONS)[number], string> = { top: "Haut", center: "Centre", bottom: "Bas" };
+/** Affichage de l'image d'en-tête : bandeau de hauteur plafonnée (recadré) ou image entière. */
+export const HEADER_FITS = ["band", "full"] as const;
+export const HEADER_FIT_LABEL: Record<(typeof HEADER_FITS)[number], string> = { band: "Bandeau (hauteur limitée)", full: "Image entière" };
+
 export const themeSchema = z
   .object({
     colors: z.object(Object.fromEntries(PALETTE_KEYS.map((k) => [k, hex])) as Record<PaletteKey, typeof hex>).strict(),
     fonts: z.object({ heading: z.enum(SITE_FONTS).describe("Police des titres"), body: z.enum(SITE_FONTS).describe("Police du texte") }).strict(),
     logoAssetId: assetId.optional().describe("Logo (image du site)"),
     headerAssetId: assetId.optional().describe("Image d'en-tête (image du site)"),
+    headerFit: z
+      .enum(HEADER_FITS)
+      .optional()
+      .describe("Affichage de l'en-tête : band (défaut) = hauteur limitée, recadrée sur grand écran ; full = image entière, jamais recadrée"),
+    headerPosition: z
+      .enum(HEADER_POSITIONS)
+      .optional()
+      .describe("Partie de l'en-tête gardée visible quand il est recadré (bandeau) : top, center (défaut) ou bottom"),
     background: backgroundSchema.default(NONE).describe("Fond de page"),
     animations: z.boolean().optional().describe("Apparition légère des bandes (coupée si la personne demande moins d'animations)"),
   })

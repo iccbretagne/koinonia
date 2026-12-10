@@ -59,6 +59,8 @@ export const themePatch = z
     animations: z.boolean().optional().describe("Apparition légère des bandes"),
     logoAssetId: z.string().min(1).nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer le logo"),
     headerAssetId: z.string().min(1).nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
+    headerFit: themeSchema.shape.headerFit.unwrap().nullable().optional().describe("Affichage de l'en-tête : band (hauteur limitée, recadrée sur grand écran) ou full (image entière) ; null = défaut (band)"),
+    headerPosition: themeSchema.shape.headerPosition.unwrap().nullable().optional().describe("Partie de l'en-tête gardée visible quand il est recadré : top, center ou bottom ; null = défaut (center)"),
   })
   .strict();
 
@@ -291,6 +293,15 @@ export function documentOps(usage: DocumentUsage) {
     for (const key of ["logoAssetId", "headerAssetId"] as const) {
       if (patch[key] === null) delete next.theme[key];
       else if (patch[key]) next.theme[key] = patch[key];
+    }
+    // Cadrage de l'en-tête : la valeur par défaut n'est jamais écrite (document inchangé pour les autres sites).
+    if (patch.headerFit !== undefined) {
+      if (patch.headerFit === null || patch.headerFit === "band") delete next.theme.headerFit;
+      else next.theme.headerFit = patch.headerFit;
+    }
+    if (patch.headerPosition !== undefined) {
+      if (patch.headerPosition === null || patch.headerPosition === "center") delete next.theme.headerPosition;
+      else next.theme.headerPosition = patch.headerPosition;
     }
     return next;
   }

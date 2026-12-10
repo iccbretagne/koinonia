@@ -167,6 +167,7 @@ describe("page « Dress code » de la Nuit de la traversée", () => {
 });
 
 describe("images : variantes et fonds", () => {
+  const doc0 = () => withBlocks([]);
   const withBlocks = (blocks: unknown[], section: Record<string, unknown> = {}) =>
     siteDocumentSchema.parse({ theme, pages: [{ title: "Accueil", slug: "accueil", kind: "content", sections: [{ blocks, ...section }] }] });
 
@@ -177,15 +178,30 @@ describe("images : variantes et fonds", () => {
     expect(html).toContain("sizes=");
   });
 
-  it("logo et en-tête : srcset, jamais différés ; en-tête centré et recadré", () => {
+  it("logo et en-tête : srcset, jamais différés ; en-tête par défaut en bandeau centré (inchangé)", () => {
     const doc = withBlocks([{ kind: "separator", style: "line" }]);
     doc.theme.logoAssetId = A;
     doc.theme.headerAssetId = B;
     const html = render(doc);
     const header = html.match(/<img[^>]*\/a\/b{25}[^>]*>/)![0];
-    expect(header).toContain("object-cover object-center");
+    expect(header).toContain("max-h-80 w-full object-cover object-center");
     expect(header).not.toContain("lazy");
     expect(html.match(/<img[^>]*\/a\/a{25}[^>]*>/)![0]).not.toContain("lazy");
+  });
+
+  it("en-tête : partie gardée visible au choix, ou image entière jamais recadrée", () => {
+    const header = (theme: Record<string, unknown>) => {
+      const doc = withBlocks([{ kind: "separator", style: "line" }]);
+      Object.assign(doc.theme, { headerAssetId: B, ...theme });
+      return render(siteDocumentSchema.parse(doc)).match(/<img[^>]*\/a\/b{25}[^>]*>/)![0];
+    };
+    expect(header({ headerPosition: "top" })).toContain("max-h-80 w-full object-cover object-top");
+    expect(header({ headerPosition: "bottom" })).toContain("object-cover object-bottom");
+    const full = header({ headerFit: "full", headerPosition: "top" });
+    expect(full).toContain("block h-auto w-full");
+    expect(full).not.toContain("max-h-80");
+    expect(full).not.toContain("object-cover");
+    expect(siteDocumentSchema.safeParse({ ...doc0(), theme: { ...doc0().theme, headerFit: "zoom" } }).success).toBe(false);
   });
 
   it("fond image : <img> recadré (cover, centré) sous un voile, en chargement différé", () => {

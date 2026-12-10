@@ -264,6 +264,16 @@ describe("mise à jour partielle", () => {
     expect(draft.theme.animations).toBe(true);
   });
 
+  it("cadrage de l'en-tête par le thème : réglé, puis remis au défaut (clé retirée)", async () => {
+    await parsedPreview("edit_ticketing_site_theme", { event: "tk-1", theme: { headerFit: "full", headerPosition: "top" } });
+    expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
+    expect(draft.theme).toMatchObject({ headerFit: "full", headerPosition: "top" });
+    await parsedPreview("edit_ticketing_site_theme", { event: "tk-1", theme: { headerFit: "band", headerPosition: null } });
+    expect((await confirm("edit_ticketing_site_theme")).structured.done).toBe(true);
+    expect(draft.theme).not.toHaveProperty("headerFit");
+    expect(draft.theme).not.toHaveProperty("headerPosition");
+  });
+
   it("un patch vide de page ou de bande est refusé", async () => {
     expect((await parsedPreview("edit_ticketing_site_page", { event: "tk-1", op: "update", slug: "accueil", page: {} })).text).toContain("Indiquez les champs");
     expect((await parsedPreview("edit_ticketing_site_block", { event: "tk-1", op: "update", target: "band", page: "accueil", band: 0, bandFields: {} })).text).toContain("Indiquez les champs");
