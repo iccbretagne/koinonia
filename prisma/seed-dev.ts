@@ -882,6 +882,43 @@ async function main() {
   });
   console.log("Demandes d'intégration et suivi MSDP créés");
 
+  // ── Candidature au service (spec 103) ─────────────────────────────────
+  // Reçue sur le formulaire par défaut (version 0) : sert au harnais e2e, qui la relit après une
+  // modification du formulaire. Pas de photo déposée (aucun stockage S3 en dev) : clé fictive.
+  const pvsDept = await prisma.department.findFirst({
+    where: { function: "VIE_DES_STAR", ministry: { churchId: churchByKey[mainChurchKey].id } },
+    select: { id: true },
+  });
+  if (pvsDept) {
+    const answers = {
+      firstName: "Nathan",
+      lastName: "Exemple",
+      birthDate: "1990-05-14",
+      profession: "Infirmier",
+      maritalStatus: "MARRIED",
+      phone: "0600000000",
+      email: "candidat.service@dev.local",
+      hasServed: false,
+      availableToServe: true,
+      spiritualGoals: "Servir dans l'accueil.",
+    };
+    await prisma.servingApplication.create({
+      data: {
+        churchId: churchByKey[mainChurchKey].id,
+        firstName: answers.firstName,
+        lastName: answers.lastName,
+        birthDate: new Date(`${answers.birthDate}T00:00:00Z`),
+        phone: answers.phone,
+        email: answers.email,
+        photoKey: `serving/${churchByKey[mainChurchKey].id}/seed-dev.jpg`,
+        consentAt: daysFrom(TODAY, -5),
+        answers,
+        createdAt: daysFrom(TODAY, -5),
+      },
+    });
+    console.log("Candidature au service créée");
+  }
+
   // ── Journaux d'audit ──────────────────────────────────────────────────
   await prisma.auditLog.create({
     data: {
