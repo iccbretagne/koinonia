@@ -646,7 +646,9 @@ export default function SiteRenderer(props: SiteRenderProps) {
         ) : (
           <>
             {theme.headerAssetId && page === doc.pages[0] && (
-              <SiteImage id={theme.headerAssetId} alt="" assetUrl={props.assetUrl} sizes="100vw" eager className="max-h-80 w-full object-cover object-center" />
+              // Bannière large : pleine largeur, hauteur plafonnée à 20 rem ; quand il faut rogner
+              // (grands écrans), on garde le haut de l'image (titre, logo) et on rogne le bas.
+              <SiteImage id={theme.headerAssetId} alt="" assetUrl={props.assetUrl} sizes="100vw" eager className="max-h-80 w-full object-cover object-top" />
             )}
             {page.kind === "content" && page.sections.map((section, i) => <Section key={i} section={section} ctx={ctx} animate={theme.animations} />)}
             {page.kind === "tickets" && <TicketsPage ctx={ctx} />}

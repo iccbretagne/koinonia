@@ -177,13 +177,14 @@ describe("images : variantes et fonds", () => {
     expect(html).toContain("sizes=");
   });
 
-  it("logo et en-tête : srcset, jamais différés ; en-tête centré et recadré", () => {
+  it("logo et en-tête : srcset, jamais différés ; en-tête recadré par le bas (haut de l'image gardé)", () => {
     const doc = withBlocks([{ kind: "separator", style: "line" }]);
     doc.theme.logoAssetId = A;
     doc.theme.headerAssetId = B;
     const html = render(doc);
     const header = html.match(/<img[^>]*\/a\/b{25}[^>]*>/)![0];
-    expect(header).toContain("object-cover object-center");
+    expect(header).toContain("max-h-80 w-full object-cover object-top");
+    expect(header).not.toContain("object-center");
     expect(header).not.toContain("lazy");
     expect(html.match(/<img[^>]*\/a\/a{25}[^>]*>/)![0]).not.toContain("lazy");
   });
