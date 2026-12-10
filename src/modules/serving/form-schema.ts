@@ -175,6 +175,7 @@ export function definitionErrors(def: ServingFormDefinition): string[] {
 
   const sectionKeys = new Set<string>();
   for (const s of def.sections) {
+    if (!s.title.trim()) errors.push("Une section n'a pas de titre");
     if (sectionKeys.has(s.key)) errors.push(`Section « ${s.title} » : clé en double`);
     sectionKeys.add(s.key);
   }
@@ -182,12 +183,14 @@ export function definitionErrors(def: ServingFormDefinition): string[] {
   const seen = new Map<string, ServingQuestion>();
   for (const q of questions) {
     const name = `« ${q.label} »`;
+    if (!q.label.trim()) errors.push("Une question n'a pas de libellé");
     if (seen.has(q.key)) errors.push(`${name} : clé en double`);
 
     // Types et choix
     if (q.type === "PHOTO" && q.role !== "photo") errors.push(`${name} : la photo est réservée à la photo d'identité`);
     if (SERVING_CHOICE_TYPES.includes(q.type)) {
       if (!q.choices?.length) errors.push(`${name} : au moins un choix`);
+      if (q.choices?.some((c) => !c.label.trim())) errors.push(`${name} : un choix n'a pas de libellé`);
       const choiceKeys = new Set(q.choices?.map((c) => c.key));
       if (choiceKeys.size !== (q.choices?.length ?? 0)) errors.push(`${name} : choix en double`);
     } else if (q.choices?.length) {

@@ -1,7 +1,7 @@
 # Spec — Formulaire de candidature au service paramétrable par église
 
 - **Numéro** : 103
-- **Statut** : Brouillon
+- **Statut** : Implémentée
 - **Créée le** : 2026-12-10
 - **Branche suggérée** : `feat/candidatures-formulaire-parametrable`
 

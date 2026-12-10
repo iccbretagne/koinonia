@@ -2421,7 +2421,10 @@ départements, chacun suivant sa propre affectation.
 | `id` | String (cuid) | Identifiant unique |
 | `churchId` | String | Ref vers `churches` |
 | `status` | `ServingApplicationStatus` | `RECEIVED` (reçue), `VALIDATED` (orientée), `REJECTED` (non retenue) |
-| `firstName` … `specificDetails` | divers | Réponses du formulaire (identité, adresse, contact, parcours spirituel, formations PCNC en JSON, service, disponibilité, observations) ; un Oui/Non sans réponse vaut `null` |
+| `firstName` / `lastName` / `birthDate` / `phone` / `email` | divers | Identité recopiée des questions à rôle du formulaire (spec 103), lue par l'accueil, les entretiens et les emails |
+| `formVersionId` | String? | Version du formulaire remplie (`serving_form_versions`, Restrict) ; nul = formulaire par défaut (version 0, `DEFAULT_SERVING_FORM`) |
+| `answers` | Json | Réponses par clé de question (valeurs du moteur `src/lib/form-engine`), photo exclue ; la fiche et le PDF se calculent sur cette paire (version, réponses) |
+| `profession` … `specificDetails`, `pcncTrainings` | divers | Ancienne fiche (spec 077) : reprises dans `answers` par la migration `…_103_…`, plus écrites ; supprimées à une version ultérieure |
 | `photoKey` | String | Clé de stockage de la photo, réencodée en JPEG (`serving/<churchId>/<uuid>.jpg`) |
 | `consentAt` | DateTime | Consentement donné à l'envoi |
 | `memberId` | String? | Ref vers `members` : fiche STAR rattachée, ou créée au premier accueil (SetNull) |
@@ -2432,6 +2435,29 @@ départements, chacun suivant sa propre affectation.
 | `slotsInvitedAt` | DateTime? | Dernière invitation du candidat à choisir un créneau (au plus une par vague et par 24 h) |
 | `manageSalt` / `manageHash` | String? / String? (unique) | Lien « mon rendez-vous » : sel du jeton dérivé (HMAC de `SERVING_TOKEN_SECRET`) et son empreinte SHA-256 — le jeton n'est jamais stocké |
 | `createdAt` / `updatedAt` | DateTime | Horodatages |
+
+#### `serving_forms`
+
+Formulaire de candidature d'une église (spec 103, ADR-0038). Aucune ligne = formulaire par défaut.
+
+| Champ | Type | Description |
+|---|---|---|
+| `churchId` | String (unique) | Ref vers `churches` (cascade) |
+| `draft` | Json? | Brouillon (définition complète), nul = aucun brouillon |
+| `draftRevision` | Int | Incrémentée à chaque enregistrement, mise en ligne ou abandon ; garde contre deux éditions concurrentes (409) |
+| `draftUpdatedAt` / `draftUpdatedById` | DateTime? / String? | Dernière modification du brouillon |
+| `publishedVersionId` | String? (unique) | Version en ligne, nul = formulaire par défaut |
+
+#### `serving_form_versions`
+
+Versions mises en ligne, **immuables**, sans donnée personnelle.
+
+| Champ | Type | Description |
+|---|---|---|
+| `churchId` / `number` | String / Int | Église (cascade) et numéro (1, 2… ; unique par église) |
+| `definition` | Json | Définition validée (`servingFormDefinitionSchema` + règles structurelles) |
+| `publishedAt` / `publishedById` | DateTime / String? | Mise en ligne |
+| `supersededAt` | DateTime? | Remplacée par une version plus récente : encore acceptée 24 h pour un candidat en cours |
 
 #### `serving_assignments`
 

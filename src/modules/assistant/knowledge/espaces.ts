@@ -348,6 +348,26 @@ export const ESPACES: readonly KnowledgeEntry[] = [
     module: "serving",
   },
   {
+    key: "KB-199",
+    kind: "howto",
+    title: "Adapter le formulaire de candidature au service",
+    questions: [
+      "Modifier le formulaire de candidature",
+      "ajouter une question au formulaire servir",
+      "retirer les formations PCNC du formulaire",
+      "mettre en ligne le formulaire de candidature",
+      "masquer une question du PDF de candidature",
+    ],
+    answer:
+      "Dans « Personnes » › « Candidatures », le bouton « Formulaire de candidature » ouvre le formulaire de votre église, rangé en sections. Ajoutez, reformulez, réordonnez ou supprimez des questions et des sections ; prénom, nom, date de naissance, téléphone, email et photo se reformulent mais ne se suppriment pas, et le candidat donne toujours au moins un téléphone ou un email. Pour chaque question, « Afficher dans le PDF » décide si la réponse figure sur le PDF. Les modifications restent en brouillon : vérifiez l'onglet « Aperçu », puis « Mettre en ligne » ; le brouillon peut être abandonné. Les candidatures déjà reçues gardent leurs questions et leurs réponses. L'administration et les responsables du PVS modifient le formulaire ; le reste de l'équipe le consulte.",
+    href: paths.candidatures.formulaire(),
+    hrefLabel: "Formulaire de candidature",
+    audience: { predicates: ["pvsTeam"], permissions: ["serving:manage"] },
+    otherwise: "Le formulaire de candidature est préparé par l'équipe Vie des STAR et l'administration de l'église.",
+    screens: [paths.candidatures.formulaire(), paths.candidatures()],
+    module: "serving",
+  },
+  {
     key: "KB-154",
     kind: "howto",
     title: "Collectes : remplir un questionnaire",

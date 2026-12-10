@@ -1174,6 +1174,18 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
   excusé) est toujours notée par une personne. Non-retenue ⇒ rendez-vous annulé, message neutre ;
   effacement ⇒ créneau libéré sans message. Rappels de la veille, « issue à noter » et relances
   par la tâche cron `serving`
+- **Formulaire paramétrable** (spec 103, [ADR-0038](docs/adr/0038-formulaires-versionnes-par-instantane.md)) :
+  chaque église construit son formulaire « Servir » sur `/personnes/candidatures/formulaire`
+  (définition JSON par sections, `@/modules/serving/schemas`) — écriture par Super Admin,
+  `serving:manage` et responsables / adjoints PVS (`canEditServingForm`, `requireServingFormEdit`),
+  lecture par toute l'équipe PVS. Brouillon (`serving_forms`, révision optimiste) puis mise en ligne
+  d'une **version immuable** (`serving_form_versions`) ; une candidature garde sa version
+  (`formVersionId`, nul = `DEFAULT_SERVING_FORM`, figé par test d'empreinte) et ses réponses
+  (`answers`). Fiche, « Mon profil » et PDF passent par `buildApplicationSheet` (libellé de fiche,
+  « Afficher dans le PDF »). Prénom, nom, date de naissance, téléphone, email, photo : questions
+  à rôle non supprimables, recopiées dans les colonnes ; au moins un téléphone ou un email.
+  Moteur pur partagé avec `forms` dans `src/lib/form-engine/` (aucune dépendance entre modules) ;
+  version remplacée acceptée 24 h, sinon 409 `FORM_CHANGED`
 
 **Spécificités du Comptable** (`ACCOUNTANT`) :
 - Seul rôle (hors Super Admin/Admin) avec `accounting:manage` : traite les demandes financières

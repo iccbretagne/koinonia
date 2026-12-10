@@ -16,6 +16,7 @@ elles se jouent à la main, dans l'ordre indiqué, avec leur retour arrière.
 | Mettre à jour les captures du guide | Évolution de l'interface | [exploitation.md](exploitation.md#captures-du-guide-utilisateur) |
 | Campagne de collecte F9 2026 | Bilan annuel (échéances décembre 2026) | [campagnes-f9-2026.md](../campagnes-f9-2026.md) |
 | Reprise des données d'eLib (spec 097, lot 2) | Mise en service de la librairie d'une église venant d'eLib | [ci-dessous](#reprise-des-données-delib-spec-097-lot-2) |
+| Recette du formulaire de candidature paramétrable (spec 103) | Avant la mise en production de la spec 103 | [ci-dessous](#recette-du-formulaire-de-candidature-paramétrable-spec-103) |
 
 Règle commune : **sauvegarder la base avant** (`sudo systemctl start koinonia-backup.service`,
 voir [Sauvegardes](exploitation.md#sauvegardes-de-la-base-de-données)), jouer l'opération à blanc
@@ -125,6 +126,32 @@ ne jamais le commiter ; les rapports (`reports-097/`, ignoré par git) n'en cont
 **Retour arrière** : avant la bascule, rejouer le script (il remplace tout) ou restaurer la
 sauvegarde ; après la bascule, seule la restauration de la sauvegarde ramène l'état antérieur
 (les ventes saisies depuis seraient perdues).
+
+## Recette du formulaire de candidature paramétrable (spec 103)
+
+La migration `…_103_candidatures_formulaire_parametrable` reprend les réponses de chaque
+candidature existante dans `serving_applications.answers` (formulaire par défaut, version 0). Elle
+est jouée par `prisma migrate deploy` ; ce runbook est la **vérification** demandée par la spec
+avant la mise en production.
+
+1. **Sauvegarder** la base de recette, puis déployer la branche sur la recette.
+2. **Comparer les PDF côte à côte** : pour au moins cinq candidatures réelles (complète, sans
+   baptême, sans église précédente, sans formations, adresse partielle), télécharger le PDF
+   **avant** le déploiement (version en production) et **après** (recette). Contenu identique
+   attendu, à une exception acceptée : dans l'encart d'identité du PDF, « Date de naissance »
+   passe avant « Profession » (ordre du formulaire, déjà celui de l'écran).
+3. **Formulaire public** d'une église sans modification (`/servir/<slug>`), sur téléphone et
+   ordinateur : mêmes sections, questions et pastilles qu'avant. Seul changement visible : un
+   envoi sans téléphone ni email est refusé avec un message.
+4. **Constructeur** (`/personnes/candidatures/formulaire`) : retirer une question, en ajouter une,
+   mettre en ligne, envoyer une candidature, puis rouvrir une candidature antérieure : elle garde
+   ses anciennes questions.
+5. Contrôle en base : `SELECT COUNT(*) FROM serving_applications WHERE JSON_VALID(answers) = 0`
+   doit rendre 0.
+
+**Retour arrière** : la version précédente de l'application lit encore les anciennes colonnes (non
+supprimées) ; les candidatures reçues après la bascule y apparaîtraient sans leurs réponses hors
+identité. Restaurer la sauvegarde si un retour complet est nécessaire.
 
 ## Ajouter un runbook
 

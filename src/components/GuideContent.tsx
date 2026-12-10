@@ -598,6 +598,14 @@ const FEATURES: Feature[] = [
     screenshotFile: "guide-candidatures-entretiens.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
   },
+  {
+    name: "Formulaire de candidature",
+    description: "Depuis « Candidatures », le bouton « Formulaire de candidature » ouvre le formulaire « Servir » de votre église, rangé en sections (« Qui es-tu ? », « Adresse et contact »…). Ajoutez une question (texte, choix, oui/non, nombre, date, adresse…), reformulez-la, rendez-la obligatoire, faites-la apparaître selon une réponse précédente, déplacez-la ou supprimez-la ; ajoutez ou renommez une section. Le prénom, le nom, la date de naissance, le téléphone, l'email et la photo sont requis par les candidatures : leur libellé se change, pas leur présence, et le candidat donne toujours au moins un téléphone ou un email. « Libellé sur la fiche » et « Afficher dans le PDF » règlent la fiche lue par l'équipe et son PDF. Tout reste en brouillon jusqu'à « Mettre en ligne » (vérifiez d'abord l'onglet « Aperçu ») ; « Abandonner le brouillon » revient à la version en ligne. Une candidature déjà reçue s'affiche et s'imprime toujours telle qu'elle a été remplie. Accès : l'Admin et les responsables ou adjoints du PVS modifient ; le reste de l'équipe PVS consulte.",
+    category: "Membres",
+    screenshotTitle: "Formulaire de candidature",
+    screenshotFile: "guide-candidatures.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "none" },
+  },
   // ── Formulaires ─────────────────────────────────────────────────────────
   {
     name: "Formulaires : créer et publier",

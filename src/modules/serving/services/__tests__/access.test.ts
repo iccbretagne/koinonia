@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Role } from "@/generated/prisma/client";
 import {
+  canEditServingForm,
   canEditSettings,
   canManageApplications,
   canViewApplication,
@@ -101,5 +102,29 @@ describe("isOwnApplication", () => {
     expect(isOwnApplication(["m1"], { memberId: "m1", assignments: [{ status: "SENT_BACK" }] })).toBe(false);
     expect(isOwnApplication(["m2"], { memberId: "m1", assignments: [{ status: "CONFIRMED" }] })).toBe(false);
     expect(isOwnApplication(["m1"], { memberId: null, assignments: [{ status: "CONFIRMED" }] })).toBe(false);
+  });
+});
+
+describe("canEditServingForm (spec 103)", () => {
+  it("Super Admin, Admin et responsable (ou adjoint) du PVS construisent le formulaire", () => {
+    expect(canEditServingForm(user("STAR", { isSuperAdmin: true }), CHURCH, [PVS], perms)).toBe(true);
+    expect(canEditServingForm(user("ADMIN"), CHURCH, [PVS], perms)).toBe(true);
+    expect(canEditServingForm(user("DEPARTMENT_HEAD", { departments: [PVS] }), CHURCH, [PVS], perms)).toBe(true);
+  });
+
+  it("membre STAR du PVS, Ministre du PVS, Secrétaire et responsable d'un autre département : lecture seule", () => {
+    expect(canEditServingForm(user("STAR", { departments: [PVS] }), CHURCH, [PVS], perms)).toBe(false);
+    expect(canEditServingForm(user("MINISTER", { departments: [PVS], ministryId: "min-pvs" }), CHURCH, [PVS], perms)).toBe(false);
+    expect(canEditServingForm(user("SECRETARY"), CHURCH, [PVS], perms)).toBe(false);
+    expect(canEditServingForm(user("DEPARTMENT_HEAD", { departments: [ACCUEIL.id] }), CHURCH, [PVS], perms)).toBe(false);
+  });
+
+  it("le membre PVS garde la lecture des candidatures et du formulaire", () => {
+    expect(canManageApplications(user("STAR", { departments: [PVS] }), CHURCH, [PVS], perms)).toBe(true);
+  });
+
+  it("jamais hors de l'église visée", () => {
+    expect(canEditServingForm(user("ADMIN"), "autre-eglise", [PVS], perms)).toBe(false);
+    expect(canEditServingForm(user("DEPARTMENT_HEAD", { departments: [PVS] }), CHURCH, [], perms)).toBe(false);
   });
 });

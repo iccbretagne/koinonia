@@ -49,7 +49,12 @@ function Legend({ q }: { readonly q: ServingQuestion }) {
   return (
     <legend className={`${fieldLabelClasses} mb-2`}>
       {q.label}
-      {q.note && <span className="font-normal text-ink-muted"> ({q.note})</span>}
+      {q.note && (
+        <>
+          {" "}
+          <span className="font-normal text-ink-muted">({q.note})</span>
+        </>
+      )}
     </legend>
   );
 }

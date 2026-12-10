@@ -309,7 +309,7 @@ signaux) ne voient pas les candidatures : stockage distinct.
 1. **Moteur partagé** : déplacement `forms/services/engine.ts` + helpers de condition vers
    `src/lib/form-engine/` (forms ré-exporte, aucune modification de comportement), ajouts
    `maxLength`, `pastOnly`, `ADDRESS`.
-2. **Éditeur de question partagé** : extraction `src/components/forms/QuestionEditor.tsx`.
+2. ~~**Éditeur de question partagé**~~ : abandonné (voir « Décisions »).
 3. **Données et lecture** : migration + reprise, `DEFAULT_SERVING_FORM`, `form-rules.ts`,
    `sheet.ts`, PDF et fiches pilotés par le modèle — à l'issue du lot, **rien ne change à
    l'écran** pour toutes les églises (tests de parité).
@@ -346,6 +346,12 @@ signaux) ne voient pas les candidatures : stockage distinct.
   (validé le 2026-12-10).** —
   *Pourquoi* : traduit littéralement le cas limite (« accepté s'il répond à ce qu'il a vu ; à
   défaut… ») sans laisser indéfiniment ouvertes d'anciennes versions.
+- **Écarté en cours d'implémentation : extraction de l'éditeur de question de la spec 079 (lot 2).**
+  — *Raison* : `QuestionCard` de `FormEditor.tsx` est lié aux places, à la participation, aux
+  sessions et au contact ajouté d'office ; le rendre générique aurait fait courir un risque de
+  régression au constructeur 079 pour peu de code partagé. Le constructeur de candidature a sa
+  propre carte de question, bâtie sur les mêmes composants `src/components/ui/` ; seul le moteur
+  (validation, conditions) est partagé.
 - **Choix : brouillon unique avec révision optimiste.** — *Écarté* : historique de brouillons ou
   verrou d'édition ; une église a peu d'éditeurs, un 409 explicite suffit.
 - **Choix : libellé et titre « sur la fiche » distincts du formulaire.** — *Pourquoi* : la fiche
