@@ -32,42 +32,31 @@ vi.mock("@/lib/audit", () => ({ logAudit: (...a: unknown[]) => logAudit(...a) })
 
 const { submitApplication, getApplication, rejectApplication, countServingQueue } = await import("../applications");
 import type { ServingActor } from "../../auth";
-import type { ApplicationData } from "../../schemas";
 
 const CHURCH = "church-1";
 const PVS = "dept-pvs";
 
-const data: ApplicationData = {
+const answers = {
   firstName: "Marie",
   lastName: "Kouassi",
-  birthDate: new Date("1995-04-12T00:00:00Z"),
+  birthDate: "1995-04-12",
   profession: "Infirmière",
-  maritalStatus: null,
-  childrenCount: null,
-  street: "1 rue de la Paix",
-  city: "Rennes",
-  postalCode: "35000",
-  country: "France",
+  address: { street: "1 rue de la Paix", city: "Rennes", postalCode: "35000", country: "France" },
   phone: "0611223344",
   email: "marie@example.org",
-  baptized: null,
-  baptismDate: null,
-  baptismPlace: null,
-  previousChurch: null,
-  previousChurchName: null,
-  previousChurchLocation: null,
-  pcncTrainings: [],
-  hasServed: null,
-  servedDepartment: null,
-  ministryService: null,
-  communityService: null,
-  otherRoles: null,
-  availableToServe: null,
-  interests: null,
   observations: "Information très personnelle",
-  journeyDetails: null,
-  spiritualGoals: null,
-  specificDetails: null,
+};
+
+const data = {
+  versionId: null,
+  answers,
+  identity: {
+    firstName: "Marie",
+    lastName: "Kouassi",
+    birthDate: new Date("1995-04-12T00:00:00Z"),
+    phone: "0611223344",
+    email: "marie@example.org",
+  },
 };
 
 function actor(canManage: boolean): ServingActor {
@@ -78,6 +67,7 @@ function actor(canManage: boolean): ServingActor {
     churchId: CHURCH,
     canManage,
     canEditSettings: canManage,
+    canEditForm: canManage,
     pvsDeptIds: [PVS],
     linkedMemberIds: [],
   };
@@ -85,7 +75,10 @@ function actor(canManage: boolean): ServingActor {
 
 function record(overrides: Record<string, unknown> = {}) {
   return {
-    ...data,
+    ...data.identity,
+    answers,
+    formVersionId: null,
+    formVersion: null,
     id: "app-1",
     churchId: CHURCH,
     status: "RECEIVED",
@@ -122,6 +115,10 @@ describe("submitApplication", () => {
     const created = prismaMock.servingApplication.create.mock.calls[0][0].data;
     expect(created.churchId).toBe(CHURCH);
     expect(created.consentAt).toBeInstanceOf(Date);
+    // Spec 103 : réponses et version remplie, identité recopiée dans les colonnes
+    expect(created.answers).toEqual(answers);
+    expect(created.formVersionId).toBeNull();
+    expect(created).toMatchObject({ firstName: "Marie", lastName: "Kouassi", phone: "0611223344", email: "marie@example.org" });
 
     expect(notifyUsers).toHaveBeenCalledTimes(1);
     const [recipients, notif] = notifyUsers.mock.calls[0];

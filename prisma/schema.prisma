@@ -161,6 +161,9 @@ model Church {
   servingApplications    ServingApplication[]
   servingSettings        ServingSettings?
   servingInterviewSlots  ServingInterviewSlot[]
+  // Formulaire de candidature paramétrable (spec 103)
+  servingForm            ServingForm?
+  servingFormVersions    ServingFormVersion[]
   // Librairie (spec 097)
   bookshopOrigins        BookshopOrigin[]
   bookshopBooks          BookshopBook[]
@@ -3403,8 +3406,9 @@ model ServingApplication {
   previousChurch         Boolean?
   previousChurchName     String?        @db.VarChar(200)
   previousChurchLocation String?        @db.VarChar(200)
-  /// string[] parmi une liste fermée (formations PCNC)
-  pcncTrainings          Json
+  /// string[] parmi une liste fermée (formations PCNC). Ancienne fiche (spec 077) : plus écrite
+  /// depuis la spec 103 (réponses dans `answers`), supprimée à une version ultérieure.
+  pcncTrainings          Json?
   hasServed              Boolean?
   servedDepartment       String?        @db.VarChar(200)
   ministryService        String?        @db.VarChar(300)
@@ -3418,6 +3422,12 @@ model ServingApplication {
   specificDetails        String?        @db.Text
   photoKey               String         @db.VarChar(255)
   consentAt              DateTime
+
+  /// Formulaire rempli (spec 103) : version mise en ligne, null = formulaire par défaut (version 0).
+  formVersionId          String?
+  /// Réponses par clé de question (valeurs du moteur de formulaires), photo exclue. Prénom, nom,
+  /// date de naissance, téléphone et email y figurent aussi, recopiés dans les colonnes ci-dessus.
+  answers                Json
 
   /// Fiche STAR liée (existante ou créée au premier accueil)
   memberId        String?
@@ -3439,6 +3449,7 @@ model ServingApplication {
 
   church      Church              @relation(fields: [churchId], references: [id])
   member      Member?             @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  formVersion ServingFormVersion? @relation(fields: [formVersionId], references: [id], onDelete: Restrict)
   assignments ServingAssignment[]
   interviews  ServingInterview[]
   createdAt   DateTime            @default(now())
@@ -3446,7 +3457,50 @@ model ServingApplication {
 
   @@index([churchId, status, createdAt])
   @@index([memberId])
+  @@index([formVersionId])
   @@map("serving_applications")
+}
+
+/// Formulaire de candidature d'une église (spec 103). Absent = formulaire par défaut (version 0),
+/// défini dans le code et figé.
+model ServingForm {
+  id                 String    @id @default(cuid())
+  churchId           String    @unique
+  /// Brouillon en cours (définition complète), null = aucun brouillon.
+  draft              Json?
+  /// Incrémentée à chaque enregistrement ou abandon du brouillon : garde contre deux éditions concurrentes.
+  draftRevision      Int       @default(0)
+  draftUpdatedAt     DateTime?
+  draftUpdatedById   String?
+  /// Version en ligne, null = formulaire par défaut (version 0).
+  publishedVersionId String?   @unique
+  updatedAt          DateTime  @updatedAt
+
+  church           Church              @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  publishedVersion ServingFormVersion? @relation("ServingFormPublished", fields: [publishedVersionId], references: [id])
+
+  @@map("serving_forms")
+}
+
+/// Version mise en ligne du formulaire de candidature (spec 103) : immuable, sans donnée
+/// personnelle (questions seulement).
+model ServingFormVersion {
+  id            String    @id @default(cuid())
+  churchId      String
+  /// 1, 2, 3… par église (0 = formulaire par défaut, jamais en base).
+  number        Int
+  definition    Json
+  publishedAt   DateTime  @default(now())
+  publishedById String?
+  /// Remplacée par une version plus récente : borne la tolérance d'envoi d'un candidat en cours.
+  supersededAt  DateTime?
+
+  church       Church               @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  applications ServingApplication[]
+  publishedOf  ServingForm?         @relation("ServingFormPublished")
+
+  @@unique([churchId, number])
+  @@map("serving_form_versions")
 }
 
 model ServingAssignment {

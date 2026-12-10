@@ -38,6 +38,7 @@ function actor(opts: { canManage?: boolean; lead?: boolean } = {}): ServingActor
     churchId: CHURCH,
     canManage: opts.canManage ?? false,
     canEditSettings: false,
+    canEditForm: false,
     pvsDeptIds: ["dept-pvs"],
     linkedMemberIds: [],
   };

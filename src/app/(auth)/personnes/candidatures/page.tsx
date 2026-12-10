@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, Inbox, Settings } from "lucide-react";
+import { CalendarClock, FileText, Inbox, Settings } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { getCurrentChurchId, requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -63,6 +63,11 @@ export default async function CandidaturesPage({
               {actor.canManage && (
                 <Link href={paths.candidatures.entretiens()} className={buttonClasses("secondary", "sm")}>
                   <CalendarClock className="size-4" aria-hidden="true" /> Gérer les entretiens
+                </Link>
+              )}
+              {actor.canManage && (
+                <Link href={paths.candidatures.formulaire()} className={buttonClasses("secondary", "sm")}>
+                  <FileText className="size-4" aria-hidden="true" /> Formulaire de candidature
                 </Link>
               )}
               {actor.canEditSettings && (

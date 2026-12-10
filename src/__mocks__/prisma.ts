@@ -186,6 +186,8 @@ export const prismaMock = {
   servingApplication: createModelMock(),
   servingAssignment: createModelMock(),
   servingSettings: createModelMock(),
+  servingForm: createModelMock(),
+  servingFormVersion: createModelMock(),
   // Module formulaires (spec 079)
   form: createModelMock(),
   formQuestion: createModelMock(),

@@ -42509,6 +42509,406 @@
         }
       }
     },
+    "/api/serving/form": {
+      "get": {
+        "tags": [
+          "serving"
+        ],
+        "summary": "Formulaire de candidature de l'église",
+        "description": "**Accès** : toute personne connectée — Super Admin, `serving:manage` ou membre de l'équipe PVS (lecture), dans l'église `churchId`.\n\nSpec 103. Version en ligne (`ref` « 0 » = formulaire par défaut, identique au formulaire d'origine, tant que l'église n'a rien mis en ligne), brouillon éventuel, révision attendue pour la prochaine écriture et droit d'écriture de l'appelant.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": true,
+            "name": "churchId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ published: { ref, number, definition, publishedAt }, draft: { definition, updatedAt, updatedBy } | null, revision, canEdit }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "serving"
+        ],
+        "summary": "Mise en ligne ou abandon du brouillon du formulaire de candidature",
+        "description": "**Accès** : toute personne connectée — Super Admin, `serving:manage` (Admin) ou responsable / adjoint d'un département de fonction Vie des STAR, dans l'église `churchId`.\n\nSpec 103. `publish` crée une version immuable (numéro suivant), qui s'applique aux candidatures suivantes ; la version précédente reste acceptée 24 h pour un candidat en cours. `discard` revient à la version en ligne. 409 sans brouillon ou si `baseRevision` est périmée. Journalisé.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "churchId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "publish",
+                      "discard"
+                    ]
+                  },
+                  "baseRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "churchId",
+                  "action",
+                  "baseRevision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`publish` : `{ versionId, number, revision }` ; `discard` : `{ revision }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "serving"
+        ],
+        "summary": "Enregistrement du brouillon du formulaire de candidature",
+        "description": "**Accès** : toute personne connectée — Super Admin, `serving:manage` (Admin) ou responsable / adjoint d'un département de fonction Vie des STAR, dans l'église `churchId`.\n\nSpec 103. Le formulaire public ne change pas. Règles structurelles (400 nommant la question) : prénom, nom, date de naissance, téléphone, email et photo présents une fois, type fixe, prénom, nom, date de naissance et photo obligatoires ; conditions sur une question précédente à choix ou oui/non. 409 si `baseRevision` n'est plus la révision courante (modifié entre-temps). Journalisé (sans contenu).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "churchId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "definition": {
+                    "type": "object",
+                    "properties": {
+                      "sections": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "^[A-Za-z0-9_-]+$"
+                            },
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 150
+                            },
+                            "sheetTitle": {
+                              "type": "string",
+                              "maxLength": 150
+                            },
+                            "intro": {
+                              "type": "string",
+                              "maxLength": 2000
+                            },
+                            "questions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40,
+                                    "pattern": "^[A-Za-z0-9_-]+$"
+                                  },
+                                  "type": {
+                                    "type": "string",
+                                    "enum": [
+                                      "SHORT_TEXT",
+                                      "LONG_TEXT",
+                                      "SINGLE_CHOICE",
+                                      "MULTIPLE_CHOICE",
+                                      "DROPDOWN",
+                                      "YES_NO",
+                                      "NUMBER",
+                                      "DATE",
+                                      "EMAIL",
+                                      "PHONE",
+                                      "ADDRESS",
+                                      "PHOTO"
+                                    ]
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "maxLength": 150
+                                  },
+                                  "help": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "role": {
+                                    "type": "string",
+                                    "enum": [
+                                      "firstName",
+                                      "lastName",
+                                      "birthDate",
+                                      "phone",
+                                      "email",
+                                      "photo"
+                                    ]
+                                  },
+                                  "config": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "integer",
+                                        "minimum": -1000000,
+                                        "maximum": 1000000
+                                      },
+                                      "max": {
+                                        "type": "integer",
+                                        "minimum": -1000000,
+                                        "maximum": 1000000
+                                      },
+                                      "maxLength": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 5000
+                                      },
+                                      "pastOnly": {
+                                        "type": "boolean"
+                                      },
+                                      "placeholder": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "autoComplete": {
+                                        "type": "string",
+                                        "maxLength": 40,
+                                        "pattern": "^[a-z0-9 -]*$"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  },
+                                  "choices": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 40,
+                                          "pattern": "^[A-Za-z0-9_-]+$"
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "label"
+                                      ]
+                                    },
+                                    "maxItems": 50
+                                  },
+                                  "condition": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "properties": {
+                                      "questionKey": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 40,
+                                        "pattern": "^[A-Za-z0-9_-]+$"
+                                      },
+                                      "value": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 100
+                                      }
+                                    },
+                                    "required": [
+                                      "questionKey",
+                                      "value"
+                                    ]
+                                  },
+                                  "half": {
+                                    "type": "boolean"
+                                  },
+                                  "sheet": {
+                                    "type": "object",
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                      },
+                                      "placement": {
+                                        "type": "string",
+                                        "enum": [
+                                          "identity",
+                                          "section"
+                                        ]
+                                      },
+                                      "wide": {
+                                        "type": "boolean"
+                                      },
+                                      "emptyAs": {
+                                        "type": "string",
+                                        "enum": [
+                                          "hide",
+                                          "notAnswered"
+                                        ]
+                                      },
+                                      "pdf": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "type",
+                                  "label",
+                                  "required"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 80
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "title",
+                            "questions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 12
+                      },
+                      "consent": {
+                        "type": "object",
+                        "properties": {
+                          "intro": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          }
+                        },
+                        "required": [
+                          "intro"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "sections",
+                      "consent"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "baseRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "churchId",
+                  "definition",
+                  "baseRevision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "`{ revision }`",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/serving/interview-slots": {
       "get": {
         "tags": [
@@ -42903,7 +43303,7 @@
           "serving"
         ],
         "summary": "Envoi d'une candidature au service par le formulaire public",
-        "description": "**Accès** : public, sans session.\n\nSpec 077. 411 sans Content-Length et 413 au-delà de 9 Mo, avant lecture du corps. 404 si l'église est inconnue ou n'a pas de département de fonction « Vie des STAR (PVS) ». Limitée à 5 envois par minute et par IP, protégée par Turnstile (400) et par un champ piège (faux succès). La photo est obligatoire : format décodé JPEG, PNG, WebP ou HEIC (jamais de SVG), 8 Mo au plus, réencodée en JPEG 600 × 800 sans métadonnées. Le consentement est requis. Notifie l'équipe PVS (lien seul) et met en copie l'adresse email du PVS. Renvoie le lien de rendez-vous d'entretien du candidat (`manageToken`, spec 082) ; aucun autre identifiant. Sans créneau libre, la candidature est « À planifier ».",
+        "description": "**Accès** : public, sans session.\n\nSpec 077. 411 sans Content-Length et 413 au-delà de 9 Mo, avant lecture du corps. 404 si l'église est inconnue ou n'a pas de département de fonction « Vie des STAR (PVS) ». Limitée à 5 envois par minute et par IP, protégée par Turnstile (400) et par un champ piège (faux succès). La photo est obligatoire : format décodé JPEG, PNG, WebP ou HEIC (jamais de SVG), 8 Mo au plus, réencodée en JPEG 600 × 800 sans métadonnées. Le consentement est requis. Spec 103 : les réponses (`answers`, JSON par clé de question, 64 Ko au plus) sont validées par le moteur de formulaires sur la version vue (`formVersion` : « 0 » pour le formulaire par défaut, sinon l'identifiant de version), acceptée si elle est en ligne ou remplacée depuis moins de 24 h ; sinon 409 `{ code: FORM_CHANGED, form }` avec le formulaire en ligne. Au moins un téléphone ou un email (400). Notifie l'équipe PVS (lien seul) et met en copie l'adresse email du PVS. Renvoie le lien de rendez-vous d'entretien du candidat (`manageToken`, spec 082) ; aucun autre identifiant. Sans créneau libre, la candidature est « À planifier ».",
         "security": [],
         "x-access": "public",
         "parameters": [
@@ -42917,7 +43317,7 @@
           }
         ],
         "requestBody": {
-          "description": "Champs de la fiche (`applicationFormSchema` de `@/modules/serving/schemas`, `pcncTrainings` répété), `photo` (image), `consent`, `turnstileToken`, `website` (piège, vide)",
+          "description": "`publicApplicationSchema` de `@/modules/serving/schemas` : `formVersion`, `answers` (JSON), `consent`, `turnstileToken`, `website` (piège, vide), plus `photo` (image)",
           "content": {
             "multipart/form-data": {
               "schema": {

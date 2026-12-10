@@ -93,6 +93,7 @@ export const SCREENS = {
   candidatures: "/personnes/candidatures",
   "candidatures.application": "/personnes/candidatures/[id]",
   "candidatures.entretiens": "/personnes/candidatures/entretiens",
+  "candidatures.formulaire": "/personnes/candidatures/formulaire",
   "candidatures.maFiche": "/profile/candidature",
   "candidatures.parametres": "/personnes/candidatures/parametres",
   care: "/pastoral/suivi",
@@ -296,6 +297,7 @@ export const SCREEN_META: Record<ScreenKey, ScreenMeta> = {
   candidatures: m("people", null, "Candidatures"),
   "candidatures.application": m("people", "candidatures", "Candidature"),
   "candidatures.entretiens": m("people", "candidatures", "Entretiens"),
+  "candidatures.formulaire": m("people", "candidatures", "Formulaire de candidature"),
   "candidatures.maFiche": m("account", "profile", "Ma fiche"),
   "candidatures.parametres": m("people", "candidatures", "Paramètres"),
   care: m("pastoral", null, "Soins pastoraux"),
@@ -560,6 +562,7 @@ export const paths = {
   candidatures: Object.assign(s0("candidatures"), {
     application: s1("candidatures.application"),
     entretiens: s0("candidatures.entretiens"),
+    formulaire: s0("candidatures.formulaire"),
     maFiche: s0("candidatures.maFiche"),
     parametres: s0("candidatures.parametres"),
   }),

@@ -64,6 +64,7 @@ Statuts possibles : `Proposé`, `Accepté`, `Rejeté`, `Déprécié`, `Remplacé
 | [0035](0035-jeton-delegue-hors-session.md) | Jeton délégué hors session, borné à une capacité et réévalué à chaque appel | Accepté |
 | [0036](0036-commandes-entre-eglises.md) | Commandes entre églises : un objet créé par un tenant et traité par un autre | Accepté |
 | [0037](0037-connexion-rapide-caisse-qr.md) | Connexion rapide à la caisse par QR code, hors Google | Accepté |
+| [0038](0038-formulaires-versionnes-par-instantane.md) | Formulaires versionnés par instantané, moteur partagé hors module | Accepté |
 
 ## Note sur les ADR 0001–0003
 
