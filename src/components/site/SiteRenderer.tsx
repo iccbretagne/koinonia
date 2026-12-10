@@ -68,6 +68,19 @@ function Backdrop({ background, assetUrl }: { readonly background: SiteSection["
   );
 }
 
+/** Classes Tailwind littérales (détectées à la compilation), une par partie gardée visible. */
+const HEADER_OBJECT_POSITION = { top: "object-top", center: "object-center", bottom: "object-bottom" } as const;
+
+/**
+ * Image d'en-tête, pleine largeur et proportions conservées. Bandeau (défaut) : hauteur plafonnée à
+ * 20 rem, recadrée sur grand écran en gardant la partie choisie (centre par défaut). Image entière :
+ * jamais recadrée, sa hauteur suit la largeur de l'écran.
+ */
+export function headerImageClass(theme: Pick<SiteTheme, "headerFit" | "headerPosition">): string {
+  if (theme.headerFit === "full") return "block h-auto w-full";
+  return `max-h-80 w-full object-cover ${HEADER_OBJECT_POSITION[theme.headerPosition ?? "center"]}`;
+}
+
 const bookingHref = (ctx: Ctx) => `/inscription/${ctx.churchSlug}/${ctx.eventSlug}`;
 const buttonClass = "inline-block rounded-full px-6 py-3 font-semibold no-underline";
 const FILLED: CSSProperties = { backgroundColor: colorVar("primary"), color: "var(--site-on-primary)", fontFamily: "var(--site-font-heading)" };
@@ -646,9 +659,7 @@ export default function SiteRenderer(props: SiteRenderProps) {
         ) : (
           <>
             {theme.headerAssetId && page === doc.pages[0] && (
-              // Bannière large : pleine largeur, hauteur plafonnée à 20 rem ; quand il faut rogner
-              // (grands écrans), on garde le haut de l'image (titre, logo) et on rogne le bas.
-              <SiteImage id={theme.headerAssetId} alt="" assetUrl={props.assetUrl} sizes="100vw" eager className="max-h-80 w-full object-cover object-top" />
+              <SiteImage id={theme.headerAssetId} alt="" assetUrl={props.assetUrl} sizes="100vw" eager className={headerImageClass(theme)} />
             )}
             {page.kind === "content" && page.sections.map((section, i) => <Section key={i} section={section} ctx={ctx} animate={theme.animations} />)}
             {page.kind === "tickets" && <TicketsPage ctx={ctx} />}

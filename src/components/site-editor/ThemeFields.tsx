@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Images } from "lucide-react";
 import { Select, Switch, buttonClasses } from "@/components/ui";
-import { PALETTE_KEYS, PALETTE_LABEL, SITE_FONTS, SITE_FONT_LABEL, type SiteDocument } from "@/lib/site-engine/site-schemas";
+import { HEADER_FITS, HEADER_FIT_LABEL, HEADER_POSITIONS, HEADER_POSITION_LABEL, PALETTE_KEYS, PALETTE_LABEL, SITE_FONTS, SITE_FONT_LABEL, type SiteDocument } from "@/lib/site-engine/site-schemas";
 import { BackgroundFields, ImageField, type ImageTools } from "./SiteFields";
 
 export function Card({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -57,6 +57,32 @@ export default function ThemeFields({
         )}
         <ImageField label="Logo" current={doc.theme.logoAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.logoAssetId = id))} onClear={() => edit((d) => void delete d.theme.logoAssetId)} />
         <ImageField label="Image d'en-tête" current={doc.theme.headerAssetId} tools={tools} onPick={(id) => edit((d) => void (d.theme.headerAssetId = id))} onClear={() => edit((d) => void delete d.theme.headerAssetId)} />
+        {doc.theme.headerAssetId && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Affichage de l'en-tête"
+              hint="Le bandeau limite la hauteur et recadre l'image sur grand écran ; l'image entière n'est jamais recadrée."
+              value={doc.theme.headerFit ?? "band"}
+              options={HEADER_FITS.map((f) => ({ value: f, label: HEADER_FIT_LABEL[f] }))}
+              onChange={(e) => edit((d) => void (d.theme.headerFit = e.target.value === "full" ? "full" : undefined))}
+            />
+            {(doc.theme.headerFit ?? "band") === "band" && (
+              <Select
+                label="Partie gardée visible"
+                hint="Quand le bandeau recadre l'image (grands écrans)."
+                value={doc.theme.headerPosition ?? "center"}
+                options={HEADER_POSITIONS.map((p) => ({ value: p, label: HEADER_POSITION_LABEL[p] }))}
+                onChange={(e) =>
+                  edit((d) => {
+                    const v = e.target.value as (typeof HEADER_POSITIONS)[number];
+                    if (v === "center") delete d.theme.headerPosition;
+                    else d.theme.headerPosition = v;
+                  })
+                }
+              />
+            )}
+          </div>
+        )}
         <BackgroundFields label="Fond de page" value={doc.theme.background} tools={tools} onChange={(bg) => edit((d) => void (d.theme.background = bg))} />
         <Switch label="Apparition légère des bandes" description="Coupée pour les personnes qui demandent moins d'animations." checked={!!doc.theme.animations} onChange={(on) => edit((d) => void (d.theme.animations = on || undefined))} />
       </Card>
