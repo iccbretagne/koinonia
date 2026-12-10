@@ -24624,6 +24624,23 @@
                             "pattern": "^[a-z0-9]{20,40}$",
                             "description": "Image d'en-tête (image du site)"
                           },
+                          "headerFit": {
+                            "type": "string",
+                            "enum": [
+                              "band",
+                              "full"
+                            ],
+                            "description": "Affichage de l'en-tête : band (défaut) = hauteur limitée, recadrée sur grand écran ; full = image entière, jamais recadrée"
+                          },
+                          "headerPosition": {
+                            "type": "string",
+                            "enum": [
+                              "top",
+                              "center",
+                              "bottom"
+                            ],
+                            "description": "Partie de l'en-tête gardée visible quand il est recadré (bandeau) : top, center (défaut) ou bottom"
+                          },
                           "background": {
                             "oneOf": [
                               {
@@ -37246,6 +37263,23 @@
                             "pattern": "^[a-z0-9]{20,40}$",
                             "description": "Image d'en-tête (image du site)"
                           },
+                          "headerFit": {
+                            "type": "string",
+                            "enum": [
+                              "band",
+                              "full"
+                            ],
+                            "description": "Affichage de l'en-tête : band (défaut) = hauteur limitée, recadrée sur grand écran ; full = image entière, jamais recadrée"
+                          },
+                          "headerPosition": {
+                            "type": "string",
+                            "enum": [
+                              "top",
+                              "center",
+                              "bottom"
+                            ],
+                            "description": "Partie de l'en-tête gardée visible quand il est recadré (bandeau) : top, center (défaut) ou bottom"
+                          },
                           "background": {
                             "oneOf": [
                               {
@@ -46603,6 +46637,23 @@
                         "type": "string",
                         "pattern": "^[a-z0-9]{20,40}$",
                         "description": "Image d'en-tête (image du site)"
+                      },
+                      "headerFit": {
+                        "type": "string",
+                        "enum": [
+                          "band",
+                          "full"
+                        ],
+                        "description": "Affichage de l'en-tête : band (défaut) = hauteur limitée, recadrée sur grand écran ; full = image entière, jamais recadrée"
+                      },
+                      "headerPosition": {
+                        "type": "string",
+                        "enum": [
+                          "top",
+                          "center",
+                          "bottom"
+                        ],
+                        "description": "Partie de l'en-tête gardée visible quand il est recadré (bandeau) : top, center (défaut) ou bottom"
                       },
                       "background": {
                         "oneOf": [
