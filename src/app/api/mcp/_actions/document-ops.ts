@@ -294,16 +294,20 @@ export function documentOps(usage: DocumentUsage) {
       if (patch[key] === null) delete next.theme[key];
       else if (patch[key]) next.theme[key] = patch[key];
     }
-    // Cadrage de l'en-tête : la valeur par défaut n'est jamais écrite (document inchangé pour les autres sites).
+    applyHeaderFraming(next.theme, patch);
+    return next;
+  }
+
+  /** Cadrage de l'en-tête : la valeur par défaut n'est jamais écrite (document inchangé pour les autres sites). */
+  function applyHeaderFraming(theme: SiteDocument["theme"], patch: ThemePatch) {
     if (patch.headerFit !== undefined) {
-      if (patch.headerFit === null || patch.headerFit === "band") delete next.theme.headerFit;
-      else next.theme.headerFit = patch.headerFit;
+      if (patch.headerFit === null || patch.headerFit === "band") delete theme.headerFit;
+      else theme.headerFit = patch.headerFit;
     }
     if (patch.headerPosition !== undefined) {
-      if (patch.headerPosition === null || patch.headerPosition === "center") delete next.theme.headerPosition;
-      else next.theme.headerPosition = patch.headerPosition;
+      if (patch.headerPosition === null || patch.headerPosition === "center") delete theme.headerPosition;
+      else theme.headerPosition = patch.headerPosition;
     }
-    return next;
   }
 
   const missingPage = (doc: SiteDocument, slug: string) => `Page « ${slug} » introuvable : pages existantes ${doc.pages.map((p) => p.slug).join(", ")}.`;
