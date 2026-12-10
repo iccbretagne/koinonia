@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEPT_FN } from "@/lib/department-functions";
 import { getFunctionDepartmentIds } from "@/lib/function-departments";
-import { canEditSettings, canManageApplications, type ServingUser } from "./services/access";
+import { canEditServingForm, canEditSettings, canManageApplications, type ServingUser } from "./services/access";
 import { forbiddenError } from "@/lib/forbidden";
 
 /**
@@ -19,6 +19,8 @@ export type ServingActor = {
   canManage: boolean;
   /** Réglages : Super Admin, Admin, équipe PVS. */
   canEditSettings: boolean;
+  /** Construction du formulaire de candidature (spec 103) : Super Admin, Admin, responsables et adjoints PVS. */
+  canEditForm: boolean;
   pvsDeptIds: string[];
   /** Fiches STAR liées au compte dans cette église (lien validé), pour la vue du STAR (D8). */
   linkedMemberIds: string[];
@@ -54,6 +56,7 @@ export async function servingActorFromSession(session: Session, churchId: string
     churchId,
     canManage: canManageApplications(user, churchId, pvsDeptIds, perms),
     canEditSettings: canEditSettings(user, churchId, pvsDeptIds, perms),
+    canEditForm: canEditServingForm(user, churchId, pvsDeptIds, perms),
     pvsDeptIds,
     linkedMemberIds: links.map((l) => l.memberId),
   };
@@ -82,5 +85,12 @@ export async function requireServingManage(churchId: string): Promise<ServingAct
 export async function requireServingSettingsAccess(churchId: string): Promise<ServingActor> {
   const actor = await requireServingActor(churchId);
   if (!actor.canEditSettings) throw forbiddenError();
+  return actor;
+}
+
+/** Construction du formulaire de candidature (spec 103). */
+export async function requireServingFormEdit(churchId: string): Promise<ServingActor> {
+  const actor = await requireServingActor(churchId);
+  if (!actor.canEditForm) throw forbiddenError();
   return actor;
 }

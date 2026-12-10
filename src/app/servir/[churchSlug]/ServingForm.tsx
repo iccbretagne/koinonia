@@ -1,47 +1,67 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ChangeEvent, type SubmitEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type SubmitEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { CalendarClock, CircleCheck } from "lucide-react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import InterviewManager from "@/components/serving/InterviewManager";
-import { Alert, Button, Input, Textarea, buttonClasses, fieldLabelClasses } from "@/components/ui";
+import { Alert, Button, Input, Select, Textarea, buttonClasses, fieldLabelClasses } from "@/components/ui";
 import Checkbox from "@/components/ui/Checkbox";
-import { MARITAL_STATUSES, MARITAL_STATUS_LABEL, PCNC_TRAININGS, PHOTO_MAX_BYTES } from "@/modules/serving/schemas";
+import {
+  CONSENT_LABEL,
+  FORM_CHANGED,
+  PHOTO_MAX_BYTES,
+  allQuestions,
+  mergeAnswersOnChange,
+  type ServingFormDefinition,
+  type ServingQuestion,
+} from "@/modules/serving/schemas";
+import { visibleQuestionIds } from "@/lib/form-engine/conditions";
 import { choiceChipClasses } from "@/components/ui/RadioGroup";
 import FileInput from "@/components/ui/FileInput";
 
 /**
- * Fiche de candidature au service (spec 077), reprise du formulaire proposé par Jenny
- * (`FicheForm`) et recâblée sur les composants du design system.
+ * Fiche de candidature au service (spec 077), rendue à partir du formulaire de l'église
+ * (spec 103). Le formulaire par défaut reproduit à l'identique la fiche proposée par Jenny : mêmes
+ * sections, mêmes champs, mêmes pastilles. Sert aussi d'aperçu dans l'écran de construction.
  */
 
-type FieldErrors = Partial<Record<string, string>>;
+type Answers = Record<string, unknown>;
+
+export type PublicServingForm = { readonly ref: string; readonly definition: ServingFormDefinition };
 
 const YES_NO = [
-  { value: "oui", label: "Oui" },
-  { value: "non", label: "Non" },
+  { value: "true", label: "Oui" },
+  { value: "false", label: "Non" },
 ];
 
-const MARITAL_OPTIONS = MARITAL_STATUSES.map((value) => ({ value, label: MARITAL_STATUS_LABEL[value] }));
-
-function Card({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+function Card({ title, intro, children }: { readonly title: string; readonly intro?: string; readonly children: ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="font-display text-[17px] font-semibold text-ink">{title}</h2>
+      {intro && <p className="whitespace-pre-line text-sm text-ink-muted">{intro}</p>}
       {children}
     </section>
   );
 }
 
+function Legend({ q }: { readonly q: ServingQuestion }) {
+  return (
+    <legend className={`${fieldLabelClasses} mb-2`}>
+      {q.label}
+      {q.note && <span className="font-normal text-ink-muted"> ({q.note})</span>}
+    </legend>
+  );
+}
+
 function Pills({
-  legend,
+  q,
   name,
   options,
   value,
   onChange,
 }: {
-  readonly legend: string;
+  readonly q: ServingQuestion;
   readonly name: string;
   readonly options: readonly { value: string; label: string }[];
   readonly value: string;
@@ -49,7 +69,8 @@ function Pills({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className={`${fieldLabelClasses} mb-2`}>{legend}</legend>
+      <Legend q={q} />
+      {q.help && <p className="-mt-1 mb-2 text-[13px] text-ink-muted">{q.help}</p>}
       <div className="flex flex-wrap gap-2">
         {options.map((opt) => (
           <label key={opt.value} className={choiceChipClasses(value === opt.value)}>
@@ -58,6 +79,7 @@ function Pills({
               name={name}
               value={opt.value}
               checked={value === opt.value}
+              required={q.required}
               onChange={() => onChange(opt.value)}
               className="sr-only"
             />
@@ -69,34 +91,11 @@ function Pills({
   );
 }
 
-interface Props {
-  readonly churchSlug: string;
-  readonly churchName: string;
-  readonly retentionMonths: number;
-  readonly turnstileSiteKey: string;
-}
-
-export default function ServingForm({ churchSlug, churchName, retentionMonths, turnstileSiteKey }: Props) {
-  const uid = useId();
-  const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [manageToken, setManageToken] = useState<string | null>(null);
-  const [globalError, setGlobalError] = useState<string | null>(null);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileReset, setTurnstileReset] = useState(0);
+/** Photo d'identité avec aperçu dessiné sur un canvas (aucune adresse dérivée du fichier dans le DOM). */
+function PhotoField({ q, id, error, onError }: { readonly q: ServingQuestion; readonly id: string; readonly error?: string; readonly onError: (e?: string) => void }) {
   const [preview, setPreview] = useState<ImageBitmap | null>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
-  const [maritalStatus, setMaritalStatus] = useState("");
-  const [baptized, setBaptized] = useState("");
-  const [previousChurch, setPreviousChurch] = useState("");
-  const [hasServed, setHasServed] = useState("");
-  const [available, setAvailable] = useState("");
-  const [trainings, setTrainings] = useState<string[]>([]);
-  const [consent, setConsent] = useState(false);
 
-  // Aperçu de la photo dessiné sur un canvas (recadrage « cover »), libéré quand il change
-  // ou quand la page est quittée. Aucune adresse dérivée du fichier n'entre dans le DOM.
   useEffect(() => {
     const canvas = previewRef.current;
     const ctx = canvas?.getContext("2d");
@@ -110,15 +109,11 @@ export default function ServingForm({ churchSlug, churchName, retentionMonths, t
     return () => preview?.close();
   }, [preview]);
 
-  function clearError(field: string) {
-    if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
-  }
-
-  function onPhotoChange(e: ChangeEvent<HTMLInputElement>) {
+  function onChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    clearError("photo");
+    onError(undefined);
     if (file && file.size > PHOTO_MAX_BYTES) {
-      setErrors((errs) => ({ ...errs, photo: "Photo trop lourde (8 Mo maximum)." }));
+      onError("Photo trop lourde (8 Mo maximum).");
       e.target.value = "";
       setPreview(null);
       return;
@@ -130,22 +125,239 @@ export default function ServingForm({ churchSlug, churchName, retentionMonths, t
     }
   }
 
-  function toggleTraining(t: string) {
-    setTrainings((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
+  return (
+    <>
+      <FileInput
+        id={id}
+        label={q.label}
+        name="photo"
+        accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+        required
+        buttonLabel="Choisir une photo"
+        onChange={onChange}
+        error={error}
+        hint={q.help}
+      />
+      {preview && (
+        <canvas
+          ref={previewRef}
+          width={256}
+          height={320}
+          role="img"
+          aria-label="Aperçu de la photo"
+          className="h-40 w-32 rounded-control border border-line"
+        />
+      )}
+    </>
+  );
+}
+
+const INPUT_TYPE: Partial<Record<ServingQuestion["type"], string>> = { EMAIL: "email", PHONE: "tel", NUMBER: "number", DATE: "date" };
+
+function Field({
+  q,
+  uid,
+  value,
+  onChange,
+  photoError,
+  onPhotoError,
+}: {
+  readonly q: ServingQuestion;
+  readonly uid: string;
+  readonly value: unknown;
+  readonly onChange: (v: unknown) => void;
+  readonly photoError?: string;
+  readonly onPhotoError: (e?: string) => void;
+}) {
+  const name = `${uid}-${q.key}`;
+  const text = typeof value === "string" ? value : value === undefined || value === null ? "" : String(value);
+  const label = q.note ? `${q.label} (${q.note})` : q.label;
+  const c = q.config ?? {};
+  switch (q.type) {
+    case "PHOTO":
+      return <PhotoField q={q} id={name} error={photoError} onError={onPhotoError} />;
+    case "YES_NO":
+      return (
+        <Pills
+          q={q}
+          name={name}
+          options={YES_NO}
+          value={typeof value === "boolean" ? String(value) : ""}
+          onChange={(v) => onChange(v === "true")}
+        />
+      );
+    case "SINGLE_CHOICE":
+      return <Pills q={q} name={name} options={(q.choices ?? []).map((ch) => ({ value: ch.key, label: ch.label }))} value={text} onChange={onChange} />;
+    case "DROPDOWN":
+      return (
+        <Select
+          label={label}
+          value={text}
+          required={q.required}
+          placeholder="Choisir…"
+          hint={q.help}
+          options={(q.choices ?? []).map((ch) => ({ value: ch.key, label: ch.label }))}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    case "MULTIPLE_CHOICE": {
+      const selected = Array.isArray(value) ? (value as string[]) : [];
+      return (
+        <fieldset className="min-w-0">
+          <Legend q={q} />
+          {q.help && <p className="-mt-1 mb-2 text-[13px] text-ink-muted">{q.help}</p>}
+          <div className="flex flex-wrap gap-2">
+            {(q.choices ?? []).map((ch) => {
+              const checked = selected.includes(ch.key);
+              return (
+                <label key={ch.key} className={choiceChipClasses(checked)}>
+                  <input
+                    type="checkbox"
+                    value={ch.key}
+                    checked={checked}
+                    onChange={() => onChange(checked ? selected.filter((x) => x !== ch.key) : [...selected, ch.key])}
+                    className="sr-only"
+                  />
+                  {ch.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      );
+    }
+    case "ADDRESS": {
+      const addr = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, string>) : {};
+      const set = (part: string, v: string) => onChange({ ...addr, [part]: v });
+      const opt = q.required ? "" : " (facultatif)";
+      return (
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className="sr-only">{q.label}</legend>
+          <Input label={`Rue${opt}`} value={addr.street ?? ""} maxLength={200} autoComplete="street-address" onChange={(e) => set("street", e.target.value)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input label={`Ville${opt}`} value={addr.city ?? ""} maxLength={100} autoComplete="address-level2" onChange={(e) => set("city", e.target.value)} />
+            <Input
+              label={`Code postal${opt}`}
+              value={addr.postalCode ?? ""}
+              maxLength={20}
+              inputMode="numeric"
+              autoComplete="postal-code"
+              onChange={(e) => set("postalCode", e.target.value)}
+            />
+          </div>
+          <Input label={`Pays${opt}`} value={addr.country ?? ""} maxLength={100} autoComplete="country-name" onChange={(e) => set("country", e.target.value)} />
+        </fieldset>
+      );
+    }
+    case "LONG_TEXT":
+      return (
+        <Textarea
+          label={label}
+          value={text}
+          required={q.required}
+          maxLength={c.maxLength ?? 5000}
+          hint={q.help}
+          placeholder={c.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    default:
+      return (
+        <Input
+          label={label}
+          type={INPUT_TYPE[q.type] ?? "text"}
+          value={text}
+          required={q.required}
+          maxLength={q.type === "NUMBER" || q.type === "DATE" ? undefined : (c.maxLength ?? 300)}
+          min={q.type === "NUMBER" ? c.min : undefined}
+          max={q.type === "NUMBER" ? c.max : undefined}
+          inputMode={q.type === "NUMBER" ? "numeric" : undefined}
+          autoComplete={c.autoComplete}
+          placeholder={c.placeholder}
+          hint={q.help}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
   }
+}
+
+/** Questions d'une section regroupées : deux demi-largeurs consécutives côte à côte. */
+function rows(questions: readonly ServingQuestion[]): ServingQuestion[][] {
+  const out: ServingQuestion[][] = [];
+  for (const q of questions) {
+    const last = out.at(-1);
+    if (q.half && last?.length === 1 && last[0].half) last.push(q);
+    else out.push([q]);
+  }
+  return out;
+}
+
+interface Props {
+  readonly churchSlug: string;
+  readonly churchName: string;
+  readonly retentionMonths: number;
+  readonly turnstileSiteKey: string;
+  readonly form: PublicServingForm;
+  /** Aperçu de la construction : rien n'est envoyé. */
+  readonly preview?: boolean;
+}
+
+export function retentionLabel(months: number): string {
+  return months % 12 === 0 ? `${months / 12} an${months > 12 ? "s" : ""}` : `${months} mois`;
+}
+
+export default function ServingForm({ churchSlug, churchName, retentionMonths, turnstileSiteKey, form: initialForm, preview = false }: Props) {
+  const uid = useId();
+  const [loadedForm, setForm] = useState(initialForm);
+  // L'aperçu suit le brouillon en cours de construction ; la page publique garde la version chargée
+  // (ou celle reçue après une mise à jour pendant la saisie).
+  const form = preview ? initialForm : loadedForm;
+  const [answers, setAnswers] = useState<Answers>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [manageToken, setManageToken] = useState<string | null>(null);
+  const [globalError, setGlobalError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | undefined>();
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState<string | undefined>();
+
+  const questions = useMemo(() => allQuestions(form.definition), [form.definition]);
+  const visible = useMemo(
+    () =>
+      visibleQuestionIds(
+        questions.map((q, position) => ({
+          id: q.key,
+          position,
+          conditionQuestionId: q.condition?.questionKey ?? null,
+          conditionValue: q.condition?.value ?? null,
+        })),
+        answers
+      ),
+    [questions, answers]
+  );
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (preview) return;
     if (!turnstileToken) {
       setGlobalError("Merci de compléter la vérification anti-robots en bas du formulaire.");
       return;
     }
     setSubmitting(true);
     setGlobalError(null);
-    setErrors({});
     try {
-      const fd = new FormData(e.currentTarget);
+      const fd = new FormData();
+      const photo = e.currentTarget.querySelector<HTMLInputElement>('input[name="photo"]')?.files?.[0];
+      if (photo) fd.set("photo", photo);
+      // Seules les questions affichées partent : une question masquée est ignorée par le serveur.
+      fd.set("answers", JSON.stringify(Object.fromEntries(Object.entries(answers).filter(([k]) => visible.has(k)))));
+      fd.set("formVersion", form.ref);
+      fd.set("consent", consent ? "true" : "");
       fd.set("turnstileToken", turnstileToken);
+      const website = e.currentTarget.querySelector<HTMLInputElement>('input[name="website"]')?.value ?? "";
+      fd.set("website", website);
       const res = await fetch(`/api/serving/public/${encodeURIComponent(churchSlug)}`, { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -154,11 +366,16 @@ export default function ServingForm({ churchSlug, churchName, retentionMonths, t
         window.scrollTo({ top: 0 });
         return;
       }
-      if (json.details?.length) {
-        const errs: FieldErrors = {};
-        for (const d of json.details as { field: string; message: string }[]) errs[d.field.split(".")[0]] = d.message;
-        setErrors(errs);
-        setGlobalError("Certaines réponses sont à corriger ci-dessous.");
+      if (res.status === 409 && json.code === FORM_CHANGED && json.form) {
+        // Nouvelle version en ligne : les réponses encore valables sont gardées.
+        const next: PublicServingForm = { ref: json.form.ref, definition: json.form.definition };
+        setAnswers((prev) => mergeAnswersOnChange(form.definition, next.definition, prev));
+        setForm(next);
+        setGlobalError(json.error ?? "Le formulaire vient d'être mis à jour : vérifie les nouvelles questions.");
+      } else if (json.details?.length) {
+        const consentIssue = (json.details as { field: string; message: string }[]).find((d) => d.field === "consent");
+        if (consentIssue) setConsentError(consentIssue.message);
+        setGlobalError(consentIssue ? "Certaines réponses sont à corriger ci-dessous." : (json.details[0]?.message ?? "Certaines réponses sont à corriger."));
       } else {
         setGlobalError(json.error ?? "Une erreur est survenue. Réessaie dans un instant.");
       }
@@ -202,118 +419,45 @@ export default function ServingForm({ churchSlug, churchName, retentionMonths, t
     );
   }
 
-  const retention = retentionMonths % 12 === 0 ? `${retentionMonths / 12} an${retentionMonths > 12 ? "s" : ""}` : `${retentionMonths} mois`;
+  const consentIntro = form.definition.consent.intro
+    .replaceAll("{eglise}", churchName)
+    .replaceAll("{conservation}", retentionLabel(retentionMonths));
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {globalError && <Alert tone="danger">{globalError}</Alert>}
 
-      <Card title="Qui es-tu ?">
-        <FileInput
-          id={`${uid}-photo`}
-          label="Photo d'identité"
-          name="photo"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-          required
-          buttonLabel="Choisir une photo"
-          onChange={onPhotoChange}
-          error={errors.photo}
-          hint="Visage bien visible, fond neutre. JPEG, PNG, WebP ou HEIC, 8 Mo au plus."
-        />
-        {preview && (
-          <canvas
-            ref={previewRef}
-            width={256}
-            height={320}
-            role="img"
-            aria-label="Aperçu de la photo"
-            className="h-40 w-32 rounded-control border border-line"
-          />
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label="Prénom" name="firstName" required maxLength={100} autoComplete="given-name" error={errors.firstName} onChange={() => clearError("firstName")} />
-          <Input label="Nom" name="lastName" required maxLength={100} autoComplete="family-name" error={errors.lastName} onChange={() => clearError("lastName")} />
-        </div>
-        <Input label="Date de naissance" type="date" name="birthDate" required autoComplete="bday" error={errors.birthDate} onChange={() => clearError("birthDate")} />
-        <Input label="Métier / profession (facultatif)" name="profession" maxLength={150} error={errors.profession} />
-        <Pills legend="Statut familial (facultatif)" name="maritalStatus" options={MARITAL_OPTIONS} value={maritalStatus} onChange={setMaritalStatus} />
-        <Input label="Nombre d'enfants (facultatif)" type="number" name="childrenCount" min={0} max={30} inputMode="numeric" error={errors.childrenCount} />
-      </Card>
-
-      <Card title="Adresse et contact">
-        <Input label="Rue (facultatif)" name="street" maxLength={200} autoComplete="street-address" error={errors.street} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input label="Ville (facultatif)" name="city" maxLength={100} autoComplete="address-level2" error={errors.city} />
-          <Input label="Code postal (facultatif)" name="postalCode" maxLength={20} inputMode="numeric" autoComplete="postal-code" error={errors.postalCode} />
-        </div>
-        <Input label="Pays (facultatif)" name="country" maxLength={100} autoComplete="country-name" error={errors.country} />
-        <Input label="Téléphone (facultatif)" type="tel" name="phone" maxLength={30} autoComplete="tel" placeholder="Ex : 06 12 34 56 78" error={errors.phone} />
-        <Input label="Adresse e-mail (facultatif)" type="email" name="email" maxLength={200} autoComplete="email" placeholder="prenom@exemple.fr" error={errors.email} onChange={() => clearError("email")} />
-      </Card>
-
-      <Card title="Parcours spirituel">
-        <Pills legend="Es-tu baptisé(e) ?" name="baptized" options={YES_NO} value={baptized} onChange={setBaptized} />
-        {baptized === "oui" && (
-          <>
-            <Input label="Date de baptême" type="date" name="baptismDate" error={errors.baptismDate} />
-            <Input label="Lieu de baptême" name="baptismPlace" maxLength={200} error={errors.baptismPlace} />
-          </>
-        )}
-        <Pills legend="Avais-tu une église avant ?" name="previousChurch" options={YES_NO} value={previousChurch} onChange={setPreviousChurch} />
-        {previousChurch === "oui" && (
-          <>
-            <Input label="Nom de l'église précédente" name="previousChurchName" maxLength={200} error={errors.previousChurchName} />
-            <Input label="Ville et pays de l'église" name="previousChurchLocation" maxLength={200} error={errors.previousChurchLocation} />
-          </>
-        )}
-        <fieldset className="min-w-0">
-          <legend className={`${fieldLabelClasses} mb-2`}>
-            Formations PCNC suivies <span className="font-normal text-ink-muted">(églises ICC, facultatif)</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {PCNC_TRAININGS.map((t) => {
-              const checked = trainings.includes(t);
-              return (
-                <label key={t} className={choiceChipClasses(checked)}>
-                  <input type="checkbox" name="pcncTrainings" value={t} checked={checked} onChange={() => toggleTraining(t)} className="sr-only" />
-                  {t}
-                </label>
+      {form.definition.sections.map((section) => {
+        const shown = section.questions.filter((q) => q.type === "PHOTO" || visible.has(q.key));
+        if (shown.length === 0 && !section.intro) return null;
+        return (
+          <Card key={section.key} title={section.title} intro={section.intro}>
+            {rows(shown).map((row) => {
+              const fields = row.map((q) => (
+                <Field
+                  key={q.key}
+                  q={q}
+                  uid={uid}
+                  value={answers[q.key]}
+                  onChange={(v) => setAnswers((a) => ({ ...a, [q.key]: v }))}
+                  photoError={photoError}
+                  onPhotoError={setPhotoError}
+                />
+              ));
+              return row.length === 2 ? (
+                <div key={row[0].key} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {fields}
+                </div>
+              ) : (
+                fields
               );
             })}
-          </div>
-        </fieldset>
-      </Card>
-
-      <Card title="Service">
-        <Pills legend="As-tu déjà servi pour Dieu ?" name="hasServed" options={YES_NO} value={hasServed} onChange={setHasServed} />
-        {hasServed === "oui" && (
-          <>
-            <Input label="Dans quel département ?" name="servedDepartment" maxLength={200} error={errors.servedDepartment} />
-            <Input label="Service dans le ministère" hint="Ex : enseignement, louange" name="ministryService" maxLength={300} error={errors.ministryService} />
-            <Input label="Service communautaire" hint="Ex : aide aux démunis, organisation d'événements" name="communityService" maxLength={300} error={errors.communityService} />
-            <Input label="Autres rôles spécifiques" name="otherRoles" maxLength={300} error={errors.otherRoles} />
-          </>
-        )}
-        <Pills legend="Es-tu disponible pour servir dans l'église actuelle ?" name="availableToServe" options={YES_NO} value={available} onChange={setAvailable} />
-        {available === "oui" && (
-          <Textarea label="Départements ou domaines d'intérêt pour le service" name="interests" maxLength={500} error={errors.interests} />
-        )}
-        <Textarea label="Observations" name="observations" maxLength={2000} error={errors.observations} />
-      </Card>
-
-      <Card title="Pour mieux te connaître">
-        <Textarea label="Informations supplémentaires sur ton parcours spirituel" name="journeyDetails" maxLength={2000} error={errors.journeyDetails} />
-        <Textarea label="Objectifs ou aspirations spirituelles" name="spiritualGoals" maxLength={2000} error={errors.spiritualGoals} />
-        <Textarea label="Détails spécifiques" name="specificDetails" maxLength={2000} error={errors.specificDetails} />
-      </Card>
+          </Card>
+        );
+      })}
 
       <Card title="Qui verra ta fiche ?">
-        <p className="text-sm text-ink-muted">
-          Ta fiche est lue d&apos;abord par l&apos;équipe Vie des STAR (PVS) de {churchName} et par
-          l&apos;administration de l&apos;église. Si tu es orienté(e) vers un ou plusieurs départements,
-          leurs responsables et leur Ministre pourront aussi la consulter. Si ta candidature n&apos;est
-          pas retenue ou n&apos;est pas traitée, elle est effacée, photo comprise, au bout de {retention}.
-        </p>
+        <p className="text-sm text-ink-muted">{consentIntro}</p>
         <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-ink">
           <Checkbox
             name="consent"
@@ -321,28 +465,32 @@ export default function ServingForm({ churchSlug, churchName, retentionMonths, t
             checked={consent}
             onChange={(e) => {
               setConsent(e.target.checked);
-              clearError("consent");
+              setConsentError(undefined);
             }}
             required
             className="mt-0.5"
           />
-          <span>J&apos;accepte que ces informations soient utilisées pour étudier ma candidature au service.</span>
+          <span>{CONSENT_LABEL}</span>
         </label>
-        {errors.consent && <p className="text-[13px] text-danger">{errors.consent}</p>}
+        {consentError && <p className="text-[13px] text-danger">{consentError}</p>}
       </Card>
 
       {/* Champ piège anti-robot : invisible pour les humains */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px]" />
 
-      <div>
-        <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} resetSignal={turnstileReset} />
-        {!turnstileToken && <p className="mt-1 text-xs text-ink-muted">Vérification anti-robots requise pour envoyer la fiche.</p>}
-      </div>
+      {preview ? (
+        <p className="text-center text-xs text-ink-muted">Aperçu : rien n&apos;est envoyé.</p>
+      ) : (
+        <>
+          <div>
+            <TurnstileWidget siteKey={turnstileSiteKey} onToken={setTurnstileToken} resetSignal={turnstileReset} />
+            {!turnstileToken && <p className="mt-1 text-xs text-ink-muted">Vérification anti-robots requise pour envoyer la fiche.</p>}
+          </div>
 
-      {!consent && (
-        <p className="text-center text-xs text-ink-muted">Coche l&apos;accord ci-dessus pour envoyer ta fiche.</p>
+          {!consent && <p className="text-center text-xs text-ink-muted">Coche l&apos;accord ci-dessus pour envoyer ta fiche.</p>}
+        </>
       )}
-      <Button type="submit" className="w-full" disabled={submitting || !turnstileToken || !consent}>
+      <Button type="submit" className="w-full" disabled={preview || submitting || !turnstileToken || !consent}>
         {submitting ? "Envoi en cours…" : "Envoyer ma fiche"}
       </Button>
     </form>

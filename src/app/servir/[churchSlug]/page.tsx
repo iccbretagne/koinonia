@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getTurnstileSiteKey } from "@/lib/turnstile";
 import PublicFormUnavailable from "@/components/PublicFormUnavailable";
-import { getServingDurations, resolvePublicChurch } from "@/modules/serving";
+import { getServingDurations, loadPublishedForm, resolvePublicChurch } from "@/modules/serving";
 import RecoverInterview from "@/components/serving/RecoverInterview";
 import ServingForm from "./ServingForm";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Formulaire public de candidature au service (spec 077). Église inconnue ou sans département
+ * Formulaire public de candidature au service (spec 077), paramétré par l'église (spec 103). Église inconnue ou sans département
  * Vie des STAR : « formulaire non disponible », sans distinguer les deux cas.
  */
 export default async function ServirPublicPage({ params }: { readonly params: Promise<{ churchSlug: string }> }) {
@@ -22,6 +22,8 @@ export default async function ServirPublicPage({ params }: { readonly params: Pr
   const church = await resolvePublicChurch(churchSlug);
   const turnstileSiteKey = getTurnstileSiteKey();
   const retentionMonths = church ? (await getServingDurations(church.id)).retentionMonths : 0;
+  // Formulaire en ligne de l'église (spec 103), le formulaire par défaut tant qu'elle n'a rien changé.
+  const form = church ? await loadPublishedForm(church.id) : null;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -39,7 +41,7 @@ export default async function ServirPublicPage({ params }: { readonly params: Pr
       </header>
 
       <main className="flex-1 max-w-xl mx-auto w-full px-4 py-8">
-        {church && turnstileSiteKey ? (
+        {church && form && turnstileSiteKey ? (
           <div className="space-y-5">
           <RecoverInterview churchSlug={churchSlug} turnstileSiteKey={turnstileSiteKey} />
           <ServingForm
@@ -47,6 +49,7 @@ export default async function ServirPublicPage({ params }: { readonly params: Pr
             churchName={church.name}
             retentionMonths={retentionMonths}
             turnstileSiteKey={turnstileSiteKey}
+            form={{ ref: form.ref, definition: form.definition }}
           />
           </div>
         ) : (

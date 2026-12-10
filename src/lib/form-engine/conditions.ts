@@ -74,3 +74,8 @@ export function visibleQuestionIds(questions: readonly Conditional[], values: Re
   }
   return visible;
 }
+
+/** « rue, CP ville, pays » (parties absentes omises), comme la fiche de candidature d'origine. */
+export function formatAddress(a: AddressValue): string {
+  return [a.street, [a.postalCode, a.city].filter(Boolean).join(" "), a.country].filter(Boolean).join(", ");
+}

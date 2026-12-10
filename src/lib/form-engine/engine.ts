@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api-utils";
 import {
   ADDRESS_PARTS,
   ENGINE_CHOICE_TYPES as CHOICE_TYPES,
+  formatAddress,
   matchesCondition,
   type AddressValue,
   type AnswerValue,
@@ -35,6 +36,7 @@ export interface EngineQuestion {
 }
 
 export type { AnswerValue, AddressValue, RegistrationValue } from "./conditions";
+export { formatAddress } from "./conditions";
 
 /** Niveau d'une session (lot 2), pour valider la réponse « session et niveau ». */
 export interface EngineLevel {
@@ -245,7 +247,3 @@ export function displayValue(
   return String(value);
 }
 
-/** « rue, CP ville, pays » (parties absentes omises), comme la fiche de candidature d'origine. */
-export function formatAddress(a: AddressValue): string {
-  return [a.street, [a.postalCode, a.city].filter(Boolean).join(" "), a.country].filter(Boolean).join(", ");
-}

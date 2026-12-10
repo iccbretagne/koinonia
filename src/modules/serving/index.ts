@@ -19,6 +19,23 @@ export {
   type ApplicationBucket,
 } from "./services/applications";
 export { normalizePhoto } from "./services/photo";
+
+// Formulaire de candidature paramétrable (spec 103)
+export {
+  loadPublishedForm,
+  resolveSubmissionVersion,
+  FormChangedError,
+  getServingForm,
+  saveServingFormDraft,
+  publishServingForm,
+  discardServingFormDraft,
+  DEFAULT_VERSION_REF,
+  type PublishedForm,
+  type ServingFormView,
+} from "./services/form";
+export { parseApplicationAnswers, CONTACT_REQUIRED, type ApplicationIdentity } from "./services/form-rules";
+export { DEFAULT_SERVING_FORM } from "./services/default-form";
+export type { ApplicationSheet, SheetItem, SheetSection } from "./services/sheet";
 export {
   getServingDurations,
   getServingSettings,

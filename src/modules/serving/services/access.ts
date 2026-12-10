@@ -106,3 +106,22 @@ export function isOwnApplication(
  */
 export const canEditSettings: typeof canManageApplications = (user, churchId, pvsDeptIds, rolePermissions) =>
   canManageApplications(user, churchId, pvsDeptIds, rolePermissions);
+
+/**
+ * Construction du formulaire de candidature (spec 103) : Super Admin, Admin (`serving:manage`),
+ * responsables et adjoints d'un département PVS (`user_departments`, rôle Resp. département). Les
+ * autres membres du PVS, et le Ministre de son ministère, le consultent seulement.
+ */
+export function canEditServingForm(
+  user: ServingUser,
+  churchId: string,
+  pvsDeptIds: readonly string[],
+  rolePermissions: RolePermissions
+): boolean {
+  if (user.isSuperAdmin) return true;
+  if (hasPermission(user, churchId, rolePermissions, "serving:manage")) return true;
+  if (pvsDeptIds.length === 0) return false;
+  return rolesIn(user, churchId).some(
+    (r) => r.role === "DEPARTMENT_HEAD" && r.departments.some((d) => pvsDeptIds.includes(d.department.id))
+  );
+}

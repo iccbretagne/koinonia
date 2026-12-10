@@ -4,18 +4,20 @@ import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
 import { logger } from "@/lib/logger";
-import type { ApplicationData } from "../schemas";
 import { getPvsDepartmentIds, type ServingActor } from "../auth";
 import { canViewApplication, isDepartmentLead, isOwnApplication, type DepartmentRef } from "./access";
 import { ACTIVE_ASSIGNMENT_STATUSES, hasPendingSendBack, needsPvsAction } from "./state";
 import { deletePhoto, readPhoto, servingPhotoKey, storePhoto } from "./photo";
 import { renderApplicationPdf } from "./pdf";
+import { buildApplicationSheet, type ApplicationSheet } from "./sheet";
+import { definitionOf } from "./form";
+import type { ApplicationIdentity } from "./form-rules";
 import { notifyNewApplication, SERVING_ENTITY } from "./notifications";
 import { manageTokenPair, newSalt } from "./tokens";
 import { cancelInterview, displayStatus, hasRepeatedNoShow, type InterviewDisplayStatus } from "./interviews";
 
 /**
- * Candidatures au service (spec 077) : dépôt public, listes PVS et département, consultation
+ * Candidatures au service (spec 077, formulaire paramétrable spec 103) : dépôt public, listes PVS et département, consultation
  * journalisée, non-retenue et rattachement à une fiche STAR existante.
  */
 
@@ -28,7 +30,14 @@ import { cancelInterview, displayStatus, hasRepeatedNoShow, type InterviewDispla
 export async function submitApplication(
   churchId: string,
   pvsDeptIds: string[],
-  data: ApplicationData,
+  data: {
+    /** Version remplie (null = formulaire par défaut). */
+    versionId: string | null;
+    /** Réponses validées par le moteur, par clé de question. */
+    answers: Record<string, unknown>;
+    /** Identité tirée des questions à rôle, recopiée dans les colonnes de la candidature. */
+    identity: ApplicationIdentity;
+  },
   photoJpeg: Buffer,
   now = new Date()
 ): Promise<{ manageToken: string }> {
@@ -47,9 +56,10 @@ export async function submitApplication(
   try {
     app = await prisma.servingApplication.create({
       data: {
-        ...data,
+        ...data.identity,
         id,
-        pcncTrainings: data.pcncTrainings,
+        formVersionId: data.versionId,
+        answers: data.answers as Prisma.InputJsonValue,
         churchId,
         photoKey,
         consentAt: now,
@@ -252,7 +262,45 @@ const detailInclude = {
   ...assignmentInclude,
   interviews: { orderBy: { startsAt: "desc" } },
   member: { select: { id: true, firstName: true, lastName: true, email: true } },
+  formVersion: { select: { definition: true } },
 } satisfies Prisma.ServingApplicationInclude;
+
+/** Colonnes de l'ancienne fiche (spec 077), plus lues depuis la spec 103 : la fiche vient de `answers`. */
+type LegacyColumns =
+  | "profession"
+  | "maritalStatus"
+  | "childrenCount"
+  | "street"
+  | "city"
+  | "postalCode"
+  | "country"
+  | "baptized"
+  | "baptismDate"
+  | "baptismPlace"
+  | "previousChurch"
+  | "previousChurchName"
+  | "previousChurchLocation"
+  | "pcncTrainings"
+  | "hasServed"
+  | "servedDepartment"
+  | "ministryService"
+  | "communityService"
+  | "otherRoles"
+  | "availableToServe"
+  | "interests"
+  | "observations"
+  | "journeyDetails"
+  | "spiritualGoals"
+  | "specificDetails";
+
+/** Fiche (modèle unique écran / PDF) calculée sur la version remplie. */
+export function sheetOf(
+  app: { answers: Prisma.JsonValue; formVersion: { definition: Prisma.JsonValue } | null },
+  audience: "app" | "pdf"
+): ApplicationSheet {
+  const answers = app.answers && typeof app.answers === "object" && !Array.isArray(app.answers) ? (app.answers as Record<string, unknown>) : {};
+  return buildApplicationSheet(definitionOf(app.formVersion), answers, audience);
+}
 
 export type ApplicationRecord = Prisma.ServingApplicationGetPayload<{ include: typeof detailInclude }>;
 
@@ -276,11 +324,14 @@ export async function requireViewableApplication(actor: ServingActor, id: string
 
 export type ApplicationDetail = Omit<
   ApplicationRecord,
+  | LegacyColumns
+  | "answers"
+  | "formVersion"
+  | "formVersionId"
   | "assignments"
   | "member"
   | "photoKey"
   | "birthDate"
-  | "baptismDate"
   | "consentAt"
   | "decidedAt"
   | "createdAt"
@@ -295,11 +346,11 @@ export type ApplicationDetail = Omit<
   | "slotsInvitedAt"
 > & {
   birthDate: string;
-  baptismDate: string | null;
   consentAt: string;
   decidedAt: string | null;
   createdAt: string;
-  pcncTrainings: string[];
+  /** Fiche telle que remplie (version de l'envoi). */
+  sheet: ApplicationSheet;
   member: { id: string; firstName: string; lastName: string; email: string | null } | null;
   assignments: (AssignmentSummary & { leads: boolean })[];
   bucket: ApplicationBucket;
@@ -335,6 +386,34 @@ function toDetail(actor: ServingActor, app: ApplicationRecord, names: ReadonlyMa
     schedulingRemindedAt: _srm,
     slotsInvitedAt: _si,
     interviews: allInterviews,
+    answers: _answers,
+    formVersion: _version,
+    formVersionId: _versionId,
+    profession: _l1,
+    maritalStatus: _l2,
+    childrenCount: _l3,
+    street: _l4,
+    city: _l5,
+    postalCode: _l6,
+    country: _l7,
+    baptized: _l8,
+    baptismDate: _l9,
+    baptismPlace: _l10,
+    previousChurch: _l11,
+    previousChurchName: _l12,
+    previousChurchLocation: _l13,
+    pcncTrainings: _l14,
+    hasServed: _l15,
+    servedDepartment: _l16,
+    ministryService: _l17,
+    communityService: _l18,
+    otherRoles: _l19,
+    availableToServe: _l20,
+    interests: _l21,
+    observations: _l22,
+    journeyDetails: _l23,
+    spiritualGoals: _l24,
+    specificDetails: _l25,
     ...rest
   } = app;
   const now = new Date();
@@ -346,11 +425,10 @@ function toDetail(actor: ServingActor, app: ApplicationRecord, names: ReadonlyMa
     ...rest,
     rejectionReason: actor.canManage ? app.rejectionReason : null,
     birthDate: app.birthDate.toISOString().slice(0, 10),
-    baptismDate: app.baptismDate?.toISOString().slice(0, 10) ?? null,
     consentAt: app.consentAt.toISOString(),
     decidedAt: app.decidedAt?.toISOString() ?? null,
     createdAt: app.createdAt.toISOString(),
-    pcncTrainings: Array.isArray(app.pcncTrainings) ? (app.pcncTrainings as string[]) : [],
+    sheet: sheetOf(app, "app"),
     member: actor.canManage ? app.member : null,
     assignments: visible.map((a) => ({
       ...toAssignmentSummary(a),
@@ -503,14 +581,7 @@ export async function exportApplicationPdf(
     readPhoto(app.photoKey),
     prisma.church.findUniqueOrThrow({ where: { id: app.churchId }, select: { name: true } }),
   ]);
-  const pdf = await renderApplicationPdf(
-    {
-      ...app,
-      pcncTrainings: Array.isArray(app.pcncTrainings) ? (app.pcncTrainings as string[]) : [],
-    },
-    photo,
-    { name: church.name, logo: churchLogo }
-  );
+  const pdf = await renderApplicationPdf(sheetOf(app, "pdf"), app.createdAt, photo, { name: church.name, logo: churchLogo });
   await logAudit({
     userId: actor.userId,
     churchId: actor.churchId,
