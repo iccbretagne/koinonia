@@ -20,6 +20,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 - Pastoral › « Suivi pastoral » devient **« Soins pastoraux »** (rendez-vous seulement) ; « Dossiers d'intégration » devient **« Nouveaux arrivants »** ; « Portail d'accueil » devient **« Portail des nouveaux »** (adresse publique inchangée). Les liens déjà envoyés pour un suivi MSDP ouvrent la fiche de la personne.
 - Page de suivi d'un nouveau converti : coordonnées et lien vers le dossier d'accueil. (Lot 0, PR #854.)
 
+### Corrigé
+
+- Site d'événement et portail : l'image d'en-tête n'est plus coupée sans recours sur grand écran. Le thème propose « Affichage de l'en-tête » (bandeau, par défaut, ou image entière jamais recadrée) et « Partie gardée visible » (haut, centre, bas) quand le bandeau recadre ; mêmes réglages pour l'assistant IA. Sans réglage, rendu inchangé. (ANO-02, PR #862.)
+
 ## [v1.54.1] - 2026-12-08
 
 ### Corrigé

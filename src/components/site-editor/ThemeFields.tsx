@@ -64,7 +64,12 @@ export default function ThemeFields({
               hint="Le bandeau limite la hauteur et recadre l'image sur grand écran ; l'image entière n'est jamais recadrée."
               value={doc.theme.headerFit ?? "band"}
               options={HEADER_FITS.map((f) => ({ value: f, label: HEADER_FIT_LABEL[f] }))}
-              onChange={(e) => edit((d) => void (d.theme.headerFit = e.target.value === "full" ? "full" : undefined))}
+              onChange={(e) =>
+                edit((d) => {
+                  if (e.target.value === "full") d.theme.headerFit = "full";
+                  else delete d.theme.headerFit;
+                })
+              }
             />
             {(doc.theme.headerFit ?? "band") === "band" && (
               <Select
