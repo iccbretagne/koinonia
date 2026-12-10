@@ -1,7 +1,7 @@
 # Plan technique — Formulaire de candidature au service paramétrable par église
 
 - **Spec associée** : `./spec.md`
-- **Statut** : Brouillon
+- **Statut** : Validé
 - **Mis à jour le** : 2026-12-10
 
 > Ce plan traduit la spec en **approche technique** conforme à `../constitution.md`.
@@ -319,7 +319,8 @@ signaux) ne voient pas les candidatures : stockage distinct.
 
 ## Décisions & alternatives écartées
 
-- **Choix : définition JSON versionnée propre à `serving`, moteur partagé dans `src/lib/`.** —
+- **Choix : définition JSON versionnée propre à `serving`, moteur partagé dans `src/lib/`
+  (validé le 2026-12-10 : candidatures hors des tables des formulaires).** —
   *Pourquoi* : l'exigence « une fiche reçue ne change plus » impose des versions immuables ; le
   stockage relationnel de la spec 079 (`FormQuestion`, `FormAnswer` en cascade sur la question,
   `assertSafeEdit`) borne justement les modifications au lieu de les versionner. Un stockage
@@ -341,7 +342,8 @@ signaux) ne voient pas les candidatures : stockage distinct.
   *Écarté* : rendu double (colonnes pour les anciennes, JSON pour les nouvelles).
 - **Choix : colonnes d'identité conservées et alimentées depuis les rôles.** — *Pourquoi* :
   accueil, entretiens, emails, listes, recherche de doublons et purge restent intacts.
-- **Choix : tolérance de 24 h pour une version remplacée, puis 409 avec reprise des réponses.** —
+- **Choix : tolérance de 24 h pour une version remplacée, puis 409 avec reprise des réponses
+  (validé le 2026-12-10).** —
   *Pourquoi* : traduit littéralement le cas limite (« accepté s'il répond à ce qu'il a vu ; à
   défaut… ») sans laisser indéfiniment ouvertes d'anciennes versions.
 - **Choix : brouillon unique avec révision optimiste.** — *Écarté* : historique de brouillons ou
@@ -351,8 +353,7 @@ signaux) ne voient pas les candidatures : stockage distinct.
   sans ce champ, la parité de contenu exigée serait impossible.
 - **Choix : téléphone en type `PHONE` (format contrôlé) pour les nouveaux envois.** — *Risque
   accepté* : l'actuel accepte du texte libre de 30 caractères ; le moteur exige 6 chiffres et
-  `[+0-9 ().-]`. Les anciennes valeurs ne sont jamais revalidées. À confirmer en relecture du plan
-  (alternative : `SHORT_TEXT` borné à 30 pour la version 0).
+  `[+0-9 ().-]`. Les anciennes valeurs ne sont jamais revalidées. **Validé le 2026-12-10.**
 - **ADR-0038 « Formulaires versionnés par instantané »** à rédiger : versions immuables, réponse
   liée à sa version, formulaire par défaut dans le code, moteur pur dans `src/lib/form-engine/`
   partageable sans dépendance de module. Amende la conséquence d'ADR-0030 sur la validation par
@@ -362,9 +363,19 @@ signaux) ne voient pas les candidatures : stockage distinct.
 
 - **Parité de la version 0** (risque principal) : libellés, ordre, conditions, « Non renseigné »
   pour oui/non et formations, masquage des vides, demi-largeurs, mentions. Ordre de l'encart
-  d'identité : aujourd'hui différent entre l'écran (naissance, profession…) et le PDF
-  (profession, naissance…) ; le modèle unique suit l'ordre du formulaire — écart mineur, signalé à
-  la comparaison de recette.
+  d'identité : voir « Écart accepté » ci-dessous.
+
+  **Écart accepté — ordre de l'encart d'identité.** Le modèle unique suit l'ordre du formulaire
+  (naissance, profession, statut familial, enfants). L'écran est inchangé ; seul le PDF bouge,
+  et uniquement quand la profession est renseignée :
+
+  | Encart (grille 2 colonnes) | Écran avant / après | PDF avant | PDF après |
+  |---|---|---|---|
+  | Ligne 1 | Date de naissance · Profession | **Profession · Date de naissance** | Date de naissance · Profession |
+  | Ligne 2 | Statut familial · Enfants | Statut familial · Enfants | Statut familial · Enfants |
+
+  Sans profession, rien ne change (Date de naissance · Statut familial / Enfants). Contenu
+  identique ; signalé dans la comparaison de recette.
 - **Reprise SQL** : conversions de types (booléens, dates, `pcncTrainings` JSON, statut
   familial), valeurs vides vs `NULL` ; contrôlée par le job CI `migrations` et un test de clés.
 - **Retour arrière** : l'ancienne version de l'application lirait des colonnes vides pour les
