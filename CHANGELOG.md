@@ -6,8 +6,12 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.55.0] - 2026-12-11
+
 ### Ajouté
 
+- **Formulaire de candidature au service paramétrable** (spec 103, ADR-0038) : dans « Candidatures › Formulaire », l'équipe Vie des STAR adapte le formulaire de son église (sections, questions, libellés de fiche, « Afficher dans le PDF ») avec brouillon, aperçu et mise en ligne. Chaque candidature garde la version qu'elle a remplie : fiche, « Mon profil » et PDF restent fidèles. Sans modification, le formulaire et les fiches existantes sont inchangés. (PR #863, tests e2e PR #864.)
+- **Billetterie : choix obligatoires et options conditionnelles** (spec 101, ANO-09) : une option ou un groupe au choix unique peut être exigé (plus de « Aucun ») et une option peut n'être proposée que si une autre est choisie. Le formulaire masque et retire d'office ce qui n'est pas proposé ; le serveur refuse un panier incomplet ou incohérent. Dans un groupe facultatif, choisir un menu exige le plat sans le présélectionner. Les règles suivent l'export, l'import, la duplication et l'assistant IA ; sans réglage, rien ne change. (PR #857 à #860.)
 - **Accueil et suivi à deux pistes** (spec 100) : une fiche par personne reçue, avec la piste **Intégration** (équipe d'accueil puis berger : confiée, recontactée, familles comprises, groupe WhatsApp, intégrée) et la piste **MSDP** (référent, recontact, formation, terminé), suivies en parallèle. Appeler et WhatsApp en un geste ; sur téléphone, pistes en onglets (celle du lecteur d'abord). Le référent MSDP voit l'intégration repliée ; l'équipe d'intégration voit seulement si le suivi MSDP est pris en charge ; le berger voit le nom du référent, et les étapes et formations si le référent les lui ouvre.
 - **Accueil du dimanche** (Personnes › Intégration) : le téléphone du conseiller pendant l'accueil — comptage de la section Intégration du compte rendu de l'événement du jour (même donnée que le compte rendu), QR du formulaire, saisie rapide d'un nouveau converti, formulaires du jour en direct (non envoyés anonymes).
 - **Formulaire nouvel arrivant par étapes** : Identité, Recontact, Coordonnées (sans email ; quartier ou commune), Situation (première venue, appel au salut, souhait sans jargon dont « Autre chose »), Récapitulatif avec le consentement en une ligne et « En savoir plus ». Enregistré à chaque étape à l'état « non envoyé » (jamais l'appel au salut), effacé après 7 jours ; statistiques « Où le formulaire s'arrête ».
