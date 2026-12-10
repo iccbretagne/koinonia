@@ -30,10 +30,10 @@ export default async function ServirPublicPage({ params }: { readonly params: Pr
       <header className="bg-brand px-4 py-6">
         <div className="max-w-xl mx-auto">
           {church && (
-            <p className="text-xs font-semibold text-on-brand/60 uppercase tracking-widest mb-1">{church.name}</p>
+            <p className="text-xs font-semibold text-on-brand/80 uppercase tracking-widest mb-1">{church.name}</p>
           )}
           <h1 className="text-xl font-bold text-on-brand">Servir dans l&apos;église</h1>
-          <p className="text-sm text-on-brand/70 mt-1">
+          <p className="text-sm text-on-brand/80 mt-1">
             Remplis cette fiche pour proposer ta candidature au service. L&apos;équipe Vie des STAR
             l&apos;étudiera avec toi.
           </p>

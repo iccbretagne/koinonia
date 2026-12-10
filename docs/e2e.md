@@ -1,8 +1,8 @@
 # Tests E2E (Playwright)
 
 Harnais minimal qui sert à auditer la navigation par
-rôle et l'accessibilité. Il est en lecture seule, sauf `portal.spec.ts`, `guide.spec.ts` et `librairie.spec.ts` qui publient
-le portail d'accueil, le guide du conseiller et un livre sur la vitrine de la librairie : à ne lancer que sur une base jetable. Code dans `e2e/`, configuration dans `playwright.config.ts`.
+rôle et l'accessibilité. Il est en lecture seule, sauf `portal.spec.ts`, `guide.spec.ts`, `librairie.spec.ts` et `candidatures.spec.ts` qui publient
+le portail d'accueil, le guide du conseiller, un livre sur la vitrine de la librairie et une version du formulaire de candidature : à ne lancer que sur une base jetable. Code dans `e2e/`, configuration dans `playwright.config.ts`.
 
 ## Lancer en local
 
@@ -15,6 +15,9 @@ npm run test:e2e                    # lance `npm run dev` si rien n'écoute sur 
 npm run test:e2e:ui                 # mode interactif
 E2E_BASE_URL=http://localhost:3001 npm run test:e2e   # autre serveur (réutilisé tel quel)
 ```
+
+Les formulaires publics exigent des clés Turnstile : poser `TURNSTILE_SITE_KEY` et
+`TURNSTILE_SECRET_KEY` (n'importe quelles valeurs, le script de Cloudflare est simulé par le test).
 
 > `db:seed:dev` **efface et régénère toute la base** : pointer `DATABASE_URL` vers une base
 > jetable (par exemple `koinonia_e2e`), jamais vers des données à conserver.
@@ -44,6 +47,7 @@ par le seed, donc `pastoralChurchIds`, comme un vrai pasteur).
 | `legacy-redirects.spec.ts` | spec 092, lot 4 : ancienne adresse → nouvelle par rôle (307, même origine, sans cache, requête conservée) ; liens publics, pages de compte et méthodes autres que GET/HEAD jamais redirigés ; entrées hostiles |
 | `forbidden.spec.ts` | un STAR sur une URL d'administration : HTTP 403 + page « Accès refusé » commune (`ForbiddenNotice`), à la même adresse |
 | `librairie.spec.ts` | spec 097, lot 8a : librairie absente pour un STAR (404), axe sur chaque écran de la librairie (ordinateur et mobile), catalogue Tableau/Couvertures ; sur ordinateur seulement, un livre ajouté et la vitrine ouverte, consultée sans compte à 390 px en Mosaïque, fiche et Liste |
+| `candidatures.spec.ts` | spec 103 : formulaire public `/servir/<slug>` sans compte (ordinateur et mobile, axe, pas de défilement horizontal) ; sur ordinateur seulement, le constructeur retire une question et met en ligne, la page publique sert la nouvelle version (Turnstile simulé, envoi intercepté : version et réponses vérifiées, pas d'enregistrement faute de S3), puis la candidature reçue sur le formulaire d'origine (`db:seed:dev`) garde sa réponse |
 | `pastoral-read.spec.ts` | compte `pasteur` : compte rendu et demande comptable en lecture seule (ni action, ni export, ni pièce ouvrable), écrans de gestion en 403 |
 
 ## Sécurité

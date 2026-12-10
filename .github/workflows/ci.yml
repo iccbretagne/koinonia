@@ -196,6 +196,10 @@ jobs:
       AUTH_DEV_LOGIN: "true"
       GOOGLE_CLIENT_ID: "unused-in-dev-login-mode"
       GOOGLE_CLIENT_SECRET: "unused-in-dev-login-mode"
+      # Formulaires publics (e2e/candidatures.spec.ts) : la page exige des clés Turnstile ; le
+      # script de Cloudflare est simulé par le test et l'envoi intercepté, rien n'est vérifié.
+      TURNSTILE_SITE_KEY: "e2e-site-key"
+      TURNSTILE_SECRET_KEY: "e2e-secret-key"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
