@@ -19,7 +19,11 @@ vi.mock("@/modules/serving/auth", () => ({
 vi.mock("@/lib/rate-limit", () => ({ requireRateLimit: vi.fn(), RATE_LIMIT_MUTATION: { windowMs: 60_000, max: 30 } }));
 
 const { GET, PUT, POST } = await import("../route");
-const { DEFAULT_SERVING_FORM } = await import("@/modules/serving/services/default-form");
+/** Définition de forme valide (les règles structurelles relèvent du service, simulé ici). */
+const DEFAULT_SERVING_FORM = {
+  sections: [{ key: "s1", title: "Qui es-tu ?", questions: [{ key: "firstName", type: "SHORT_TEXT", label: "Prénom", required: true, role: "firstName" }] }],
+  consent: { intro: "Ta fiche est lue par {eglise}." },
+};
 
 const url = "http://localhost/api/serving/form";
 const put = (body: unknown) => PUT(new Request(url, { method: "PUT", body: JSON.stringify(body) }));
