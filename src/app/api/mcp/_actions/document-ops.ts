@@ -3,7 +3,7 @@ import { quoted } from "@/core/assistant";
 import { contrastIssues } from "@/lib/site-engine/contrast";
 import { explainIssues } from "@/lib/site-engine/describe";
 import { RichTextError, parseRichText, richTextToMarkdown } from "@/lib/site-engine/rich-text";
-import { PALETTE_KEYS, backgroundSchema, themeSchema, type SiteBlock, type SiteDocument, type SitePage, type SiteSection } from "@/lib/site-engine/site-schemas";
+import { BOOKING_LABEL_MAX, DEFAULT_BOOKING_LABEL, PALETTE_KEYS, backgroundSchema, themeSchema, type SiteBlock, type SiteDocument, type SitePage, type SiteSection } from "@/lib/site-engine/site-schemas";
 
 /**
  * Opérations sur un document du moteur de pages (ADR-0034), en fonctions pures : thème, pages,
@@ -61,6 +61,11 @@ export const themePatch = z
     headerAssetId: z.string().min(1).nullable().optional().describe("Identifiant d'une image déjà sur le site, ou null pour retirer l'en-tête"),
     headerFit: themeSchema.shape.headerFit.unwrap().nullable().optional().describe("Affichage de l'en-tête : band (hauteur limitée, recadrée sur grand écran) ou full (image entière) ; null = défaut (band)"),
     headerPosition: themeSchema.shape.headerPosition.unwrap().nullable().optional().describe("Partie de l'en-tête gardée visible quand il est recadré : top, center ou bottom ; null = défaut (center)"),
+    bookingLabel: themeSchema.shape.bookingLabel
+      .unwrap()
+      .nullable()
+      .optional()
+      .describe(`Sites d'événement : texte du bouton d'inscription de l'en-tête (${BOOKING_LABEL_MAX} caractères au plus) ; null = défaut (« ${DEFAULT_BOOKING_LABEL} »)`),
   })
   .strict();
 
@@ -295,6 +300,8 @@ export function documentOps(usage: DocumentUsage) {
       else if (patch[key]) next.theme[key] = patch[key];
     }
     applyHeaderFraming(next.theme, patch);
+    if (patch.bookingLabel === null || patch.bookingLabel === DEFAULT_BOOKING_LABEL) delete next.theme.bookingLabel;
+    else if (patch.bookingLabel) next.theme.bookingLabel = patch.bookingLabel;
     return next;
   }
 

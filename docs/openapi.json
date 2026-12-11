@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.54.1",
+    "version": "1.55.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -24783,6 +24783,12 @@
                           "animations": {
                             "type": "boolean",
                             "description": "Apparition légère des bandes (coupée si la personne demande moins d'animations)"
+                          },
+                          "bookingLabel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 30,
+                            "description": "Sites d'événement : texte du bouton d'inscription de l'en-tête (défaut « S'inscrire »)"
                           }
                         },
                         "required": [
@@ -37422,6 +37428,12 @@
                           "animations": {
                             "type": "boolean",
                             "description": "Apparition légère des bandes (coupée si la personne demande moins d'animations)"
+                          },
+                          "bookingLabel": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 30,
+                            "description": "Sites d'événement : texte du bouton d'inscription de l'en-tête (défaut « S'inscrire »)"
                           }
                         },
                         "required": [
@@ -47197,6 +47209,12 @@
                       "animations": {
                         "type": "boolean",
                         "description": "Apparition légère des bandes (coupée si la personne demande moins d'animations)"
+                      },
+                      "bookingLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30,
+                        "description": "Sites d'événement : texte du bouton d'inscription de l'en-tête (défaut « S'inscrire »)"
                       }
                     },
                     "required": [

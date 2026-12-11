@@ -7,6 +7,8 @@ import ThemeFields, { Card } from "@/components/site-editor/ThemeFields";
 import SiteRenderer from "@/components/site/SiteRenderer";
 import SitePreviewDialog from "@/components/site-editor/SitePreviewDialog";
 import {
+  BOOKING_LABEL_MAX,
+  DEFAULT_BOOKING_LABEL,
   assetIdsOf,
   contrastIssues,
   type PublicEvent,
@@ -161,6 +163,16 @@ export default function SiteTab({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
         <div className="space-y-4">
           <ThemeFields doc={doc} edit={edit} tools={tools} bulkImagesHref={paths.billetterie.images(eventId)} />
+          <Card title="Bouton d'inscription">
+            <Input
+              label="Texte du bouton de l'en-tête"
+              hint="Toujours visible en haut du site, sur ordinateur et téléphone, tant que les inscriptions sont ouvertes. La page Billetterie peut être retirée du menu (« Dans le menu ») sans perdre cet accès."
+              value={doc.theme.bookingLabel ?? ""}
+              maxLength={BOOKING_LABEL_MAX}
+              placeholder={DEFAULT_BOOKING_LABEL}
+              onChange={(e) => edit((d) => void (d.theme.bookingLabel = e.target.value.trim() ? e.target.value : undefined))}
+            />
+          </Card>
           <Card title="Accueil">
             {hero ? (
               <>

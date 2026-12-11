@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, FileText, UserRound } from "lucide-react";
+import { ArrowRight, FileText, Ticket } from "lucide-react";
 import { dateAndPlace, formatDateTime } from "@/components/ticketing/format";
 import { AGE_GROUP_LABEL, PAYMENT_METHOD_LABEL, formatEuros } from "@/modules/ticketing/schemas";
-import { CHANNEL_URL, COVER_VEIL_DEFAULT, COVER_VEIL_OPACITY, buttonTargetSchema, journeyHref, visibleDocument, type ButtonTarget, type JourneyLinks, type ScreenTarget, type SiteButton } from "@/lib/site-engine/site-schemas";
+import { CHANNEL_URL, COVER_VEIL_DEFAULT, DEFAULT_BOOKING_LABEL, COVER_VEIL_OPACITY, buttonTargetSchema, journeyHref, visibleDocument, type ButtonTarget, type JourneyLinks, type ScreenTarget, type SiteButton } from "@/lib/site-engine/site-schemas";
 import { readableOn } from "@/lib/site-engine/contrast";
 import type { PublicEvent } from "@/modules/ticketing/schemas";
 import type { SiteBlock, SiteDocument, SiteSection, SiteTheme } from "@/lib/site-engine/site-schemas";
@@ -143,6 +143,38 @@ const FOCUS_RING = "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outlin
 
 function BookingButton({ ctx, label }: { readonly ctx: Ctx; readonly label?: string }) {
   return <LinkButton ctx={ctx} label={label || "Je m'inscris"} target={{ booking: true }} />;
+}
+
+/**
+ * Accès aux inscriptions dans l'en-tête d'un site d'événement : même adresse que les boutons
+ * « inscription » des blocs (`/inscription/…`), jamais un autre parcours. Hors du menu, donc visible
+ * sur téléphone comme sur ordinateur, même quand la page Billetterie n'est pas au menu.
+ * Inscriptions ouvertes : bouton plein en couleur d'accent, libellé du thème (« S'inscrire » par
+ * défaut). Fermées : la même page ne sert plus qu'à retrouver une réservation, d'où un lien discret
+ * « Ma réservation », distinct d'une inscription.
+ */
+function HeaderBooking({ ctx, label }: { readonly ctx: Ctx; readonly label?: string }) {
+  const open = !ctx.event || ctx.event.open;
+  const base = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold no-underline";
+  if (!open) {
+    return (
+      <a href={bookingHref(ctx)} data-site-booking="closed" className={base} style={{ fontFamily: "var(--site-font-heading)" }}>
+        <Ticket className="size-4" aria-hidden="true" />
+        Ma réservation
+      </a>
+    );
+  }
+  return (
+    <a
+      href={bookingHref(ctx)}
+      data-site-booking="open"
+      className={`${base} shadow-sm`}
+      style={{ backgroundColor: colorVar("accent"), color: readableOn(ctx.colors.accent), fontFamily: "var(--site-font-heading)" }}
+    >
+      <Ticket className="size-4" aria-hidden="true" />
+      {label || DEFAULT_BOOKING_LABEL}
+    </a>
+  );
 }
 
 function Heading({ children, as: Tag = "h2" }: { readonly children: ReactNode; readonly as?: "h1" | "h2" | "h3" }) {
@@ -632,19 +664,24 @@ export default function SiteRenderer(props: SiteRenderProps) {
       style={themeStyle(theme)}
     >
       <Backdrop background={theme.background} assetUrl={props.assetUrl} />
-      {props.chrome !== false && <header className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <a href={props.pageHref(doc.pages[0].slug)} onClick={onNavigate && ((e) => { e.preventDefault(); onNavigate(doc.pages[0].slug); })} className="flex items-center gap-2 font-bold no-underline" style={{ fontFamily: "var(--site-font-heading)" }}>
+      {props.chrome !== false && <header className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <a href={props.pageHref(doc.pages[0].slug)} onClick={onNavigate && ((e) => { e.preventDefault(); onNavigate(doc.pages[0].slug); })} className="flex min-w-0 flex-1 basis-40 items-center gap-2 font-bold no-underline" style={{ fontFamily: "var(--site-font-heading)" }}>
           {theme.logoAssetId && <SiteImage id={theme.logoAssetId} alt="" assetUrl={props.assetUrl} sizes="9rem" eager className="h-9 w-auto" />}
           {props.title}
         </a>
-        {!ended && (menu.length > 1 || props.eventSlug) && (
-          <nav aria-label="Pages du site" className="flex flex-wrap items-center gap-4">
+        {/* Sur petit écran, le bouton d'inscription reste sur la ligne du titre et le menu passe dessous. */}
+        {!ended && props.eventSlug && (
+          <div className="@min-[40rem]:order-last">
+            <HeaderBooking ctx={ctx} label={theme.bookingLabel} />
+          </div>
+        )}
+        {!ended && (menu.length > 1 || (props.eventSlug && menu.length > 0)) && (
+          <nav aria-label="Pages du site" className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 @min-[40rem]:ml-auto @min-[40rem]:w-auto">
             {menu.map((p) => (
               <a key={p.slug} href={props.pageHref(p.slug)} aria-current={p.slug === page.slug ? "page" : undefined} onClick={onNavigate && ((e) => { e.preventDefault(); onNavigate(p.slug); })} className="no-underline">
                 {p.title}
               </a>
             ))}
-            {props.eventSlug && <a href={bookingHref(ctx)} aria-label="Retrouver ma réservation" title="Retrouver ma réservation"><UserRound className="size-5" aria-hidden="true" /></a>}
           </nav>
         )}
       </header>}

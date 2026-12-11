@@ -963,7 +963,9 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   recontrôle quotidien (cron `ticketing-site-domains`) ; le proxy lit un cache mémoire (60 s) fourni
   par `/api/internal/site-hosts`, et Traefik interroge `/api/internal/traefik` — ces deux adresses
   exigent la boucle locale **et** `TRAEFIK_PROVIDER_TOKEN`. Pages automatiques (Billetterie, Menus,
-  Infos pratiques) construites sur `getPublicEvent` seulement : aucune donnée personnelle. Pilotable
+  Infos pratiques) construites sur `getPublicEvent` seulement : aucune donnée personnelle. En-tête : bouton
+  d'inscription hors menu (`HeaderBooking`, même adresse `/inscription/…`, couleur d'accent, libellé
+  `theme.bookingLabel`, refusé par le portail ; fermé ⇒ « Ma réservation », terminé ⇒ absent). Pilotable
   par l'assistant IA (`_actions/site.ts`)
 - **Images du site depuis l'assistant** (spec 087) : page `/evenements/billetterie/[id]/images` (rôle `site`, dépôt
   multiple, route d'upload de l'éditeur réutilisée) ; outil `ticketing_site_upload_link` (adresse de
