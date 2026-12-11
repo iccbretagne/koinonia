@@ -6,6 +6,17 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.57.0] - 2026-12-11
+
+### Ajouté
+
+- **Billetterie : options réservées à des tranches d'âge** (spec 104) : une option par participant peut n'être proposée qu'à certaines tranches (par exemple menus adultes pour Adulte et 12–17 ans, menu enfant pour Enfant et Moins de 3 ans). Le formulaire et la page de réservation n'affichent que les options de la tranche du participant et retirent d'office les choix devenus impossibles quand la tranche change ; le serveur refuse une option fermée à la tranche. Réglage dans l'onglet Options (« Proposer seulement aux tranches d'âge… »), par l'assistant IA (`ageGroups`), et repris à l'export, l'import et la duplication. Sans réglage : option proposée à tous.
+- **Billetterie : rang d'affichage des options par l'assistant IA** : `edit_ticketing_option` accepte `position`, pour réordonner les options sans les supprimer ni casser leurs dépendances ; l'onglet Options propose aussi « Rang d'affichage ».
+
+### Corrigé
+
+- Billetterie : à la libération d'une option non réglée, les options qui en dépendaient (dessert, mode de consommation d'un menu libéré) sont libérées avec elle, au lieu de rester seules sur la réservation. (PR #869.)
+
 ## [v1.56.0] - 2026-12-11
 
 ### Modifié
