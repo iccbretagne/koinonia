@@ -56,6 +56,8 @@ describe("document du portail (spec 094)", () => {
     expect(portalDocumentSchema.safeParse(withBlock(booking)).success).toBe(false);
     expect(portalDocumentSchema.safeParse(withBlock({ kind: "hero", title: "T", showCountdown: true })).success).toBe(false);
     expect(portalDocumentSchema.safeParse(withBlock({ kind: "hero", title: "T", buttonLabel: "S'inscrire" })).success).toBe(false);
+    const plain = withBlock({ kind: "separator", style: "line" }) as unknown as { theme: object };
+    expect(portalDocumentSchema.safeParse({ ...plain, theme: { ...plain.theme, bookingLabel: "Réserver" } }).success).toBe(false);
   });
 
   it("l'intention ne vaut que pour « Rejoindre une famille »", () => {

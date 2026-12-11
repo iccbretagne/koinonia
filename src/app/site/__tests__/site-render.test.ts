@@ -289,7 +289,7 @@ describe("boutons, ancres et blocs enrichis", () => {
   it("galerie ronde : vignettes arrondies ; grille par défaut", () => {
     const images = [{ assetId: A, alt: "Un" }, { assetId: B, alt: "Deux" }];
     expect(render(page([{ kind: "gallery", layout: "round", images }]))).toContain("rounded-full");
-    const grid = render(page([{ kind: "gallery", images }]));
+    const grid = render(page([{ kind: "gallery", images }])).split("<main")[1];
     expect(grid).not.toContain("rounded-full");
     expect(grid).toContain("aspect-square");
   });
@@ -384,5 +384,64 @@ describe("variantes de mise en page (spec 094)", () => {
     const sections = [{ blocks: [{ kind: "heading", title: "T" }] }];
     expect(render(doc(sections))).not.toContain("k-site-appear");
     expect(render(doc(sections, { animations: true }))).toContain("k-site-appear");
+  });
+});
+
+describe("bouton d'inscription de l'en-tête", () => {
+  const site = (pages: Record<string, unknown>[], extraTheme: Record<string, unknown> = {}) =>
+    siteDocumentSchema.parse({ theme: { ...theme, ...extraTheme }, pages });
+  const accueil = { title: "Accueil", slug: "accueil", kind: "content", sections: [] };
+  const billetterie = { title: "Billetterie", slug: "billetterie", kind: "tickets" };
+  const headerOf = (html: string) => html.match(/<header[\s\S]*?<\/header>/)![0];
+  const button = (html: string) => headerOf(html).match(/<a[^>]*data-site-booking="[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? null;
+
+  it("inscriptions ouvertes : bouton « S'inscrire », pictogramme billet, couleur d'accent, même adresse qu'avant", () => {
+    const b = button(render(site([accueil, billetterie])))!;
+    expect(b).toContain('href="/inscription/icc/nuit"');
+    expect(b).toContain('data-site-booking="open"');
+    expect(b).toContain("lucide-ticket");
+    expect(b).toContain("background-color:var(--site-accent)");
+    expect(b).toContain("S&#x27;inscrire");
+    expect(headerOf(render(site([accueil, billetterie])))).not.toContain("lucide-user-round");
+  });
+
+  it("libellé personnalisé par le thème", () => {
+    expect(button(render(site([accueil], { bookingLabel: "Réserver ma place" })))).toContain("Réserver ma place");
+  });
+
+  it("hors du menu : visible sans menu (mobile fermé) et quand la page Billetterie est retirée du menu", () => {
+    const html = render(site([accueil, { ...billetterie, inMenu: false }]));
+    const header = headerOf(html);
+    expect(button(html)).toContain('data-site-booking="open"');
+    expect(header.indexOf("data-site-booking")).toBeLessThan(header.indexOf("<nav") === -1 ? Infinity : header.indexOf("<nav"));
+    // La page masquée du menu reste servie à son adresse.
+    expect(header).not.toContain('href="/billetterie"');
+    expect(render(site([accueil, { ...billetterie, inMenu: false }]), "billetterie")).toContain("Je m&#x27;inscris");
+    // Une seule page, rien au menu : le bouton reste.
+    expect(button(render(site([{ ...accueil, inMenu: false }])))).not.toBeNull();
+  });
+
+  it("inscriptions fermées : plus d'appel à s'inscrire, bouton contour « Ma réservation » vers la même page (retrouver sa réservation)", () => {
+    const closed = { ...EVENT, open: false, closedReason: "L'événement est complet." } as PublicEvent;
+    const b = button(render(site([accueil, billetterie]), undefined, closed))!;
+    expect(b).toContain('data-site-booking="closed"');
+    expect(b).toContain('href="/inscription/icc/nuit"');
+    expect(b).toContain("Ma réservation");
+    expect(b).not.toContain("--site-accent");
+    expect(b).toContain("border:2px solid var(--site-primary)");
+    expect(b).toContain("rounded-full");
+    expect(b).not.toContain("inscrire");
+  });
+
+  it("événement terminé ou portail (sans événement) : aucun bouton", () => {
+    expect(button(render(site([accueil, billetterie]), undefined, EVENT, true))).toBeNull();
+    const portal = renderToString(createElement(SiteRenderer, { document: site([accueil]), title: "Portail", assetUrl: () => "", pageHref: (s: string) => `/${s}` }));
+    expect(portal).not.toContain("data-site-booking");
+  });
+
+  it("libellé : 30 caractères au plus, jamais vide", () => {
+    expect(siteDocumentSchema.safeParse({ theme: { ...theme, bookingLabel: "x".repeat(31) }, pages: [accueil] }).success).toBe(false);
+    expect(siteDocumentSchema.safeParse({ theme: { ...theme, bookingLabel: "  " }, pages: [accueil] }).success).toBe(false);
+    expect(siteDocumentSchema.safeParse({ theme, pages: [accueil] }).success).toBe(true);
   });
 });

@@ -11,6 +11,7 @@ const portalBlockSchema = z.discriminatedUnion("kind", [...blockOptions(portalTa
 const portalPageKind = z.literal("content").describe("Page composée (le portail n'a pas de page automatique)");
 
 export const portalDocumentSchema = documentSchemaOf(portalBlockSchema, portalPageKind).superRefine((doc, ctx) => {
+  if ((doc as unknown as SiteDocument).theme.bookingLabel) ctx.addIssue({ code: "custom", path: ["theme", "bookingLabel"], message: "Le portail n'a pas d'inscription" });
   (doc as unknown as SiteDocument).pages.forEach((page, p) =>
     page.sections.forEach((section, s) =>
       section.blocks.forEach((block, b) => {

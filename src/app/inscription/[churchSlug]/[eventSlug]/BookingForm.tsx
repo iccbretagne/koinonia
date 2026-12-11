@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { OptionList, missingChoice, optionAmount, toSelections, type Choices } from "@/components/ticketing/OptionField";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
@@ -167,8 +167,8 @@ export default function BookingForm({
   }
 
   const recoverLink = (
-    <Button type="button" variant="ghost" size="sm" onClick={() => setRecover(true)}>
-      Retrouver ma réservation
+    <Button type="button" variant="secondary" size="sm" onClick={() => setRecover(true)}>
+      <Search className="size-4" aria-hidden="true" /> Retrouver ma réservation
     </Button>
   );
 
@@ -184,7 +184,7 @@ export default function BookingForm({
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-ink-subtle">Étape {step} sur 3</p>
         {recoverLink}
       </div>

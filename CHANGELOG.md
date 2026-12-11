@@ -6,6 +6,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Site d'événement : bouton « S'inscrire » dans l'en-tête.** Le pictogramme « personne » de l'en-tête, qui menait déjà à la page d'inscription, devient un bouton explicite (billet + « S'inscrire ») en couleur d'accent du thème, toujours visible sur ordinateur et téléphone, hors du menu. Son libellé se règle dans l'onglet Site (« Bouton d'inscription ») et par l'assistant IA (`bookingLabel` du thème). Inscriptions fermées : bouton contour « Ma réservation » vers la même page (retrouver sa réservation) ; événement terminé : aucun bouton. La page Billetterie peut être retirée du menu (« Dans le menu ») sans perdre l'accès aux inscriptions. Sur la page d'inscription, « Retrouver ma réservation » devient un vrai bouton (contour, loupe), plus visible. Adresses et parcours de réservation inchangés.
+
 ## [v1.55.0] - 2026-12-11
 
 ### Ajouté

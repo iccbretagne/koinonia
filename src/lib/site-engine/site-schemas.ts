@@ -493,6 +493,10 @@ export const HEADER_POSITION_LABEL: Record<(typeof HEADER_POSITIONS)[number], st
 export const HEADER_FITS = ["band", "full"] as const;
 export const HEADER_FIT_LABEL: Record<(typeof HEADER_FITS)[number], string> = { band: "Bandeau (hauteur limitée)", full: "Image entière" };
 
+/** Bouton d'inscription de l'en-tête d'un site d'événement : libellé par défaut et longueur maximale. */
+export const DEFAULT_BOOKING_LABEL = "S'inscrire";
+export const BOOKING_LABEL_MAX = 30;
+
 export const themeSchema = z
   .object({
     colors: z.object(Object.fromEntries(PALETTE_KEYS.map((k) => [k, hex])) as Record<PaletteKey, typeof hex>).strict(),
@@ -509,6 +513,9 @@ export const themeSchema = z
       .describe("Partie de l'en-tête gardée visible quand il est recadré (bandeau) : top, center (défaut) ou bottom"),
     background: backgroundSchema.default(NONE).describe("Fond de page"),
     animations: z.boolean().optional().describe("Apparition légère des bandes (coupée si la personne demande moins d'animations)"),
+    bookingLabel: line(BOOKING_LABEL_MAX)
+      .optional()
+      .describe(`Sites d'événement : texte du bouton d'inscription de l'en-tête (défaut « ${DEFAULT_BOOKING_LABEL} »)`),
   })
   .strict();
 export type SiteTheme = z.infer<typeof themeSchema>;
