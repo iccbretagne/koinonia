@@ -46,6 +46,33 @@ describe("échéances de la billetterie (spec 074)", () => {
     expect(mailMocks.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ subject: expect.stringMatching(/Options libérées/) }));
   });
 
+  it("un repas libéré emporte dessert et consommation gratuits du même participant (spec 101)", async () => {
+    prismaMock.ticketingItem.findMany.mockResolvedValue([{ id: "meal-1", bookingId: "bk-1" }]);
+    prismaMock.ticketingItem.updateMany.mockResolvedValue({ count: 1 });
+    const opt = (id: string, dependsOn: string[] = []) => ({ id, label: id, scope: "PARTICIPANT", choiceGroup: null, dependsOn, pickup: false });
+    const item = (id: string, participantId: string, option: ReturnType<typeof opt>, status: string, cancelledAt: Date | null = null) => ({
+      id, participantId, optionId: option.id, variantId: null, quantity: 1, unitPrice: 0, status, cancelledAt, option, variant: null,
+    });
+    const meal = opt("meal");
+    const dessert = opt("dessert", ["meal"]);
+    const now = new Date("2030-12-21");
+    prismaMock.ticketingBooking.findUnique.mockResolvedValue(
+      bookingRow({
+        items: [
+          item("meal-1", "p1", meal, "RELEASED", now),
+          item("dessert-1", "p1", dessert, "FREE"),
+          item("meal-2", "p2", meal, "PAID"),
+          item("dessert-2", "p2", dessert, "FREE"),
+        ],
+      })
+    );
+    await releaseUnpaidOptions(now);
+    expect(prismaMock.ticketingItem.updateMany).toHaveBeenLastCalledWith({
+      where: { id: { in: ["dessert-1"] }, status: "FREE", cancelledAt: null },
+      data: { status: "RELEASED", cancelledAt: now, labelVersion: { increment: 1 } },
+    });
+  });
+
   it("rappel de la veille, une seule fois", async () => {
     prismaMock.ticketingBooking.findMany.mockResolvedValue([{ id: "bk-1" }]);
     expect(await sendDayBeforeReminders(new Date("2030-12-31T08:00:00Z"))).toBe(1);

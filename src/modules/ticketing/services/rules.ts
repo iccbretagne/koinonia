@@ -10,6 +10,8 @@ import {
   isMinor,
   missingChoiceMessage,
   missingRequired,
+  pruneSelected,
+  readDependsOn,
   type OptionSelection,
   type TicketingQuestion,
 } from "../schemas";
@@ -146,6 +148,31 @@ function planEach(
     const amount = option.price * quantity;
     return { holder, optionId: option.id, variantId, quantity, unitPrice: option.price, status: chargeStatusFor(amount) };
   });
+}
+
+/** Élément retenu d'un porteur, tel que le lit `orphanedItems`. */
+export interface HeldOption {
+  id: string;
+  participantId: string | null;
+  option: { id: string; label: string; scope: TicketingOptionScope; choiceGroup: string | null; dependsOn: unknown };
+}
+
+/**
+ * Éléments restés sans objet après le retrait d'autres éléments (spec 101) : option conditionnelle
+ * dont aucune option parente n'est plus retenue par le même porteur (dessert sans repas adulte,
+ * mode de consommation sans repas), en cascade. Une option désactivée depuis n'est pas visée :
+ * la désactivation ne touche jamais aux réservations.
+ */
+export function orphanedItems(held: readonly HeldOption[]): string[] {
+  const byHolder = new Map<string, HeldOption[]>();
+  for (const h of held) byHolder.set(h.participantId ?? "", [...(byHolder.get(h.participantId ?? "") ?? []), h]);
+  const orphans: string[] = [];
+  for (const items of byHolder.values()) {
+    const options = items.map((i) => ({ ...i.option, active: true, dependsOn: readDependsOn(i.option.dependsOn) }));
+    const kept = pruneSelected(options, options.map((o) => o.id));
+    orphans.push(...items.filter((i) => !kept.has(i.option.id)).map((i) => i.id));
+  }
+  return orphans;
 }
 
 /** Stock : refuse ce qui dépasserait le stock d'une option ou d'une variante. */
