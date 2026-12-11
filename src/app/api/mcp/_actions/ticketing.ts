@@ -287,6 +287,7 @@ async function readEvent(input: z.infer<typeof eventInput>, ctx: ActionContext):
         required: o.required,
         dependsOn: o.dependsOn,
         ageGroups: o.ageGroups,
+        position: o.position,
         used: o.used,
         variants: o.variants.map((v) => ({ id: v.id, label: v.label, closed: v.closed, stock: v.stock, used: v.used })),
       })),
@@ -828,6 +829,7 @@ const OPTION_LABELS: Record<string, string> = {
   required: "Choix obligatoire",
   dependsOn: "Proposée seulement si l'une de ces options est choisie",
   ageGroups: "Tranches d'âge",
+  position: "Rang d'affichage",
 };
 
 const optionFields = z
@@ -855,6 +857,12 @@ const optionFields = z
       .array(z.enum(AGE_GROUPS))
       .max(AGE_GROUPS.length)
       .describe("Option par participant : proposée seulement à ces tranches d'âge (ADULT, TEEN = 12–17 ans, CHILD, INFANT = moins de 3 ans) ; [] : toutes"),
+    position: z
+      .number()
+      .int()
+      .min(0)
+      .max(1000)
+      .describe("Rang d'affichage dans le formulaire, du plus petit au plus grand (voir position dans ticketing_event) ; un groupe s'affiche au rang de sa première option"),
   })
   .partial()
   .strict();

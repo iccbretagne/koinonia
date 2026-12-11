@@ -44,6 +44,8 @@ interface Draft {
   dependsOn: string[];
   /** Spec 104 : tranches d'âge à qui la proposer ; vide : toutes. */
   ageGroups: TicketingAgeGroup[];
+  /** Rang d'affichage ; vide à la création : à la fin. */
+  position: string;
   variants: string;
 }
 
@@ -63,6 +65,7 @@ const emptyDraft: Draft = {
   required: false,
   dependsOn: [],
   ageGroups: [],
+  position: "",
   variants: "",
 };
 
@@ -83,6 +86,7 @@ function draftOf(o: Option): Draft {
     required: o.required,
     dependsOn: o.dependsOn,
     ageGroups: o.ageGroups,
+    position: String(o.position),
     variants: "",
   };
 }
@@ -182,6 +186,7 @@ function OptionEditor({
       required: d.required,
       dependsOn: d.dependsOn.filter((id) => candidates.some((o) => o.id === id)),
       ageGroups: d.scope === "PARTICIPANT" ? d.ageGroups : [],
+      ...(d.position.trim() === "" ? {} : { position: Number(d.position) }),
     };
     const ok = option
       ? await call(`/api/ticketing/events/${event.id}/options/${option.id}`, "PATCH", body, "Option enregistrée")
@@ -281,6 +286,15 @@ function OptionEditor({
               value={d.choiceGroup}
               hint="Même groupe (par exemple « Repas ») : l'inscrit ne prend qu'une de ces options."
               onChange={(e) => setGroup(e.target.value)}
+            />
+            <Input
+              label="Rang d'affichage"
+              type="number"
+              min={0}
+              max={1000}
+              value={d.position}
+              hint="Du plus petit au plus grand dans le formulaire ; vide : à la fin. Un groupe s'affiche au rang de sa première option."
+              onChange={(e) => set("position", e.target.value)}
             />
             <datalist id={`${event.id}-groups`}>
               {groups.map((g) => (
