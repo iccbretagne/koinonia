@@ -421,13 +421,15 @@ describe("bouton d'inscription de l'en-tête", () => {
     expect(button(render(site([{ ...accueil, inMenu: false }])))).not.toBeNull();
   });
 
-  it("inscriptions fermées : plus d'appel à s'inscrire, lien « Ma réservation » vers la même page (retrouver sa réservation)", () => {
+  it("inscriptions fermées : plus d'appel à s'inscrire, bouton contour « Ma réservation » vers la même page (retrouver sa réservation)", () => {
     const closed = { ...EVENT, open: false, closedReason: "L'événement est complet." } as PublicEvent;
     const b = button(render(site([accueil, billetterie]), undefined, closed))!;
     expect(b).toContain('data-site-booking="closed"');
     expect(b).toContain('href="/inscription/icc/nuit"');
     expect(b).toContain("Ma réservation");
     expect(b).not.toContain("--site-accent");
+    expect(b).toContain("border:2px solid var(--site-primary)");
+    expect(b).toContain("rounded-full");
     expect(b).not.toContain("inscrire");
   });
 

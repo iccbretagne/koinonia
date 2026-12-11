@@ -150,15 +150,15 @@ function BookingButton({ ctx, label }: { readonly ctx: Ctx; readonly label?: str
  * « inscription » des blocs (`/inscription/…`), jamais un autre parcours. Hors du menu, donc visible
  * sur téléphone comme sur ordinateur, même quand la page Billetterie n'est pas au menu.
  * Inscriptions ouvertes : bouton plein en couleur d'accent, libellé du thème (« S'inscrire » par
- * défaut). Fermées : la même page ne sert plus qu'à retrouver une réservation, d'où un lien discret
- * « Ma réservation », distinct d'une inscription.
+ * défaut). Fermées : la même page ne sert plus qu'à retrouver une réservation, d'où un bouton
+ * contour « Ma réservation » (style « Contour » des blocs), distinct d'une inscription.
  */
 function HeaderBooking({ ctx, label }: { readonly ctx: Ctx; readonly label?: string }) {
   const open = !ctx.event || ctx.event.open;
   const base = "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold no-underline";
   if (!open) {
     return (
-      <a href={bookingHref(ctx)} data-site-booking="closed" className={base} style={{ fontFamily: "var(--site-font-heading)" }}>
+      <a href={bookingHref(ctx)} data-site-booking="closed" className={base} style={{ ...OUTLINE, borderWidth: "2px" }}>
         <Ticket className="size-4" aria-hidden="true" />
         Ma réservation
       </a>
