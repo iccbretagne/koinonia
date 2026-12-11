@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, Checkbox, EmptyState, IconButton, Input, Modal, RadioGroup, StatusChip, Textarea } from "@/components/ui";
 import type { EventDetail } from "@/modules/ticketing";
-import { OPTION_SCOPE_LABEL, formatEuros } from "@/modules/ticketing/schemas";
-import type { TicketingOptionScope, TicketingOptionType } from "@/generated/prisma/enums";
+import { AGE_GROUPS, AGE_GROUP_LABEL, OPTION_SCOPE_LABEL, ageGroupsText, formatEuros } from "@/modules/ticketing/schemas";
+import type { TicketingAgeGroup, TicketingOptionScope, TicketingOptionType } from "@/generated/prisma/enums";
 import { useApi } from "../../use-api";
 import DishList from "./DishList";
 import { fromLocalInput, toLocalInput } from "./SettingsTab";
@@ -42,6 +42,8 @@ interface Draft {
   required: boolean;
   /** Spec 101 : proposée seulement si l'une de ces options est choisie. */
   dependsOn: string[];
+  /** Spec 104 : tranches d'âge à qui la proposer ; vide : toutes. */
+  ageGroups: TicketingAgeGroup[];
   variants: string;
 }
 
@@ -60,6 +62,7 @@ const emptyDraft: Draft = {
   choiceGroup: "",
   required: false,
   dependsOn: [],
+  ageGroups: [],
   variants: "",
 };
 
@@ -79,6 +82,7 @@ function draftOf(o: Option): Draft {
     choiceGroup: o.choiceGroup ?? "",
     required: o.required,
     dependsOn: o.dependsOn,
+    ageGroups: o.ageGroups,
     variants: "",
   };
 }
@@ -158,6 +162,8 @@ function OptionEditor({
   }
   const toggleCondition = (id: string, on: boolean) =>
     set("dependsOn", on ? [...d.dependsOn, id] : d.dependsOn.filter((x) => x !== id));
+  const toggleAge = (g: TicketingAgeGroup, on: boolean) =>
+    set("ageGroups", on ? [...d.ageGroups, g] : d.ageGroups.filter((x) => x !== g));
 
   async function save() {
     const body = {
@@ -175,6 +181,7 @@ function OptionEditor({
       choiceGroup: d.choiceGroup.trim() || null,
       required: d.required,
       dependsOn: d.dependsOn.filter((id) => candidates.some((o) => o.id === id)),
+      ageGroups: d.scope === "PARTICIPANT" ? d.ageGroups : [],
     };
     const ok = option
       ? await call(`/api/ticketing/events/${event.id}/options/${option.id}`, "PATCH", body, "Option enregistrée")
@@ -253,6 +260,15 @@ function OptionEditor({
               ))}
             </div>
           )}
+          {d.scope === "PARTICIPANT" && (
+            <div className="space-y-1">
+              <p className="text-[15px] text-ink">Proposer seulement aux tranches d&apos;âge…</p>
+              <p className="text-[13px] text-ink-muted">Aucune case cochée : proposée à tous. Un participant d&apos;une autre tranche ne la voit pas.</p>
+              {AGE_GROUPS.map((g) => (
+                <Flag key={g} label={AGE_GROUP_LABEL[g]} checked={d.ageGroups.includes(g)} onChange={(v) => toggleAge(g, v)} />
+              ))}
+            </div>
+          )}
         </fieldset>
 
         <details className="rounded-control border border-line p-3" open={!!(d.choiceGroup || !d.refundable || d.refundDeadline)}>
@@ -320,6 +336,7 @@ function OptionCard({ event, option, onEdit }: { readonly event: EventDetail; re
                 Si : {option.dependsOn.map((id) => event.options.find((o) => o.id === id)?.label ?? "option retirée").join(" ou ")}
               </StatusChip>
             )}
+            {option.ageGroups.length > 0 && <StatusChip tone="info">Pour : {ageGroupsText(option.ageGroups)}</StatusChip>}
             {!option.active && <StatusChip>Non proposée</StatusChip>}
           </div>
         </div>

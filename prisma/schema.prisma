@@ -3874,6 +3874,8 @@ model TicketingOption {
   required       Boolean              @default(false)
   /// Proposée seulement si l'une de ces options (identifiants, même porteur) est choisie ; `null` : toujours.
   dependsOn      Json?
+  /// Tranches d'âge à qui l'option est proposée (option par participant) ; `null` ou vide : toutes (spec 104).
+  ageGroups      Json?
 
   event    TicketingEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
   variants TicketingVariant[]

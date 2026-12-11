@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Pencil, QrCode, Share2, UserPlus, X } from "lucide-react";
 import CopyRow from "@/app/donner/_components/CopyRow";
-import { OptionList, missingChoice, toSelections, type Choices } from "@/components/ticketing/OptionField";
+import { OptionList, missingChoice, pruneChoices, toSelections, type Choices } from "@/components/ticketing/OptionField";
 import QrSvg from "@/components/ticketing/QrSvg";
 import { formatDateTime } from "@/components/ticketing/format";
 import { Alert, Button, ConfirmModal, Input, Modal, Select, StatusChip, buttonClasses, useToast, type StatusTone } from "@/components/ui";
@@ -14,6 +14,7 @@ import {
   CHARGE_STATUS_LABEL,
   PAYMENT_METHOD_LABEL,
   formatEuros,
+  openToAge,
   type PublicEvent,
 } from "@/modules/ticketing/schemas";
 import type { TicketingAgeGroup, TicketingChargeStatus } from "@/generated/prisma/enums";
@@ -70,10 +71,12 @@ function OptionsEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
+  // Spec 104 : options de la tranche d'âge de chacun.
+  const pFor = (g: TicketingAgeGroup) => pOptions.filter((o) => openToAge(o, g));
   const bOptions = event.options.filter((o) => o.scope === "BOOKING");
   // Choix obligatoires (spec 101) : contrôlés avant l'envoi, avec le message du serveur.
   const missing = () =>
-    people.map((p) => missingChoice(pOptions, byPerson[p.id] ?? {}, `Pour ${p.firstName} ${p.lastName}`)).find(Boolean) ??
+    people.map((p) => missingChoice(pFor(p.ageGroup), byPerson[p.id] ?? {}, `Pour ${p.firstName} ${p.lastName}`)).find(Boolean) ??
     missingChoice(bOptions, booking, "Pour la réservation");
   return (
     <div className="space-y-4">
@@ -82,7 +85,7 @@ function OptionsEditor({
           <legend className="font-semibold text-ink">
             {p.firstName} {p.lastName}
           </legend>
-          <OptionList options={pOptions} choices={byPerson[p.id] ?? {}} onChange={(c) => setByPerson((all) => ({ ...all, [p.id]: c }))} />
+          <OptionList options={pFor(p.ageGroup)} choices={byPerson[p.id] ?? {}} onChange={(c) => setByPerson((all) => ({ ...all, [p.id]: c }))} />
         </fieldset>
       ))}
       {bOptions.length > 0 && (
@@ -103,7 +106,7 @@ function OptionsEditor({
           setSaving(true);
           await onSave({
             action: "updateOptions",
-            participants: people.map((p) => ({ participantId: p.id, options: toSelections(pOptions, byPerson[p.id] ?? {}) })),
+            participants: people.map((p) => ({ participantId: p.id, options: toSelections(pFor(p.ageGroup), byPerson[p.id] ?? {}) })),
             bookingOptions: toSelections(bOptions, booking),
           });
           setSaving(false);
@@ -120,7 +123,7 @@ function AddParticipant({ event, onSave }: { readonly event: PublicEvent; readon
   const [choices, setChoices] = useState<Choices>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
+  const pOptions = event.options.filter((o) => o.scope === "PARTICIPANT" && openToAge(o, p.ageGroup));
   return (
     <div className="space-y-3">
       <Input label="Prénom" value={p.firstName} onChange={(e) => setP({ ...p, firstName: e.target.value })} />
@@ -129,7 +132,11 @@ function AddParticipant({ event, onSave }: { readonly event: PublicEvent; readon
         label="Tranche d'âge"
         value={p.ageGroup}
         options={event.tariffs.map((t) => ({ value: t.ageGroup, label: `${AGE_GROUP_LABEL[t.ageGroup]} — ${t.price > 0 ? formatEuros(t.price) : "gratuit"}` }))}
-        onChange={(e) => setP({ ...p, ageGroup: e.target.value as TicketingAgeGroup })}
+        onChange={(e) => {
+          const ageGroup = e.target.value as TicketingAgeGroup;
+          setP({ ...p, ageGroup });
+          setChoices(pruneChoices(event.options.filter((o) => o.scope === "PARTICIPANT" && openToAge(o, ageGroup)), choices));
+        }}
       />
       <OptionList options={pOptions} choices={choices} onChange={setChoices} />
       {error && <Alert tone="danger">{error}</Alert>}

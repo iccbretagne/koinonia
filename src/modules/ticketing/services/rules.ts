@@ -6,10 +6,12 @@ import type {
 } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import {
+  AGE_GROUP_LABEL,
   applicableOptionIds,
   isMinor,
   missingChoiceMessage,
   missingRequired,
+  openToAge,
   pruneSelected,
   readDependsOn,
   type OptionSelection,
@@ -36,6 +38,8 @@ export interface RuleOption {
   required?: boolean;
   /** Spec 101 : proposée seulement si l'une de ces options est choisie par le même porteur. */
   dependsOn?: string[];
+  /** Spec 104 : proposée seulement à ces tranches d'âge ; vide ou absent : toutes. */
+  ageGroups?: TicketingAgeGroup[];
   variants: { id: string; label: string; stock: number | null; closed: boolean }[];
 }
 
@@ -93,12 +97,24 @@ export function planSelections(
   holder: number | null,
   selections: OptionSelection[],
   options: Map<string, RuleOption>,
-  who?: string
+  who?: string,
+  ageGroup?: TicketingAgeGroup
 ): PlannedItem[] {
   const scope: TicketingOptionScope = holder === null ? "BOOKING" : "PARTICIPANT";
-  const planned = planEach(holder, scope, selections, options);
-  checkDependencies(holderName(holder, who), scope, planned.map((p) => p.optionId), options);
+  // Spec 104 : un participant ne voit que les options de sa tranche d'âge, obligations comprises.
+  const own = ageGroup ? forAge(options, ageGroup) : options;
+  if (ageGroup) {
+    const closed = selections.map((s) => options.get(s.optionId)).find((o) => o && !own.has(o.id));
+    if (closed) throw new ApiError(400, `${holderName(holder, who)} : « ${closed.label} » n'est pas proposé à la tranche « ${AGE_GROUP_LABEL[ageGroup]} ».`);
+  }
+  const planned = planEach(holder, scope, selections, own);
+  checkDependencies(holderName(holder, who), scope, planned.map((p) => p.optionId), own);
   return planned;
+}
+
+/** Options proposées à une tranche d'âge (spec 104). */
+export function forAge(options: Map<string, RuleOption>, ageGroup: TicketingAgeGroup): Map<string, RuleOption> {
+  return new Map([...options].filter(([, o]) => openToAge(o, ageGroup)));
 }
 
 /** Conditions et obligations d'un porteur, sur les options de sa portée. */

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Trash2 } from "lucide-react";
-import { OptionList, missingChoice, optionAmount, toSelections, type Choices } from "@/components/ticketing/OptionField";
+import { OptionList, missingChoice, optionAmount, pruneChoices, toSelections, type Choices } from "@/components/ticketing/OptionField";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
 import {
@@ -11,6 +11,7 @@ import {
   PAYMENT_METHOD_LABEL,
   formatEuros,
   isMinor,
+  openToAge,
   type PublicEvent,
 } from "@/modules/ticketing/schemas";
 import type { TicketingAgeGroup } from "@/generated/prisma/enums";
@@ -80,6 +81,8 @@ export default function BookingForm({
   const firstAge = ageGroups.includes("ADULT") ? "ADULT" : ageGroups[0] ?? "ADULT";
   const tariff = (g: TicketingAgeGroup) => event.tariffs.find((t) => t.ageGroup === g)?.price ?? 0;
   const participantOptions = event.options.filter((o) => o.scope === "PARTICIPANT");
+  // Spec 104 : chaque participant ne voit que les options de sa tranche d'âge.
+  const optionsFor = (g: TicketingAgeGroup) => participantOptions.filter((o) => openToAge(o, g));
   const bookingOptions = event.options.filter((o) => o.scope === "BOOKING");
 
   const [step, setStep] = useState(1);
@@ -99,7 +102,7 @@ export default function BookingForm({
     let sum = 0;
     for (const p of participants) {
       sum += tariff(p.ageGroup);
-      for (const o of participantOptions) sum += optionAmount(o, p.options[o.id]);
+      for (const o of optionsFor(p.ageGroup)) sum += optionAmount(o, p.options[o.id]);
     }
     for (const o of bookingOptions) sum += optionAmount(o, booking[o.id]);
     return Math.round(sum * 100) / 100;
@@ -115,7 +118,7 @@ export default function BookingForm({
     if (unaccompanied && !event.allowUnaccompaniedMinors) return "Un adulte doit faire partie de la réservation pour accompagner les mineurs.";
     // Choix obligatoires (spec 101) : même message que le serveur, qui contrôle de toute façon.
     for (const p of participants) {
-      const message = missingChoice(participantOptions, p.options, `Pour ${p.firstName.trim()} ${p.lastName.trim()}`);
+      const message = missingChoice(optionsFor(p.ageGroup), p.options, `Pour ${p.firstName.trim()} ${p.lastName.trim()}`);
       if (message) return message;
     }
     return missingChoice(bookingOptions, booking, "Pour la réservation");
@@ -146,7 +149,7 @@ export default function BookingForm({
           firstName: p.firstName.trim(),
           lastName: p.lastName.trim(),
           ageGroup: p.ageGroup,
-          options: toSelections(participantOptions, p.options),
+          options: toSelections(optionsFor(p.ageGroup), p.options),
         })),
         bookingOptions: toSelections(bookingOptions, booking),
         answers,
@@ -209,9 +212,13 @@ export default function BookingForm({
                 label="Tranche d'âge"
                 value={p.ageGroup}
                 options={event.tariffs.map((t) => ({ value: t.ageGroup, label: `${AGE_GROUP_LABEL[t.ageGroup]} — ${t.price > 0 ? formatEuros(t.price) : "gratuit"}` }))}
-                onChange={(e) => update(i, { ageGroup: e.target.value as TicketingAgeGroup })}
+                onChange={(e) => {
+                  const ageGroup = e.target.value as TicketingAgeGroup;
+                  // Une option fermée à la nouvelle tranche est retirée, avec ce qui en dépendait.
+                  update(i, { ageGroup, options: pruneChoices(optionsFor(ageGroup), p.options) });
+                }}
               />
-              <OptionList options={participantOptions} choices={p.options} onChange={(c) => update(i, { options: c })} />
+              <OptionList options={optionsFor(p.ageGroup)} choices={p.options} onChange={(c) => update(i, { options: c })} />
             </fieldset>
           ))}
           {participants.length < Math.min(20, event.seatsRemaining) && (
