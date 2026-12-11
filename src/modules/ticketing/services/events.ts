@@ -5,6 +5,7 @@ import {
   dependencyError,
   enabledMethods,
   readPaymentMethods,
+  readAgeGroups,
   readDependsOn,
   readQuestions,
   type EventUpdateInput,
@@ -147,6 +148,7 @@ export async function getEventDetail(eventId: string) {
       ...o,
       price: Number(o.price),
       dependsOn: readDependsOn(o.dependsOn),
+      ageGroups: readAgeGroups(o.ageGroups),
       used: usage.options.get(o.id) ?? 0,
       variants: o.variants.map((v) => ({ ...v, used: usage.variants.get(v.id) ?? 0 })),
     })),
@@ -275,10 +277,18 @@ async function shareRequired(prisma: Awaited<ReturnType<typeof db>>, eventId: st
   await prisma.ticketingOption.updateMany({ where: { eventId, choiceGroup: group }, data: { required } });
 }
 
+/** Spec 104 : une restriction d'âge ne vaut que pour une option par participant. */
+function checkAgeGroups(scope: TicketingOptionScope, ageGroups: readonly string[] | undefined) {
+  if (scope === "BOOKING" && ageGroups?.length) {
+    throw new ApiError(400, "Les tranches d'âge ne s'appliquent qu'à une option par participant");
+  }
+}
+
 export async function createOption(eventId: string, userId: string, input: z.infer<typeof optionCreateSchema>) {
   const prisma = await db();
   const event = await prisma.ticketingEvent.findUniqueOrThrow({ where: { id: eventId }, select: { churchId: true } });
   const { variants, ...fields } = input;
+  checkAgeGroups(fields.scope, fields.ageGroups);
   if (fields.choiceGroup) await checkChoiceGroup(prisma, eventId, null, fields.choiceGroup, fields.scope);
   const required = await checkOptionRules(prisma, eventId, null, {
     label: fields.label,
@@ -315,6 +325,7 @@ export async function updateOption(eventId: string, optionId: string, userId: st
     const count = await prisma.ticketingItem.count({ where: { optionId } });
     if (count > 0) throw new ApiError(400, "Option déjà choisie : son type ne change plus");
   }
+  checkAgeGroups(input.scope ?? option.scope, input.ageGroups ?? readAgeGroups(option.ageGroups));
   const group = input.choiceGroup === undefined ? option.choiceGroup : input.choiceGroup;
   if (group && (input.choiceGroup !== undefined || input.scope !== undefined)) {
     await checkChoiceGroup(prisma, eventId, optionId, group, input.scope ?? option.scope);
@@ -515,6 +526,7 @@ export async function getPublicEvent(churchSlug: string, eventSlug: string, anyS
       choiceGroup: o.choiceGroup,
       required: o.required,
       dependsOn: readDependsOn(o.dependsOn),
+      ageGroups: readAgeGroups(o.ageGroups),
       variants: o.variants.map((v) => ({
         id: v.id,
         label: v.label,

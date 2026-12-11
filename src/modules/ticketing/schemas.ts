@@ -252,6 +252,8 @@ export const variantCreateSchema = z
   .strict();
 
 const dependsOnSchema = z.array(z.string().min(1).max(40)).max(30).transform((ids) => [...new Set(ids)]);
+/** Spec 104 : tranches d'âge à qui l'option est proposée ; vide : toutes. */
+const ageGroupsSchema = z.array(z.enum(AGE_GROUPS)).max(AGE_GROUPS.length).transform((groups) => AGE_GROUPS.filter((g) => groups.includes(g)));
 
 /** Champs d'une option réservés à l'organisateur (ce qui engage les inscrits). */
 export const optionSchema = z
@@ -274,6 +276,8 @@ export const optionSchema = z
     required: z.boolean(),
     /** Proposée seulement si l'une de ces options est choisie (identifiants) ; vide : toujours. */
     dependsOn: dependsOnSchema,
+    /** Réservée à ces tranches d'âge (option par participant) ; vide : toutes. */
+    ageGroups: ageGroupsSchema,
   })
   .strict();
 export const optionCreateSchema = optionSchema
@@ -289,6 +293,7 @@ export const optionCreateSchema = optionSchema
     choiceGroup: true,
     required: true,
     dependsOn: true,
+    ageGroups: true,
   })
   .extend({ variants: z.array(z.object({ label: text(120) })).max(20).optional() });
 export const optionUpdateSchema = optionSchema.partial();
@@ -452,6 +457,8 @@ export interface PublicOption {
   required: boolean;
   /** Proposée seulement si l'une de ces options est choisie ; vide : toujours. */
   dependsOn: string[];
+  /** Spec 104 : proposée seulement à ces tranches d'âge ; vide : toutes. */
+  ageGroups: TicketingAgeGroup[];
   variants: PublicVariant[];
 }
 export interface PublicEvent {
@@ -517,6 +524,21 @@ export interface DependencyOption {
   choiceGroup?: string | null;
   required?: boolean;
   dependsOn?: readonly string[] | null;
+}
+
+/** Lit la colonne JSON `ageGroups` (spec 104) : tranches connues, dans l'ordre, `[]` sinon. */
+export function readAgeGroups(value: unknown): TicketingAgeGroup[] {
+  return Array.isArray(value) ? AGE_GROUPS.filter((g) => value.includes(g)) : [];
+}
+
+/** Option proposée à cette tranche d'âge : sans restriction, ou tranche listée (spec 104). */
+export function openToAge(option: { ageGroups?: readonly TicketingAgeGroup[] | null }, ageGroup: TicketingAgeGroup): boolean {
+  return !option.ageGroups?.length || option.ageGroups.includes(ageGroup);
+}
+
+/** Libellé court des tranches d'une option, « Toutes » sans restriction. */
+export function ageGroupsText(groups: readonly TicketingAgeGroup[] | null | undefined): string {
+  return groups?.length ? groups.map((g) => AGE_GROUP_LABEL[g]).join(", ") : "Toutes";
 }
 
 /** Lit la colonne JSON `dependsOn` : liste d'identifiants, `[]` sinon. */
@@ -829,6 +851,8 @@ export const eventExportSchema = z
             // Spec 101 : facultatifs, un export antérieur reste valide.
             required: z.boolean().default(false),
             dependsOn: z.array(exportId).max(30).default([]),
+            // Spec 104 : facultatif, un export antérieur reste valide.
+            ageGroups: z.array(z.enum(AGE_GROUPS)).max(AGE_GROUPS.length).default([]),
           })
           .strict()
       )

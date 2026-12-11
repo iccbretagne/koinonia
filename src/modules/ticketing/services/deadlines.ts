@@ -1,5 +1,7 @@
 import { bookingMail, chargesOf, loadBooking } from "./booking";
 import { dayBeforeEmail, deliverToContact, releasedEmail, reminderEmail } from "./emails";
+import { orphanedItems } from "./rules";
+import { itemHolds } from "./stock";
 
 /**
  * Échéances de la billetterie (spec 074), tâche cron `ticketing` toutes les 15 minutes.
@@ -66,6 +68,15 @@ async function releaseBooking(bookingId: string, ids: string[], now: Date) {
   });
   if (released.count === 0) return;
   const booking = await loadBooking(bookingId);
+  // Spec 101 : un repas libéré emporte les choix gratuits qui n'existaient qu'avec lui (dessert,
+  // mode de consommation) ; un élément déclaré ou payé n'est jamais touché ici.
+  const orphans = orphanedItems(booking.items.filter(itemHolds)).filter((id) => booking.items.some((i) => i.id === id && i.status === "FREE"));
+  if (orphans.length > 0) {
+    await prisma.ticketingItem.updateMany({
+      where: { id: { in: orphans }, status: "FREE", cancelledAt: null },
+      data: { status: "RELEASED", cancelledAt: now, labelVersion: { increment: 1 } },
+    });
+  }
   const idSet = new Set(ids);
   const labels = chargesOf(booking).filter((c) => c.type === "item" && idSet.has(c.id)).map((c) => c.label);
   await deliverToContact({ userId: booking.userId, email: booking.contactEmail }, releasedEmail(bookingMail(booking), labels), {

@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/errors";
 import {
   paymentInstructions,
+  readAgeGroups,
   readDependsOn,
   readPaymentMethods,
   readQuestions,
@@ -79,6 +80,7 @@ function ruleOptions(event: EventWithRules): Map<string, RuleOption> {
         choiceGroup: o.choiceGroup,
         required: o.required,
         dependsOn: readDependsOn(o.dependsOn),
+        ageGroups: readAgeGroups(o.ageGroups),
         variants: o.variants.map((v) => ({ id: v.id, label: v.label, stock: v.stock, closed: v.closed })),
       },
     ])
@@ -161,7 +163,7 @@ export async function createBooking(eventId: string, input: BookingCreateInput) 
     const answers = checkAnswers(readQuestions(event.questions), input.answers);
     const options = ruleOptions(event);
     const planned = [
-      ...input.participants.flatMap((p, i) => planSelections(i, p.options, options, personName(p))),
+      ...input.participants.flatMap((p, i) => planSelections(i, p.options, options, personName(p), p.ageGroup)),
       ...planSelections(null, input.bookingOptions, options),
     ];
     checkStock(planned, options, usage);
@@ -454,7 +456,7 @@ async function updateOptions(tx: Tx, booking: FullBooking, input: Extract<Bookin
     const index = indexOf.get(entry.participantId);
     if (index === undefined) throw new ApiError(404, "Participant introuvable");
     const who = personName(activeParticipants[index]);
-    desired.push(...planSelections(index, entry.options, options, who).map((p) => ({ ...p, participantId: entry.participantId })));
+    desired.push(...planSelections(index, entry.options, options, who, activeParticipants[index].ageGroup).map((p) => ({ ...p, participantId: entry.participantId })));
   }
   desired.push(...planSelections(null, input.bookingOptions, options).map((p) => ({ ...p, participantId: null })));
 
@@ -477,7 +479,7 @@ async function addParticipant(tx: Tx, booking: FullBooking, input: ParticipantIn
   const groups = [...booking.participants.filter((p) => p.status === "ACTIVE").map((p) => p.ageGroup), input.ageGroup];
   checkMinors(groups, event.allowUnaccompaniedMinors, !!booking.guardianName);
   const options = ruleOptions(event);
-  const planned = planSelections(0, input.options, options, personName(input));
+  const planned = planSelections(0, input.options, options, personName(input), input.ageGroup);
   checkStock(planned, options, usage);
   const [participant] = participantRows(event, booking.id, booking.tokenSalt, [input]);
   await tx.ticketingParticipant.create({ data: participant });

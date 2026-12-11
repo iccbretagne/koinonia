@@ -919,6 +919,11 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   nommé), à l'inscription comme à la modification d'une réservation. Contrôle de cohérence à
   l'enregistrement (écran, MCP, import), conservé à l'export/import/duplication (clés `oN`).
   Sans réglage : facultative et toujours proposée (rétrocompatible)
+- **Options par tranche d'âge** (spec 104) : `ageGroups` d'une option par participant (vide :
+  toutes). `openToAge` (`@/modules/ticketing/schemas`) filtre le formulaire et la page de
+  réservation ; `planSelections(…, ageGroup)` refuse en 400 une option fermée à la tranche et
+  n'exige jamais une obligation d'une autre tranche. Écran Options, MCP `edit_ticketing_option`,
+  export/import
 - Koinonia n'encaisse rien : Wero, Revolut, virement sur un IBAN **propre à l'événement** (jamais
   celui de l'église), espèces, chèque. État de paiement **par élément** (entrée, option) ;
   « J'ai payé » → déclaré → confirmé ou refusé par le trésorier ; encaissement direct borné par

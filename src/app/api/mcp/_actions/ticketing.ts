@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, TicketingAgeGroup } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api-utils";
 import { logAudit, withAuditContext } from "@/lib/audit";
 import { maskIban } from "@/lib/iban";
@@ -11,6 +11,7 @@ import {
   AGE_GROUP_LABEL,
   OPTION_SCOPES,
   OPTION_TYPES,
+  ageGroupsText,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABEL,
   ROLES,
@@ -285,6 +286,8 @@ async function readEvent(input: z.infer<typeof eventInput>, ctx: ActionContext):
         choiceGroup: o.choiceGroup,
         required: o.required,
         dependsOn: o.dependsOn,
+        ageGroups: o.ageGroups,
+        position: o.position,
         used: o.used,
         variants: o.variants.map((v) => ({ id: v.id, label: v.label, closed: v.closed, stock: v.stock, used: v.used })),
       })),
@@ -825,6 +828,8 @@ const OPTION_LABELS: Record<string, string> = {
   choiceGroup: "Groupe au choix unique",
   required: "Choix obligatoire",
   dependsOn: "Proposée seulement si l'une de ces options est choisie",
+  ageGroups: "Tranches d'âge",
+  position: "Rang d'affichage",
 };
 
 const optionFields = z
@@ -848,6 +853,16 @@ const optionFields = z
       .array(z.string().trim().min(1).max(40))
       .max(30)
       .describe("Identifiants d'options (voir ticketing_event) : l'option n'est proposée que si l'une d'elles est choisie par la même personne ; [] : toujours proposée"),
+    ageGroups: z
+      .array(z.enum(AGE_GROUPS))
+      .max(AGE_GROUPS.length)
+      .describe("Option par participant : proposée seulement à ces tranches d'âge (ADULT, TEEN = 12–17 ans, CHILD, INFANT = moins de 3 ans) ; [] : toutes"),
+    position: z
+      .number()
+      .int()
+      .min(0)
+      .max(1000)
+      .describe("Rang d'affichage dans le formulaire, du plus petit au plus grand (voir position dans ticketing_event) ; un groupe s'affiche au rang de sa première option"),
   })
   .partial()
   .strict();
@@ -882,6 +897,7 @@ const optionAction = eventAction({
           ...(data.variants?.length ? [`Plats : ${data.variants.map((v) => v.label).join(", ")}`] : []),
           ...(data.required ? [`Choix obligatoire${data.choiceGroup ? ` (tout le groupe « ${data.choiceGroup} »)` : ""}`] : []),
           ...(data.dependsOn?.length ? [`Proposée seulement si : ${conditionText(e.options, data.dependsOn)}`] : []),
+          ...(data.ageGroups?.length ? [`Réservée aux tranches : ${ageGroupsText(data.ageGroups)}`] : []),
         ],
         payload: { eventId: e.id, op: "create" as const, data: jsonify(data) as Record<string, unknown> },
       };
@@ -896,7 +912,11 @@ const optionAction = eventAction({
     }
     const data = defined(optionUpdateSchema.parse(raw)) as Record<string, unknown>;
     if (Object.keys(data).length === 0) return "Aucun changement demandé.";
-    const shown = (o: Record<string, unknown>) => ("dependsOn" in o ? { ...o, dependsOn: conditionText(e.options, o.dependsOn) } : o);
+    const shown = (o: Record<string, unknown>) => ({
+      ...o,
+      ...("dependsOn" in o ? { dependsOn: conditionText(e.options, o.dependsOn) } : {}),
+      ...("ageGroups" in o ? { ageGroups: ageGroupsText(o.ageGroups as TicketingAgeGroup[]) } : {}),
+    });
     const group = (data.choiceGroup as string | null | undefined) ?? (data.choiceGroup === null ? null : option.choiceGroup);
     return {
       lines: [

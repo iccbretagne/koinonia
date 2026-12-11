@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.55.0",
+    "version": "1.56.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -45904,6 +45904,19 @@
                     },
                     "maxItems": 30
                   },
+                  "ageGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ADULT",
+                        "TEEN",
+                        "CHILD",
+                        "INFANT"
+                      ]
+                    },
+                    "maxItems": 4
+                  },
                   "variants": {
                     "type": "array",
                     "items": {
@@ -46067,6 +46080,19 @@
                       "maxLength": 40
                     },
                     "maxItems": 30
+                  },
+                  "ageGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "ADULT",
+                        "TEEN",
+                        "CHILD",
+                        "INFANT"
+                      ]
+                    },
+                    "maxItems": 4
                   }
                 },
                 "additionalProperties": false

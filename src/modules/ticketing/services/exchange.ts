@@ -70,6 +70,7 @@ async function readContent(eventId: string, mode: "duplicate" | "export"): Promi
       required: o.required,
       // Conditions vers des options de l'export seulement (clés oN).
       dependsOn: o.dependsOn.map((d) => optionKey.get(d)).filter((k): k is string => !!k),
+      ageGroups: o.ageGroups,
     })),
     variants: detail.options.flatMap((o) => o.variants.map((v) => ({ optionId: optionKey.get(o.id)!, label: v.label, description: v.description, allergens: v.allergens, stock: v.stock, position: v.position }))),
     posts: posts.map((p) => ({ name: p.name, position: p.position })),
