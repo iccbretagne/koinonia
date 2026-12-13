@@ -209,6 +209,7 @@ restauration de sauvegarde, jeu de données de formation, maintenance S3.
 | `sudo: a password is required` pendant le déploiement | `sudoers` incomplet | Autoriser `systemctl restart` du service **et** du worker ([ci-cd.md](ci-cd.md#accès-de-déploiement--serveur-et-secrets-github)) |
 | 502 / site injoignable | Service arrêté ou mauvais `PORT` côté Traefik | `systemctl status koinonia`, comparer `PORT` et l'URL du service Traefik |
 | Formulaires publics « temporairement indisponibles » | `TURNSTILE_*` absentes | [configuration.md](configuration.md#formulaires-publics-et-liens) |
+| Inscription depuis un site d'événement : « La vérification anti-robot a échoué », bouton grisé | Hôte du site absent des Hostnames du widget Turnstile | Ajouter `SITE_BASE_DOMAIN` et les domaines dédiés au widget ([configuration.md](configuration.md#sites-dévénement--sous-domaines-et-domaines-dédiés-spec-084-adr-0031)) |
 | Aucun email de rappel / aucune relance | Timer cron inactif ou SMTP absent | `systemctl list-timers koinonia-cron.timer`, `SELECT … FROM cron_task_runs` ([exploitation.md](exploitation.md#cron--tâches-planifiées)) |
 | Fichiers déposés disparus après un déploiement | `FILE_STORAGE_DIR` dans la release | Le placer hors de la release ([configuration.md](configuration.md)) |
 | Un module répond 404 pour tous | Absent de `ENABLED_MODULES` | [configuration.md](configuration.md#modules-optionnels) |

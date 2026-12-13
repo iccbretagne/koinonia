@@ -149,7 +149,8 @@ supprimés au premier refus du service push). Sans ces trois variables, le canal
 indisponible et « Mes notifications » l'indique.
 
 `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` (Cloudflare → Turnstile, widget déclarant le
-domaine de l'instance) protègent les pages publiques `/agenda-public`, `/rejoindre`, `/servir`, `/inscription` (billetterie) et `/f` (formulaires)
+domaine de l'instance **et** `SITE_BASE_DOMAIN` si les sites d'événement sont actifs — voir
+ci-dessous) protègent les pages publiques `/agenda-public`, `/rejoindre`, `/servir`, `/inscription` (billetterie) et `/f` (formulaires)
 (spec 030). Elles sont lues au démarrage de chaque requête, pas au build : un changement prend
 effet au redémarrage du service. Sans les deux, ces formulaires affichent « Formulaire
 temporairement indisponible » et une erreur `Turnstile non configuré` est journalisée.
@@ -302,6 +303,13 @@ Variables (lues à l'exécution, par environnement) :
 | `SITE_TARGET_HOST` | Nom d'hôte vers lequel un domaine dédié doit pointer (CNAME, ou mêmes adresses A/AAAA) ; sert à la vérification DNS. |
 | `TRAEFIK_PROVIDER_TOKEN` | Jeton porteur de `/api/internal/traefik` et `/api/internal/site-hosts`. **Sans lui, les domaines dédiés sont désactivés** (les deux adresses répondent 404 et le proxy sert l'application sur tout hôte, comme avant). |
 | `TRAEFIK_APP_SERVICE_URL` | Facultative : URL du service applicatif dans la configuration renvoyée à Traefik (défaut `http://127.0.0.1:$PORT`). |
+
+**Turnstile** : la page d'inscription d'un site est servie sur l'hôte du site
+(`<slug>.evenements.iccbzh.fr/inscription/…`). Cloudflare refuse le widget sur un nom d'hôte qu'il
+ne déclare pas (code 110200) : le bouton « Valider » reste grisé et le formulaire affiche « La
+vérification anti-robot a échoué ». Ajouter `SITE_BASE_DOMAIN` (ex. `evenements.iccbzh.fr`, ses
+sous-domaines sont couverts) aux **Hostnames** du widget (Cloudflare → Turnstile → widget →
+Settings), et chaque **domaine dédié** approuvé. Prise en compte immédiate, sans redémarrage.
 
 **Sous-domaines** : enregistrement DNS joker `*.evenements.iccbzh.fr` vers le serveur et
 certificat joker obtenu par **défi DNS** (un joker ne s'obtient pas par défi HTTP) : résolveur
