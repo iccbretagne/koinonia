@@ -21,6 +21,7 @@
     "lint": "eslint . --max-warnings=0",
     "lint:boundaries": "depcruise src/core src/modules src/app src/proxy.ts --config .dependency-cruiser.cjs",
     "lint:prisma-boundary": "./scripts/check-prisma-boundary.sh",
+    "lint:commits": "commitlint --from origin/main --to HEAD --verbose",
     "openapi": "tsx scripts/generate-openapi.ts",
     "icons": "tsx scripts/generate-app-icons.ts",
     "assistant:model": "node scripts/fetch-assistant-model.mjs",
@@ -32,7 +33,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "fixture:training": "tsx prisma/scripts/build-training-fixture.ts",
-    "db:seed:training": "SEED_FIXTURE_FILE=prisma/fixtures/training-real.json tsx prisma/seed-dev.ts"
+    "db:seed:training": "SEED_FIXTURE_FILE=prisma/fixtures/training-real.json tsx prisma/seed-dev.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -72,6 +74,10 @@
   "devDependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@axe-core/playwright": "4.14.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/lint": "^21.3.0",
+    "@commitlint/load": "^21.3.0",
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "1.65.2",
     "@types/archiver": "^7.0.0",
@@ -87,6 +93,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.1",
+    "husky": "^9.1.7",
     "tsx": "^4.23.15",
     "typescript": "^5.7.0",
     "vitest": "^4.1.0"

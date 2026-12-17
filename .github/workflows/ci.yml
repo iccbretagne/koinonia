@@ -46,6 +46,33 @@ jobs:
           echo "code=$([ "$code" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "prisma=$([ "$prisma" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
+  # Messages de commit conformes (commitlint.config.mjs, CONTRIBUTING.md § 6) : tous les
+  # commits de la PR et son titre (message du commit en cas de squash). La version publiée
+  # par le workflow Release est calculée à partir de ces messages (.releaserc.json).
+  # Tourne aussi sur une PR de documentation seule : tout commit compte pour la version.
+  commitlint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci --ignore-scripts
+      - name: Commits de la PR
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: npx commitlint --from "$BASE" --to "$HEAD" --verbose
+      - name: Titre de la PR
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | npx commitlint --verbose
+
   # Sur un tag, le commit est déjà passé par ce job sur main : release.yml n'étiquette qu'un
   # commit dont la CI de main est verte. Seul le build (artefact) est refait.
   lint-test:

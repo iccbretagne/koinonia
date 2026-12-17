@@ -157,18 +157,39 @@ Une spec livrée n'est jamais supprimée : elle reste la trace de l'intention.
 |---|---|
 | `feat/<nom>` | Nouvelle fonctionnalité |
 | `fix/<nom>` | Correction de bug |
-| `chore/<nom>` | Maintenance, dépendances, configuration, release (`chore/release-vX.Y.Z`) |
+| `chore/<nom>` | Maintenance, dépendances, configuration |
 | `docs/<nom>` | Documentation seule |
 
 **Fonctionnalité longue en plusieurs PR** : une branche de base `feat/X` ; les sous-PR visent
 `feat/X` ; une seule PR finale `feat/X` → `main`.
 
-**Commits** : messages conventionnels, en français, à l'impératif ou au passé composé selon le
-contexte, avec une portée : `feat(planning): …`, `fix(proxy): …`, `docs(deploiement): …`,
-`test(mcp): …`, `chore: release vX.Y.Z (#N)`. Un commit = un changement logique ; le message dit le
-**pourquoi** quand il n'est pas évident.
+**Commits** : format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/)
+**obligatoire**, en français, à l'impératif ou au passé composé selon le contexte. Un commit = un
+changement logique ; le message dit le **pourquoi** quand il n'est pas évident.
 
-**Pull request** : vers `main`, titre au format d'un commit ; le corps décrit le changement, cite la
+```
+<type>(<portée>): <sujet>          ex. feat(planning): échange de service entre deux STAR
+
+<corps facultatif : le pourquoi>
+
+<pieds facultatifs : BREAKING CHANGE: …, Co-authored-by: …>
+```
+
+- **Type** (minuscules) : `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`,
+  `chore`, `style`, `revert`. **Portée** facultative, en minuscules (module ou zone : `planning`,
+  `proxy`, `deps`…). Pas d'espace avant les deux-points (`feat(site): …`, jamais `feat(site) : …`).
+  Titre de 100 caractères au plus (au-delà : avertissement).
+- Le type **décide de la version** publiée par le workflow Release (§ 13) : `feat` → mineure ;
+  `fix`, `perf`, `chore(deps)` → correctif ; `!` après le type ou la portée
+  (`feat(api)!: …`) ou un pied `BREAKING CHANGE: …` → majeure ; les autres types ne publient rien.
+  Une fonctionnalité visible est donc un `feat`, jamais un `chore`.
+- **Vérifié** au commit par le hook `commit-msg` (husky, installé par `npm install`) et en CI par
+  le job `commitlint` sur chaque commit de la PR et sur son titre. Règles :
+  [commitlint.config.mjs](commitlint.config.mjs). Avant de pousser : `npm run lint:commits`.
+  Les commits de merge et de revert générés par git sont ignorés.
+
+**Pull request** : vers `main`, titre au format d'un commit (il devient le message du commit si la
+PR est fusionnée par squash, et le job `commitlint` le vérifie) ; le corps décrit le changement, cite la
 spec (`specs/NNN-nom/`) et l'issue, et liste ce qui a été vérifié (y compris à la main pour une UI).
 La **CI doit être verte** avant le merge. Une PR qui ne touche que `specs/`, `docs/` (hors
 `docs/openapi.json`) ou des `.md` ne déclenche pas les jobs de code.
@@ -307,9 +328,14 @@ les modifications, ne jamais pousser sur `main`, ne jamais commiter de secret. L
 
 ## 13. Publier une version
 
-La publication est réservée aux mainteneurs : PR `chore/release-vX.Y.Z` (version de `package.json`
-+ section du `CHANGELOG.md`), merge, puis workflow **Release** qui pose le tag `vX.Y.Z` et crée la
-GitHub Release, ce qui déclenche la CI du tag puis le déploiement en production. Pas à pas :
+La publication est réservée aux mainteneurs, et le numéro de version n'est plus choisi à la main :
+le workflow **Release** (manuel, depuis `main`) le calcule à partir des commits depuis le dernier
+tag (§ 6). Il écrit la version dans `package.json` et `package-lock.json`, déplace la section
+`## [Non publié]` du `CHANGELOG.md` sous `## [vX.Y.Z] - date` (ou, si elle est vide, y écrit des
+notes générées depuis les commits), committe `chore: release vX.Y.Z` sur `main`, pose le tag et crée
+la GitHub Release, ce qui déclenche la CI du tag puis le déploiement en production. La case
+« Simulation » affiche la prochaine version sans rien publier. Tenir `## [Non publié]` à jour dans
+chaque PR visible garde un CHANGELOG rédigé. Pas à pas :
 [docs/deploiement/README.md](docs/deploiement/README.md#publier-une-version-release-courante).
 Pour valider une branche avant de la publier, le workflow **Deploy Staging** la déploie sur la
 recette ([docs/staging.md](docs/staging.md)).

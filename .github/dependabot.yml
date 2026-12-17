@@ -21,3 +21,17 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+
+  # Outillage de release (semantic-release), installé seulement par le workflow Release.
+  - package-ecosystem: "npm"
+    directory: "/tools/release"
+    schedule:
+      interval: "weekly"
+    groups:
+      release-tools:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

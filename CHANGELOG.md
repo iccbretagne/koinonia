@@ -6,6 +6,11 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Messages de commit vérifiés** (#873) : le format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) devient obligatoire. Le hook `commit-msg` (husky) refuse un message non conforme au moment du commit, et le job CI `commitlint` vérifie chaque commit et le titre de chaque PR. Les règles sont dans `commitlint.config.mjs` et CONTRIBUTING.md § 6.
+- **Version calculée à partir des commits** (#873) : le workflow Release (semantic-release, sur le modèle du template To Be Continuous) ne demande plus de numéro. Il le déduit des commits depuis le dernier tag : `feat` donne une version mineure ; `fix`, `perf` et `chore(deps)` un correctif ; `!` ou `BREAKING CHANGE:` une version majeure. Il écrit ensuite la version et la section du CHANGELOG (« Non publié », ou des notes générées si elle est vide), committe `chore: release vX.Y.Z`, pose le tag et crée la GitHub Release. Une case « Simulation » affiche la prochaine version sans rien publier. Il n'y a plus de PR de release. Prérequis : `RELEASE_TOKEN` doit pouvoir pousser sur `main`.
+
 ## [v1.57.0] - 2026-12-11
 
 ### Ajouté

@@ -35,9 +35,9 @@ revenir en arrière, exploiter l'instance au quotidien. Pour travailler sur le c
 ```
         branche (feat/…, fix/…)  ──▶  PR  ──▶  CI (typecheck, lint, tests, build…)  ──▶  main
                  │                                                                       │
-                 │ Deploy Staging (manuel, n'importe quelle branche)                     │ PR « chore: release vX.Y.Z »
+                 │ Deploy Staging (manuel, n'importe quelle branche)                     │ version calculée des commits
                  ▼                                                                       ▼
-          VM de recette                                              Release (manuel) ──▶ tag vX.Y.Z + GitHub Release
+          VM de recette                                              Release (manuel) ──▶ commit + tag vX.Y.Z + GitHub Release
                                                                                          │
                                                                                          ▼
                                                                   CI du tag : artefact koinonia-X.Y.Z
@@ -101,22 +101,28 @@ revenir en arrière, exploiter l'instance au quotidien. Pour travailler sur le c
 
 ## Publier une version (release courante)
 
-Prérequis : le secret `RELEASE_TOKEN` du dépôt et, recommandé, des *Required reviewers* sur les
-environnements `release` et `production` ([ci-cd.md](ci-cd.md#garanties)).
+Prérequis : le secret `RELEASE_TOKEN` du dépôt, autorisé à pousser sur `main` (le commit de
+release) et des tags, et, recommandé, des *Required reviewers* sur les environnements `release`
+et `production` ([ci-cd.md](ci-cd.md#garanties)).
+
+Le numéro de version n'est plus choisi à la main : semantic-release le calcule à partir des
+messages de commit depuis le dernier tag (`feat` → mineure ; `fix`, `perf`, `chore(deps)` →
+correctif ; `!` ou `BREAKING CHANGE:` → majeure ; [CONTRIBUTING.md § 6](../../CONTRIBUTING.md#6-branches-commits-pull-requests)).
 
 1. **Valider sur la recette** (recommandé) : [Déployer en recette](#déployer-en-recette) la branche
    ou `main`, puis recetter.
-2. **Préparer la release** sur une branche `chore/release-vX.Y.Z` (jamais directement sur `main`) :
-   - `package.json` → `"version": "X.Y.Z"` ;
-   - `CHANGELOG.md` → nouvelle section dont le titre commence par `## [vX.Y.Z]` (le workflow la
-     cherche à cette forme exacte, et s'en sert comme notes de la GitHub Release) ;
-   - commit `chore: release vX.Y.Z (#N)`, PR vers `main`, CI verte, merge.
-3. **Attendre la CI de `main`** sur le commit de merge : le workflow Release la réclame verte
-   (il attend jusqu'à 20 minutes qu'elle se termine).
-4. **Lancer la release** : GitHub → *Actions* → **Release** → *Run workflow* (branche `main`) →
-   version `X.Y.Z` (sans le `v`). Le workflow vérifie que `package.json` vaut `X.Y.Z`, que le
-   CHANGELOG a sa section et que le tag n'existe pas, puis pousse le tag `vX.Y.Z` et crée la
-   GitHub Release. Si l'environnement `release` exige une approbation, un relecteur la donne.
+2. **Relire `## [Non publié]`** du `CHANGELOG.md` sur `main` (complétée PR après PR) : elle deviendra
+   la section de la version et les notes de la GitHub Release. Vide, des notes sont générées depuis
+   les commits (Ajouté, Corrigé, Performances, Dépendances). Une correction passe par une PR.
+3. **Simuler** (facultatif) : GitHub → *Actions* → **Release** → *Run workflow* (branche `main`),
+   case « Simulation » cochée. Le résumé du run donne la prochaine version, le journal ses notes ;
+   rien n'est publié.
+4. **Lancer la release** : même chemin, case décochée. Le workflow attend que la CI de `main` soit
+   verte (jusqu'à 20 minutes), puis semantic-release écrit la version dans `package.json` et
+   `package-lock.json` et la section `## [vX.Y.Z] - date` du CHANGELOG, committe
+   `chore: release vX.Y.Z` sur `main`, pousse le tag `vX.Y.Z` et crée la GitHub Release. Sans
+   commit `feat`, `fix`, `perf` ou `chore(deps)` depuis la dernière version, il ne publie rien et
+   le dit. Si l'environnement `release` exige une approbation, un relecteur la donne.
 5. **La suite est automatique** : la CI du tag construit l'artefact, puis **Deploy** le promeut en
    production (approbation de l'environnement `production` s'il en a une). Suivre dans l'onglet
    *Actions*.
@@ -124,9 +130,10 @@ environnements `release` et `production` ([ci-cd.md](ci-cd.md#garanties)).
    journalctl -u koinonia -n 50 --no-pager`. Si la version change des écrans ou des adresses,
    consulter les [runbooks](runbooks.md) et le CHANGELOG pour les opérations manuelles associées.
 
-Sans le secret `RELEASE_TOKEN`, on peut tagger à la main — `git tag -a vX.Y.Z -m vX.Y.Z && git push
-origin vX.Y.Z`, puis `gh release create vX.Y.Z --title vX.Y.Z --notes-file …` — le reste est
-identique.
+Sans le secret `RELEASE_TOKEN` (ou s'il ne peut pas pousser sur `main`), on revient à la procédure
+manuelle : PR `chore: release vX.Y.Z` (version de `package.json` et `package-lock.json`, section
+`## [vX.Y.Z]` du CHANGELOG), merge, puis `git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z` et
+`gh release create vX.Y.Z --title vX.Y.Z --notes-file …` — le reste est identique.
 
 ## Déployer en recette
 
@@ -198,8 +205,11 @@ restauration de sauvegarde, jeu de données de formation, maintenance S3.
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
 | Release : « Une release se lance depuis main » | Workflow lancé depuis une autre branche | Relancer en choisissant `main` |
-| Release : « package.json sur main est en X » | PR de release non mergée ou mauvaise version saisie | Merger la PR `chore: release`, ressaisir la bonne version |
-| Release : « CHANGELOG.md n'a pas de section `## [vX.Y.Z]` » | Titre de section absent ou différent | Corriger le CHANGELOG par une PR |
+| Release : « Aucune release » dans le résumé | Aucun commit `feat`, `fix`, `perf` ou `chore(deps)` depuis le dernier tag | Normal : rien à publier. Un changement visible doit être un `feat` ou un `fix` |
+| Release : `EGITNOPERMISSION` ou push refusé sur `main` | `RELEASE_TOKEN` ne peut pas contourner la protection de `main` | [ci-cd.md](ci-cd.md#secret-release_token) : ajouter le jeton aux exceptions de la règle |
+| Release : « The local branch main is behind the remote one » | Un merge sur `main` pendant le run | Relancer le workflow |
+| Release : « section « ## [Non publié] » introuvable » | Titre de la section modifié dans le CHANGELOG | Rétablir `## [Non publié]` par une PR |
+| CI : job `commitlint` rouge | Commit ou titre de PR hors format (CONTRIBUTING.md § 6) | Corriger le titre de la PR ; pour un commit, `git rebase -i` puis `reword` et `git push --force-with-lease` |
 | Release : « Secret RELEASE_TOKEN absent » | Secret du dépôt non défini | [ci-cd.md](ci-cd.md#secret-release_token) |
 | Release : « La CI de main a échoué » | Commit de `main` rouge | Corriger `main`, attendre la CI verte |
 | Deploy : « Aucun run CI reussi pour le tag » | CI du tag rouge ou non terminée | Voir le run CI du tag ; corriger (nouvelle release) |
