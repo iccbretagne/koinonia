@@ -49,7 +49,7 @@ Conçue pour ICC Bretagne, adaptable à toute église structurée en ministères
 koinonia/
 ├── .github/
 │   ├── workflows/ci.yml         # CI : typecheck + lint + lint:boundaries + tests + migrations
-│   ├── workflows/release.yml    # Release a la demande : tag vX.Y.Z + GitHub Release
+│   ├── workflows/release.yml    # Release a la demande : semantic-release (version calculee des commits, tag, GitHub Release)
 │   └── dependabot.yml           # Mises a jour automatiques des dependances
 ├── prisma/
 │   ├── schema.prisma            # Schema BDD (domaine + NextAuth)
@@ -1334,14 +1334,16 @@ Chaque église (`Church`) est un tenant isolé. Les données sont rattachées à
 
 ## Gestion des versions
 
-- Version source de vérité : `package.json` > `version`
+- Version source de vérité : `package.json` > `version`, **jamais modifiée à la main** : le
+  workflow Release (semantic-release, `.releaserc.json`, `tools/release/`) la calcule à partir des
+  commits depuis le dernier tag et la committe (`chore: release vX.Y.Z`)
 - Releases via tags git `v*` (le CI vérifie la correspondance tag/version)
 - La version s'affiche dans le footer du layout authentifié
 - Changelog dans `CHANGELOG.md`
 
 ## CI/CD
 
-- **GitHub Actions** (`.github/workflows/ci.yml`) : typecheck + lint + lint:boundaries + tests sur chaque PR, rejeu des migrations Prisma sur MariaDB vierge (job `migrations`), validation version sur tags
+- **GitHub Actions** (`.github/workflows/ci.yml`) : commitlint (commits et titre de la PR) + typecheck + lint + lint:boundaries + tests sur chaque PR, rejeu des migrations Prisma sur MariaDB vierge (job `migrations`), validation version sur tags
 - **Dependabot** (`.github/dependabot.yml`) : mises à jour hebdomadaires npm + GitHub Actions (minor/patch uniquement, majeures ignorées)
 
 ## Documentation
@@ -1424,22 +1426,15 @@ npm run typecheck && npm run lint && npm run test
 
 ### Séquence de release
 
+Aucune PR de release : le numéro se déduit des commits (Conventional Commits, règle 16).
+
 ```bash
-# 1. Bumper la version dans package.json + CHANGELOG.md
-git checkout -b chore/release-vX.Y.Z
-git commit -m "chore: release vX.Y.Z (#N)"
-# Ouvrir une PR vers main, la merger
-
-# 2. Tag + GitHub Release : workflow « Release » (.github/workflows/release.yml), sur main
-#    Actions -> Release -> Run workflow -> version X.Y.Z (ou via l'API workflow_dispatch)
-#    Il verifie package.json et la section du CHANGELOG, pousse le tag vX.Y.Z avec le secret
-#    RELEASE_TOKEN (pour que la CI du tag puis Deploy se declenchent) et cree la release
-#    avec la section du CHANGELOG comme notes.
-
-# A defaut (secret absent), a la main :
-git checkout main && git pull
-git tag vX.Y.Z && git push origin vX.Y.Z
-gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."
+# 1. Chaque PR visible complète la section « ## [Non publié] » du CHANGELOG.md
+# 2. Release : Actions -> Release -> Run workflow (branche main) ; « Simulation » pour seulement
+#    voir la prochaine version. semantic-release ecrit la version (package.json, package-lock.json),
+#    deplace « Non publié » sous « ## [vX.Y.Z] - date » (notes generees si elle est vide),
+#    committe « chore: release vX.Y.Z » sur main, pousse le tag avec RELEASE_TOKEN (CI du tag
+#    puis Deploy) et cree la GitHub Release.
 ```
 
 ### Features longues (multi-PR)
@@ -1502,6 +1497,14 @@ Créer une branche `feat/X` comme base. Les sous-features ouvrent des PRs vers `
     defineContract({...})` décrit chaque méthode (accès, paramètres, corps, réponse, règles
     métier). Après tout ajout ou changement de route ou de contrat : `npm run openapi` et commiter
     `docs/openapi.json` — `openapi.test.ts` échoue sinon. `docs/api.md` ne liste plus les endpoints
+16. **Messages de commit** (CONTRIBUTING.md § 6) : Conventional Commits **obligatoire**, refusé
+    sinon par le hook `commit-msg` et par le job CI `commitlint` (`commitlint.config.mjs`) :
+    `<type>(<portée>): <sujet>`, type parmi `feat`, `fix`, `perf`, `refactor`, `docs`, `test`,
+    `build`, `ci`, `chore`, `style`, `revert`, portée en minuscules, jamais d'espace avant `:`. Le
+    titre de PR suit le même format. Le type fixe la version : `feat` → mineure, `fix`/`perf`/
+    `chore(deps)` → correctif, `!` ou `BREAKING CHANGE:` → majeure — choisir le type sur l'effet
+    pour l'utilisateur. Ne jamais toucher à la version de `package.json` ni contourner le hook
+    (`--no-verify`)
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -13,3 +13,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Conventions, architecture et règles de contribution : [CLAUDE.md](CLAUDE.md) (contexte complet) et
 [CONTRIBUTING.md](CONTRIBUTING.md) (setup, branches, checklist de PR). Carte de la documentation :
 [docs/README.md](docs/README.md).
+
+**Messages de commit et titres de PR** : [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/)
+obligatoire, vérifié par le hook `commit-msg` et le job CI `commitlint` (`commitlint.config.mjs`) :
+`<type>(<portée>): <sujet>`, types `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`,
+`ci`, `chore`, `style`, `revert`. Le type fixe la prochaine version (semantic-release) : `feat` →
+mineure, `fix`/`perf`/`chore(deps)` → correctif, `!` ou `BREAKING CHANGE:` → majeure. Ne jamais
+modifier la version de `package.json` ni passer `--no-verify`. Détail : CONTRIBUTING.md § 6.

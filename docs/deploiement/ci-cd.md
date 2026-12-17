@@ -15,8 +15,8 @@ pas à pas est dans le [guide de déploiement](README.md#publier-une-version-rel
 
 | Workflow (`.github/workflows/`) | Nom GitHub | Déclencheur | Rôle |
 |---|---|---|---|
-| `ci.yml` | CI | PR, push sur `main`, push de tag `v*` | PR/`main` : typecheck, lint, frontières, tests, build, migrations, e2e. Tag : empaquette l'**artefact de release** `koinonia-X.Y.Z` et vérifie tag = `package.json` |
-| `release.yml` | Release | Manuel, depuis `main` | Vérifie version et CHANGELOG, exige la CI de `main` verte, pousse le tag `vX.Y.Z` et crée la GitHub Release |
+| `ci.yml` | CI | PR, push sur `main`, push de tag `v*` | PR : **commitlint** (commits et titre). PR/`main` : typecheck, lint, frontières, tests, build, migrations, e2e. Tag : empaquette l'**artefact de release** `koinonia-X.Y.Z` et vérifie tag = `package.json` |
+| `release.yml` | Release | Manuel, depuis `main` (option « Simulation ») | Exige la CI de `main` verte ; **semantic-release** calcule la version à partir des commits, committe `chore: release vX.Y.Z` (version, CHANGELOG), pousse le tag `vX.Y.Z` et crée la GitHub Release |
 | `deploy.yml` | Deploy | Fin réussie de la CI d'un tag `v*`, ou manuel (version) | Promeut l'artefact de la CI vers le serveur de **production** (environnement `production`) |
 | `deploy-staging.yml` | Deploy Staging | Manuel uniquement, depuis n'importe quelle branche | Construit puis déploie sur la **recette** (environnement `staging`), sans exiger la CI verte |
 | `sonar-report.yml`, `sonar-accept.yml`, `sonar-gate-setup.yml` | Sonar report, Sonar accept, Configure SonarCloud gate | Manuel | Outils SonarCloud (export lecture seule, acceptation en lot, Quality Gate) ; l'analyse elle-même tourne dans la CI. Voir [sonar.md](../sonar.md) |
@@ -27,10 +27,14 @@ La CI d'une PR ne lance les jobs de code que si la PR touche autre chose que `sp
 ## Chaîne de production
 
 ```
-PR « chore: release vX.Y.Z » mergée sur main (CI de main verte)
+PR mergées sur main (commits conformes, vérifiés par commitlint ; CI de main verte)
         │
-        ▼  Actions → Release → Run workflow (main, version X.Y.Z)      [environnement « release »]
-tag vX.Y.Z poussé avec RELEASE_TOKEN  +  GitHub Release (notes = section du CHANGELOG)
+        ▼  Actions → Release → Run workflow (main)                      [environnement « release »]
+semantic-release : version calculée des commits depuis le dernier tag
+        │
+        ▼
+commit « chore: release vX.Y.Z » (package.json, package-lock.json, CHANGELOG) + tag vX.Y.Z,
+poussés avec RELEASE_TOKEN  +  GitHub Release (notes = section du CHANGELOG)
         │
         ▼  le push du tag déclenche ci.yml
 CI du tag : build de l'artefact koinonia-X.Y.Z (tar.gz, 1 seule fois) + check-version
@@ -70,11 +74,18 @@ L'artefact contient `.next/standalone`, `.next/static`, `dist/` (worker audio et
 
 ## Secret `RELEASE_TOKEN`
 
-`release.yml` pousse le tag avec le secret du dépôt `RELEASE_TOKEN` (jeton *fine-grained* limité à ce
-dépôt, permission *Contents: Read and write*, ou jeton de GitHub App équivalent). Avec le jeton par
-défaut du workflow, le push du tag ne déclencherait ni la CI ni le déploiement. Sans ce secret, le
-workflow refuse de démarrer ; il reste possible de tagger à la main (`git tag -a vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z`)
-puis `gh release create`.
+`release.yml` pousse le commit de release sur `main` et le tag avec le secret du dépôt
+`RELEASE_TOKEN` (jeton *fine-grained* limité à ce dépôt, permission *Contents: Read and write*, ou
+jeton de GitHub App équivalent). Avec le jeton par défaut du workflow, le push du tag ne
+déclencherait ni la CI ni le déploiement. **Si `main` est protégée** (PR obligatoire), le compte ou
+l'application du jeton doit figurer dans les exceptions de la règle (*bypass list* du ruleset, ou
+« Allow specified actors to bypass required pull requests ») : c'est le seul push direct sur
+`main`, et il ne touche que `package.json`, `package-lock.json` et `CHANGELOG.md`. Sans ce secret,
+le workflow refuse de démarrer ; il reste possible de publier à la main (voir le
+[guide](README.md#publier-une-version-release-courante)).
+
+Le commit étiqueté est ce commit de release, enfant du commit dont la CI de `main` a été exigée
+verte : la CI du tag ne rejoue pas les tests, mais ce commit ne change aucun code.
 
 
 ## Accès de déploiement : serveur et secrets GitHub
