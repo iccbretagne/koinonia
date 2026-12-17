@@ -1,0 +1,47 @@
+{
+  "branches": ["main"],
+  "tagFormat": "v${version}",
+  "plugins": [
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits",
+        "releaseRules": [
+          { "type": "chore", "scope": "deps", "release": "patch" },
+          { "type": "build", "scope": "deps", "release": "patch" }
+        ]
+      }
+    ],
+    [
+      "./tools/release/changelog-plugin.mjs",
+      {
+        "preset": "conventionalcommits",
+        "presetConfig": {
+          "types": [
+            { "type": "feat", "section": "Ajouté" },
+            { "type": "fix", "section": "Corrigé" },
+            { "type": "perf", "section": "Performances" },
+            { "type": "revert", "section": "Annulé" },
+            { "type": "chore", "scope": "deps", "section": "Dépendances" },
+            { "type": "build", "scope": "deps", "section": "Dépendances" }
+          ]
+        }
+      }
+    ],
+    [
+      "@semantic-release/git",
+      {
+        "assets": ["CHANGELOG.md", "package.json", "package-lock.json"],
+        "message": "chore: release v${nextRelease.version}"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "successCommentCondition": false,
+        "failCommentCondition": false,
+        "releasedLabels": false
+      }
+    ]
+  ]
+}
