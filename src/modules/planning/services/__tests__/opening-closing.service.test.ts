@@ -88,7 +88,7 @@ describe("findActiveAbsenceForMember", () => {
         allDepartments: true,
         kind: "PERIOD",
         startDate: { lte: new Date("2026-09-10") },
-        endDate: { gte: new Date("2026-09-10") },
+        endDate: { gt: new Date("2026-09-09") },
       },
       select: { id: true, startDate: true, endDate: true },
     });

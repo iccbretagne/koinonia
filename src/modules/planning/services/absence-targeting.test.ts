@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 
 const {
   absenceCovers,
+  absenceCoverageWhere,
   effectiveDepartmentIds,
   lastEffectiveDate,
   validateTargeting,
@@ -25,6 +26,32 @@ describe("absenceCovers", () => {
     };
     expect(absenceCovers(absence, { eventDate, departmentId: "dept-1" })).toBe(true);
     expect(absenceCovers(absence, { eventDate: new Date("2026-11-01"), departmentId: "dept-1" })).toBe(false);
+  });
+
+  it("période : le dernier jour est compris, quelle que soit l'heure de l'événement", () => {
+    // Formulaire et assistant enregistrent la fin à minuit UTC du dernier jour.
+    const oneDay = {
+      kind: "PERIOD" as const,
+      startDate: new Date("2026-12-27T00:00:00.000Z"),
+      endDate: new Date("2026-12-27T00:00:00.000Z"),
+      allDepartments: true,
+      targetDepartments: [],
+      targetEvents: [],
+    };
+    expect(absenceCovers(oneDay, { eventDate: new Date("2026-12-27T09:30:00.000Z"), departmentId: "dept-1" })).toBe(true);
+    expect(absenceCovers(oneDay, { eventDate: new Date("2026-12-27T18:00:00.000Z"), departmentId: "dept-1" })).toBe(true);
+    expect(absenceCovers(oneDay, { eventDate: new Date("2026-12-28T09:30:00.000Z"), departmentId: "dept-1" })).toBe(false);
+    expect(absenceCovers(oneDay, { eventDate: new Date("2026-12-26T09:30:00.000Z"), departmentId: "dept-1" })).toBe(false);
+  });
+
+  it("absenceCoverageWhere : même règle du dernier jour que absenceCovers", () => {
+    const eventDate = new Date("2026-12-27T09:30:00.000Z");
+    const where = absenceCoverageWhere({ eventDate });
+    expect(where).toEqual({
+      kind: "PERIOD",
+      startDate: { lte: eventDate },
+      endDate: { gt: new Date("2026-12-26T09:30:00.000Z") },
+    });
   });
 
   it("événements : couvre l'événement ciblé, pas l'événement intermédiaire", () => {
