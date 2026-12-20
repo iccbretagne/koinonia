@@ -89,7 +89,7 @@ async function computeUnanswered(
         kind: "PERIOD",
         memberId: { in: memberIds },
         startDate: { lte: new Date(Math.max(...dates)) },
-        endDate: { gte: new Date(Math.min(...dates)) },
+        endDate: { gt: new Date(Math.min(...dates) - 24 * 60 * 60 * 1000) },
       },
       select: {
         memberId: true,

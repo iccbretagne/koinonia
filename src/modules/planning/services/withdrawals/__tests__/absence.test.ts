@@ -60,7 +60,7 @@ describe("findWithdrawableServicesForAbsence", () => {
           memberId: "paul",
           status: { in: ["EN_SERVICE", "EN_SERVICE_DEBRIEF", "REMPLACANT"] },
           eventDepartment: {
-            event: { AND: [{ churchId: "church-1", date: { gt: now } }, { date: { gte: period.startDate, lte: period.endDate } }] },
+            event: { AND: [{ churchId: "church-1", date: { gt: now } }, { date: { gte: period.startDate, lt: new Date("2026-11-21T00:00:00Z") } }] },
           },
         }),
       })

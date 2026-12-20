@@ -5,6 +5,7 @@ import { ROLE_SHORT_LABELS } from "@/lib/roles";
 import { planningBus } from "../bus";
 import {
   absenceCovers,
+  absenceEndExclusive,
   validateTargeting,
   lastEffectiveDate,
   type DeclarerScope,
@@ -98,7 +99,7 @@ export async function findAbsenceConflicts(
   const eventWhere: Prisma.EventWhereInput =
     targeting.kind === "EVENTS"
       ? { id: { in: targeting.eventIds ?? [] } }
-      : { date: { gte: targeting.startDate!, lte: targeting.endDate! } };
+      : { date: { gte: targeting.startDate!, lt: absenceEndExclusive(targeting.endDate!) } };
 
   const plannings = await db.planning.findMany({
     where: {
