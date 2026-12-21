@@ -6,6 +6,13 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.57.1] - 2026-12-21
+
+### Corrigé
+
+- **Planning : le dernier jour d'une période d'indisponibilité est pris en compte.** Une indisponibilité qui finit le jour d'un événement, en particulier une indisponibilité d'un seul jour, n'était pas prise en compte : la grille affichait « Sans réponse » au lieu d'« Indisponible », et ni l'alerte au responsable ni le désistement automatique ne partaient. Les périodes déjà saisies sont prises en compte sans les ressaisir ; les services déjà planifiés sur ces jours restent à remplacer par le responsable. (PR #876.)
+- **Formulaires publics : échec de la vérification anti-robot affiché.** Quand le widget Cloudflare Turnstile échoue (par exemple sur un site d'événement dont l'hôte n'est pas déclaré dans le widget), un message avec le code Cloudflare s'affiche au lieu d'un bouton « Valider » grisé sans explication. La documentation de déploiement liste les hôtes à déclarer pour les sites d'événement. (PR #872.)
+
 ## [v1.57.0] - 2026-12-11
 
 ### Ajouté
