@@ -11,6 +11,13 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 - **Messages de commit vérifiés** (#873) : le format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) devient obligatoire. Le hook `commit-msg` (husky) refuse un message non conforme au moment du commit, et le job CI `commitlint` vérifie chaque commit et le titre de chaque PR. Les règles sont dans `commitlint.config.mjs` et CONTRIBUTING.md § 6.
 - **Version calculée à partir des commits** (#873) : le workflow Release (semantic-release, sur le modèle du template To Be Continuous) ne demande plus de numéro. Il le déduit des commits depuis le dernier tag : `feat` donne une version mineure ; `fix`, `perf` et `chore(deps)` un correctif ; `!` ou `BREAKING CHANGE:` une version majeure. Il écrit ensuite la version et la section du CHANGELOG (« Non publié », ou des notes générées si elle est vide), committe `chore: release vX.Y.Z`, pose le tag et crée la GitHub Release. Une case « Simulation » affiche la prochaine version sans rien publier. Il n'y a plus de PR de release. Prérequis : `RELEASE_TOKEN` doit pouvoir pousser sur `main`.
 
+## [v1.57.1] - 2026-12-21
+
+### Corrigé
+
+- **Planning : le dernier jour d'une période d'indisponibilité est pris en compte.** Une indisponibilité qui finit le jour d'un événement, en particulier une indisponibilité d'un seul jour, n'était pas prise en compte : la grille affichait « Sans réponse » au lieu d'« Indisponible », et ni l'alerte au responsable ni le désistement automatique ne partaient. Les périodes déjà saisies sont prises en compte sans les ressaisir ; les services déjà planifiés sur ces jours restent à remplacer par le responsable. (PR #876.)
+- **Formulaires publics : échec de la vérification anti-robot affiché.** Quand le widget Cloudflare Turnstile échoue (par exemple sur un site d'événement dont l'hôte n'est pas déclaré dans le widget), un message avec le code Cloudflare s'affiche au lieu d'un bouton « Valider » grisé sans explication. La documentation de déploiement liste les hôtes à déclarer pour les sites d'événement. (PR #872.)
+
 ## [v1.57.0] - 2026-12-11
 
 ### Ajouté

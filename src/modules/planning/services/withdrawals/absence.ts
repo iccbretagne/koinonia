@@ -1,4 +1,5 @@
 import type { AbsenceKind, Prisma } from "@/generated/prisma/client";
+import { absenceEndExclusive } from "../absence-targeting";
 import { defaultDb, type DbClient } from "../availability/db";
 import { PLANNED_STATUSES } from "../staffing-gaps";
 import { loadWithdrawalContext } from "./context";
@@ -36,7 +37,7 @@ export interface WithdrawableService {
 /** Même fenêtre et même filtre départemental que `findAbsenceConflicts`, un seul calendrier. */
 function coverageWhere(t: AbsenceWithdrawalTargeting): { event: Prisma.EventWhereInput; departmentId?: Prisma.StringFilter } {
   const event: Prisma.EventWhereInput =
-    t.kind === "EVENTS" ? { id: { in: t.eventIds ?? [] } } : { date: { gte: t.startDate!, lte: t.endDate! } };
+    t.kind === "EVENTS" ? { id: { in: t.eventIds ?? [] } } : { date: { gte: t.startDate!, lt: absenceEndExclusive(t.endDate!) } };
   return t.allDepartments ? { event } : { event, departmentId: { in: t.departmentIds ?? [] } };
 }
 

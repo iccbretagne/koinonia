@@ -3,6 +3,21 @@ import { ApiError } from "@/lib/api-utils";
 
 type DbClient = Prisma.TransactionClient;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Lendemain du dernier jour d'une période. `endDate` est le début (minuit UTC) du dernier jour,
+ * qui est compris : un événement de ce jour-là, à n'importe quelle heure, est couvert.
+ */
+export function absenceEndExclusive(endDate: Date): Date {
+  return new Date(endDate.getTime() + DAY_MS);
+}
+
+/** Filtre sur `endDate` équivalent à `eventDate < absenceEndExclusive(endDate)`. */
+function endCovers(eventDate: Date) {
+  return { gt: new Date(eventDate.getTime() - DAY_MS) };
+}
+
 /**
  * Import différé du singleton Prisma — évite d'instancier un vrai client (driver adapter
  * MariaDB) au simple chargement du module `planning`, ce qui casserait les tests import ant
@@ -50,7 +65,7 @@ export function absenceCovers(
       : absence.startDate !== null &&
         absence.endDate !== null &&
         absence.startDate <= target.eventDate &&
-        absence.endDate >= target.eventDate;
+        target.eventDate < absenceEndExclusive(absence.endDate);
 
   if (!whenMatch) return false;
   if (target.departmentId === undefined) return true;
@@ -74,11 +89,11 @@ export function absenceCoverageWhere({
   const whenClause: Prisma.AbsenceWhereInput = eventId
     ? {
         OR: [
-          { kind: "PERIOD", startDate: { lte: eventDate }, endDate: { gte: eventDate } },
+          { kind: "PERIOD", startDate: { lte: eventDate }, endDate: endCovers(eventDate) },
           { kind: "EVENTS", targetEvents: { some: { eventId } } },
         ],
       }
-    : { kind: "PERIOD", startDate: { lte: eventDate }, endDate: { gte: eventDate } };
+    : { kind: "PERIOD", startDate: { lte: eventDate }, endDate: endCovers(eventDate) };
 
   if (departmentId === undefined) return whenClause;
 
