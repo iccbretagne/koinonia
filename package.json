@@ -102,7 +102,7 @@
     "@prisma/adapter-mariadb": {
       "mariadb": "^3.5.3"
     },
-    "mysql2": "^3.24.2",
+    "mysql2": "^3.27.0",
     "fast-uri": "^3.1.7",
     "nodemailer": "^10.0.13",
     "deepmerge-ts": "^8.0.0",
