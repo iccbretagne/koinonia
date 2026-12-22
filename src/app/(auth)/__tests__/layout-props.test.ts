@@ -80,7 +80,13 @@ vi.mock("next/navigation", () => ({
   },
 }));
 const mockGetCareAccess = vi.fn();
-vi.mock("@/modules/care", () => ({ getCareAccess: (...a: unknown[]) => mockGetCareAccess(...a), isMsdpTeamMember: async () => false }));
+vi.mock("@/modules/care", () => ({
+  getCareAccess: (...a: unknown[]) => mockGetCareAccess(...a),
+  isMsdpTeamMember: async () => false,
+  // Carnet d'entretiens (spec 105) : même règle que le service — profil pastoral lié dans l'église.
+  getNotebookAccess: async () => ({ available: true, canCreate: !!(await prismaMock.pastoralProfile.findFirst()), hasEntries: false }),
+  isNotebookAllowed: (a: { canCreate: boolean; hasEntries: boolean }) => a.canCreate || a.hasEntries,
+}));
 
 const AuthLayout = (await import("../layout")).default;
 const { buildSpaces } = await import("@/lib/navigation");
@@ -238,6 +244,8 @@ describe("AuthLayout — props de navigation", () => {
       "/personnes/integration/convertis",
       "/personnes/integration/supervision",
       "/demandes",
+      // Écran ajouté par la spec 105 (carnet d'entretiens, profil pastoral lié).
+      "/pastoral/suivi/entretiens",
       // Vue pastorale = filtre de la navigation commune : Familles (site externe) en fait partie.
       ...(isPastoralReader ? ["/evenements/comptes-rendus", "/finances/demandes", "/evenements", props.famillesUrl as string] : []),
     ];

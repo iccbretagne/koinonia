@@ -355,6 +355,13 @@ async function agendaLinks(
   if (currentChurchId && registry.has("care") && (await hasCareAccess(session, currentChurchId, userPermissions))) {
     links.push({ href: paths.care(), label: "Soins pastoraux" });
   }
+  // Carnet d'entretiens (spec 105, ADR-0039) : propre à son auteur, aucune permission ne l'ouvre.
+  if (currentChurchId && registry.has("care")) {
+    const { getNotebookAccess, isNotebookAllowed } = await import("@/modules/care");
+    if (isNotebookAllowed(await getNotebookAccess(session, currentChurchId))) {
+      links.push({ href: paths.care.notebook(), label: "Mes entretiens" });
+    }
+  }
   return links;
 }
 

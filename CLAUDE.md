@@ -478,6 +478,20 @@ elles-mêmes (`runCareRelances`, branchées au cron, bandeau « À relancer » d
 `/pastoral/suivi/statistiques` (volumes par état/accompagnant/motif de rejet, reprise de la section MSDP retirée
 de `/personnes/integration/stats` au lot 1, `care:view`) — sans introduire de permission supplémentaire.
 
+**Carnet d'entretiens pastoraux** (spec 105, [ADR-0039](docs/adr/0039-chiffrement-notes-pastorales.md)) —
+`/pastoral/suivi/entretiens`, **aucune permission** : personnes du carnet
+(`pastoral_notebook_contacts`) et notes (`pastoral_notes`) appartiennent à leur **auteur**, seul
+lecteur, **Super Admin compris** (seule donnée de Koinonia fermée au Super Admin) ; tout objet
+d'autrui ⇒ 404. Tenir un carnet : profil pastoral lié au compte ou accompagnant possible (MSDP,
+`isCompanionUser`, même règle que `isEligibleCompanion`) ; un ancien accompagnant garde ses notes
+sans en ajouter (`getNotebookAccess`/`requireNotebookAccess`, `@/modules/care`). Nom, compte rendu
+et sujets de prière **chiffrés** (AES-256-GCM, `services/notebook-crypto.ts`, clé
+`PASTORAL_NOTES_KEY` sans repli, AAD = église, table, id, auteur, champ — id fixé par
+l'application) ; date et type en clair. Export PDF individuel ou groupé (PDF unique ou ZIP, période),
+transmission = **copie** rechiffrée chez un autre accompagnant, notifiée sans contenu. Journal
+d'audit sans contenu ; jamais dans l'assistant ni le MCP. Toute future garde ou exportation
+générique doit laisser ces tables de côté.
+
 **Visibilité des départements** :
 - Super Admin / Admin / Secrétaire : tous les départements de l'église (lecture globale)
 - Ministre : départements du ministère assigné

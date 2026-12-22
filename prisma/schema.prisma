@@ -102,6 +102,8 @@ model Church {
   msdpFollowUps                  MsdpFollowUp[]
   personJourneys                 PersonJourney[]
   careCompanions                 CareCompanion[]
+  pastoralNotebookContacts       PastoralNotebookContact[]
+  pastoralNotes                  PastoralNote[]
   // Module comptabilité
   financialSeries                FinancialSeries[]
   financialRequests              FinancialRequest[]
@@ -289,6 +291,9 @@ model User {
   msdpFollowUpsAssigned             MsdpFollowUp[]                @relation("MsdpAssignedConseiller")
   careCompanions                    CareCompanion[]               @relation("CareCompanionUser")
   careCompanionsCreated             CareCompanion[]               @relation("CareCompanionCreatedBy")
+  pastoralNotebookContacts          PastoralNotebookContact[]     @relation("PastoralNotebookAuthor")
+  pastoralNotes                     PastoralNote[]                @relation("PastoralNoteAuthor")
+  pastoralNotesTransmitted          PastoralNote[]                @relation("PastoralNoteTransmitter")
   personJourneysCreated             PersonJourney[]               @relation("PersonJourneyCreator")
   // Module comptabilité
   financialSeriesSubmitted          FinancialSeries[]             @relation("FinancialSeriesSubmitter")
@@ -1900,6 +1905,70 @@ model CareCompanion {
   @@unique([churchId, userId])
   @@index([churchId])
   @@map("care_companions")
+}
+
+/// Carnet d'entretiens pastoraux (spec 105, ADR-0039) : une personne suivie, **propriété de son
+/// auteur** — aucune permission de rôle n'y donne accès, Super Admin compris. Le nom est chiffré
+/// (AES-256-GCM, clé `PASTORAL_NOTES_KEY`, AAD liée à l'église, à la table, à l'id et à l'auteur) :
+/// l'id est donc fixé par l'application avant l'écriture.
+model PastoralNotebookContact {
+  id       String @id @db.VarChar(36)
+  churchId String
+  authorId String
+
+  /// Nom de la personne, chiffré (`v1.<kid>.<iv>.<tag>.<chiffré>`).
+  nameEnc String @db.Text
+
+  /// Rattachement facultatif à un accompagnement confié à l'auteur (repère), sans clé étrangère :
+  /// supprimer la demande ne touche pas au carnet.
+  appointmentRequestId String?
+  msdpFollowUpId       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  church Church         @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  author User           @relation("PastoralNotebookAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  notes  PastoralNote[]
+
+  @@index([churchId, authorId])
+  @@map("pastoral_notebook_contacts")
+}
+
+enum PastoralNoteKind {
+  RENDEZ_VOUS
+  APPEL
+  VISITE
+  AUTRE
+}
+
+/// Note d'entretien (spec 105, ADR-0039) : lue par son seul auteur. Compte rendu et sujets de
+/// prière chiffrés ; date et type en clair (tri, filtre de période à l'export).
+model PastoralNote {
+  id        String           @id @db.VarChar(36)
+  churchId  String
+  authorId  String
+  contactId String           @db.VarChar(36)
+  heldOn    DateTime         @db.Date
+  kind      PastoralNoteKind @default(RENDEZ_VOUS)
+  bodyEnc   String           @db.Text
+  prayerEnc String?          @db.Text
+
+  /// Copie reçue par transmission (jamais l'original partagé) : qui l'a transmise, quand.
+  transmittedById String?
+  transmittedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  church        Church                  @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  author        User                    @relation("PastoralNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  contact       PastoralNotebookContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  transmittedBy User?                   @relation("PastoralNoteTransmitter", fields: [transmittedById], references: [id], onDelete: SetNull)
+
+  @@index([contactId, heldOn])
+  @@index([churchId, authorId])
+  @@map("pastoral_notes")
 }
 
 /// Réglages du module care, par église (spec 052) — même forme qu'IntegrationSettings.

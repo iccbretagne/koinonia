@@ -87,6 +87,21 @@ Changer l'un de ces secrets **invalide les liens déjà envoyés**.
 | `SITE_TARGET_HOST` | non | Cible DNS des domaines dédiés |
 | `TRAEFIK_PROVIDER_TOKEN` | non | Active les domaines dédiés (jeton de `/api/internal/*`) |
 | `TRAEFIK_APP_SERVICE_URL` | non | URL du service renvoyée à Traefik (défaut `http://127.0.0.1:$PORT`) |
+| `PASTORAL_NOTES_KEY` | non | Clé de chiffrement du carnet d'entretiens pastoraux (spec 105, [ADR-0039](../adr/0039-chiffrement-notes-pastorales.md)) : 32 octets en base64 (`openssl rand -base64 32`). **Sans repli** sur un autre secret : absente, le carnet est indisponible. Voir [ci-dessous](#clé-du-carnet-dentretiens-pastoraux) |
+| `PASTORAL_NOTES_PREVIOUS_KEYS` | non | Anciennes clés (séparées par des virgules), lues seulement, après une rotation |
+
+#### Clé du carnet d'entretiens pastoraux
+
+Les notes d'entretien pastoral (noms des personnes, comptes rendus, sujets de prière) sont
+chiffrées en base avec `PASTORAL_NOTES_KEY`. Une copie de la base ou une sauvegarde S3 ne les
+révèle pas sans cette clé.
+
+- **Sauvegarder la clé hors du serveur, séparément des sauvegardes de la base** (gestionnaire
+  de mots de passe de l'opérateur). **Clé perdue = notes perdues**, sans aucun recours.
+- Ne jamais la changer sans garder l'ancienne dans `PASTORAL_NOTES_PREVIOUS_KEYS` : les notes
+  déjà écrites restent chiffrées avec elle.
+- Limite assumée : qui détient à la fois la base **et** la clé (l'opérateur du serveur) peut
+  déchiffrer. Dans l'application, en revanche, aucun rôle n'y accède, Super Admin compris.
 
 ### Autres
 

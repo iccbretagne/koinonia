@@ -6,6 +6,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- **Carnet d'entretiens pastoraux** (spec 105, [ADR-0039](docs/adr/0039-chiffrement-notes-pastorales.md)) : sous « Pastoral › Mes entretiens », le berger, le pasteur ou l'accompagnant MSDP note ses entretiens par personne accompagnée (date, type, compte rendu, sujets de prière), ajoutée par son nom ou depuis un rendez-vous ou un suivi qui lui est confié. Il exporte en PDF l'historique d'une personne, ou de plusieurs à la fois (un PDF unique ou un PDF par personne dans une archive ZIP), sur une période au choix. Il peut transmettre une copie de notes à un autre accompagnant, prévenu sans le contenu. **Seul l'auteur lit son carnet** : aucun rôle n'y accède, Admin et Super Admin compris. Noms et contenus sont chiffrés en base (AES-256-GCM) : une sauvegarde ou une copie de la base ne les révèle pas. **Opérateur** : poser `PASTORAL_NOTES_KEY` (`openssl rand -base64 32`) et la sauvegarder hors du serveur ; sans elle, le carnet est indisponible ([configuration](docs/deploiement/configuration.md#clé-du-carnet-dentretiens-pastoraux)).
+
 ## [v1.57.2] - 2026-12-22
 
 ### Modifié
