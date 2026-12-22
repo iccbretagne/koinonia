@@ -1,18 +1,25 @@
-# Workflow de RELEASE : tag + GitHub Release, a la demande (workflow_dispatch).
+# Workflow de RELEASE : version calculée à partir des commits (semantic-release), à la demande.
 #
-# Remplace l'etape manuelle « git tag vX.Y.Z && git push origin vX.Y.Z && gh release create »
-# de la sequence de release (CLAUDE.md). A lancer APRES le merge de la PR « chore: release
-# vX.Y.Z » sur main :
-#   GitHub -> Actions -> "Release" -> "Run workflow" (branche main) -> version (ex: 1.30.0)
+# Transposition GitHub Actions du template To Be Continuous « semantic-release » (job manuel sur
+# la branche de production, mode « distribution avec commit Git ») : https://gitlab.com/to-be-continuous/semantic-release
+#   GitHub -> Actions -> "Release" -> "Run workflow" (branche main), « Simulation » cochée pour
+#   seulement afficher la prochaine version.
 #
-# Le tag est pousse avec RELEASE_TOKEN, pas avec GITHUB_TOKEN : un push fait avec le jeton par
-# defaut d'un workflow ne declenche aucun autre workflow, or c'est le push du tag qui lance la
-# CI (artefact de release, check-version) puis deploy.yml (production). Avec RELEASE_TOKEN, la
-# suite est exactement celle d'un tag pousse a la main.
+# Depuis le dernier tag vX.Y.Z, les messages de commit (Conventional Commits, vérifiés par
+# commitlint, CONTRIBUTING.md § 6) décident de la version : feat → mineure ; fix, perf,
+# chore(deps) → correctif ; `!` ou `BREAKING CHANGE:` → majeure ; rien de tout cela → pas de
+# release. semantic-release (configuration : .releaserc.json, outillage : tools/release/) :
+#   1. écrit la version dans package.json et package-lock.json, et la section `## [vX.Y.Z]` du
+#      CHANGELOG (la section « Non publié » si elle est rédigée, sinon des notes générées) ;
+#   2. committe `chore: release vX.Y.Z` sur main, pose le tag vX.Y.Z et pousse les deux ;
+#   3. crée la GitHub Release avec ces notes.
+# Le push du tag déclenche la CI du tag (artefact, check-version) puis deploy.yml (production).
 #
 # RELEASE_TOKEN : secret du depot (Settings -> Secrets and variables -> Actions), jeton
-# « fine-grained » limite a ce depot avec la seule permission Contents: Read and write (ou un
-# jeton de GitHub App equivalent).
+# « fine-grained » limite a ce depot avec la permission Contents: Read and write (ou un jeton de
+# GitHub App equivalent). Un push fait avec le jeton par defaut d'un workflow ne declenche aucun
+# autre workflow : c'est pour ca que le tag part avec RELEASE_TOKEN. Si main est protegee, ce
+# jeton doit aussi pouvoir y pousser le commit de release (bypass de la regle).
 #
 # Le job tourne dans l'environnement GitHub « release » : y ajouter des « Required reviewers »
 # (Settings -> Environments -> release) pour exiger une approbation humaine avant tout tag —
@@ -23,10 +30,11 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "Version a publier, sans le v (ex: 1.30.0) — doit etre celle de package.json sur main"
-        required: true
-        type: string
+      dry_run:
+        description: "Simulation : afficher la prochaine version et ses notes sans rien publier"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -42,21 +50,16 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     environment: release
     steps:
       - name: Check inputs
         env:
-          VERSION: ${{ inputs.version }}
           HAS_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Une release se lance depuis main (lance depuis $GITHUB_REF)."
-            exit 1
-          fi
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Version invalide « $VERSION » : attendu X.Y.Z, sans le v."
             exit 1
           fi
           if [ "$HAS_TOKEN" != "true" ]; then
@@ -67,47 +70,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 0 # semantic-release lit l'historique et les tags depuis la derniere version.
           token: ${{ secrets.RELEASE_TOKEN }}
 
-      - name: Check version, changelog and tag
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          PKG=$(node -p "require('./package.json').version")
-          if [ "$PKG" != "$VERSION" ]; then
-            echo "::error::package.json sur main est en $PKG, pas en $VERSION : merger d'abord la PR « chore: release v$VERSION »."
-            exit 1
-          fi
-          if ! grep -q "^## \[v$VERSION\]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md n'a pas de section « ## [v$VERSION] »."
-            exit 1
-          fi
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::Le tag v$VERSION existe deja."
-            exit 1
-          fi
-
-      # Notes de la release : la section du CHANGELOG, de son titre (exclu) au titre suivant.
-      - name: Extract release notes
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          awk -v head="## [v$VERSION]" '
-            index($0, head) == 1 { found = 1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md > release-notes.md
-          if ! grep -q '[^[:space:]]' release-notes.md; then
-            echo "::error::La section « ## [v$VERSION] » du CHANGELOG est vide."
-            exit 1
-          fi
-          cat release-notes.md
-
-      # La CI du tag ne rejoue ni tests ni migrations (ci.yml) : on n'étiquette qu'un commit dont
-      # la CI de main est verte. Attend jusqu'à 20 min un run encore en cours.
+      # La CI du tag ne rejoue ni tests ni migrations (ci.yml) : on ne publie que depuis un commit
+      # dont la CI de main est verte. Le commit de release ajouté par semantic-release ne touche
+      # que package.json, package-lock.json et CHANGELOG.md. Attend jusqu'à 20 min un run en cours.
       - name: Require green CI on main
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,21 +92,33 @@ jobs:
           done
           echo "::error::La CI de main n'a pas fini en 20 minutes sur $SHA."; exit 1
 
-      - name: Tag
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "v$VERSION" HEAD
-          git push origin "v$VERSION"
-          echo "Tag v$VERSION pousse sur $(git rev-parse --short HEAD) — la CI du tag puis Deploy prennent le relais."
+      # semantic-release 26 exige Node 26 ; l'application reste en Node 22 (outillage isolé).
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          cache: "npm"
+          cache-dependency-path: tools/release/package-lock.json
 
-      - name: GitHub Release
+      - name: Install release tools
+        run: npm ci --prefix tools/release --ignore-scripts
+
+      - name: semantic-release
         env:
-          VERSION: ${{ inputs.version }}
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
           set -euo pipefail
-          gh release create "v$VERSION" --title "v$VERSION" --notes-file release-notes.md --verify-tag
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          tools/release/node_modules/.bin/semantic-release "${args[@]}" 2>&1 | tee release.log
+          {
+            if NEXT=$(grep -oE 'The next release version is [0-9]+\.[0-9]+\.[0-9]+' release.log | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$'); then
+              if [ "$DRY_RUN" = "true" ]; then echo "### Simulation : la prochaine version serait v$NEXT"; else echo "### Version publiée : v$NEXT"; fi
+            else
+              echo "### Aucune release : aucun commit feat, fix, perf ou chore(deps) depuis la dernière version"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

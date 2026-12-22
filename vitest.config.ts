@@ -5,7 +5,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["src/**/*.test.ts", "prisma/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "prisma/**/*.test.ts", "tools/**/*.test.ts"],
+    exclude: ["**/node_modules/**"],
     coverage: {
       provider: "v8",
       include: ["src/core/**", "src/lib/**", "src/modules/**", "src/app/**/*.ts", "src/proxy.ts"],
