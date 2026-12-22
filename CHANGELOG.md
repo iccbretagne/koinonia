@@ -6,6 +6,8 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.57.2] - 2026-12-22
+
 ### Modifié
 
 - **Messages de commit vérifiés** (#873) : le format [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) devient obligatoire. Le hook `commit-msg` (husky) refuse un message non conforme au moment du commit, et le job CI `commitlint` vérifie chaque commit et le titre de chaque PR. Les règles sont dans `commitlint.config.mjs` et CONTRIBUTING.md § 6.
