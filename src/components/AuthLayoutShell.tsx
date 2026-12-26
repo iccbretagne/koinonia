@@ -33,6 +33,10 @@ import type { RoleKey } from "@/lib/tour-steps";
 import type { ChurchLogoSources } from "@/modules/core/schemas";
 import { paths } from "@/lib/paths";
 
+/** Vue pastorale sur téléphone : le bandeau (2,5rem) s'ajoute sous la barre du haut. */
+const PASTORAL_STICKY_TOP_CLASS =
+  "[--k-sticky-top:var(--k-sticky-base)] max-md:[--k-sticky-top:calc(var(--k-sticky-base)+2.5rem)]";
+
 interface AuthLayoutShellProps extends Omit<NavigationInput, "jobsUnseenCount" | "isPastoral"> {
   /** Vue pastorale active. */
   readonly isPastoral?: boolean;
@@ -193,7 +197,10 @@ export default function AuthLayoutShell({
   const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction };
 
   return (
-    <div className="min-h-dvh bg-bg md:flex" style={{ "--k-sticky-top": STICKY_TOP_OFFSET } as CSSProperties}>
+    <div
+      className={`min-h-dvh bg-bg md:flex ${isPastoral ? PASTORAL_STICKY_TOP_CLASS : "[--k-sticky-top:var(--k-sticky-base)]"}`}
+      style={{ "--k-sticky-base": STICKY_TOP_OFFSET } as CSSProperties}
+    >
       <Sidebar
         spaces={spaces}
         active={active}

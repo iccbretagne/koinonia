@@ -90,19 +90,21 @@ export default function PastoralViewBadge(props: PastoralViewProps) {
 /**
  * Bandeau « Vue pastorale » sous la barre du haut, sur téléphone seulement (retour de recette de
  * l'issue #882 : l'icône seule ne se lisait pas comme un bouton et la fenêtre débordait). Le texte
- * ouvre l'explication dans une feuille du bas ; « Vue classique » change de vue en un geste.
+ * ouvre l'explication dans une feuille du bas ; « Vue classique » change de vue en un geste. Fixé
+ * sous la barre du haut (`--k-sticky-base`) ; `AuthLayoutShell` décale `--k-sticky-top` de sa
+ * hauteur (2,5rem) sur téléphone pour que les onglets d'espace se calent dessous.
  */
 export function PastoralViewStrip(props: PastoralViewProps) {
   const [open, setOpen] = useState(false);
   const canSwitch = props.hasBothRoles && !!props.switchViewAction;
 
   return (
-    <div className="flex min-h-10 items-center gap-2 border-b border-line bg-info-soft pl-2 pr-2 text-info md:hidden print:hidden">
+    <div className="sticky top-[var(--k-sticky-base,56px)] z-sticky flex h-10 items-center gap-2 border-b border-line bg-info-soft px-2 text-info md:hidden print:hidden">
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="flex h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         <HeartHandshake aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         <span className="truncate">Vue pastorale</span>
