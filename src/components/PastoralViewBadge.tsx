@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { useDismissable } from "@/components/use-dismissable";
 import { ArrowLeftRight, HeartHandshake } from "lucide-react";
 import type { ServerAction } from "@/components/AccountActions";
 import { buttonClasses } from "@/components/ui/button-classes";
@@ -54,31 +54,8 @@ export function PastoralViewPanel({ hasBothRoles, switchViewAction }: PastoralVi
  * l'explication. Compacte (icône seule) sous 640px.
  */
 export default function PastoralViewBadge(props: PastoralViewProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { open, setOpen, rootRef } = useDismissable({ closeOnNavigate: true });
   const panelId = useId();
-  const pathname = usePathname();
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   return (
     <div ref={rootRef} className="relative shrink-0">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -11,6 +11,7 @@ import ChurchSwitcher from "@/components/ChurchSwitcher";
 import NotificationBell from "@/components/NotificationBell";
 import AccountActions, { type AccountActionsProps } from "@/components/AccountActions";
 import { useShortcutLabel } from "@/components/shell-state";
+import { useDismissable } from "@/components/use-dismissable";
 import ChurchMark from "@/components/ChurchMark";
 import PastoralViewBadge from "@/components/PastoralViewBadge";
 import { parentLink, type NavSpace } from "@/lib/navigation";
@@ -67,31 +68,8 @@ function Avatar({ user, size }: { readonly user: TopBarUser; readonly size: numb
  * guidée « header-guide » : le guide s'ouvre depuis ce menu, sur mobile comme sur desktop.
  */
 function AccountMenu({ user, ...actions }: AccountActionsProps & { readonly user: TopBarUser }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { open, setOpen, rootRef } = useDismissable({ closeOnNavigate: true });
   const menuId = useId();
-  const pathname = usePathname();
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   return (
     <div ref={rootRef} className="relative" data-tour="header-guide">
