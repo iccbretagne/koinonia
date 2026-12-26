@@ -90,13 +90,12 @@ export default function PastoralViewBadge(props: PastoralViewProps) {
 /**
  * Bandeau « Vue pastorale » sous la barre du haut, sur téléphone seulement (retour de recette de
  * l'issue #882 : l'icône seule ne se lisait pas comme un bouton et la fenêtre débordait). Le texte
- * ouvre l'explication dans une feuille du bas ; « Vue classique » change de vue en un geste. Fixé
+ * ouvre l'explication dans une feuille du bas, qui porte « Passer en vue classique ». Fixé
  * sous la barre du haut (`--k-sticky-base`) ; `AuthLayoutShell` décale `--k-sticky-top` de sa
  * hauteur (2,5rem) sur téléphone pour que les onglets d'espace se calent dessous.
  */
 export function PastoralViewStrip(props: PastoralViewProps) {
   const [open, setOpen] = useState(false);
-  const canSwitch = props.hasBothRoles && !!props.switchViewAction;
 
   return (
     <div className="sticky top-[var(--k-sticky-base,56px)] z-sticky flex h-10 items-center gap-2 border-b border-line bg-info-soft px-2 text-info md:hidden print:hidden">
@@ -108,16 +107,8 @@ export function PastoralViewStrip(props: PastoralViewProps) {
       >
         <HeartHandshake aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         <span className="truncate">Vue pastorale</span>
-        <span className="shrink-0 font-normal underline underline-offset-2">En savoir plus</span>
+        <span className="ml-auto shrink-0 font-normal underline underline-offset-2">En savoir plus</span>
       </button>
-      {canSwitch && (
-        <form action={props.switchViewAction} className="shrink-0">
-          <button type="submit" className={buttonClasses("secondary", "sm")}>
-            <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-            Vue classique
-          </button>
-        </form>
-      )}
       <BottomSheet open={open} onClose={() => setOpen(false)} aria-label="Vue pastorale">
         <PastoralViewPanel {...props} />
       </BottomSheet>

@@ -32,17 +32,11 @@ describe("pastille « Vue pastorale » (issue #882)", () => {
 });
 
 describe("bandeau « Vue pastorale » sur téléphone", () => {
-  it("texte lisible et bouton « Vue classique » pour qui a les deux vues", () => {
+  it("texte lisible, bascule seulement dans l'explication", () => {
     const html = renderToStaticMarkup(createElement(PastoralViewStrip, { hasBothRoles: true, switchViewAction }));
     expect(html).toContain("Vue pastorale");
     expect(html).toContain("En savoir plus");
-    expect(html).toContain("Vue classique");
     expect(html).toContain("md:hidden");
-  });
-
-  it("profil pastoral seul : pas de bouton de bascule", () => {
-    const html = renderToStaticMarkup(createElement(PastoralViewStrip, { hasBothRoles: false, switchViewAction }));
-    expect(html).toContain("En savoir plus");
     expect(html).not.toContain("Vue classique");
   });
 });
