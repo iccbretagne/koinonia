@@ -74,14 +74,13 @@ export default function PastoralViewBadge(props: PastoralViewProps) {
         </span>
       </button>
       {open && (
-        <div
+        <section
           id={panelId}
-          role="region"
           aria-label="Vue pastorale"
           className="absolute right-0 top-full z-overlay mt-2 w-80 max-w-[calc(100vw-1rem)] rounded-card border border-line bg-surface shadow-float"
         >
           <PastoralViewPanel {...props} />
-        </div>
+        </section>
       )}
     </div>
   );
