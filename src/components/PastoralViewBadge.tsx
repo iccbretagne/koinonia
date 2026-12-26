@@ -6,6 +6,7 @@ import { ArrowLeftRight, HeartHandshake } from "lucide-react";
 import type { ServerAction } from "@/components/AccountActions";
 import { buttonClasses } from "@/components/ui/button-classes";
 import Alert from "@/components/ui/Alert";
+import BottomSheet from "@/components/ui/BottomSheet";
 import { dismissPastoralViewHint, isPastoralViewHintDismissed } from "@/lib/pastoral-view-hint";
 
 interface PastoralViewProps {
@@ -49,9 +50,9 @@ export function PastoralViewPanel({ hasBothRoles, switchViewAction }: PastoralVi
 }
 
 /**
- * Pastille « Vue pastorale » de la barre du haut (issue #882) : rendue seulement en vue
- * pastorale, pour que la personne sache toujours dans quelle vue elle se trouve. Un appui ouvre
- * l'explication. Compacte (icône seule) sous 640px.
+ * Pastille « Vue pastorale » de la barre du haut (issue #882), sur ordinateur et tablette : rendue
+ * seulement en vue pastorale, pour que la personne sache toujours dans quelle vue elle se trouve.
+ * Un appui ouvre l'explication. Sur téléphone, c'est le bandeau `PastoralViewStrip` qui la remplace.
  */
 export default function PastoralViewBadge(props: PastoralViewProps) {
   const { open, setOpen, rootRef } = useDismissable({ closeOnNavigate: true });
@@ -68,9 +69,9 @@ export default function PastoralViewBadge(props: PastoralViewProps) {
         title="Vue pastorale"
         className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-info-soft px-2 text-[13px] font-semibold text-info sm:px-2.5">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-info-soft px-2.5 text-[13px] font-semibold text-info">
           <HeartHandshake aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-          <span className="hidden whitespace-nowrap sm:inline">Vue pastorale</span>
+          <span className="whitespace-nowrap">Vue pastorale</span>
         </span>
       </button>
       {open && (
@@ -82,6 +83,42 @@ export default function PastoralViewBadge(props: PastoralViewProps) {
           <PastoralViewPanel {...props} />
         </section>
       )}
+    </div>
+  );
+}
+
+/**
+ * Bandeau « Vue pastorale » sous la barre du haut, sur téléphone seulement (retour de recette de
+ * l'issue #882 : l'icône seule ne se lisait pas comme un bouton et la fenêtre débordait). Le texte
+ * ouvre l'explication dans une feuille du bas ; « Vue classique » change de vue en un geste.
+ */
+export function PastoralViewStrip(props: PastoralViewProps) {
+  const [open, setOpen] = useState(false);
+  const canSwitch = props.hasBothRoles && !!props.switchViewAction;
+
+  return (
+    <div className="flex min-h-10 items-center gap-2 border-b border-line bg-info-soft pl-2 pr-2 text-info md:hidden print:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1 text-left text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        <HeartHandshake aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+        <span className="truncate">Vue pastorale</span>
+        <span className="shrink-0 font-normal underline underline-offset-2">En savoir plus</span>
+      </button>
+      {canSwitch && (
+        <form action={props.switchViewAction} className="shrink-0">
+          <button type="submit" className={buttonClasses("secondary", "sm")}>
+            <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+            Vue classique
+          </button>
+        </form>
+      )}
+      <BottomSheet open={open} onClose={() => setOpen(false)} aria-label="Vue pastorale">
+        <PastoralViewPanel {...props} />
+      </BottomSheet>
     </div>
   );
 }
@@ -125,7 +162,7 @@ export function PastoralViewHint({ switchViewAction }: { readonly switchViewActi
         </>
       }
     >
-      Vos écrans de gestion (trésorerie, page de dons…) restent accessibles en vue classique. La pastille « Vue
+      Vos écrans de gestion (trésorerie, page de dons…) restent accessibles en vue classique. Le repère « Vue
       pastorale » en haut de l&apos;écran permet de changer de vue à tout moment.
     </Alert>
   );

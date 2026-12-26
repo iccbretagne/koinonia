@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/accueil" }));
 
-const { default: PastoralViewBadge, PastoralViewPanel } = await import("../PastoralViewBadge");
+const { default: PastoralViewBadge, PastoralViewPanel, PastoralViewStrip } = await import("../PastoralViewBadge");
 const { dismissPastoralViewHint, isPastoralViewHintDismissed, PASTORAL_VIEW_HINT_KEY } = await import("@/lib/pastoral-view-hint");
 
 const switchViewAction = async () => {};
@@ -28,6 +28,22 @@ describe("pastille « Vue pastorale » (issue #882)", () => {
     expect(html).toContain("Vous êtes en vue pastorale");
     expect(html).not.toContain("Passer en vue classique");
     expect(html).toContain("votre seule vue");
+  });
+});
+
+describe("bandeau « Vue pastorale » sur téléphone", () => {
+  it("texte lisible et bouton « Vue classique » pour qui a les deux vues", () => {
+    const html = renderToStaticMarkup(createElement(PastoralViewStrip, { hasBothRoles: true, switchViewAction }));
+    expect(html).toContain("Vue pastorale");
+    expect(html).toContain("En savoir plus");
+    expect(html).toContain("Vue classique");
+    expect(html).toContain("md:hidden");
+  });
+
+  it("profil pastoral seul : pas de bouton de bascule", () => {
+    const html = renderToStaticMarkup(createElement(PastoralViewStrip, { hasBothRoles: false, switchViewAction }));
+    expect(html).toContain("En savoir plus");
+    expect(html).not.toContain("Vue classique");
   });
 });
 

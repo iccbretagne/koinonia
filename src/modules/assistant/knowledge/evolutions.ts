@@ -33,7 +33,7 @@ export const PASTORAL: readonly KnowledgeEntry[] = [
       "je ne vois plus mes écrans de gestion",
     ],
     answer:
-      "Avec un profil pastoral, Koinonia s'ouvre en vue pastorale, repérée par la pastille « Vue pastorale » en haut de l'écran. Cette vue masque du menu les écrans de gestion (trésorerie, page de dons, grille des départements, billetterie…), sans changer vos droits. Si vous avez aussi un rôle dans l'église, touchez la pastille puis « Passer en vue classique » ; la bascule se trouve aussi dans le menu de votre compte.",
+      "Avec un profil pastoral, Koinonia s'ouvre en vue pastorale, repérée par la mention « Vue pastorale » en haut de l'écran (pastille sur ordinateur, bandeau sur téléphone). Cette vue masque du menu les écrans de gestion (trésorerie, page de dons, grille des départements, billetterie…), sans changer vos droits. Si vous avez aussi un rôle dans l'église, touchez « Vue classique » dans le bandeau ou la pastille puis « Passer en vue classique » ; la bascule se trouve aussi dans le menu de votre compte.",
     audience: { predicates: ["pastoral"] },
     otherwise: "La vue pastorale concerne les comptes qui ont un profil pastoral.",
   },

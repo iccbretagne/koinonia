@@ -179,7 +179,9 @@ export default function TopBar({
       <IconButton icon={Search} aria-label="Rechercher" onClick={onOpenSearch} className="md:hidden" />
 
       {actions.isInPastoralMode && (
-        <PastoralViewBadge hasBothRoles={actions.hasBothRoles} switchViewAction={actions.switchViewAction} />
+        <div className="hidden md:block">
+          <PastoralViewBadge hasBothRoles={actions.hasBothRoles} switchViewAction={actions.switchViewAction} />
+        </div>
       )}
       <NotificationBell />
       <AccountMenu user={user} {...actions} />

@@ -158,7 +158,7 @@ export const FINANCES: readonly KnowledgeEntry[] = [
       "la trésorerie a disparu du menu",
     ],
     answer:
-      "Deux causes possibles. Si la pastille « Vue pastorale » est affichée en haut de l'écran, vous êtes en vue pastorale : elle masque la Trésorerie du menu. Touchez la pastille, puis « Passer en vue classique ». Si la Trésorerie s'ouvre sur « Commencez par vos comptes », l'église n'a encore aucune caisse : créez-la dans « Réglages » (nom, nature Caisse, solde de départ et date), et l'onglet « Collecte » devient disponible.",
+      "Deux causes possibles. Si la mention « Vue pastorale » est affichée en haut de l'écran, vous êtes en vue pastorale : elle masque la Trésorerie du menu. Touchez « Vue classique » (sur téléphone) ou la pastille puis « Passer en vue classique » (sur ordinateur). Si la Trésorerie s'ouvre sur « Commencez par vos comptes », l'église n'a encore aucune caisse : créez-la dans « Réglages » (nom, nature Caisse, solde de départ et date), et l'onglet « Collecte » devient disponible.",
     href: paths.accounting.tresorerie({ onglet: "reglages" }),
     hrefLabel: "Trésorerie › Réglages",
     audience: { permissions: ["treasury:manage"] },
