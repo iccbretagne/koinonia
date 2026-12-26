@@ -6,7 +6,7 @@ const CAMPAIGN_OTHERWISE = "Les campagnes de collecte sont pilotées par leurs g
 const INTEGRATION_AUDIENCE = { permissions: ["integration:manage"], predicates: ["integrationTeam"] } as const;
 const INTEGRATION_OTHERWISE = "L'intégration est suivie par l'équipe Intégration et l'administration.";
 
-/** Vue pastorale (KB-178, KB-179). */
+/** Vue pastorale (KB-178, KB-179, KB-VUE-PASTORALE). */
 export const PASTORAL: readonly KnowledgeEntry[] = [
   {
     key: "KB-178",
@@ -20,6 +20,22 @@ export const PASTORAL: readonly KnowledgeEntry[] = [
     audience: { predicates: ["pastoral"] },
     otherwise: "« Mes membres » est la vue des profils pastoraux ; les autres rôles utilisent « Personnes » › « STAR » selon leurs droits.",
     screens: [paths.pastoral.members()],
+  },
+  {
+    key: "KB-VUE-PASTORALE",
+    kind: "howto",
+    title: "Vue pastorale et vue classique",
+    questions: [
+      "suis-je en vue pastorale",
+      "passer en vue classique",
+      "changer de vue",
+      "des écrans ont disparu du menu",
+      "je ne vois plus mes écrans de gestion",
+    ],
+    answer:
+      "Avec un profil pastoral, Koinonia s'ouvre en vue pastorale, repérée par la mention « Vue pastorale » en haut de l'écran (pastille sur ordinateur, bandeau sur téléphone). Cette vue masque du menu les écrans de gestion (trésorerie, page de dons, grille des départements, billetterie…), sans changer vos droits. Si vous avez aussi un rôle dans l'église, touchez « Vue classique » dans le bandeau ou la pastille puis « Passer en vue classique » ; la bascule se trouve aussi dans le menu de votre compte.",
+    audience: { predicates: ["pastoral"] },
+    otherwise: "La vue pastorale concerne les comptes qui ont un profil pastoral.",
   },
   {
     key: "KB-179",

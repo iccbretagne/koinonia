@@ -7,3 +7,4 @@ Barre supérieure de 56px, sur mobile et desktop. Remplace l'en-tête peint à l
 - Page de détail (mobile) : chevron retour, titre tronqué, au plus deux actions puis « ⋯ ».
 - Desktop : fil d'Ariane à gauche, champ de recherche « Rechercher… ⌘K » au centre, notifications et avatar à droite.
 - `theme-color` du navigateur suit `surface` (clair et sombre).
+- Vue pastorale (#882) : pastille `info` « Vue pastorale » juste avant les notifications, à partir de 768px ; sur téléphone, bandeau `info-soft` sous la barre (`PastoralViewStrip` : « Vue pastorale · En savoir plus », bouton « Vue classique », explication en feuille du bas). Absents en vue classique. Un appui ouvre une explication : écrans de gestion masqués, droits inchangés et, pour un compte qui a aussi un rôle classique, « Passer en vue classique » (`PastoralViewBadge`).
