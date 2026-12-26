@@ -30,7 +30,11 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("@/modules/care", () => ({ getCareAccess: async () => ({ ownProfileIds: [] }) }));
+vi.mock("@/modules/care", () => ({
+  getCareAccess: async () => ({ ownProfileIds: [] }),
+  getNotebookAccess: async () => ({ available: true, canCreate: false, hasEntries: false }),
+  isNotebookAllowed: () => false,
+}));
 
 const AuthLayout = (await import("../layout")).default;
 

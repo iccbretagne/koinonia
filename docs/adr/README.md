@@ -65,6 +65,7 @@ Statuts possibles : `Proposé`, `Accepté`, `Rejeté`, `Déprécié`, `Remplacé
 | [0036](0036-commandes-entre-eglises.md) | Commandes entre églises : un objet créé par un tenant et traité par un autre | Accepté |
 | [0037](0037-connexion-rapide-caisse-qr.md) | Connexion rapide à la caisse par QR code, hors Google | Accepté |
 | [0038](0038-formulaires-versionnes-par-instantane.md) | Formulaires versionnés par instantané, moteur partagé hors module | Accepté |
+| [0039](0039-chiffrement-notes-pastorales.md) | Notes d'entretien pastorales : lecture réservée à l'auteur et chiffrement applicatif côté serveur | Accepté |
 
 ## Note sur les ADR 0001–0003
 

@@ -95,6 +95,8 @@ export const prismaMock = {
   msdpFollowUp: createModelMock(),
   careSettings: createModelMock(),
   careCompanion: createModelMock(),
+  pastoralNotebookContact: createModelMock(),
+  pastoralNote: createModelMock(),
   // Module agenda
   pastoralProfile: createModelMock(),
   appointmentRequest: createModelMock(),

@@ -97,3 +97,30 @@ export {
 
 export { getCareStats } from "./services/stats";
 export type { CareStats, AppointmentStats, MsdpStats } from "./services/stats";
+
+export {
+  getNotebookAccess,
+  isNotebookAllowed,
+  requireNotebookAccess,
+  listNotebookContacts,
+  getNotebookContact,
+  listNotebookSources,
+  createNotebookContact,
+  renameNotebookContact,
+  deleteNotebookContact,
+  createNotebookNote,
+  updateNotebookNote,
+  deleteNotebookNote,
+  listNotebookRecipients,
+  transmitNotebookNotes,
+  exportNotebook,
+} from "./services/notebook";
+export type {
+  NotebookAccess,
+  NotebookContactSummary,
+  NotebookContactDetail,
+  NotebookNote,
+  NotebookSource,
+  NotebookRecipient,
+  NotebookExportFile,
+} from "./services/notebook";

@@ -949,6 +949,10 @@ exports[`AuthLayout — props de navigation > Pasteur seul (profil pastoral, vue
       "href": "/pastoral/agenda/pp-1",
       "label": "Mon agenda",
     },
+    {
+      "href": "/pastoral/suivi/entretiens",
+      "label": "Mes entretiens",
+    },
   ],
   "assistant": {
     "enabled": false,
@@ -1495,6 +1499,10 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
     {
       "href": "/pastoral/suivi",
       "label": "Soins pastoraux",
+    },
+    {
+      "href": "/pastoral/suivi/entretiens",
+      "label": "Mes entretiens",
     },
   ],
   "assistant": {
