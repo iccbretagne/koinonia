@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -11,7 +11,9 @@ import ChurchSwitcher from "@/components/ChurchSwitcher";
 import NotificationBell from "@/components/NotificationBell";
 import AccountActions, { type AccountActionsProps } from "@/components/AccountActions";
 import { useShortcutLabel } from "@/components/shell-state";
+import { useDismissable } from "@/components/use-dismissable";
 import ChurchMark from "@/components/ChurchMark";
+import PastoralViewBadge from "@/components/PastoralViewBadge";
 import { parentLink, type NavSpace } from "@/lib/navigation";
 import type { ChurchLogoSources } from "@/modules/core/schemas";
 
@@ -66,31 +68,8 @@ function Avatar({ user, size }: { readonly user: TopBarUser; readonly size: numb
  * guidée « header-guide » : le guide s'ouvre depuis ce menu, sur mobile comme sur desktop.
  */
 function AccountMenu({ user, ...actions }: AccountActionsProps & { readonly user: TopBarUser }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { open, setOpen, rootRef } = useDismissable({ closeOnNavigate: true });
   const menuId = useId();
-  const pathname = usePathname();
-  const [lastPath, setLastPath] = useState(pathname);
-  if (pathname !== lastPath) {
-    setLastPath(pathname);
-    setOpen(false);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   return (
     <div ref={rootRef} className="relative" data-tour="header-guide">
@@ -131,7 +110,8 @@ function AccountMenu({ user, ...actions }: AccountActionsProps & { readonly user
  * Barre supérieure (docs/design-system/components/TopBar.md) : `surface`, filet `line` et filet de
  * 3px à la couleur de l'église. Desktop : fil d'Ariane, recherche « ⌘K », notifications, compte.
  * Mobile : plumes + nom de l'église (sélecteur) — ou chevron retour vers la page parente sur une
- * page de détail — puis loupe, notifications, compte.
+ * page de détail — puis loupe, notifications, compte. En vue pastorale, la pastille « Vue
+ * pastorale » (issue #882) précède les notifications, sur toutes les tailles d'écran.
  */
 export default function TopBar({
   spaces,
@@ -198,6 +178,11 @@ export default function TopBar({
       </button>
       <IconButton icon={Search} aria-label="Rechercher" onClick={onOpenSearch} className="md:hidden" />
 
+      {actions.isInPastoralMode && (
+        <div className="hidden md:block">
+          <PastoralViewBadge hasBothRoles={actions.hasBothRoles} switchViewAction={actions.switchViewAction} />
+        </div>
+      )}
       <NotificationBell />
       <AccountMenu user={user} {...actions} />
 

@@ -9,6 +9,7 @@ import MoreSheet from "@/components/MoreSheet";
 import TopBar, { type TopBarUser } from "@/components/TopBar";
 import AssistantLauncher, { type AssistantShellProps } from "@/components/assistant/AssistantLauncher";
 import GuidedTour from "@/components/GuidedTour";
+import { PastoralViewHint, PastoralViewStrip } from "@/components/PastoralViewBadge";
 import type { ServerAction } from "@/components/AccountActions";
 import { useSidebarPref, useViewport } from "@/components/shell-state";
 import {
@@ -31,6 +32,10 @@ import {
 import type { RoleKey } from "@/lib/tour-steps";
 import type { ChurchLogoSources } from "@/modules/core/schemas";
 import { paths } from "@/lib/paths";
+
+/** Vue pastorale sur téléphone : le bandeau (2,5rem) s'ajoute sous la barre du haut. */
+const PASTORAL_STICKY_TOP_CLASS =
+  "[--k-sticky-top:var(--k-sticky-base)] max-md:[--k-sticky-top:calc(var(--k-sticky-base)+2.5rem)]";
 
 interface AuthLayoutShellProps extends Omit<NavigationInput, "jobsUnseenCount" | "isPastoral"> {
   /** Vue pastorale active. */
@@ -192,7 +197,10 @@ export default function AuthLayoutShell({
   const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction };
 
   return (
-    <div className="min-h-dvh bg-bg md:flex" style={{ "--k-sticky-top": STICKY_TOP_OFFSET } as CSSProperties}>
+    <div
+      className={`min-h-dvh bg-bg md:flex ${isPastoral ? PASTORAL_STICKY_TOP_CLASS : "[--k-sticky-top:var(--k-sticky-base)]"}`}
+      style={{ "--k-sticky-base": STICKY_TOP_OFFSET } as CSSProperties}
+    >
       <Sidebar
         spaces={spaces}
         active={active}
@@ -223,8 +231,16 @@ export default function AuthLayoutShell({
           {...accountActions}
         />
 
+        {/* Vue pastorale (issue #882) : bandeau sur téléphone, la pastille de la barre du haut sur ordinateur. */}
+        {isPastoral && <PastoralViewStrip hasBothRoles={hasBothRoles} switchViewAction={switchViewAction} />}
         {banner}
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-6 pt-4 md:px-6 md:pt-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-6 pt-4 md:px-6 md:pt-6">
+          {/* Vue pastorale (issue #882) : rappel unique sur l'Accueil, pour qui a aussi la vue classique. */}
+          {isPastoral && hasBothRoles && switchViewAction && pathname === paths.accueil() && (
+            <PastoralViewHint switchViewAction={switchViewAction} />
+          )}
+          {children}
+        </main>
 
         <div className="pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">{footer}</div>
       </div>
