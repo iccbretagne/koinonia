@@ -147,6 +147,24 @@ export const FINANCES: readonly KnowledgeEntry[] = [
     screens: [paths.accounting.tresorerie()],
   },
   {
+    key: "KB-TRESO-ABSENTE",
+    kind: "howto",
+    title: "Je ne vois pas la Trésorerie ou l'onglet Collecte",
+    questions: [
+      "je ne vois pas la trésorerie",
+      "où est la collecte",
+      "l'onglet collecte n'apparaît pas",
+      "pas d'accès à la trésorerie",
+      "la trésorerie a disparu du menu",
+    ],
+    answer:
+      "Deux causes possibles. Si la pastille « Vue pastorale » est affichée en haut de l'écran, vous êtes en vue pastorale : elle masque la Trésorerie du menu. Touchez la pastille, puis « Passer en vue classique ». Si la Trésorerie s'ouvre sur « Commencez par vos comptes », l'église n'a encore aucune caisse : créez-la dans « Réglages » (nom, nature Caisse, solde de départ et date), et l'onglet « Collecte » devient disponible.",
+    href: paths.accounting.tresorerie({ onglet: "reglages" }),
+    hrefLabel: "Trésorerie › Réglages",
+    audience: { permissions: ["treasury:manage"] },
+    otherwise: TREASURY_OTHERWISE,
+  },
+  {
     key: "KB-103",
     kind: "howto",
     title: "Déposer à la banque (remise au compte commun)",

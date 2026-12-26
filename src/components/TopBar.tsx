@@ -12,6 +12,7 @@ import NotificationBell from "@/components/NotificationBell";
 import AccountActions, { type AccountActionsProps } from "@/components/AccountActions";
 import { useShortcutLabel } from "@/components/shell-state";
 import ChurchMark from "@/components/ChurchMark";
+import PastoralViewBadge from "@/components/PastoralViewBadge";
 import { parentLink, type NavSpace } from "@/lib/navigation";
 import type { ChurchLogoSources } from "@/modules/core/schemas";
 
@@ -131,7 +132,8 @@ function AccountMenu({ user, ...actions }: AccountActionsProps & { readonly user
  * Barre supérieure (docs/design-system/components/TopBar.md) : `surface`, filet `line` et filet de
  * 3px à la couleur de l'église. Desktop : fil d'Ariane, recherche « ⌘K », notifications, compte.
  * Mobile : plumes + nom de l'église (sélecteur) — ou chevron retour vers la page parente sur une
- * page de détail — puis loupe, notifications, compte.
+ * page de détail — puis loupe, notifications, compte. En vue pastorale, la pastille « Vue
+ * pastorale » (issue #882) précède les notifications, sur toutes les tailles d'écran.
  */
 export default function TopBar({
   spaces,
@@ -198,6 +200,9 @@ export default function TopBar({
       </button>
       <IconButton icon={Search} aria-label="Rechercher" onClick={onOpenSearch} className="md:hidden" />
 
+      {actions.isInPastoralMode && (
+        <PastoralViewBadge hasBothRoles={actions.hasBothRoles} switchViewAction={actions.switchViewAction} />
+      )}
       <NotificationBell />
       <AccountMenu user={user} {...actions} />
 

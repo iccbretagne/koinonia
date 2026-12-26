@@ -9,6 +9,7 @@ import MoreSheet from "@/components/MoreSheet";
 import TopBar, { type TopBarUser } from "@/components/TopBar";
 import AssistantLauncher, { type AssistantShellProps } from "@/components/assistant/AssistantLauncher";
 import GuidedTour from "@/components/GuidedTour";
+import { PastoralViewHint } from "@/components/PastoralViewBadge";
 import type { ServerAction } from "@/components/AccountActions";
 import { useSidebarPref, useViewport } from "@/components/shell-state";
 import {
@@ -224,7 +225,13 @@ export default function AuthLayoutShell({
         />
 
         {banner}
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-6 pt-4 md:px-6 md:pt-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-6 pt-4 md:px-6 md:pt-6">
+          {/* Vue pastorale (issue #882) : rappel unique sur l'Accueil, pour qui a aussi la vue classique. */}
+          {isPastoral && hasBothRoles && switchViewAction && pathname === paths.accueil() && (
+            <PastoralViewHint switchViewAction={switchViewAction} />
+          )}
+          {children}
+        </main>
 
         <div className="pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">{footer}</div>
       </div>
