@@ -21,6 +21,7 @@ import {
 } from "./notifications";
 import { createFollowUpFromAppointmentOrientation } from "./followups";
 import { paths } from "@/lib/paths";
+import { requiredPhoneSchema } from "@/lib/phone";
 
 /**
  * Demandes de rendez-vous pastoral (spec 052). Le dépôt (lot 1) reste à comportement
@@ -35,7 +36,7 @@ export const appointmentSubmitSchema = z.object({
   lastName: z.string().trim().min(1, "Le nom est requis").max(100, "Nom trop long"),
   email: z.string().email("Email invalide").max(191, "Email trop long").nullable().optional(),
   // Obligatoire pour les deux points d'entrée : l'accompagnant doit pouvoir rappeler la personne.
-  phone: z.string().trim().min(1, "Le téléphone est requis").max(40, "Téléphone trop long"),
+  phone: requiredPhoneSchema(40),
   subject: z.string().trim().min(1, "L'objet est requis").max(191, "Objet trop long"),
   message: z.string().trim().min(1, "Le message est requis").max(5000, "Message trop long"),
 });

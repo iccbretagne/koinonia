@@ -5,6 +5,8 @@ import { ROLE_LABELS as ROLE_LABELS_BASE } from "@/lib/roles";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { controlClasses, fieldLabelClasses, textareaClasses } from "@/components/ui/field-classes";
 import { paths } from "@/lib/paths";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 type Church = { id: string; name: string };
 
@@ -540,13 +542,7 @@ export default function NoAccessClient({
                 />
               </div>
               <div className="col-span-2">
-                <label htmlFor={`${id}-f6`} className={`${fieldLabelClasses} mb-1.5 block`}>Téléphone (optionnel)</label>
-                <input id={`${id}-f6`}
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={controlClasses()}
-                />
+                <PhoneInput id={`${id}-f6`} label="Téléphone (optionnel)" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
             </div>
           )}
@@ -587,7 +583,7 @@ export default function NoAccessClient({
             </button>
             <button
               onClick={goToRole}
-              disabled={!selectedDeptId}
+              disabled={!selectedDeptId || (isNewStar && Boolean(phone.trim()) && !isValidPhone(phone))}
               className={`${buttonClasses("primary")} flex-1`}
             >
               Continuer

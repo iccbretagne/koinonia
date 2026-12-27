@@ -10,6 +10,7 @@ import type {
 } from "@/generated/prisma/enums";
 import { ibanError, normalizeIban } from "@/lib/iban";
 import { assetIdsOf, siteDocumentSchema } from "@/lib/site-engine/site-schemas";
+import { optionalPhoneSchema, requiredPhoneSchema } from "@/lib/phone";
 
 export { blockingChecks, readinessChecks, type ReadinessCheck, type ReadinessEvent } from "./readiness";
 export * from "@/lib/site-engine/site-schemas";
@@ -331,20 +332,14 @@ export const contactSchema = z
   .object({
     name: text(150),
     email,
-    phone: z
-      .string()
-      .trim()
-      .max(40)
-      .regex(/^[+\d\s().-]*$/, "Numéro invalide")
-      .nullish()
-      .transform((v) => v || null),
+    phone: optionalPhoneSchema(40).transform((v) => v ?? null),
   })
   .strict();
 
 export const guardianSchema = z
   .object({
     name: text(150),
-    phone: z.string().trim().min(6).max(40).regex(/^[+\d\s().-]+$/, "Numéro invalide"),
+    phone: requiredPhoneSchema(40),
     consent: z.literal(true),
   })
   .strict();
@@ -725,7 +720,7 @@ export const syncOpSchema = z.discriminatedUnion("type", [
         .array(z.object({ firstName: text(80), lastName: text(80), ageGroup: z.enum(AGE_GROUPS) }).strict())
         .min(1)
         .max(10),
-      phone: z.string().trim().max(40).nullish(),
+      phone: optionalPhoneSchema(40),
       method: z.enum(DIRECT_METHODS).nullish(),
       enter: z.boolean().default(true),
       scannedAt,

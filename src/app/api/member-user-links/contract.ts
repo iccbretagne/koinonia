@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
+import { optionalPhoneSchema } from "@/modules/core/schemas";
 
 export const createSchema = z
   .object({
@@ -8,7 +9,7 @@ export const createSchema = z
       .object({
         firstName: z.string().min(1),
         lastName: z.string().min(1),
-        phone: z.string().optional(),
+        phone: optionalPhoneSchema(),
         departmentId: z.string(),
       })
       .optional(),

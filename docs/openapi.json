@@ -20038,7 +20038,8 @@
                   },
                   "phone": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -28860,6 +28861,7 @@
                   },
                   "phone": {
                     "type": "string",
+                    "nullable": true,
                     "maxLength": 30
                   },
                   "email": {
@@ -36002,7 +36004,9 @@
                         "minLength": 1
                       },
                       "phone": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 40
                       },
                       "churchId": {
                         "type": "string",
@@ -36204,7 +36208,9 @@
                         "minLength": 1
                       },
                       "phone": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 40
                       },
                       "departmentId": {
                         "type": "string"
@@ -36621,7 +36627,8 @@
                   },
                   "phone": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -53968,8 +53975,7 @@
                       "phone": {
                         "type": "string",
                         "nullable": true,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]*$"
+                        "maxLength": 40
                       }
                     },
                     "required": [
@@ -53989,9 +53995,8 @@
                       },
                       "phone": {
                         "type": "string",
-                        "minLength": 6,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]+$"
+                        "minLength": 1,
+                        "maxLength": 40
                       },
                       "consent": {
                         "type": "boolean",
@@ -54411,8 +54416,7 @@
                       "phone": {
                         "type": "string",
                         "nullable": true,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]*$"
+                        "maxLength": 40
                       }
                     },
                     "required": [

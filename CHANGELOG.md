@@ -6,6 +6,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- **Numéros de téléphone vérifiés partout** : chaque champ téléphone de Koinonia (demandes de rendez-vous, « Rejoindre », nouveaux convertis, suivi des arrivants, fiches STAR et discipolat, demandes d'accès, billetterie, librairie, formulaires et candidatures) refuse maintenant un numéro incohérent (trop court, trop long, lettres, indicatif inconnu), à l'écran comme sur le serveur. Un numéro sans indicatif est lu comme français ; un numéro étranger s'écrit avec son indicatif (« +225… » ou « 00225… »). Le numéro reste enregistré tel qu'il a été saisi. Contrôle par longueur possible pour chaque pays (`libphonenumber-js`), pour qu'une nouvelle plage de numéros reste acceptée sans attendre une mise à jour. Composant `PhoneInput` et fonctions `@/lib/phone`.
+
 ### Corrigé
 
 - **Téléphone obligatoire pour toute demande de rendez-vous pastoral** : le serveur refuse désormais une demande de rendez-vous sans numéro, y compris depuis le formulaire « Demander un rendez-vous » d'un compte connecté (seul l'écran l'exigeait jusqu'ici). Un numéro fait seulement d'espaces est refusé partout : rendez-vous connecté, formulaire public de rendez-vous et formulaire « Rejoindre ».

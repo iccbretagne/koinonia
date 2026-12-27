@@ -23,6 +23,8 @@ import BookTitle from "@/components/bookshop/BookTitle";
 import { bookFullTitle, bookMatches, RESERVATION_SOURCE_LABEL, RESERVATION_STATUS_LABEL } from "@/modules/bookshop/schemas";
 import { useBookshopWritable, WriteGate } from "../_components/BookshopMode";
 import { useBookshopApi } from "../_components/useBookshopApi";
+import { isValidPhone } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 type Book = { id: string; title: string; series: string | null; volume: string | null; author: string | null; code: string | null };
 type Storefront = { storefrontEnabled: boolean; storefrontIntro: string | null; path: string } | null;
@@ -156,13 +158,13 @@ function CreateModal({ books, onClose }: { readonly books: Book[]; readonly onCl
     setLines((ls) => (ls.some((l) => l.bookId === bookId) ? ls.map((l) => (l.bookId === bookId ? { ...l, quantity: l.quantity + 1 } : l)) : [...ls, { bookId, quantity: 1 }]));
     setQ("");
   };
-  const ok = name.trim() && (email.trim() || phone.trim()) && lines.length > 0;
+  const ok = name.trim() && (email.trim() || phone.trim()) && (!phone.trim() || isValidPhone(phone)) && lines.length > 0;
   return (
     <Modal open onClose={onClose} title="Nouvelle réservation" size="lg">
       <div className="flex flex-col gap-4">
         <Input label="Nom du client" value={name} onChange={(e) => setName(e.target.value)} required />
         <div className="grid gap-4 md:grid-cols-2">
-          <Input label="Téléphone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <PhoneInput label="Téléphone" value={phone} onChange={(e) => setPhone(e.target.value)} />
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} hint="Pour le prévenir automatiquement" />
         </div>
         <div className="flex flex-col gap-2">

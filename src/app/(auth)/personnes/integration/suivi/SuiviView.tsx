@@ -7,6 +7,8 @@ import { Alert, Button, EmptyState, FilterChip, Input, Modal, PageHeader, Search
 import { paths } from "@/lib/paths";
 import JourneyProgressCard, { JourneyBadges, JourneyBar } from "@/components/integration/JourneyProgress";
 import { milestoneState, type JourneyMilestoneDef, type JourneyProgressRow } from "@/modules/integration/schemas";
+import { isValidPhone, PHONE_INVALID_MESSAGE } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 export type SourceRequest = {
   id: string;
@@ -80,6 +82,10 @@ export default function SuiviView({ churchId, milestones, initialJourneys, defau
     setCreateError(null);
     if (!form.firstName || !form.lastName) {
       setCreateError("Prénom et nom obligatoires");
+      return;
+    }
+    if (form.phone.trim() && !isValidPhone(form.phone)) {
+      setCreateError(PHONE_INVALID_MESSAGE);
       return;
     }
     setSaving(true);
@@ -248,9 +254,8 @@ export default function SuiviView({ churchId, milestones, initialJourneys, defau
               onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))}
             />
           </div>
-          <Input
+          <PhoneInput
             label="Téléphone"
-            type="tel"
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
           />

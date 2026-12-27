@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
 import { AGE_RANGES } from "@/modules/integration/schemas";
+import { requiredPhoneSchema } from "@/modules/core/schemas";
 
 export const intakeSchema = z.union([
   z.object({ churchId: z.string().min(1), existingRequestId: z.string().min(1) }),
@@ -8,7 +9,7 @@ export const intakeSchema = z.union([
     churchId: z.string().min(1),
     firstName: z.string().trim().min(1).max(100),
     lastName: z.string().trim().min(1).max(100),
-    phone: z.string().trim().min(1).max(30),
+    phone: requiredPhoneSchema(30),
     address: z.string().trim().max(500).optional().or(z.literal("")),
     ageRange: z.enum(AGE_RANGES),
     /** La personne, présente, a accepté que ses informations servent à son suivi. */

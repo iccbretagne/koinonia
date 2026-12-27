@@ -15,6 +15,8 @@ import {
   type PublicEvent,
 } from "@/modules/ticketing/schemas";
 import type { TicketingAgeGroup } from "@/generated/prisma/enums";
+import { isValidPhone } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 /** Contrôle léger d'email côté écran (le serveur valide vraiment) : sans expression régulière. */
 function isEmail(value: string): boolean {
@@ -127,8 +129,9 @@ export default function BookingForm({
     const missing = event.questions.find((q) => q.required && !answers[q.id]?.trim());
     if (missing) return `Réponse requise : ${missing.label}`;
     if (!contact.name.trim() || !isEmail(contact.email)) return "Indiquez le nom et un email valide pour la réservation.";
-    if (unaccompanied && (!guardian.name.trim() || guardian.phone.trim().length < 6 || !guardian.consent)) {
-      return "Le responsable légal doit indiquer son nom, son téléphone et donner son autorisation.";
+    if (contact.phone.trim() && !isValidPhone(contact.phone)) return "Le téléphone de la réservation n'est pas valide.";
+    if (unaccompanied && (!guardian.name.trim() || !isValidPhone(guardian.phone) || !guardian.consent)) {
+      return "Le responsable légal doit indiquer son nom, un téléphone valide et donner son autorisation.";
     }
     return null;
   }
@@ -250,14 +253,14 @@ export default function BookingForm({
             <legend className="font-semibold text-ink">Contact de la réservation</legend>
             <Input label="Nom" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
             <Input label="Email" type="email" autoComplete="email" hint="Vos billets et le lien de votre réservation y seront envoyés." value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
-            <Input label="Téléphone (facultatif)" type="tel" autoComplete="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+            <PhoneInput label="Téléphone (facultatif)" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
           </fieldset>
           {unaccompanied && (
             <fieldset className="space-y-3">
               <legend className="font-semibold text-ink">Responsable légal</legend>
               <p className="text-[13px] text-ink-muted">Un mineur sans adulte dans la réservation exige un responsable joignable pendant l&apos;événement.</p>
               <Input label="Nom du responsable" value={guardian.name} onChange={(e) => setGuardian({ ...guardian, name: e.target.value })} />
-              <Input label="Téléphone joignable pendant l'événement" type="tel" value={guardian.phone} onChange={(e) => setGuardian({ ...guardian, phone: e.target.value })} />
+              <PhoneInput label="Téléphone joignable pendant l'événement" value={guardian.phone} onChange={(e) => setGuardian({ ...guardian, phone: e.target.value })} />
               <label className="flex min-h-11 items-start gap-3">
                 <Checkbox checked={guardian.consent} onChange={(e) => setGuardian({ ...guardian, consent: e.target.checked })} />
                 <span className="text-[15px] text-ink">J&apos;autorise le mineur à participer à l&apos;événement sans être accompagné.</span>

@@ -26,6 +26,8 @@ import JourneyProgressCard from "@/components/integration/JourneyProgress";
 import type { JourneyMilestoneDef, JourneyProgressRow } from "@/modules/integration/schemas";
 import FollowupActions from "@/app/(auth)/pastoral/suivi/convertis/[id]/FollowupActions";
 import type { FicheRights } from "./fiche-rights";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 type DateLike = Date | string;
 
@@ -1621,7 +1623,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
             <Input id={`${uid}-edit-last`} label="Nom" type="text" autoComplete="off" value={editForm.lastName}
               onChange={(e) => setEditForm((f) => ({ ...f, lastName: e.target.value }))} />
           </div>
-          <Input id={`${uid}-edit-phone`} label="Téléphone" type="tel" inputMode="tel" value={editForm.phone}
+          <PhoneInput id={`${uid}-edit-phone`} label="Téléphone" value={editForm.phone}
             onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))} />
           <Input id={`${uid}-edit-email`} label="Email" type="email" value={editForm.email}
             onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))} />
@@ -1651,7 +1653,7 @@ export default function RequestDetail({ request: initial, appointmentRequest, ms
           </fieldset>
           <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end sm:gap-3">
             <Button type="button" variant="secondary" onClick={() => setEditOpen(false)}>Annuler</Button>
-            <Button type="button" onClick={submitEdit} disabled={editLoading || !editForm.firstName || !editForm.lastName}>
+            <Button type="button" onClick={submitEdit} disabled={editLoading || !editForm.firstName || !editForm.lastName || !isValidPhone(editForm.phone)}>
               {editLoading ? "Enregistrement en cours…" : "Enregistrer les modifications"}
             </Button>
           </div>

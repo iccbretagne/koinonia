@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { AGE_RANGES, contactConsentSchema, intentionSchema } from "@/modules/integration/schemas";
 import { defineContract } from "@/lib/openapi/contract";
+import { requiredPhoneSchema } from "@/modules/core/schemas";
 
 export const createSchema = z.object({
   // Identité
   firstName:    z.string().min(1).max(100),
   lastName:     z.string().min(1).max(100),
   email:        z.email().optional().or(z.literal("")),
-  phone:        z.string().trim().min(1, "Le téléphone est obligatoire").max(30),
+  phone:        requiredPhoneSchema(30),
   // Adresse
   address:      z.string().max(500).optional().or(z.literal("")),
   // Profil
