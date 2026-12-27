@@ -14,6 +14,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 - **Planification des rendez-vous pastoraux** : le motif n'est plus affiché.
 - **Profils pastoraux** : le compte ou l'email d'un profil qui supervise une autre église se change par le Super Admin.
 
+### Corrigé
+
+- **Onglets sur téléphone** : un appui sur un onglet pendant le chargement de la page n'est plus perdu quand la barre a déjà été défilée.
+
 ## [v1.58.0] - 2026-12-26
 
 ### Ajouté

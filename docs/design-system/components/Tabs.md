@@ -3,7 +3,7 @@
 Onglets d'un espace ou d'une page. Deux formes, même apparence.
 
 - Libellé `label` en `ink-muted` ; onglet actif `brand-text` souligné de 2px `brand`. 44px de haut, focus `focus`.
-- Défilement horizontal sur mobile, sans barre visible ; l'onglet actif est ramené dans le champ.
+- Défilement horizontal sur mobile, sans barre visible ; l'onglet actif est ramené dans le champ, sauf si la personne a déjà fait défiler la barre pendant le chargement (l'onglet visé ne doit pas glisser sous le doigt).
 - Un compteur facultatif en `CountBadge`. Position collante éventuelle laissée à l'appelant (`z-sticky`).
 
 ## Liens (`tabs` avec `href`)
