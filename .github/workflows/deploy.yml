@@ -22,9 +22,13 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    # Seule une CI declenchee par un push du depot lui-meme (tag v*) peut mener a la production :
+    # jamais une PR, jamais un fork (le nom de branche d'un fork est choisi par son auteur).
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
        startsWith(github.event.workflow_run.head_branch, 'v'))
     steps:
       - run: echo "CI passed, deploy allowed"
@@ -40,28 +44,55 @@ jobs:
     steps:
       - name: Resolve version and CI run
         id: ci
+        # Valeurs venues de l'evenement : toujours par l'environnement, jamais interpolees dans
+        # le script (un nom de branche ou une saisie ne doit jamais devenir du code shell).
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          WR_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          WR_ID: ${{ github.event.workflow_run.id }}
+          WR_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_run" ]; then
-            TAG="${{ github.event.workflow_run.head_branch }}"
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            TAG="$WR_HEAD_BRANCH"
             VERSION="${TAG#v}"
-            RUN_ID="${{ github.event.workflow_run.id }}"
-            HEAD_SHA="${{ github.event.workflow_run.head_sha }}"
+            RUN_ID="$WR_ID"
+            HEAD_SHA="$WR_HEAD_SHA"
           else
-            VERSION="${{ inputs.version }}"
+            VERSION="$INPUT_VERSION"
             TAG="v${VERSION}"
-            # Deploiement manuel : on retrouve le run CI reussi du tag demande. Un tag sans
-            # run CI vert n'est pas deployable — pas de chemin qui contourne la CI (H-09).
-            RUN=$(gh api "repos/${GH_REPO}/actions/workflows/ci.yml/runs?branch=${TAG}&status=success&per_page=1")
+          fi
+          # Formats stricts avant toute utilisation.
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version invalide. Deploiement refuse."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            if ! [[ "$RUN_ID" =~ ^[0-9]+$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Run CI invalide. Deploiement refuse."
+              exit 1
+            fi
+          else
+            # Deploiement manuel : on retrouve le run CI reussi du tag demande, issu d'un push du
+            # depot. Un tag sans run CI vert n'est pas deployable — pas de chemin qui contourne la CI (H-09).
+            RUN=$(gh api "repos/${GH_REPO}/actions/workflows/ci.yml/runs?branch=${TAG}&event=push&status=success&per_page=1")
             RUN_ID=$(echo "$RUN" | jq -r '.workflow_runs[0].id // empty')
             HEAD_SHA=$(echo "$RUN" | jq -r '.workflow_runs[0].head_sha // empty')
             if [ -z "$RUN_ID" ]; then
               echo "::error::Aucun run CI reussi pour le tag ${TAG}. Deploiement refuse."
               exit 1
             fi
+          fi
+
+          # Le run promu doit etre un push de ce depot (jamais une PR ni un fork).
+          RUN_INFO=$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}" --jq '[.event, .head_repository.full_name, .head_branch, .head_sha] | @tsv')
+          IFS=$'\t' read -r RUN_EVENT RUN_REPO RUN_BRANCH RUN_SHA <<< "$RUN_INFO"
+          if [ "$RUN_EVENT" != "push" ] || [ "$RUN_REPO" != "$GH_REPO" ] || [ "$RUN_BRANCH" != "$TAG" ] || [ "$RUN_SHA" != "$HEAD_SHA" ]; then
+            echo "::error::Le run CI ${RUN_ID} n'est pas un push du tag ${TAG} sur ${GH_REPO}. Deploiement refuse."
+            exit 1
           fi
 
           # Le tag doit exister et pointer sur le commit valide par ce run CI.
