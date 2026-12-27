@@ -58,6 +58,12 @@ const ROLE_LABELS: Record<NonNullable<RequestedRole>, string> = {
 
 const TRANSVERSE_ROLES: NonNullable<RequestedRole>[] = ["DISCIPLE_MAKER", "REPORTER"];
 
+/** Étape département : un département est requis, et le téléphone facultatif d'un nouveau STAR doit être cohérent. */
+function departmentStepBlocked(departmentId: string, isNewStar: boolean, phone: string): boolean {
+  if (!departmentId) return true;
+  return isNewStar && Boolean(phone.trim()) && !isValidPhone(phone);
+}
+
 export default function NoAccessClient({
   churches,
   ministries,
@@ -583,7 +589,7 @@ export default function NoAccessClient({
             </button>
             <button
               onClick={goToRole}
-              disabled={!selectedDeptId || (isNewStar && Boolean(phone.trim()) && !isValidPhone(phone))}
+              disabled={departmentStepBlocked(selectedDeptId, isNewStar, phone)}
               className={`${buttonClasses("primary")} flex-1`}
             >
               Continuer
