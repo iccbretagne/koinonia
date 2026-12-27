@@ -20,7 +20,7 @@ vi.mock("next-auth", () => ({
   default: () => ({ auth: vi.fn(), handlers: {}, signIn: vi.fn(), signOut: vi.fn() }),
 }));
 
-const { submitAppointmentRequest, listMyRequests } = await import("../services/appointments");
+const { submitAppointmentRequest, listMyRequests, appointmentSubmitSchema } = await import("../services/appointments");
 
 /**
  * T35 — le formulaire public et le formulaire connecté partagent le même service de dépôt :
@@ -96,5 +96,26 @@ describe("listMyRequests — limité à l'appelant (T45, T57)", () => {
     expect(result).toHaveLength(1);
     expect(result[0]).not.toHaveProperty("assignedToId");
     expect(result[0]).not.toHaveProperty("assignedMemberId");
+  });
+});
+
+describe("appointmentSubmitSchema — téléphone obligatoire", () => {
+  const base = {
+    churchId: "church-1",
+    firstName: "Jean",
+    lastName: "Dupont",
+    subject: "Renseignements",
+    message: "Besoin d'un entretien.",
+  };
+
+  it("refuse une demande sans téléphone, vide, nulle ou faite d'espaces", () => {
+    for (const phone of [undefined, null, "", "   "]) {
+      expect(appointmentSubmitSchema.safeParse({ ...base, phone }).success).toBe(false);
+    }
+  });
+
+  it("accepte un téléphone et le garde sans espaces autour", () => {
+    const parsed = appointmentSubmitSchema.parse({ ...base, phone: " 06 12 34 56 78 " });
+    expect(parsed.phone).toBe("06 12 34 56 78");
   });
 });

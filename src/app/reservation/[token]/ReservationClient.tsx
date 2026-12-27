@@ -18,6 +18,8 @@ import {
   type PublicEvent,
 } from "@/modules/ticketing/schemas";
 import type { TicketingAgeGroup, TicketingChargeStatus } from "@/generated/prisma/enums";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 type Qr = { size: number; path: string };
 
@@ -429,8 +431,8 @@ export default function ReservationClient({
       {dialog?.kind === "phone" && (
         <Modal open onClose={() => setDialog(null)} title="Mon téléphone" mobileLayout="sheet">
           <div className="space-y-3">
-            <Input label="Téléphone" type="tel" value={dialog.phone} onChange={(e) => setDialog({ ...dialog, phone: e.target.value })} />
-            <Button type="button" disabled={busy} onClick={() => patch({ action: "updatePhone", phone: dialog.phone.trim() || null })}>
+            <PhoneInput label="Téléphone" value={dialog.phone} onChange={(e) => setDialog({ ...dialog, phone: e.target.value })} />
+            <Button type="button" disabled={busy || (Boolean(dialog.phone.trim()) && !isValidPhone(dialog.phone))} onClick={() => patch({ action: "updatePhone", phone: dialog.phone.trim() || null })}>
               Enregistrer
             </Button>
           </div>

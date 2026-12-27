@@ -7,6 +7,7 @@ import RadioGroup from "@/components/ui/RadioGroup";
 import { AGE_RANGE_LABELS, AGE_RANGES, FORM_STEP_LABELS, INTENTION_LABELS } from "@/modules/integration/schemas";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { controlClasses, textareaClasses } from "@/components/ui/field-classes";
+import { isValidPhone } from "@/lib/phone";
 
 type Intention = "DISCOVER" | "ACCOMPANY" | "JOIN_FAMILY" | "OTHER";
 
@@ -149,6 +150,7 @@ export default function JoinForm({ churchId, churchName, showPastoralCare, turns
       if (!form.ageRange) errs.ageRange = "Choisis ta tranche d'âge.";
     }
     if (n === 3 && !form.phone.trim()) errs.phone = "Ton numéro est nécessaire pour qu'on t'appelle.";
+    else if (n === 3 && !isValidPhone(form.phone)) errs.phone = "Ce numéro ne semble pas valide. Pour un numéro étranger, commence par l'indicatif (ex : +225…).";
     if (n === 4) {
       if (!form.firstVisit) errs.firstVisit = "Réponds par oui ou non.";
       if (!form.salvationCall) errs.salvationCall = "Réponds par oui ou non.";

@@ -4,6 +4,8 @@ import { SubmitEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, FilterChip, Input, Select } from "@/components/ui";
 import { paths } from "@/lib/paths";
+import { isValidPhone } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 interface Member {
   id: string;
@@ -41,7 +43,7 @@ export default function CreateUserClient({ churchId, availableMembers, departmen
     email.trim().includes("@") &&
     (mode === "existing"
       ? memberId.length > 0
-      : firstName.trim().length > 0 && lastName.trim().length > 0 && departmentId.length > 0);
+      : firstName.trim().length > 0 && lastName.trim().length > 0 && departmentId.length > 0 && (!phone.trim() || isValidPhone(phone)));
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
@@ -129,7 +131,7 @@ export default function CreateUserClient({ churchId, availableMembers, departmen
               required
             />
           </div>
-          <Input
+          <PhoneInput
             label="Téléphone (facultatif)"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}

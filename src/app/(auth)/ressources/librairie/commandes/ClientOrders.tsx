@@ -18,6 +18,8 @@ import { AVAILABILITY_LABEL, bookFullTitle, ORDER_CANCELLABLE } from "@/modules/
 import { WriteGate } from "../_components/BookshopMode";
 import { euro, useBookshopApi } from "../_components/useBookshopApi";
 import { OrderStatusChip } from "./OrdersClient";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 type Supplier = { id: string; name: string };
 type Bag = { fullName: string; phone: string; lines: { bookId: string; quantity: number }[] };
@@ -171,7 +173,7 @@ function Composer({ suppliers, order, onClose }: { readonly suppliers: Supplier[
   const byId = useMemo(() => new Map((catalog?.books ?? []).map((b) => [b.id, b])), [catalog]);
   const options = (catalog?.books ?? []).map((b) => ({ value: b.id, label: `${bookFullTitle(b)} — ${euro(b.price)} · ${AVAILABILITY_LABEL[b.availability]}` }));
   const total = bags.reduce((a, b) => a + b.lines.reduce((x, l) => x + (byId.get(l.bookId)?.price ?? 0) * l.quantity, 0), 0);
-  const valid = bags.length > 0 && bags.every((b) => b.fullName.trim() && b.lines.length);
+  const valid = bags.length > 0 && bags.every((b) => b.fullName.trim() && b.lines.length && (!b.phone.trim() || isValidPhone(b.phone)));
   const setBag = (i: number, patch: Partial<Bag>) => setBags((bs) => bs.map((b, j) => (j === i ? { ...b, ...patch } : b)));
 
   async function save() {
@@ -203,7 +205,7 @@ function Composer({ suppliers, order, onClose }: { readonly suppliers: Supplier[
             <legend className="px-1 font-semibold text-ink">Sachet {i + 1}</legend>
             <div className="grid gap-2 md:grid-cols-2">
               <Input label="Nom complet" value={bag.fullName} onChange={(e) => setBag(i, { fullName: e.target.value })} autoComplete="off" />
-              <Input label="Téléphone (facultatif)" type="tel" value={bag.phone} onChange={(e) => setBag(i, { phone: e.target.value })} autoComplete="off" />
+              <PhoneInput label="Téléphone (facultatif)" value={bag.phone} onChange={(e) => setBag(i, { phone: e.target.value })} autoComplete="off" />
             </div>
             {bag.lines.length > 0 && (
               <ul className="flex flex-col gap-1">

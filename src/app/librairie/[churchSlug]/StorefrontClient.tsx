@@ -9,6 +9,8 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Checkbox, EmptyState, FilterChip, IconButton, Input, Modal, SearchInput, SegmentedControl, StatusChip, Switch, Textarea } from "@/components/ui";
 import type { BookshopStorefrontView } from "@/modules/bookshop";
 import { bookFullTitle, bookMatches } from "@/modules/bookshop/schemas";
+import { isValidPhone } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 type Book = BookshopStorefrontView["books"][number];
 type View = "grid" | "list";
@@ -276,7 +278,7 @@ function ReservationPanel({
   const [reset, setReset] = useState(0);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = count > 0 && count <= MAX_BOOKS && name.trim() && email.trim() && consent && token && !sending;
+  const ready = count > 0 && count <= MAX_BOOKS && name.trim() && email.trim() && (!phone.trim() || isValidPhone(phone)) && consent && token && !sending;
 
   async function submit() {
     setSending(true);
@@ -285,7 +287,7 @@ function ReservationPanel({
       const res = await fetch(`/api/bookshop/public/${encodeURIComponent(churchSlug)}/reservations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerName: name, email, phone: phone || null, note: note || null, lines: cart, consent: true, turnstileToken: token }),
+        body: JSON.stringify({ customerName: name, email, phone: phone.trim() || null, note: note || null, lines: cart, consent: true, turnstileToken: token }),
       });
       if (res.ok) {
         onSent();
@@ -332,7 +334,7 @@ function ReservationPanel({
       )}
       <Input label="Nom et prénom" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
       <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required hint="Pour vous prévenir quand c'est prêt" />
-      <Input label="Téléphone (facultatif)" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <PhoneInput label="Téléphone (facultatif)" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <Textarea label="Message (facultatif)" value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
       <p className="text-sm text-ink-muted">
         Vos coordonnées servent uniquement à suivre cette réservation par l&apos;équipe de la librairie de {churchName}. Elles sont effacées {retentionDays} jours après le retrait ou l&apos;annulation.

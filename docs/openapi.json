@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.57.2",
+    "version": "1.58.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -17800,7 +17800,8 @@
                   },
                   "phone": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "email": {
                     "type": "string",
@@ -20037,7 +20038,8 @@
                   },
                   "phone": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -28859,6 +28861,7 @@
                   },
                   "phone": {
                     "type": "string",
+                    "nullable": true,
                     "maxLength": 30
                   },
                   "email": {
@@ -36001,7 +36004,9 @@
                         "minLength": 1
                       },
                       "phone": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 40
                       },
                       "churchId": {
                         "type": "string",
@@ -36203,7 +36208,9 @@
                         "minLength": 1
                       },
                       "phone": {
-                        "type": "string"
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 40
                       },
                       "departmentId": {
                         "type": "string"
@@ -36620,7 +36627,8 @@
                   },
                   "phone": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 40
                   }
                 },
                 "required": [
@@ -53967,8 +53975,7 @@
                       "phone": {
                         "type": "string",
                         "nullable": true,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]*$"
+                        "maxLength": 40
                       }
                     },
                     "required": [
@@ -53988,9 +53995,8 @@
                       },
                       "phone": {
                         "type": "string",
-                        "minLength": 6,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]+$"
+                        "minLength": 1,
+                        "maxLength": 40
                       },
                       "consent": {
                         "type": "boolean",
@@ -54410,8 +54416,7 @@
                       "phone": {
                         "type": "string",
                         "nullable": true,
-                        "maxLength": 40,
-                        "pattern": "^[+\\d\\s().-]*$"
+                        "maxLength": 40
                       }
                     },
                     "required": [

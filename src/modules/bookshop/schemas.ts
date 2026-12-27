@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AGE_BANDS } from "@/lib/age-bands";
 import type { BookshopAdjustmentReason, BookshopBuyerAge, BookshopBuyerGender, BookshopCashChannel, BookshopCashMovementType, BookshopOriginKind, BookshopPaymentMethod, BookshopReservationSource, BookshopReservationStatus } from "@/generated/prisma/enums";
+import { optionalPhoneSchema } from "@/lib/phone";
 
 /**
  * Schémas purs de la librairie (spec 097), partagés par les contrats d'API (ADR-0023) et les
@@ -424,12 +425,7 @@ const email = z
   .nullish()
   .transform((v) => v || null)
   .refine((v) => v === null || z.string().email().safeParse(v).success, "Email invalide");
-const phone = z
-  .string()
-  .trim()
-  .max(40)
-  .nullish()
-  .transform((v) => v || null);
+const phone = optionalPhoneSchema(40).transform((v) => v ?? null);
 
 /** Réservation prise au comptoir : un email ou un téléphone. */
 export const reservationInputSchema = z
@@ -525,7 +521,7 @@ export const orderInputSchema = z.object({
     .array(
       z.object({
         fullName: z.string().trim().min(1, "Nom du fidèle requis").max(200),
-        phone: z.string().trim().max(40).nullish().transform((v) => v || null),
+        phone,
         lines: z.array(z.object({ bookId: id, quantity: z.number().int().min(1).max(99) })).min(1, "Sachet vide").max(50),
       })
     )

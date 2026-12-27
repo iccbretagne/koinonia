@@ -44,7 +44,7 @@ function post(churchId = "church-1") {
   return POST(
     new Request("http://localhost/api/care/requests", {
       method: "POST",
-      body: JSON.stringify({ churchId, firstName: "Jean", lastName: "Dupont", subject: "RDV", message: "Besoin d'un entretien" }),
+      body: JSON.stringify({ churchId, firstName: "Jean", lastName: "Dupont", phone: "0600000000", subject: "RDV", message: "Besoin d'un entretien" }),
     })
   );
 }
@@ -77,7 +77,7 @@ describe("POST /api/care/requests — tout compte de l'église", () => {
     const res = await POST(
       new Request("http://localhost/api/care/requests", {
         method: "POST",
-        body: JSON.stringify({ churchId: "church-1", firstName: "Jean", lastName: "Dupont", email: "tiers@example.org", subject: "RDV", message: "x" }),
+        body: JSON.stringify({ churchId: "church-1", firstName: "Jean", lastName: "Dupont", phone: "0600000000", email: "tiers@example.org", subject: "RDV", message: "x" }),
       })
     );
     expect(res.status).toBe(201);
@@ -109,6 +109,20 @@ describe("POST /api/care/requests — tout compte de l'église", () => {
     as({ churchRoles: [role("STAR")] });
     await post();
     expect(prismaMock.appointmentRequest.create.mock.calls[0][0].data.userId).toBe(`user-${n}`);
+  });
+
+  it("téléphone absent ou fait d'espaces : 400, rien n'est créé", async () => {
+    as({ churchRoles: [role("STAR")] });
+    for (const phone of [undefined, "", "   "]) {
+      const res = await POST(
+        new Request("http://localhost/api/care/requests", {
+          method: "POST",
+          body: JSON.stringify({ churchId: "church-1", firstName: "Jean", lastName: "Dupont", phone, subject: "RDV", message: "x" }),
+        })
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(prismaMock.appointmentRequest.create).not.toHaveBeenCalled();
   });
 });
 

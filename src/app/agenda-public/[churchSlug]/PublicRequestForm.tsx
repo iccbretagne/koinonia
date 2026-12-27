@@ -6,6 +6,8 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import { Alert, Button, Input, Textarea, fieldLabelClasses } from "@/components/ui";
 import { choiceChipClasses } from "@/components/ui/RadioGroup";
 import { CARE_AGE_RANGES } from "@/modules/care/schemas";
+import { isValidPhone, PHONE_INVALID_MESSAGE } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 interface Props {
   readonly churchSlug: string;
@@ -80,6 +82,11 @@ export default function PublicRequestForm({ churchSlug, churchName, turnstileSit
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
+    if (!isValidPhone(form.phone)) {
+      setFieldErrors({ phone: form.phone.trim() ? PHONE_INVALID_MESSAGE : "Le téléphone est requis" });
+      setGlobalError("Veuillez corriger les erreurs ci-dessous.");
+      return;
+    }
     if (!turnstileToken) { setGlobalError("Veuillez compléter la vérification anti-robots ci-dessus."); return; }
     setSubmitting(true); setGlobalError(null); setFieldErrors({});
 
@@ -153,7 +160,7 @@ export default function PublicRequestForm({ churchSlug, churchName, turnstileSit
           <FieldError message={fieldErrors.gender} />
         </fieldset>
 
-        <Input id={`${id}-f3`} label="Téléphone" type="tel" required autoComplete="tel" value={form.phone}
+        <PhoneInput id={`${id}-f3`} label="Téléphone" required value={form.phone}
           onChange={(e) => set("phone", e.target.value)} error={fieldErrors.phone} />
         <Input id={`${id}-f4`} label="Adresse mail" type="email" required autoComplete="email" value={form.email}
           onChange={(e) => set("email", e.target.value)} error={fieldErrors.email} />
