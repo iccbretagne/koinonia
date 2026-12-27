@@ -12,7 +12,15 @@ export default async function AgendaSchedulePage() {
 
   const requests = await prisma.appointmentRequest.findMany({
     where: { churchId, status: "VALIDATED" },
-    include: {
+    // Le Protocole planifie sans lire le motif ni le message (spec 052) : ils ne sont pas chargés,
+    // donc jamais envoyés au navigateur.
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      qualificationNote: true,
+      qualifiedAt: true,
       assignedTo: { select: { id: true, name: true, role: true } },
       qualifiedBy: { select: { id: true, name: true, displayName: true } },
     },

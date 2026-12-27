@@ -6,6 +6,14 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Caisse de la librairie** : l'ordinateur ouvert par « Changer de vendeur » (QR code) ne donne accès qu'à la librairie, pendant 12 heures au plus. Le reste de Koinonia s'ouvre depuis son propre appareil. **Opérateur** : à la mise à jour, les comptes qui ont déjà utilisé cette connexion rapide doivent se reconnecter une fois.
+- **Hors ligne** : seuls les écrans de contrôle et de restauration de la billetterie restent disponibles sans réseau. Les autres pages ne sont plus gardées sur l'appareil.
+- **Demandes d'accès et fiches STAR** : le département et le ministère demandés doivent correspondre, et personne ne valide sa propre demande, sauf un Admin. L'email d'un membre d'une équipe à accès (Intégration, MSDP, Librairie, Navette…) se change dans le périmètre de cette équipe ou par l'administration. Le compte d'un membre du Secrétariat, de l'Intégration, du MSDP, de la Vie des STAR ou du Pôle formation se lie après validation.
+- **Planification des rendez-vous pastoraux** : le motif n'est plus affiché.
+- **Profils pastoraux** : le compte ou l'email d'un profil qui supervise une autre église se change par le Super Admin.
+
 ## [v1.58.0] - 2026-12-26
 
 ### Ajouté

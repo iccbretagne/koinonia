@@ -25,6 +25,7 @@ describe("ouverture de session sans Google (ADR-0037)", () => {
     expect(prismaMock.session.deleteMany).toHaveBeenCalledWith({ where: { sessionToken: "old" } });
     const data = prismaMock.session.create.mock.calls[0][0].data;
     expect(data.userId).toBe("u2");
+    expect(data.scope).toBe("TILL");
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toContain(`__Secure-authjs.session-token=${data.sessionToken}`);
     expect(cookie).toMatch(/Secure/);

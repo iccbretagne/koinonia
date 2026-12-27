@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireChurchPermission, resolveChurchId, getUserMinistryScope } from "@/lib/auth";
+import { requireChurchPermission, resolveChurchId, getUserMinistryScope, hasChurchPermission } from "@/lib/auth";
 import { resolveMemberDepartmentScope, isLinkRequestInScope, assertCanLinkAccountToMember } from "@/lib/member-scope";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
@@ -7,6 +7,8 @@ import { findDuplicateCandidates } from "@/lib/onboarding";
 import { admitToChurch } from "@/lib/admission";
 import { createNotification } from "@/lib/notifications";
 import type { Session } from "next-auth";
+import type { Role } from "@/generated/prisma/client";
+import { ASSIGNABLE_BY_MINISTER } from "@/lib/roles";
 import { schema } from "./contract";
 import { paths } from "@/lib/paths";
 
@@ -32,11 +34,30 @@ async function assertRequestInScope(
     memberScope,
     ministryScope.scoped ? ministryScope.ministryIds : [],
     { departmentId: linkRequest.departmentId, ministryId: linkRequest.ministryId },
-    linkRequest.member?.departments.map((d) => d.departmentId) ?? []
+    linkRequest.member?.departments.map((d) => d.departmentId) ?? null
   );
   if (!inScope) throw new ApiError(403, "Cette demande est hors de votre périmètre");
   if (adminDeptOverride && memberScope.scoped && !memberScope.departmentIds.includes(adminDeptOverride)) {
     throw new ApiError(403, "Ce département est hors de votre périmètre");
+  }
+}
+
+/**
+ * Approuver accorde un rôle : jamais sa propre demande (sauf qui nomme déjà les Admins), et
+ * jamais un rôle qu'un Ministre au périmètre restreint ne pourrait attribuer directement
+ * (`/api/users/[userId]/roles`).
+ */
+async function assertCanApprove(
+  session: Session,
+  churchId: string,
+  linkRequest: { userId: string; requestedRole: string | null }
+) {
+  if (linkRequest.userId === session.user.id && !(await hasChurchPermission(session, "access:admins", churchId))) {
+    throw new ApiError(403, "Votre propre demande doit être validée par une autre personne");
+  }
+  const role = linkRequest.requestedRole === "DEPUTY" ? "DEPARTMENT_HEAD" : linkRequest.requestedRole;
+  if (role && getUserMinistryScope(session, churchId).scoped && !ASSIGNABLE_BY_MINISTER.includes(role as Role)) {
+    throw new ApiError(403, "Droits insuffisants pour attribuer ce rôle");
   }
 }
 
@@ -118,6 +139,8 @@ export async function PATCH(
     if (action === "reject") return successResponse(await rejectRequest(linkRequest, rejectReason, session.user.id, churchId));
 
     // ── Approbation ────────────────────────────────────────────────────────────
+
+    await assertCanApprove(session, churchId, linkRequest);
 
     // Département effectif : override admin > demande > null
     const effectiveDeptId = adminDeptOverride ?? linkRequest.departmentId ?? null;

@@ -5,7 +5,11 @@ import { prisma } from "./prisma";
 import type { Role } from "@/generated/prisma/client";
 import { DEPT_FN } from "@/lib/department-functions";
 import { getFunctionDepartmentIds } from "@/lib/function-departments";
+import { redirect } from "next/navigation";
 import { forbiddenError } from "./forbidden";
+import { paths } from "./paths";
+import { PATHNAME_HEADER } from "./request-pathname";
+import { keepTillExpiry, tillVerdict, TILL_SCOPE } from "./till-session";
 
 /**
  * Le mode de connexion développement (choix d'un compte de test généré par
@@ -45,6 +49,8 @@ function isBootstrapSuperAdminEmail(email: string): boolean {
 
 declare module "next-auth" {
   interface Session {
+    /** Session de caisse (ADR-0037) : librairie seulement, voir `auth()`. */
+    till?: boolean;
     user: {
       id: string;
       email: string;
@@ -78,8 +84,8 @@ declare module "next-auth" {
 
 export const SESSION_COOKIE_NAME = "authjs.session-token";
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+const nextAuth = NextAuth({
+  adapter: keepTillExpiry(PrismaAdapter(prisma), (sessionToken) => prisma.session.findUnique({ where: { sessionToken } })),
   // Nécessaire derrière un reverse proxy (Traefik, nginx) pour que l'URL de
   // callback OAuth soit construite à partir du Host header et non de l'URL
   // interne — sans ça, la validation PKCE/nonce peut échouer avec une erreur
@@ -141,11 +147,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // Google for authentication, not for API access.
     async session({ session, user }) {
       session.user.id = user.id;
+      // La ligne `Session` est transmise telle quelle par Auth.js, colonne `scope` comprise.
+      session.till = (session as { scope?: string | null }).scope === TILL_SCOPE;
       await fillSessionUser(session.user, user.id, user.email);
       return session;
     },
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+/**
+ * Session de la requête. Seule lecture de la session côté serveur : c'est ici qu'une session de
+ * caisse (ADR-0037) est limitée à la librairie. Ailleurs, une page ramène à la caisse et une API
+ * répond comme sans session. L'adresse vient du proxy, jamais du navigateur.
+ */
+export async function auth(): Promise<Session | null> {
+  const session = await nextAuth.auth();
+  if (!session?.till) return session;
+  const { headers } = await import("next/headers");
+  const verdict = tillVerdict((await headers()).get(PATHNAME_HEADER));
+  if (verdict === "redirect") redirect(paths.bookshop.caisse());
+  return verdict === "allow" ? session : null;
+}
 
 // ── Construction de la session (callback `session` ci-dessus) ─────────────────
 

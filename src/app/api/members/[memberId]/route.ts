@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireChurchPermission, resolveChurchId } from "@/lib/auth";
-import { resolveMemberDepartmentScope, assertCanAffiliateToSecretariat } from "@/lib/member-scope";
+import { resolveMemberDepartmentScope, assertCanAffiliateToSecretariat, assertCanChangeMemberEmail } from "@/lib/member-scope";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
 import { updateSchema } from "./contract";
@@ -70,13 +70,11 @@ export async function PUT(
       new Set([...preserved.map((d) => d.departmentId), ...submittedManageable])
     );
 
-    // Un ajout au Secrétariat, ou un changement d'email sur une fiche qui y est déjà (le compte
-    // de cet email s'y lierait), revient à attribuer les droits de Secrétaire.
+    // Un ajout au Secrétariat revient à attribuer les droits de Secrétaire ; un changement d'email,
+    // ceux de toutes les équipes de la fiche (le compte de cet email s'y lierait).
     const existingIds = new Set(existing.departments.map((d) => d.departmentId));
     await assertCanAffiliateToSecretariat(session, churchId, finalIds.filter((id) => !existingIds.has(id)));
-    if (memberData.email !== undefined && memberData.email !== existing.email) {
-      await assertCanAffiliateToSecretariat(session, churchId, [...existingIds]);
-    }
+    await assertCanChangeMemberEmail(session, churchId, existing, memberData.email);
 
     // Déterminer le département principal
     let primaryId: string;

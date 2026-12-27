@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.57.2",
+    "version": "1.58.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -6384,7 +6384,7 @@
           "agenda"
         ],
         "summary": "Modification d'un profil pastoral",
-        "description": "**Accès** : permission `church:settings`.\n\nJournalisé.",
+        "description": "**Accès** : permission `church:settings`.\n\nJournalisé. Changer le compte ou l'email d'un profil qui supervise une autre église est réservé à `church:manage` (403).",
         "security": [
           {
             "session": []
@@ -6458,7 +6458,7 @@
           "agenda"
         ],
         "summary": "Suppression d'un profil pastoral",
-        "description": "**Accès** : permission `church:settings`.\n\nRefusée (400) tant que le profil a des entrées d'agenda. Journalisé.",
+        "description": "**Accès** : permission `church:settings`.\n\nRefusée (400) tant que le profil a des entrées d'agenda ; réservée à `church:manage` (403) s'il supervise une autre église. Journalisé.",
         "security": [
           {
             "session": []
@@ -19999,7 +19999,7 @@
           "discipleship"
         ],
         "summary": "Mise à jour de la fiche d'un disciple",
-        "description": "**Accès** : permission `discipleship:manage` — dans l'église de la relation ; un Faiseur de Disciples ne modifie que ses propres disciples (403).\n\nModifie nom, prénom, email et téléphone de la fiche STAR du disciple de la relation.",
+        "description": "**Accès** : permission `discipleship:manage` — dans l'église de la relation ; un Faiseur de Disciples ne modifie que ses propres disciples (403).\n\nModifie nom, prénom, email et téléphone de la fiche STAR du disciple de la relation. Changer l'email d'un membre d'une équipe à accès (Intégration, MSDP, Librairie…) hors du périmètre de l'appelant est refusé (403). Journalisé.",
         "security": [
           {
             "session": []
@@ -35925,7 +35925,7 @@
           "planning"
         ],
         "summary": "Dépôt d'une demande de liaison de compte",
-        "description": "**Accès** : toute personne connectée — toute personne connectée, pour son propre compte.\n\nTrois types : `existing` (STAR existant non lié), `new` (nouvelle fiche à créer à l'approbation), `no_star` (rôle sans fiche : Faiseur de Disciples ou Reporter). 409 si une demande est déjà en attente ou si le compte est déjà lié dans l'église, ou si le STAR est déjà lié. Notifie l'administration et le secrétariat de l'église. Limité en débit par utilisateur.",
+        "description": "**Accès** : toute personne connectée — toute personne connectée, pour son propre compte.\n\nTrois types : `existing` (STAR existant non lié), `new` (nouvelle fiche à créer à l'approbation), `no_star` (rôle sans fiche : Faiseur de Disciples ou Reporter). 400 si le département ou le ministère n'est pas de l'église, ou si les deux ne correspondent pas. 409 si une demande est déjà en attente ou si le compte est déjà lié dans l'église, ou si le STAR est déjà lié. Notifie l'administration et le secrétariat de l'église. Limité en débit par utilisateur.",
         "security": [
           {
             "session": []

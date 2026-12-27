@@ -51,6 +51,39 @@ export const DEPT_FN_LABEL: Record<DeptFunction, string> = {
 };
 
 /**
+ * Fonctions dont la simple **appartenance** au département (fiche STAR liée) ouvre des droits :
+ * dossiers de personnes, caisse, navette, captation, médias… Qui change l'email d'une telle fiche,
+ * ou y lie un compte, décide donc de qui entre dans l'équipe (`assertCanLinkAccountToMember`,
+ * `@/lib/member-scope`).
+ */
+export const TEAM_ACCESS_FUNCTIONS: readonly DeptFunction[] = [
+  DEPT_FN.SECRETARIAT,
+  DEPT_FN.COMMUNICATION,
+  DEPT_FN.PRODUCTION_MEDIA,
+  DEPT_FN.PHOTOS,
+  DEPT_FN.PROTOCOLE,
+  DEPT_FN.INTEGRATION,
+  DEPT_FN.MSDP,
+  DEPT_FN.CAPTATION_AUDIO,
+  DEPT_FN.NAVETTE,
+  DEPT_FN.VIE_DES_STAR,
+  DEPT_FN.LIBRAIRIE,
+  DEPT_FN.FORMATION,
+];
+
+/**
+ * Parmi elles, celles qui ouvrent des dossiers de personnes : la liaison d'un compte y est
+ * toujours validée par quelqu'un, jamais faite seul par correspondance d'email.
+ */
+export const PERSONAL_DATA_FUNCTIONS: readonly DeptFunction[] = [
+  DEPT_FN.SECRETARIAT,
+  DEPT_FN.INTEGRATION,
+  DEPT_FN.MSDP,
+  DEPT_FN.VIE_DES_STAR,
+  DEPT_FN.FORMATION,
+];
+
+/**
  * Fonction de département destinataire de chaque type de demande (spec 046) — routage
  * indépendant du nombre de départements qui la portent : une demande "suit la fonction",
  * pas un département assigné à sa création.

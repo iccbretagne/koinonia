@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-utils";
+import { PERSONAL_DATA_FUNCTIONS } from "@/lib/department-functions";
 
 /**
  * Normalise un nom (minuscules, accents retirés) pour une comparaison insensible
@@ -189,7 +190,12 @@ export async function findUnlinkedMembersByEmail(email: string): Promise<Candida
   if (!normalizedEmail) return [];
 
   const members = await prisma.member.findMany({
-    where: { email: { not: null }, userLinks: { none: {} } },
+    where: {
+      email: { not: null },
+      userLinks: { none: {} },
+      // Équipes qui ouvrent des dossiers de personnes : liaison toujours validée par quelqu'un.
+      departments: { none: { department: { function: { in: [...PERSONAL_DATA_FUNCTIONS] } } } },
+    },
     select: {
       id: true,
       firstName: true,
@@ -231,7 +237,9 @@ export async function findUnlinkedMembersByEmail(email: string): Promise<Candida
  * l'auto-liaison n'est PAS autorisée :
  *  - email de session absent, ou différent (normalisé) de l'email de la fiche ;
  *  - fiche déjà liée à un compte dans cette église ;
- *  - fiche n'appartenant pas à `churchId` (pas de département principal dans cette église).
+ *  - fiche n'appartenant pas à `churchId` (pas de département principal dans cette église) ;
+ *  - fiche d'une équipe qui ouvre des dossiers de personnes (`PERSONAL_DATA_FUNCTIONS`) : la
+ *    liaison passe alors par une demande, validée par quelqu'un.
  * Ne retourne rien si l'opération est autorisée. Les vérifications dépendantes de
  * l'état (appartenance église, lien existant) interrogent Prisma → testable via mock.
  */
@@ -254,6 +262,13 @@ export async function assertSelfLinkAllowed(
   });
   if (!inChurch) {
     throw new ApiError(403, "Cette fiche n'appartient pas à cette église");
+  }
+
+  const sensitive = await prisma.memberDepartment.count({
+    where: { memberId: member.id, department: { function: { in: [...PERSONAL_DATA_FUNCTIONS] } } },
+  });
+  if (sensitive > 0) {
+    throw new ApiError(403, "Cette fiche demande une validation : envoyez une demande d'accès à votre église");
   }
 
   // La fiche est-elle déjà liée dans cette église ?

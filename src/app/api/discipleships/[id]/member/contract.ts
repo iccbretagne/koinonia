@@ -11,7 +11,7 @@ export const updateSchema = z.object({
 export const contract = defineContract({
   PATCH: {
     summary: "Mise à jour de la fiche d'un disciple",
-    description: "Modifie nom, prénom, email et téléphone de la fiche STAR du disciple de la relation.",
+    description: "Modifie nom, prénom, email et téléphone de la fiche STAR du disciple de la relation. Changer l'email d'un membre d'une équipe à accès (Intégration, MSDP, Librairie…) hors du périmètre de l'appelant est refusé (403). Journalisé.",
     access: "discipleship:manage",
     accessNote: "dans l'église de la relation ; un Faiseur de Disciples ne modifie que ses propres disciples (403)",
     body: updateSchema,

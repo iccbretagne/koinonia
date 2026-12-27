@@ -89,8 +89,24 @@ describe("POST /api/member-link-requests", () => {
     expect(mockNotifyUsers).not.toHaveBeenCalled();
   });
 
+  it("refuse un département d'une autre église, ou d'un autre ministère que celui demandé", async () => {
+    const body = { type: "new", firstName: "Anne", lastName: "Durand", churchId: "church-1", departmentId: "dept-1", ministryId: "min-1" };
+    prismaMock.department.findUnique.mockResolvedValue({ ministryId: "min-1", ministry: { churchId: "church-2" } });
+    expect((await post(body)).status).toBe(400);
+    prismaMock.department.findUnique.mockResolvedValue({ ministryId: "min-2", ministry: { churchId: "church-1" } });
+    expect((await post(body)).status).toBe(400);
+    prismaMock.department.findUnique.mockResolvedValue({ ministryId: "min-1", ministry: { churchId: "church-1" } });
+    expect((await post(body)).status).toBe(201);
+  });
+
+  it("refuse un ministère d'une autre église", async () => {
+    prismaMock.ministry.findUnique.mockResolvedValue({ churchId: "church-2" });
+    expect((await post({ type: "new", firstName: "A", lastName: "D", churchId: "church-1", ministryId: "min-9" })).status).toBe(400);
+  });
+
   it("rattache une demande à un STAR existant de l'église", async () => {
     memberWith("church-1");
+    prismaMock.department.findUnique.mockResolvedValue({ ministryId: "min-1", ministry: { churchId: "church-1" } });
     const res = await post({ type: "existing", memberId: "member-1", churchId: "church-1", departmentId: "dept-1" });
     expect(res.status).toBe(201);
     expect(prismaMock.memberLinkRequest.create).toHaveBeenCalledWith({

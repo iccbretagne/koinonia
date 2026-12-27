@@ -1,8 +1,20 @@
 import { prisma } from "@/lib/prisma";
-import { resolveChurchId, requireChurchPermission } from "@/lib/auth";
+import { resolveChurchId, requireChurchPermission, hasChurchPermission } from "@/lib/auth";
+import type { Session } from "next-auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
 import { updateSchema } from "./contract";
+
+/**
+ * Le compte (ou l'email, qui rattache le compte) d'un profil décide de qui lit les églises que ce
+ * profil supervise. S'il en supervise une autre que la sienne, ce choix dépasse l'Admin de son
+ * église : réservé à qui désigne les superviseurs (`church:manage`).
+ */
+async function assertCanChangeHolder(session: Session, profileId: string, churchId: string) {
+  const others = await prisma.church.count({ where: { supervisorProfileId: profileId, id: { not: churchId } } });
+  if (others === 0 || (await hasChurchPermission(session, "church:manage", churchId))) return;
+  throw new ApiError(403, "Ce profil supervise une autre église : ce changement est réservé à l'administration de la plateforme");
+}
 
 export async function PATCH(
   request: Request,
@@ -15,6 +27,14 @@ export async function PATCH(
 
     const body = await request.json();
     const data = updateSchema.parse(body);
+
+    if (data.userId !== undefined || data.email !== undefined) {
+      const current = await prisma.pastoralProfile.findUnique({ where: { id }, select: { userId: true, email: true } });
+      const holderChanged =
+        (data.userId !== undefined && data.userId !== current?.userId) ||
+        (data.email !== undefined && data.email !== current?.email);
+      if (holderChanged) await assertCanChangeHolder(session, id, churchId);
+    }
 
     if (data.userId) {
       const role = await prisma.userChurchRole.findFirst({
@@ -57,6 +77,8 @@ export async function DELETE(
     const { id } = await params;
     const churchId = await resolveChurchId("pastoralProfile", id);
     const session = await requireChurchPermission("church:settings", churchId);
+
+    await assertCanChangeHolder(session, id, churchId);
 
     const profile = await prisma.pastoralProfile.findUnique({
       where: { id },

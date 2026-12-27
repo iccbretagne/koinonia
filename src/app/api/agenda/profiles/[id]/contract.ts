@@ -11,14 +11,15 @@ export const updateSchema = z.object({
 export const contract = defineContract({
   PATCH: {
     summary: "Modification d'un profil pastoral",
-    description: "Journalisé.",
+    description:
+      "Journalisé. Changer le compte ou l'email d'un profil qui supervise une autre église est réservé à `church:manage` (403).",
     access: "church:settings",
     body: updateSchema,
     response: "Profil mis à jour",
   },
   DELETE: {
     summary: "Suppression d'un profil pastoral",
-    description: "Refusée (400) tant que le profil a des entrées d'agenda. Journalisé.",
+    description: "Refusée (400) tant que le profil a des entrées d'agenda ; réservée à `church:manage` (403) s'il supervise une autre église. Journalisé.",
     access: "church:settings",
     response: "`{ success: true }`",
   },

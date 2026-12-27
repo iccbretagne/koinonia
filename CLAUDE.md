@@ -755,6 +755,8 @@ renommé spec 052) :
   (`bookshop_quick_logins`, empreintes seules), confirmé par le téléphone d'un vendeur de l'église
   du code, puis `replaceSession` (`src/lib/session-login.ts`) ouvre 12 h à son nom — seul autre
   créateur de session hors Auth.js avec la connexion de développement ; réservé à la caisse.
+  Cette session porte `Session.scope = "TILL"` : `auth()` ne la rend que dans la librairie
+  (`src/lib/till-session.ts`), sans prolongation.
   **Poste de caisse enregistré** (`bookshop_tills`, `manage`, Paramètres) : cookie `koinonia-till`
   longue durée ; lien de démarrage public `/caisse` qui, sans session et sur ce poste seulement,
   affiche le QR (`/api/bookshop/public/till-login`)

@@ -73,6 +73,13 @@ describe("routes de la connexion rapide à la caisse (spec 097, lot 8f)", () => 
     expect((await approve.POST(post({ token: "court" }))).status).toBe(400);
   });
 
+  it("confirmation : jamais depuis une session de caisse", async () => {
+    svc.quickLoginByToken.mockResolvedValue({ id: "q1", churchId: "c1", usable: true });
+    requireBookshop.mockResolvedValue({ ...team, session: { ...team.session, till: true } });
+    expect((await approve.POST(post({ token: TOKEN }))).status).toBe(403);
+    expect(svc.approveQuickLogin).not.toHaveBeenCalled();
+  });
+
   it("ouverture : consomme avec le secret, revérifie le droit du vendeur, remplace la session", async () => {
     svc.consumeQuickLogin.mockResolvedValue({ userId: "u2", churchId: "c1", previousUserId: "u1", tillId: null });
     buildSessionForUser.mockResolvedValue({ user: { id: "u2" } });

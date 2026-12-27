@@ -44,6 +44,26 @@ async function assertLinkableMember(memberId: string, churchId: string) {
   }
 }
 
+/**
+ * Département et ministère demandés : de l'église visée, et cohérents entre eux — le périmètre
+ * de qui valide la demande se lit sur ces deux champs.
+ */
+async function assertTargetConsistent(churchId: string, departmentId?: string, ministryId?: string) {
+  if (departmentId) {
+    const dept = await prisma.department.findUnique({
+      where: { id: departmentId },
+      select: { ministryId: true, ministry: { select: { churchId: true } } },
+    });
+    if (dept?.ministry.churchId !== churchId) throw new ApiError(400, "Ce département n'appartient pas à cette église");
+    if (ministryId && dept.ministryId !== ministryId) throw new ApiError(400, "Ce département n'appartient pas à ce ministère");
+    return;
+  }
+  if (ministryId) {
+    const ministry = await prisma.ministry.findUnique({ where: { id: ministryId }, select: { churchId: true } });
+    if (ministry?.churchId !== churchId) throw new ApiError(400, "Ce ministère n'appartient pas à cette église");
+  }
+}
+
 /** Champs propres au type de demande : rien, le STAR visé, ou l'identité du nouveau STAR. */
 async function typeFields(data: CreateInput) {
   if (data.type === "no_star") return {};
@@ -93,9 +113,10 @@ export async function POST(request: Request) {
       churchId: data.churchId,
       requestedRole: data.requestedRole ?? null,
       notes: data.notes ?? undefined,
-      departmentId: ("departmentId" in data ? data.departmentId : undefined) ?? undefined,
-      ministryId: ("ministryId" in data ? data.ministryId : undefined) ?? undefined,
+      departmentId: ("departmentId" in data ? data.departmentId : undefined) || undefined,
+      ministryId: ("ministryId" in data ? data.ministryId : undefined) || undefined,
     };
+    await assertTargetConsistent(data.churchId, commonFields.departmentId, commonFields.ministryId);
 
     const req = await prisma.memberLinkRequest.create({
       data: { ...commonFields, ...(await typeFields(data)) },

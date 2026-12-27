@@ -39,6 +39,10 @@ Un écran de terrain suit ce patron, dans un module et sans infrastructure nouve
 6. **Rechargement hors ligne** : le service worker sert `/_next/static/*` (fichiers immuables à
    empreinte) en **cache d'abord** (cache `koinonia-v7` depuis la spec 092, lot 4 ; une réponse redirigée n'est jamais mise en cache) ; les pages restent en réseau d'abord
    avec le cache en repli. Un écran ouvert une fois en ligne se recharge donc sans réseau.
+   **Amendement du 2026-12-27** : seules les pages de contrôle et de restauration de la billetterie
+   sont gardées (liste fermée de `public/sw.js`), et effacées à la page de connexion ou au
+   changement de vendeur à la caisse. Toute autre page est en réseau seulement. Un nouvel écran
+   hors ligne s'ajoute à cette liste.
 
 ## Conséquences
 

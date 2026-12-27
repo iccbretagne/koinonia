@@ -11,7 +11,6 @@ interface ValidatedRequest {
   firstName: string;
   lastName: string;
   email: string | null;
-  subject: string;
   qualificationNote: string | null;
   qualifiedAt: Date | null;
   assignedTo: PastoralProfile | null;
@@ -97,7 +96,6 @@ export default function ScheduleDashboard({ requests: initial }: Props) {
                 <div className="min-w-0">
                   <h2 className="font-display text-[15px] font-semibold text-ink">{req.firstName} {req.lastName}</h2>
                   {req.email && <p className="text-xs text-ink-muted">{req.email}</p>}
-                  <p className="mt-1 text-sm font-medium text-ink-muted">{req.subject}</p>
                 </div>
                 {profile && (
                   <StatusChip tone="brand" className="shrink-0">

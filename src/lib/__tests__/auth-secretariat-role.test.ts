@@ -20,10 +20,11 @@ import { rolePermissions } from "@/lib/registry";
 const mockNextAuthFactory = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+const { mockAuth } = vi.hoisted(() => ({ mockAuth: vi.fn() }));
 vi.mock("next-auth", () => ({
   default: (config: unknown) => {
     mockNextAuthFactory(config);
-    return { handlers: {}, auth: vi.fn(), signIn: vi.fn(), signOut: vi.fn() };
+    return { handlers: {}, auth: mockAuth, signIn: vi.fn(), signOut: vi.fn() };
   },
 }));
 
@@ -35,10 +36,8 @@ const {
   getDiscipleshipScope,
 } = authModule;
 
-// `auth` est déjà le `vi.fn()` renvoyé par le factory `next-auth` mocké ci-dessus (même
-// référence utilisée en interne par `requireAuth`/`requireChurchPermission`) : on pilote
-// directement ce mock plutôt que d'en créer un spy sur un export en lecture seule (ESM).
-const mockAuth = authModule.auth as unknown as ReturnType<typeof vi.fn>;
+// `mockAuth` est le `auth` d'Auth.js que lit celui de `@/lib/auth`, donc `requireAuth` et
+// `requireChurchPermission`.
 
 // Le callback `session` n'est pas exporté : on le récupère depuis la configuration
 // passée au factory `NextAuth(...)`, capturée par le mock ci-dessus au chargement

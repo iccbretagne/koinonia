@@ -76,6 +76,13 @@ describe("isLinkRequestInScope", () => {
     ).toBe(true);
   });
 
+  it("faux dès qu'un des éléments demandés sort du périmètre", () => {
+    expect(isLinkRequestInScope(SCOPED, ["ministry-1"], { departmentId: "dept-hors", ministryId: "ministry-1" })).toBe(false);
+    expect(isLinkRequestInScope(SCOPED, ["ministry-1"], { departmentId: "dept-a", ministryId: "ministry-hors" })).toBe(false);
+    expect(isLinkRequestInScope(SCOPED, ["ministry-1"], { departmentId: "dept-a", ministryId: "ministry-1" }, ["dept-hors"])).toBe(false);
+    expect(isLinkRequestInScope(SCOPED, ["ministry-1"], { departmentId: "dept-a", ministryId: "ministry-1" }, ["dept-b"])).toBe(true);
+  });
+
   it("faux si ni le département, ni le ministère, ni la fiche ne sont dans le périmètre", () => {
     expect(
       isLinkRequestInScope(

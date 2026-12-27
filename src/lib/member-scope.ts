@@ -2,7 +2,7 @@ import type { Session } from "next-auth";
 import type { Prisma } from "@/generated/prisma/client";
 import { getUserDepartmentScope, getUserMinistryScope, hasChurchPermission } from "@/lib/auth";
 import { ApiError } from "@/lib/api-utils";
-import { DEPT_FN } from "@/lib/department-functions";
+import { DEPT_FN, TEAM_ACCESS_FUNCTIONS } from "@/lib/department-functions";
 import { prisma } from "@/lib/prisma";
 
 export type MemberScope = { scoped: false } | { scoped: true; departmentIds: string[] };
@@ -73,8 +73,11 @@ async function assertSecretariatGrant(
 }
 
 /**
- * Lier un compte à une fiche du Secrétariat (existante ou créée dans le même geste) donne à ce
- * compte les droits de Secrétaire : même exigence que `assertCanAffiliateToSecretariat`.
+ * Lier un compte à une fiche (existante ou créée dans le même geste) lui donne les droits de ses
+ * départements. Secrétariat : `access:admins`, comme `assertCanAffiliateToSecretariat`. Autre
+ * équipe à accès (`TEAM_ACCESS_FUNCTIONS`) : le département doit être dans le périmètre de
+ * l'appelant. Vaut aussi pour un changement d'email, puisque le compte de cet email peut ensuite
+ * s'y lier (`assertCanChangeMemberEmail`).
  */
 export async function assertCanLinkAccountToMember(
   session: Session,
@@ -86,6 +89,30 @@ export async function assertCanLinkAccountToMember(
   if (target.memberId) or.push({ memberDepts: { some: { memberId: target.memberId } } });
   if (or.length === 0) return;
   await assertSecretariatGrant(session, churchId, { OR: or });
+
+  const scope = await resolveMemberDepartmentScope(session, churchId);
+  if (!scope.scoped) return;
+  const outside = await prisma.department.count({
+    where: {
+      AND: [{ OR: or }, { function: { in: [...TEAM_ACCESS_FUNCTIONS] } }, { id: { notIn: scope.departmentIds } }],
+    },
+  });
+  if (!outside) return;
+  throw new ApiError(
+    403,
+    "Ce STAR appartient à une équipe hors de votre périmètre : ce geste est réservé à l'administration de l'église"
+  );
+}
+
+/** Changer l'email d'une fiche : même exigence que d'y lier un compte. Sans effet si l'email est inchangé. */
+export async function assertCanChangeMemberEmail(
+  session: Session,
+  churchId: string,
+  member: { id: string; email: string | null },
+  newEmail: string | null | undefined
+): Promise<void> {
+  if (newEmail === undefined || (newEmail || null) === (member.email || null)) return;
+  await assertCanLinkAccountToMember(session, churchId, { memberId: member.id });
 }
 
 /**
@@ -115,9 +142,11 @@ export type LinkRequestScopeInput = {
 };
 
 /**
- * Vrai si une demande d'accès (ou de liaison) est dans le périmètre de l'appelant : son
- * département demandé est géré par l'appelant, ou son ministère demandé est un des siens, ou la
- * fiche STAR déjà existante (`memberDepartmentIds`) partage un département avec lui.
+ * Vrai si une demande d'accès (ou de liaison) est dans le périmètre de l'appelant : **chaque**
+ * élément qu'elle porte doit y être — le département demandé, le ministère demandé, et la fiche
+ * STAR déjà existante (`memberDepartmentIds`, au moins un département partagé ; `null` sans
+ * fiche). Ces champs sont saisis par le demandeur : un seul dans le périmètre ne dit rien des
+ * autres. Une demande qui n'en porte aucun (rôle transverse) relève de l'administration.
  * `ministryIds` vient de `getUserMinistryScope` — un appelant restreint qui atteint cette
  * fonction est nécessairement un Ministre (seul rôle restreint à détenir `access:manage`).
  */
@@ -125,10 +154,11 @@ export function isLinkRequestInScope(
   scope: MemberScope,
   ministryIds: string[],
   request: LinkRequestScopeInput,
-  memberDepartmentIds: string[] = []
+  memberDepartmentIds: string[] | null = null
 ): boolean {
   if (!scope.scoped) return true;
-  if (request.departmentId && scope.departmentIds.includes(request.departmentId)) return true;
-  if (request.ministryId && ministryIds.includes(request.ministryId)) return true;
-  return isMemberInScope(scope, memberDepartmentIds);
+  if (!request.departmentId && !request.ministryId && !memberDepartmentIds) return false;
+  if (request.departmentId && !scope.departmentIds.includes(request.departmentId)) return false;
+  if (request.ministryId && !ministryIds.includes(request.ministryId)) return false;
+  return !memberDepartmentIds || isMemberInScope(scope, memberDepartmentIds);
 }
