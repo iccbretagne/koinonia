@@ -13,7 +13,7 @@ export const submitSchema = z.object({
   lastName: z.string().min(1, "Le nom est requis"),
   firstName: z.string().min(1, "Le prénom est requis"),
   gender: z.enum(["Homme", "Femme"], { error: "Veuillez sélectionner votre sexe" }),
-  phone: z.string().min(1, "Le téléphone est requis"),
+  phone: z.string().trim().min(1, "Le téléphone est requis").max(40, "Téléphone trop long"),
   email: z.email("Email invalide"),
   ageRange: z.enum(AGE_RANGES, { error: "Veuillez sélectionner votre tranche d'âge" }),
   membershipDuration: z.enum(DURATIONS, { error: "Veuillez sélectionner votre ancienneté à l'église" }),

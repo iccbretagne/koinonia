@@ -88,6 +88,7 @@ export default function RequestForm({ churchId, churchName, defaultFirstName, de
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     const errs: FieldErrors = {};
+    if (!form.phone.trim()) errs.phone = "Le téléphone est requis";
     if (!form.gender) errs.gender = "Veuillez sélectionner votre sexe";
     if (!form.ageRange) errs.ageRange = "Veuillez sélectionner votre tranche d'âge";
     if (!form.membershipDuration) errs.membershipDuration = "Veuillez sélectionner votre ancienneté";
@@ -125,7 +126,7 @@ export default function RequestForm({ churchId, churchName, defaultFirstName, de
           firstName: form.firstName,
           lastName: form.lastName,
           email: form.email || null,
-          phone: form.phone || null,
+          phone: form.phone.trim(),
           subject,
           message,
         }),
@@ -181,7 +182,7 @@ export default function RequestForm({ churchId, churchName, defaultFirstName, de
           <FieldError message={fieldErrors.gender} />
         </fieldset>
 
-        <Input id={`${id}-f3`} label="Téléphone" type="tel" required autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+        <Input id={`${id}-f3`} label="Téléphone" type="tel" required autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} error={fieldErrors.phone} />
         <Input id={`${id}-f4`} label="Adresse mail (facultatif)" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)} />
       </section>
 

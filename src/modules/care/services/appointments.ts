@@ -34,7 +34,8 @@ export const appointmentSubmitSchema = z.object({
   firstName: z.string().trim().min(1, "Le prénom est requis").max(100, "Prénom trop long"),
   lastName: z.string().trim().min(1, "Le nom est requis").max(100, "Nom trop long"),
   email: z.string().email("Email invalide").max(191, "Email trop long").nullable().optional(),
-  phone: z.string().max(40, "Téléphone trop long").nullable().optional(),
+  // Obligatoire pour les deux points d'entrée : l'accompagnant doit pouvoir rappeler la personne.
+  phone: z.string().trim().min(1, "Le téléphone est requis").max(40, "Téléphone trop long"),
   subject: z.string().trim().min(1, "L'objet est requis").max(191, "Objet trop long"),
   message: z.string().trim().min(1, "Le message est requis").max(5000, "Message trop long"),
 });

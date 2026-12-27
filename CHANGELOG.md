@@ -6,6 +6,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- **Téléphone obligatoire pour toute demande de rendez-vous pastoral** : le serveur refuse désormais une demande de rendez-vous sans numéro, y compris depuis le formulaire « Demander un rendez-vous » d'un compte connecté (seul l'écran l'exigeait jusqu'ici). Un numéro fait seulement d'espaces est refusé partout : rendez-vous connecté, formulaire public de rendez-vous et formulaire « Rejoindre ».
+
 ## [v1.58.0] - 2026-12-26
 
 ### Ajouté
