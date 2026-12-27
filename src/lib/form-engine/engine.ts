@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-utils";
+import { isValidPhone } from "@/lib/phone";
 import {
   ADDRESS_PARTS,
   ENGINE_CHOICE_TYPES as CHOICE_TYPES,
@@ -61,7 +62,6 @@ export interface ParsedAnswers {
 
 const LIMITS = { SHORT_TEXT: 300, LONG_TEXT: 5000 } as const;
 const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
-const PHONE = /^[+0-9 ().-]{6,25}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const byPosition = (a: EngineQuestion, b: EngineQuestion) => a.position - b.position;
@@ -169,7 +169,7 @@ function validateValue(q: EngineQuestion, raw: unknown, ctx: EngineContext = {})
       const value = typeof raw === "string" ? raw.trim() : "";
       const max = textOptions(q.config).maxLength;
       if (max !== undefined && value.length > max) return { error: `${max} caractères au plus` };
-      return PHONE.test(value) && (value.match(/\d/g)?.length ?? 0) >= 6 ? { value } : { error: "numéro invalide" };
+      return value.length <= 25 && isValidPhone(value) ? { value } : { error: "numéro invalide" };
     }
     case "RATING": {
       const n = typeof raw === "string" ? Number(raw) : raw;

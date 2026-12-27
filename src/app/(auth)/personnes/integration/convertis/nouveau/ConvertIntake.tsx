@@ -7,6 +7,8 @@ import { Alert, Button, Checkbox, Input, SearchInput, StatusChip } from "@/compo
 import RadioGroup from "@/components/ui/RadioGroup";
 import { AGE_RANGE_LABELS, AGE_RANGES } from "@/modules/integration/schemas";
 import { paths } from "@/lib/paths";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 interface Match {
   id: string;
@@ -59,7 +61,7 @@ export default function ConvertIntake({ churchId }: { readonly churchId: string 
   }
 
   const shown = q.trim().length >= 2 ? matches : null;
-  const ready = form.firstName.trim() && form.lastName.trim() && form.phone.trim() && form.ageRange && form.consent;
+  const ready = form.firstName.trim() && form.lastName.trim() && isValidPhone(form.phone) && form.ageRange && form.consent;
 
   return (
     <div className="flex flex-col gap-5">
@@ -97,7 +99,7 @@ export default function ConvertIntake({ churchId }: { readonly churchId: string 
             <Input id={`${uid}-first`} label="Prénom" value={form.firstName} onChange={(e) => setForm((f) => ({ ...f, firstName: e.target.value }))} />
             <Input id={`${uid}-last`} label="Nom" value={form.lastName} onChange={(e) => setForm((f) => ({ ...f, lastName: e.target.value }))} />
           </div>
-          <Input id={`${uid}-phone`} label="Téléphone" type="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
+          <PhoneInput id={`${uid}-phone`} label="Téléphone" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
           <Input id={`${uid}-address`} label="Quartier ou commune (facultatif)" value={form.address} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} />
           <RadioGroup
             legend="Tranche d'âge"
@@ -128,7 +130,7 @@ export default function ConvertIntake({ churchId }: { readonly churchId: string 
             <Button type="button" disabled={!ready || busy} onClick={() => send({ ...form, confirmDuplicate: Boolean(duplicates) })}>
               {busy ? "Enregistrement…" : duplicates ? "Créer quand même" : "Créer la fiche et le suivi"}
             </Button>
-            {!ready && <StatusChip>Prénom, nom, téléphone, âge et accord requis</StatusChip>}
+            {!ready && <StatusChip>Prénom, nom, téléphone valide, âge et accord requis</StatusChip>}
           </div>
         </div>
       </section>

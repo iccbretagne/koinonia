@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
+import { optionalPhoneSchema } from "@/modules/core/schemas";
 
 export const updateSchema = z.object({
   firstName: z.string().min(1, "Le prénom est requis"),
   lastName: z.string().min(1, "Le nom est requis"),
   email: z.string().email("Email invalide").nullable().optional(),
-  phone: z.string().nullable().optional(),
+  phone: optionalPhoneSchema(),
 });
 
 export const contract = defineContract({

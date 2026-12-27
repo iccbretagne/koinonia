@@ -5,6 +5,8 @@ import { ROLE_LABELS as ROLE_LABELS_BASE } from "@/lib/roles";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { controlClasses, fieldLabelClasses, textareaClasses } from "@/components/ui/field-classes";
 import { paths } from "@/lib/paths";
+import PhoneInput from "@/components/ui/PhoneInput";
+import { isValidPhone } from "@/lib/phone";
 
 type Church = { id: string; name: string };
 
@@ -55,6 +57,12 @@ const ROLE_LABELS: Record<NonNullable<RequestedRole>, string> = {
 };
 
 const TRANSVERSE_ROLES: NonNullable<RequestedRole>[] = ["DISCIPLE_MAKER", "REPORTER"];
+
+/** Étape département : un département est requis, et le téléphone facultatif d'un nouveau STAR doit être cohérent. */
+function departmentStepBlocked(departmentId: string, isNewStar: boolean, phone: string): boolean {
+  if (!departmentId) return true;
+  return isNewStar && Boolean(phone.trim()) && !isValidPhone(phone);
+}
 
 export default function NoAccessClient({
   churches,
@@ -540,13 +548,7 @@ export default function NoAccessClient({
                 />
               </div>
               <div className="col-span-2">
-                <label htmlFor={`${id}-f6`} className={`${fieldLabelClasses} mb-1.5 block`}>Téléphone (optionnel)</label>
-                <input id={`${id}-f6`}
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={controlClasses()}
-                />
+                <PhoneInput id={`${id}-f6`} label="Téléphone (optionnel)" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
             </div>
           )}
@@ -587,7 +589,7 @@ export default function NoAccessClient({
             </button>
             <button
               onClick={goToRole}
-              disabled={!selectedDeptId}
+              disabled={departmentStepBlocked(selectedDeptId, isNewStar, phone)}
               className={`${buttonClasses("primary")} flex-1`}
             >
               Continuer

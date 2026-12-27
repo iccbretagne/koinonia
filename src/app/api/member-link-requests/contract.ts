@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
+import { optionalPhoneSchema } from "@/modules/core/schemas";
 
 export const roleSchema = z
   .enum(["DEPARTMENT_HEAD", "DEPUTY", "MINISTER", "DISCIPLE_MAKER", "REPORTER"])
@@ -20,7 +21,7 @@ export const createSchema = z.discriminatedUnion("type", [
     type: z.literal("new"),
     firstName: z.string().min(1, "Le prénom est requis"),
     lastName: z.string().min(1, "Le nom est requis"),
-    phone: z.string().optional(),
+    phone: optionalPhoneSchema(),
     churchId: z.string().min(1, "L'église est requise"),
     departmentId: z.string().optional(),
     ministryId: z.string().optional(),

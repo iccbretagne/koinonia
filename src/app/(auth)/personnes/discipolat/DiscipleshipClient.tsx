@@ -19,6 +19,8 @@ import {
   useToast,
 } from "@/components/ui";
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
+import { isValidPhone, PHONE_INVALID_MESSAGE } from "@/lib/phone";
+import PhoneInput from "@/components/ui/PhoneInput";
 
 /** Membre existant (id) ou nouveau disciple saisi par son nom. */
 type DiscipleSelection = string | { firstName: string; lastName: string } | null;
@@ -397,6 +399,10 @@ function RelationsTab({ churchId, members, allAssignedDiscipleIds, canManage, ca
   async function handleEditProfile(e: SubmitEvent) {
     e.preventDefault();
     if (!editProfileRow) return;
+    if (editPhone.trim() && !isValidPhone(editPhone)) {
+      setEditProfileError(PHONE_INVALID_MESSAGE);
+      return;
+    }
     setEditProfileLoading(true);
     setEditProfileError(null);
     try {
@@ -710,10 +716,9 @@ function RelationsTab({ churchId, members, allAssignedDiscipleIds, canManage, ca
               onChange={(e) => setEditEmail(e.target.value)}
               placeholder="prenom.nom@email.com"
             />
-            <Input
+            <PhoneInput
               id={`${uid}-phone`}
               label="Téléphone (facultatif)"
-              type="tel"
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
               placeholder="+33 6 00 00 00 00"

@@ -134,10 +134,10 @@ describe("POST /api/member-link-requests", () => {
   });
 
   it("crée une demande de nouveau STAR avec son identité", async () => {
-    const res = await post({ type: "new", firstName: "Anne", lastName: "Durand", phone: "0600", churchId: "church-1" });
+    const res = await post({ type: "new", firstName: "Anne", lastName: "Durand", phone: "06 12 34 56 78", churchId: "church-1" });
     expect(res.status).toBe(201);
     expect(prismaMock.memberLinkRequest.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ firstName: "Anne", lastName: "Durand", phone: "0600" }),
+      data: expect.objectContaining({ firstName: "Anne", lastName: "Durand", phone: "06 12 34 56 78" }),
     });
   });
 

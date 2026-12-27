@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { defineContract } from "@/lib/openapi/contract";
 import { CARE_AGE_RANGES } from "@/modules/care/schemas";
+import { requiredPhoneSchema } from "@/modules/core/schemas";
 
 export const AGE_RANGES = CARE_AGE_RANGES;
 
@@ -13,7 +14,7 @@ export const submitSchema = z.object({
   lastName: z.string().min(1, "Le nom est requis"),
   firstName: z.string().min(1, "Le prénom est requis"),
   gender: z.enum(["Homme", "Femme"], { error: "Veuillez sélectionner votre sexe" }),
-  phone: z.string().min(1, "Le téléphone est requis"),
+  phone: requiredPhoneSchema(40),
   email: z.email("Email invalide"),
   ageRange: z.enum(AGE_RANGES, { error: "Veuillez sélectionner votre tranche d'âge" }),
   membershipDuration: z.enum(DURATIONS, { error: "Veuillez sélectionner votre ancienneté à l'église" }),

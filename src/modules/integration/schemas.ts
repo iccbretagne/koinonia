@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ageBandLabel } from "@/lib/age-bands";
+import { requiredPhoneSchema } from "@/lib/phone";
 
 /** Tranches d'âge du dossier d'accueil, avec leurs libellés communs à Koinonia (`@/lib/age-bands`). */
 export const AGE_RANGES = ["YOUTH", "YOUNG_ADULT", "ADULT", "SENIOR"] as const;
@@ -123,7 +124,7 @@ export const familyPatchSchema = z.discriminatedUnion("action", [
     action: z.literal("edit"),
     firstName:    z.string().min(1).max(100).optional(),
     lastName:     z.string().min(1).max(100).optional(),
-    phone:        z.string().min(1).max(30).optional(),
+    phone:        requiredPhoneSchema(30).optional(),
     email:        z.email().optional().or(z.literal("")).optional(),
     address:      z.string().max(500).optional().or(z.literal("")).optional(),
     ageRange:     z.enum(AGE_RANGES).optional(),

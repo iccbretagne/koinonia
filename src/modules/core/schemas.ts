@@ -86,3 +86,9 @@ export function churchLogoSources(
   const lightSrc = churchLogoSrc(churchId, "light", light.version);
   return { light: lightSrc, dark: dark ? churchLogoSrc(churchId, "dark", dark.version) : lightSrc };
 }
+
+/**
+ * Téléphone (validation commune à tous les formulaires, `@/lib/phone`) : réexporté ici pour que
+ * les contrats d'API, qui n'importent que des `schemas.ts` de module, puissent l'utiliser.
+ */
+export { isValidPhone, optionalPhoneSchema, requiredPhoneSchema, PHONE_INVALID_MESSAGE } from "@/lib/phone";
