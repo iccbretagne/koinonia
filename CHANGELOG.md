@@ -23,6 +23,11 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 - **Téléphone obligatoire pour toute demande de rendez-vous pastoral** : le serveur refuse désormais une demande de rendez-vous sans numéro, y compris depuis le formulaire « Demander un rendez-vous » d'un compte connecté (seul l'écran l'exigeait jusqu'ici). Un numéro fait seulement d'espaces est refusé partout : rendez-vous connecté, formulaire public de rendez-vous et formulaire « Rejoindre ».
 - **Onglets sur téléphone** : un appui sur un onglet pendant le chargement de la page n'est plus perdu quand la barre a déjà été défilée.
 
+- **Calendrier sur téléphone : toucher un jour l'ouvre** : dans la vue Mois, un jour qui porte des événements se touche ; la liste sous la grille ne montre alors que ce jour (« Voir tout le mois » pour revenir), au lieu d'obliger à dérouler tout le mois.
+- **Planning : confirmation avant un double service** : placer un STAR déjà en service le même jour dans un autre département ouvre une confirmation qui nomme ce département (« Placer quand même » / « Ne pas placer ») ; le responsable garde la main. La mention sur la ligne devient une pastille visible « Déjà en service ce jour-là ».
+- **Planning et disponibilités : le rouge est réservé à « Pas disponible »** : « Sans réponse · en retard » passe en neutre (icône et libellé conservés), pour que « Pas disponible » ressorte.
+- **« Répondre pour… » : recherche et tri** : la liste des STAR est triée par prénom, comme elle s'affiche, et une recherche par prénom ou nom (sans accents) apparaît au-delà de 8 STAR.
+
 ## [v1.58.0] - 2026-12-26
 
 ### Ajouté

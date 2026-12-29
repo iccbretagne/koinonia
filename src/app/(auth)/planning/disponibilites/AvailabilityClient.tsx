@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Link from "next/link";
 import AvailabilityTabs from "@/components/AvailabilityTabs";
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import Alert from "@/components/ui/Alert";
@@ -12,6 +13,7 @@ import { buttonClasses } from "@/components/ui/button-classes";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import StatusChip from "@/components/ui/StatusChip";
 import { useToast } from "@/components/ui/Toast";
+import { memberSelectOptions } from "./member-options";
 import UnavailabilityPeriodForm, {
   type BackupOption,
   type EditablePeriod,
@@ -76,6 +78,13 @@ const ANSWERS: { value: Answer; label: string; active: string }[] = [
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const shortFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
 
+/** Au-delà de ce nombre de STAR, « Répondre pour… » propose une recherche par nom. */
+const MEMBER_SEARCH_THRESHOLD = 8;
+
+function plural(count: number, singular: string, pluralForm: string) {
+  return `${count} ${count > 1 ? pluralForm : singular}`;
+}
+
 function monthLabel(key: string): string {
   const label = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${key}-01T00:00:00Z`));
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -119,7 +128,8 @@ function StateChip({ d, dueAt }: { readonly d: DeptState; readonly dueAt: string
   if (d.state === "NO_RESPONSE") {
     const dueSuffix = dueAt ? ` · avant le ${shortFmt.format(new Date(dueAt))}` : "";
     const noResponseLabel = d.overdue ? "Sans réponse — en retard" : `Sans réponse${dueSuffix}`;
-    return <StatusChip tone={d.overdue ? "danger" : "neutral"}>{noResponseLabel}</StatusChip>;
+    // Le rouge est réservé à « Pas disponible » : le retard reste neutre, porté par le libellé.
+    return <StatusChip tone="neutral">{noResponseLabel}</StatusChip>;
   }
   return <StatusChip tone="neutral">Non demandée</StatusChip>;
 }
@@ -272,6 +282,11 @@ export default function AvailabilityClient({
   const isSelf = !memberId || selfMembers.some((m) => m.id === memberId);
   const allMembers = [...selfMembers, ...manageableMembers];
   const currentMember = allMembers.find((m) => m.id === memberId);
+  const [memberQuery, setMemberQuery] = useState("");
+  const memberOptions = useMemo(
+    () => memberSelectOptions(manageableMembers, memberQuery, isSelf ? null : memberId),
+    [manageableMembers, memberQuery, isSelf, memberId],
+  );
 
   const load = useCallback(
     async (silent = false) => {
@@ -395,13 +410,26 @@ export default function AvailabilityClient({
       />
 
       {manageableMembers.length > 0 && (
-        <Select
-          label="Répondre pour…"
-          value={isSelf ? "" : memberId}
-          onChange={(e) => setMemberId(e.target.value || (selfMembers[0]?.id ?? ""))}
-          placeholder={selfMembers.length > 0 ? "Moi-même" : "Choisir un STAR"}
-          options={manageableMembers.map((m) => ({ value: m.id, label: `${m.firstName} ${m.lastName}` }))}
-        />
+        <div className="space-y-3">
+          {manageableMembers.length > MEMBER_SEARCH_THRESHOLD && (
+            <Input
+              type="search"
+              label="Rechercher un STAR"
+              placeholder="Prénom ou nom"
+              value={memberQuery}
+              onChange={(e) => setMemberQuery(e.target.value)}
+              hint={memberQuery.trim() ? `${plural(memberOptions.length, "STAR trouvé", "STAR trouvés")}` : undefined}
+              autoComplete="off"
+            />
+          )}
+          <Select
+            label="Répondre pour…"
+            value={isSelf ? "" : memberId}
+            onChange={(e) => setMemberId(e.target.value || (selfMembers[0]?.id ?? ""))}
+            placeholder={selfMembers.length > 0 ? "Moi-même" : "Choisir un STAR"}
+            options={memberOptions}
+          />
+        </div>
       )}
 
       {months.length > 0 && (
