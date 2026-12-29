@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireChurchPermission, getDiscipleshipScope } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
+import { logAudit } from "@/lib/audit";
+import { assertCanChangeMemberEmail } from "@/lib/member-scope";
 import { updateSchema } from "./contract";
 
 // PATCH /api/discipleships/[id]/member — mise à jour du profil du disciple
@@ -15,7 +17,7 @@ export async function PATCH(
 
     const discipleship = await prisma.discipleship.findUnique({
       where: { id },
-      select: { discipleId: true, discipleMakerId: true, churchId: true },
+      select: { discipleId: true, discipleMakerId: true, churchId: true, disciple: { select: { id: true, email: true } } },
     });
     if (!discipleship) throw new ApiError(404, "Relation de discipolat introuvable");
 
@@ -28,6 +30,8 @@ export async function PATCH(
     }
 
     const data = updateSchema.parse(await request.json());
+
+    await assertCanChangeMemberEmail(session, discipleship.churchId, discipleship.disciple, data.email);
 
     const member = await prisma.member.update({
       where: { id: discipleship.discipleId },
@@ -45,6 +49,15 @@ export async function PATCH(
         phone: true,
         departments: { where: { isPrimary: true }, select: { department: { select: { name: true, ministry: { select: { name: true } } } } } },
       },
+    });
+
+    await logAudit({
+      userId: session.user.id,
+      churchId: discipleship.churchId,
+      action: "UPDATE",
+      entityType: "Member",
+      entityId: discipleship.discipleId,
+      details: { via: "discipleship", emailChanged: data.email !== undefined && data.email !== discipleship.disciple.email },
     });
 
     return successResponse(member);

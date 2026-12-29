@@ -34,6 +34,8 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  /// Portée (ADR-0037) : nul = session ordinaire, `TILL` = caisse de la librairie seulement.
+  scope        String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

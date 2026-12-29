@@ -60,10 +60,19 @@ const tabClasses = (active: boolean) =>
 const barClasses =
   "flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-/** Ramène l'élément actif d'une barre défilante dans le champ. */
+/**
+ * Ramène l'élément actif d'une barre défilante dans le champ. Au premier affichage, une barre déjà
+ * défilée l'a été par la personne avant que la page soit interactive : elle reste en place, sinon
+ * l'onglet visé glisserait sous le doigt et l'appui serait perdu.
+ */
 function useScrollActiveIntoView(ref: RefObject<HTMLElement | null>, selector: string, dep: unknown) {
+  const shown = useRef<unknown>(undefined);
   useEffect(() => {
+    if (shown.current === dep) return;
+    const first = shown.current === undefined;
+    shown.current = dep;
     const bar = ref.current;
+    if (first && bar && bar.scrollLeft > 0) return;
     const active = bar?.querySelector<HTMLElement>(selector);
     if (!bar || !active) return;
     const overflowLeft = active.offsetLeft < bar.scrollLeft;

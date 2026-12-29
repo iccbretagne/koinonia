@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { NextResponse } from "next/server";
 import { cookieValue } from "./cookies";
 import { prisma } from "./prisma";
+import { TILL_SCOPE } from "./till-session";
 
 const PLAIN = "authjs.session-token";
 const SECURE = "__Secure-authjs.session-token";
@@ -29,7 +30,8 @@ export function sessionCookieFor(request: Request): { name: string; secure: bool
 }
 
 /**
- * Remplace la session de l'appareil par une session de `userId` : la session en cours (celle du
+ * Remplace la session de l'appareil par une session **de caisse** de `userId` (librairie seule,
+ * échéance fixe — `@/lib/till-session`) : la session en cours (celle du
  * vendeur précédent) est supprimée en base, une nouvelle est créée et son cookie posé.
  */
 export async function replaceSession(request: Request, response: NextResponse, userId: string, maxAgeMs: number) {
@@ -37,6 +39,6 @@ export async function replaceSession(request: Request, response: NextResponse, u
   if (cookie.current) await prisma.session.deleteMany({ where: { sessionToken: cookie.current } });
   const sessionToken = randomUUID();
   const expires = new Date(Date.now() + maxAgeMs);
-  await prisma.session.create({ data: { sessionToken, userId, expires } });
+  await prisma.session.create({ data: { sessionToken, userId, expires, scope: TILL_SCOPE } });
   response.cookies.set(cookie.name, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: cookie.secure, expires });
 }

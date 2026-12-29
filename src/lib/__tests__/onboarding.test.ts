@@ -160,7 +160,11 @@ describe("findUnlinkedMembersByEmail", () => {
 
     expect(prismaMock.member.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { email: { not: null }, userLinks: { none: {} } },
+        where: {
+          email: { not: null },
+          userLinks: { none: {} },
+          departments: { none: { department: { function: { in: ["SECRETARIAT", "INTEGRATION", "MSDP", "VIE_DES_STAR", "FORMATION"] } } } },
+        },
       })
     );
   });
@@ -199,6 +203,13 @@ describe("assertSelfLinkAllowed", () => {
     await expect(
       assertSelfLinkAllowed("Alice@Example.com", { id: "m1", email: "alice@example.com" }, "c1")
     ).resolves.toBeUndefined();
+  });
+
+  it("rejects a team that opens personal files, even when the email matches", async () => {
+    prismaMock.memberDepartment.count.mockResolvedValueOnce(1);
+    await expect(
+      assertSelfLinkAllowed("alice@example.com", { id: "m1", email: "alice@example.com" }, "c1")
+    ).rejects.toMatchObject({ statusCode: 403 });
   });
 
   it("rejects when session email is absent", async () => {

@@ -52,6 +52,7 @@ export const contract = defineContract({
     summary: "Dépôt d'une demande de liaison de compte",
     description:
       "Trois types : `existing` (STAR existant non lié), `new` (nouvelle fiche à créer à l'approbation), `no_star` (rôle sans fiche : Faiseur de Disciples ou Reporter). " +
+      "400 si le département ou le ministère n'est pas de l'église, ou si les deux ne correspondent pas. " +
       "409 si une demande est déjà en attente ou si le compte est déjà lié dans l'église, ou si le STAR est déjà lié. Notifie l'administration et le secrétariat de l'église. Limité en débit par utilisateur.",
     access: "session",
     accessNote: "toute personne connectée, pour son propre compte",

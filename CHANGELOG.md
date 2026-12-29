@@ -10,9 +10,18 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 - **Numéros de téléphone vérifiés partout** : chaque champ téléphone de Koinonia (demandes de rendez-vous, « Rejoindre », nouveaux convertis, suivi des arrivants, fiches STAR et discipolat, demandes d'accès, billetterie, librairie, formulaires et candidatures) refuse maintenant un numéro incohérent (trop court, trop long, lettres, indicatif inconnu), à l'écran comme sur le serveur. Un numéro sans indicatif est lu comme français ; un numéro étranger s'écrit avec son indicatif (« +225… » ou « 00225… »). Le numéro reste enregistré tel qu'il a été saisi. Contrôle par longueur possible pour chaque pays (`libphonenumber-js`), pour qu'une nouvelle plage de numéros reste acceptée sans attendre une mise à jour. Composant `PhoneInput` et fonctions `@/lib/phone`.
 
+### Modifié
+
+- **Caisse de la librairie** : l'ordinateur ouvert par « Changer de vendeur » (QR code) ne donne accès qu'à la librairie, pendant 12 heures au plus. Le reste de Koinonia s'ouvre depuis son propre appareil. **Opérateur** : à la mise à jour, les comptes qui ont déjà utilisé cette connexion rapide doivent se reconnecter une fois.
+- **Hors ligne** : seuls les écrans de contrôle et de restauration de la billetterie restent disponibles sans réseau. Les autres pages ne sont plus gardées sur l'appareil.
+- **Demandes d'accès et fiches STAR** : le département et le ministère demandés doivent correspondre, et personne ne valide sa propre demande, sauf un Admin. L'email d'un membre d'une équipe à accès (Intégration, MSDP, Librairie, Navette…) se change dans le périmètre de cette équipe ou par l'administration. Le compte d'un membre du Secrétariat, de l'Intégration, du MSDP, de la Vie des STAR ou du Pôle formation se lie après validation.
+- **Planification des rendez-vous pastoraux** : le motif n'est plus affiché.
+- **Profils pastoraux** : le compte ou l'email d'un profil qui supervise une autre église se change par le Super Admin.
+
 ### Corrigé
 
 - **Téléphone obligatoire pour toute demande de rendez-vous pastoral** : le serveur refuse désormais une demande de rendez-vous sans numéro, y compris depuis le formulaire « Demander un rendez-vous » d'un compte connecté (seul l'écran l'exigeait jusqu'ici). Un numéro fait seulement d'espaces est refusé partout : rendez-vous connecté, formulaire public de rendez-vous et formulaire « Rejoindre ».
+- **Onglets sur téléphone** : un appui sur un onglet pendant le chargement de la page n'est plus perdu quand la barre a déjà été défilée.
 
 ## [v1.58.0] - 2026-12-26
 

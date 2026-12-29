@@ -1,60 +1,72 @@
-// v7 (spec 092, lot 4) : nouvelles adresses des écrans. L'activation efface le cache v6, qui
-// gardait des pages sous leurs anciennes adresses.
-// v8 (spec 094) : le guide du conseiller, contenu privé, n'est jamais gardé.
-const CACHE_NAME = "koinonia-v8";
-const STATIC_ASSETS = [
-  "/",
-  "/accueil",
-];
+// Hors ligne (ADR-0026). Deux caches, et rien d'autre n'est gardé sur l'appareil :
+// - fichiers immuables de Next.js et images publiques (aucune donnée) ;
+// - pages des seuls écrans de terrain de la billetterie, faits pour marcher sans réseau, effacées
+//   à la déconnexion.
+// Toute autre page porte des données de personnes et peut être ouverte sur un poste partagé :
+// réseau seulement. L'activation efface les caches des versions précédentes, qui gardaient tout.
+const STATIC_CACHE = "koinonia-static-v9";
+const PAGES_CACHE = "koinonia-pages-v9";
 
-// Install: cache static assets
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
-  );
+/** Écrans de terrain disponibles hors ligne : liste fermée. */
+const OFFLINE_PAGE = /^\/evenements\/billetterie\/[^/]+\/(controle|restauration)$/;
+/** Fichiers publics (`public/`), sans donnée. */
+const PUBLIC_FILE = /^\/(?:brand\/)?[^/]+\.(?:png|svg|ico|webp|jpg|woff2)$/;
+/** Changement de vendeur à la caisse (ADR-0037) : l'appareil change de compte. */
+const SELLER_SWITCH = /^\/api\/bookshop\/(?:quick-login|public\/till-login)\/complete$/;
+
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
-// Activate: clean old caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== STATIC_CACHE && key !== PAGES_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// Fetch: network-first for API, cache-first for static
+// Seules les réponses directes sont gardées : une réponse obtenue après redirection (ancienne
+// adresse d'écran, spec 092 ; session expirée) ne doit jamais être servie sous l'adresse demandée.
+const keepable = (response) => response.ok && !response.redirected;
+
+function keep(cacheName, request, response) {
+  const clone = response.clone();
+  return caches.open(cacheName).then((cache) => cache.put(request, clone));
+}
+
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
+  const { request } = event;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Skip non-GET requests
-  if (event.request.method !== "GET") return;
+  if (request.method !== "GET") {
+    if (SELLER_SWITCH.test(url.pathname)) event.waitUntil(caches.delete(PAGES_CACHE));
+    return;
+  }
 
-  // API routes: network only (don't cache)
-  if (url.pathname.startsWith("/api/")) return;
+  // Page de connexion affichée = plus de session sur cet appareil (déconnexion, expiration) :
+  // les pages gardées pour le hors-ligne sont effacées.
+  if (url.pathname === "/" && request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then((response) => {
+        if (keepable(response)) event.waitUntil(caches.delete(PAGES_CACHE));
+        return response;
+      })
+    );
+    return;
+  }
 
-  // Guide du conseiller (spec 094) : contenu réservé, jamais disponible hors ligne sur l'appareil.
-  if (url.pathname.startsWith("/personnes/integration/guide")) return;
-
-  // Fichiers statiques à empreinte (/_next/static) : cache d'abord. Immuables, ils permettent aux
-  // écrans de terrain de la billetterie de se recharger hors ligne après une première visite
-  // (spec 074, ADR-0026).
+  // Fichiers statiques à empreinte : cache d'abord. Immuables, ils permettent aux écrans de
+  // terrain de se recharger hors ligne après une première visite (spec 074, ADR-0026).
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
-      caches.match(event.request).then(
+      caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(event.request).then((response) => {
-            if (response.ok && !response.redirected) {
-              const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-            }
+          fetch(request).then((response) => {
+            if (keepable(response)) event.waitUntil(keep(STATIC_CACHE, request, response));
             return response;
           })
       )
@@ -62,30 +74,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Autres routes internes de Next.js : réseau seulement
-  if (url.pathname.startsWith("/_next/")) return;
-
-  // Everything else: network first, fall back to cache
+  // Écrans de terrain et images publiques : réseau d'abord, cache en repli.
+  const cacheName = OFFLINE_PAGE.test(url.pathname) ? PAGES_CACHE : PUBLIC_FILE.test(url.pathname) ? STATIC_CACHE : null;
+  if (!cacheName) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then((response) => {
-        // Seules les réponses directes sont gardées : une réponse obtenue après redirection
-        // (ancienne adresse d'écran, spec 092) ne doit jamais être servie hors ligne sous
-        // l'adresse demandée.
-        if (response.ok && !response.redirected) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clone);
-          });
-        }
+        if (keepable(response)) event.waitUntil(keep(cacheName, request, response));
         return response;
       })
-      .catch(() => {
-        // Offline: return cached version
-        return caches.match(event.request).then((cached) => {
-          return cached || new Response("Offline", { status: 503 });
-        });
-      })
+      .catch(() => caches.match(request).then((cached) => cached || new Response("Offline", { status: 503 })))
   );
 });
 

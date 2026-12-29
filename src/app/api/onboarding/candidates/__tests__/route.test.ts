@@ -57,7 +57,11 @@ describe("GET /api/onboarding/candidates", () => {
 
     expect(prismaMock.member.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { email: { not: null }, userLinks: { none: {} } },
+        where: {
+          email: { not: null },
+          userLinks: { none: {} },
+          departments: { none: { department: { function: { in: ["SECRETARIAT", "INTEGRATION", "MSDP", "VIE_DES_STAR", "FORMATION"] } } } },
+        },
       })
     );
   });

@@ -46,6 +46,20 @@ routes publiques `/api/bookshop/public/till-login` (débit limité par adresse) 
 propose que la connexion Google. Le code est rattaché au poste : à l'ouverture, il doit venir de
 ce poste et de son église. Les responsables voient les postes et en retirent un à tout moment.
 
+**Session de caisse limitée à la librairie** (amendement du 2026-12-27). La session ouverte par la
+connexion rapide porte `Session.scope = "TILL"` (`src/lib/till-session.ts`) :
+
+- `auth()` ne la rend que sous `/ressources/librairie`, `/api/bookshop`, `/librairie` et `/caisse`,
+  quels que soient les autres rôles du vendeur. Ailleurs, une page ramène à la caisse et une API
+  répond comme sans session. L'adresse vient du proxy (`x-koinonia-pathname`) ; absente, refus ;
+- ses 12 heures sont tenues : Auth.js prolongeait à 30 jours toute session plus courte, la
+  prolongation est ignorée pour cette portée (`keepTillExpiry`) ;
+- elle ne confirme pas le code d'une autre caisse : il faut le téléphone du vendeur ;
+- l'écran n'affiche que la librairie (`TillShell`), sans menu, recherche ni cloche.
+
+« Changer de vendeur » est inchangé. Une connexion Google sur ce poste ouvre toujours une session
+ordinaire. La migration ferme les sessions des comptes ayant déjà utilisé la connexion rapide.
+
 ## Alternatives considérées
 
 - **Bouton « Se connecter avec mon téléphone » sur la page de connexion, pour tous** — plus

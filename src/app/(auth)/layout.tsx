@@ -5,6 +5,7 @@ import { auth, signOut, getCurrentChurchId } from "@/lib/auth";
 import { forgetPushDeviceOnSignOut } from "@/lib/push/sign-out";
 import { prisma } from "@/lib/prisma";
 import AuthLayoutShell from "@/components/AuthLayoutShell";
+import TillShell from "@/components/bookshop/TillShell";
 import SystemMessageBanner from "@/components/SystemMessageBanner";
 import type { RoleKey as TourRoleKey } from "@/lib/tour-steps";
 import { landingHref } from "@/lib/navigation";
@@ -150,6 +151,15 @@ export default async function AuthLayout({
       </span>
     </footer>
   );
+
+  // Session de caisse (ADR-0037) : la librairie seule, sans la navigation du compte.
+  if (session.till) {
+    return (
+      <TillShell churchLogo={churchLogo} seller={session.user.displayName ?? session.user.name ?? "vous"} signOutAction={signOutAction} footer={footerContent}>
+        {children}
+      </TillShell>
+    );
+  }
 
   // Actions de bascule déclarées APRÈS canAccessDashboard/hasStarPlanning : une server action
   // inline est extraite du composant et ne reçoit que les variables liées à l'endroit où elle
