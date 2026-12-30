@@ -72,8 +72,8 @@ describe("canGrantRole", () => {
     expect(canGrantRole("SUPER_ADMIN", admin)).toBe(false);
   });
 
-  it("Admin et Secrétaire : un Admin de l'église (access:admins), pas un Secrétaire", () => {
-    for (const role of ["ADMIN", "SECRETARY"] as Role[]) {
+  it("Admin, Secrétaire, Comptable et Référent soins pastoraux : un Admin de l'église (access:admins), pas un Secrétaire", () => {
+    for (const role of ["ADMIN", "SECRETARY", "ACCOUNTANT", "PASTORAL_CARE_REFERENT"] as Role[]) {
       expect(canGrantRole(role, admin), role).toBe(true);
       expect(canGrantRole(role, secretary), role).toBe(false);
     }

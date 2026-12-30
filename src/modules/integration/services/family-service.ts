@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { DEPT_FN } from "@/lib/department-functions";
 import { getFunctionDepartmentIds } from "@/lib/function-departments";
 import { createNotification, notifyUsers } from "@/lib/notifications";
+import { escapeFields } from "@/lib/html";
 import { paths } from "@/lib/paths";
 import { currentHref, legacyAndCurrent } from "@/lib/legacy-paths";
 import { buildDefaultPrivacyNotice } from "./privacy";
@@ -29,7 +30,7 @@ export function buildConfirmationEmail(params: {
   /** Demande sans famille (DISCOVER/ACCOMPANY, spec 094) : texte neutre, jamais de famille. */
   neutral?: boolean;
 }): string {
-  const { firstName, churchName, suggestedFamilyName, pastoralCare, contactLater = false, neutral = false } = params;
+  const { firstName, churchName, suggestedFamilyName, pastoralCare, contactLater = false, neutral = false } = escapeFields(params);
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -74,7 +75,7 @@ export function buildBergerNotifEmail(params: {
   requestId: string;
   appUrl: string;
 }): string {
-  const { bergerName, firstName, lastName, familyName, requestId, appUrl } = params;
+  const { bergerName, firstName, lastName, familyName, requestId, appUrl } = escapeFields(params);
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -115,7 +116,7 @@ export function buildInactivityEmail(params: {
   /** Intention sans famille (découvrir, être accompagné·e) : libellés adaptés (spec 094). */
   familyless?: boolean;
 }): string {
-  const { churchName, personName, status, daysSince, link, appUrl, familyless } = params;
+  const { churchName, personName, status, daysSince, link, appUrl, familyless } = escapeFields(params);
   const contextMap: Record<string, string> = {
     SUBMITTED: familyless
       ? "La demande n'a pas encore été contactée."
@@ -445,7 +446,7 @@ export function buildRelanceEmail(params: {
   link: string;
   appUrl: string;
 }): string {
-  const { churchName, personName, status, link, appUrl } = params;
+  const { churchName, personName, status, link, appUrl } = escapeFields(params);
   const context =
     status === "WAITING_MISSION"
       ? `La demande de <strong>${personName}</strong> attend la décision du département mission (adresse hors zone). Relancez le département mission, puis consignez la relance sur la demande.`

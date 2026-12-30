@@ -10,6 +10,7 @@ import {
   type BookingCreateInput,
   type BookingPatchInput,
   type ParticipantInput,
+  MAX_BOOKING_PARTICIPANTS,
 } from "../schemas";
 import {
   appUrl,
@@ -476,6 +477,13 @@ async function addParticipant(tx: Tx, booking: FullBooking, input: ParticipantIn
   const usage = await computeUsage(event.id, tx);
   const reason = closedReason(event, event.seatsOpen - usage.seatsTaken);
   if (reason) throw new ApiError(409, reason);
+  if (booking.participants.filter((p) => p.status === "ACTIVE").length >= MAX_BOOKING_PARTICIPANTS) {
+    throw new ApiError(409, `Une réservation compte ${MAX_BOOKING_PARTICIPANTS} participants au plus. Faites une autre réservation.`);
+  }
+  // Annulés compris : une réservation ne grossit pas sans fin par ajouts et annulations.
+  if (booking.participants.length >= MAX_BOOKING_PARTICIPANTS * 3) {
+    throw new ApiError(409, "Cette réservation a été trop modifiée. Contactez l'organisateur.");
+  }
   const groups = [...booking.participants.filter((p) => p.status === "ACTIVE").map((p) => p.ageGroup), input.ageGroup];
   checkMinors(groups, event.allowUnaccompaniedMinors, !!booking.guardianName);
   const options = ruleOptions(event);

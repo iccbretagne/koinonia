@@ -11,10 +11,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireMediaAccess, requireMediaUploadAccess, type MediaDomain } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { getVersionOriginalKey, getSignedOriginalUrl } from "@/modules/media";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { s3Media, MEDIA_BUCKET } from "@/lib/s3";
+import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
+import { getVersionOriginalKey, getSignedOriginalUrl, getSignedPutUrl, validateMediaFile } from "@/modules/media";
 import { postSchema } from "./contract";
 
 const PRESIGNED_EXPIRY = 3600;
@@ -78,11 +76,13 @@ export async function POST(
     const { id } = await params;
     const { churchId, domain, file } = await resolveFileChurchId(id);
     const session = await requireMediaUploadAccess(churchId, domain);
+    requireRateLimit(request, { prefix: `media:upload:${session.user.id}`, ...RATE_LIMIT_MUTATION });
 
     if (file.type === "PHOTO") throw new ApiError(400, "Les photos ne supportent pas le versionnage");
 
     const body = await request.json();
     const data = postSchema.parse(body);
+    validateMediaFile(data.contentType, data.size);
 
     const latestVersion = await prisma.mediaFileVersion.findFirst({
       where: { mediaFileId: id },
@@ -110,11 +110,7 @@ export async function POST(
       data: { status: "IN_REVIEW", filename: data.filename, mimeType: data.contentType },
     });
 
-    const uploadUrl = await getSignedUrl(
-      s3Media,
-      new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: originalKey, ContentType: data.contentType }),
-      { expiresIn: PRESIGNED_EXPIRY }
-    );
+    const uploadUrl = await getSignedPutUrl(originalKey, data.contentType, PRESIGNED_EXPIRY);
 
     return successResponse({ version, uploadUrl, expiresIn: PRESIGNED_EXPIRY }, 201);
   } catch (error) {

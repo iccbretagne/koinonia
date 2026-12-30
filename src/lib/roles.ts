@@ -74,13 +74,22 @@ export const ASSIGNABLE_BY_MINISTER: readonly Role[] = ["MINISTER", "DEPARTMENT_
 
 /**
  * Rôles qu'`access:manage` ne suffit pas à attribuer ni à retirer : Super Admin (réservé au
- * Super Admin), Admin et Secrétaire (permission `access:admins` dans l'église — voir `canGrantRole`).
+ * Super Admin), Admin, Secrétaire, Comptable et Référent soins pastoraux (permission
+ * `access:admins` dans l'église — voir `canGrantRole`). Ces deux derniers ouvrent des domaines
+ * que le Secrétaire n'a pas lui-même (trésorerie, qualification pastorale) : personne n'attribue
+ * un droit qu'il ne détient pas.
  */
-export const PRIVILEGED_ROLES: readonly Role[] = ["SUPER_ADMIN", "ADMIN", "SECRETARY"];
+export const PRIVILEGED_ROLES: readonly Role[] = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "SECRETARY",
+  "ACCOUNTANT",
+  "PASTORAL_CARE_REFERENT",
+];
 
 /**
  * L'appelant, qui a déjà `access:manage` dans l'église, peut-il attribuer ou retirer ce rôle ?
- * Super Admin : seulement par un Super Admin. Admin et Secrétaire : par un Super Admin ou un
+ * Super Admin : seulement par un Super Admin. Les autres `PRIVILEGED_ROLES` : par un Super Admin ou un
  * détenteur d'`access:admins` dans l'église (un Admin). Les autres rôles : oui.
  */
 export function canGrantRole(

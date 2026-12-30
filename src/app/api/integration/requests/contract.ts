@@ -7,7 +7,7 @@ export const createSchema = z.object({
   // Identité
   firstName:    z.string().min(1).max(100),
   lastName:     z.string().min(1).max(100),
-  email:        z.email().optional().or(z.literal("")),
+  email:        z.email().max(254).optional().or(z.literal("")),
   phone:        requiredPhoneSchema(30),
   // Adresse
   address:      z.string().max(500).optional().or(z.literal("")),
@@ -34,9 +34,9 @@ export const createSchema = z.object({
   draftId: z.string().max(40).optional(),
   draftSecret: z.string().max(100).optional(),
   // Lien membre optionnel (si connecté)
-  memberId:    z.string().optional(),
-  churchId:    z.string().min(1),
-  turnstileToken: z.string().min(1, "Vérification anti-robots manquante"),
+  memberId:    z.string().max(40).optional(),
+  churchId:    z.string().min(1).max(40),
+  turnstileToken: z.string().min(1, "Vérification anti-robots manquante").max(4096),
 });
 
 export const contract = defineContract({

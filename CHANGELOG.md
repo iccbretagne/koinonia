@@ -6,6 +6,19 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Rôles Comptable et Référent soins pastoraux** : comme Admin et Secrétaire, ils s'attribuent et se retirent par un Admin de l'église (ou le Super Admin), plus par le Secrétaire ; les personnes déjà nommées gardent leur rôle.
+- **Fonctions des départements** : Secrétariat, Intégration, MSDP, Vie des STAR, Pôle formation, Navette et Librairie se règlent par un Admin de l'église ; le Secrétaire garde les autres.
+- **Suivi des arrivants** : le téléphone, l'email et les notes ne s'affichent qu'à l'équipe d'intégration ; le pôle formation coche les jalons à partir du nom.
+- **Réservation de billetterie** : 20 participants actifs au plus par réservation, ajouts compris.
+- **Connexion d'un assistant IA** : l'écran d'autorisation met en avant l'adresse qui recevra l'accès, et les actions qui remplacent ou retirent des données sont annoncées comme telles à l'assistant.
+- **Visuels** : une nouvelle version suit les mêmes règles de type et de taille que le premier dépôt ; un SVG ouvert seul se télécharge, son aperçu ne change pas.
+
+### Corrigé
+
+- **Emails d'intégration et de suivi** : un nom contenant des caractères spéciaux s'affiche tel qu'il a été saisi.
+
 ## [v1.59.0] - 2026-12-30
 
 ### Ajouté

@@ -119,8 +119,17 @@ export async function getSignedThumbnailUrl(key: string): Promise<string> {
   return getSignedUrl(s3Client, new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: THUMBNAIL_URL_EXPIRY });
 }
 
+/** Extensions qu'un navigateur peut ouvrir directement ; les autres (SVG compris) se téléchargent. */
+const INLINE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "pdf", "mp4", "mov", "webm"]);
+
+export function opensInline(key: string): boolean {
+  return INLINE_EXTENSIONS.has(key.split(".").pop()?.toLowerCase() ?? "");
+}
+
+/** Une balise `<img>` ou `<video>` ignore `Content-Disposition` : l'aperçu reste le même. */
 export async function getSignedOriginalUrl(key: string): Promise<string> {
-  return getSignedUrl(s3Client, new GetObjectCommand({ Bucket: BUCKET, Key: key }), { expiresIn: ORIGINAL_URL_EXPIRY });
+  const disposition = opensInline(key) ? {} : { ResponseContentDisposition: "attachment" };
+  return getSignedUrl(s3Client, new GetObjectCommand({ Bucket: BUCKET, Key: key, ...disposition }), { expiresIn: ORIGINAL_URL_EXPIRY });
 }
 
 // Expiry généreuse (3h) : couvre une session de culte longue (jusqu'à ~2h53, cf.
@@ -136,7 +145,7 @@ export async function getSignedStreamUrl(key: string, expiresIn = STREAM_URL_EXP
 export async function getSignedDownloadUrl(key: string, filename: string): Promise<string> {
   return getSignedUrl(
     s3Client,
-    new GetObjectCommand({ Bucket: BUCKET, Key: key, ResponseContentDisposition: `attachment; filename="${filename}"` }),
+    new GetObjectCommand({ Bucket: BUCKET, Key: key, ResponseContentDisposition: `attachment; filename="${filename.replace(/["\\\r\n]/g, "_")}"` }),
     { expiresIn: DOWNLOAD_URL_EXPIRY }
   );
 }

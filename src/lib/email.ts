@@ -1,17 +1,9 @@
 import nodemailer from "nodemailer";
+import { escapeHtml } from "./html";
 
 function jobTypeLabel(type: string): string {
   if (type === "EMPLOI") return "Emploi";
   return type === "STAGE" ? "Stage" : "Alternance";
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;");
 }
 
 const transporter = nodemailer.createTransport({

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.58.0",
+    "version": "1.59.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -17781,15 +17781,18 @@
                 "properties": {
                   "churchSlug": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 100
                   },
                   "lastName": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 100
                   },
                   "firstName": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 100
                   },
                   "gender": {
                     "type": "string",
@@ -17805,6 +17808,7 @@
                   },
                   "email": {
                     "type": "string",
+                    "maxLength": 254,
                     "format": "email"
                   },
                   "ageRange": {
@@ -17835,7 +17839,8 @@
                   },
                   "department": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 200
                   },
                   "motifs": {
                     "type": "array",
@@ -17852,7 +17857,8 @@
                         "Études"
                       ]
                     },
-                    "minItems": 1
+                    "minItems": 1,
+                    "maxItems": 8
                   },
                   "details": {
                     "type": "string",
@@ -17860,7 +17866,8 @@
                   },
                   "turnstileToken": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 4096
                   }
                 },
                 "required": [
@@ -19002,7 +19009,7 @@
           "planning"
         ],
         "summary": "Définition de la fonction d'un département",
-        "description": "**Accès** : permission `events:manage`.\n\nAffecte (ou retire avec `null`) la fonction du département (ex. `CAPTATION_AUDIO`). Plusieurs départements peuvent porter la même fonction (spec 046). Un département système n'est modifiable que par un Super Admin. Journalisé.",
+        "description": "**Accès** : permission `events:manage`.\n\nAffecte (ou retire avec `null`) la fonction du département (ex. `CAPTATION_AUDIO` ; fonction inconnue : 400). Plusieurs départements peuvent porter la même fonction (spec 046). Secrétariat, Intégration, MSDP, Vie des STAR, Formation, Navette et Librairie ne se donnent ou ne se retirent qu'avec `access:admins` (403 sinon). Un département système n'est modifiable que par un Super Admin. Journalisé.",
         "security": [
           {
             "session": []
@@ -19027,7 +19034,8 @@
                 "properties": {
                   "function": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "maxLength": 50
                   }
                 },
                 "required": [
@@ -29228,6 +29236,7 @@
                     "anyOf": [
                       {
                         "type": "string",
+                        "maxLength": 254,
                         "format": "email"
                       },
                       {
@@ -29346,15 +29355,18 @@
                     "maxLength": 100
                   },
                   "memberId": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 40
                   },
                   "churchId": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 40
                   },
                   "turnstileToken": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 4096
                   }
                 },
                 "required": [
@@ -34604,7 +34616,7 @@
           "media"
         ],
         "summary": "Nouvelle version d'un fichier média",
-        "description": "**Accès** : permission `media:upload` — dans l'église du conteneur du fichier ; ou équipe de l'activité, ou membre de la Communication.\n\nCrée la version suivante, repasse le fichier en `IN_REVIEW` et retourne une URL de dépôt présignée valable une heure. Les photos ne se versionnent pas (400).",
+        "description": "**Accès** : permission `media:upload` — dans l'église du conteneur du fichier ; ou équipe de l'activité, ou membre de la Communication.\n\nCrée la version suivante, repasse le fichier en `IN_REVIEW` et retourne une URL de dépôt présignée valable une heure. Mêmes types et même taille maximale qu'au premier dépôt (400 sinon). Les photos ne se versionnent pas (400).",
         "security": [
           {
             "session": []
@@ -34629,7 +34641,8 @@
                 "properties": {
                   "filename": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 255
                   },
                   "contentType": {
                     "type": "string",
@@ -34641,7 +34654,8 @@
                     "exclusiveMinimum": true
                   },
                   "notes": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 2000
                   }
                 },
                 "required": [
@@ -54180,7 +54194,7 @@
           "ticketing"
         ],
         "summary": "Modification de ma réservation",
-        "description": "**Accès** : jeton de partage dans l'adresse.\n\n`updateOptions` jusqu'à la date limite de paiement des options et dans la limite du stock (un changement de plat garde le prix ; une option retirée suit les règles de remboursement) ; `addParticipant` si l'inscription est ouverte ; `renameParticipant` jusqu'au début ; `updatePhone` ; `cancelParticipant` et `cancelBooking` (places et stock rendus, remboursement selon les règles). Email récapitulatif à chaque modification. 30 demandes par minute et par IP.",
+        "description": "**Accès** : jeton de partage dans l'adresse.\n\n`updateOptions` jusqu'à la date limite de paiement des options et dans la limite du stock (un changement de plat garde le prix ; une option retirée suit les règles de remboursement) ; `addParticipant` si l'inscription est ouverte (20 participants actifs au plus) ; `renameParticipant` jusqu'au début ; `updatePhone` ; `cancelParticipant` et `cancelBooking` (places et stock rendus, remboursement selon les règles). Email récapitulatif à chaque modification. 30 demandes par minute et par IP, 40 par heure et par réservation.",
         "security": [],
         "x-access": "token",
         "parameters": [
@@ -54947,7 +54961,7 @@
           "core"
         ],
         "summary": "Attribution d'un rôle à un utilisateur",
-        "description": "**Accès** : permission `access:manage` — dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`).\n\nAnti-escalade (`canGrantRole`) : attribuer Admin ou Secrétaire exige `access:admins` dans l'église, et le rôle Super Admin ne s'attribue que par un Super Admin. Le rôle Ministre requiert un ministère, le rôle Responsable de département au moins un département, tous de l'église visée (400 sinon) ; `departments` distingue principal et adjoint (`isDeputy`), `departmentIds` est l'ancien format. Un Ministre au périmètre restreint ne peut attribuer que Ministre, Responsable de département ou STAR, dans ses propres ministères (403 sinon). L'utilisateur est notifié (sauf auto-attribution). Limité en débit. Journalisé.",
+        "description": "**Accès** : permission `access:manage` — dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`).\n\nAnti-escalade (`canGrantRole`) : attribuer Admin, Secrétaire, Comptable ou Référent soins pastoraux exige `access:admins` dans l'église, et le rôle Super Admin ne s'attribue que par un Super Admin. Le rôle Ministre requiert un ministère, le rôle Responsable de département au moins un département, tous de l'église visée (400 sinon) ; `departments` distingue principal et adjoint (`isDeputy`), `departmentIds` est l'ancien format. Un Ministre au périmètre restreint ne peut attribuer que Ministre, Responsable de département ou STAR, dans ses propres ministères (403 sinon). L'utilisateur est notifié (sauf auto-attribution). Limité en débit. Journalisé.",
         "security": [
           {
             "session": []
@@ -55140,7 +55154,7 @@
           "core"
         ],
         "summary": "Retrait d'un rôle à un utilisateur",
-        "description": "**Accès** : permission `access:manage` — dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`).\n\nMême règle d'anti-escalade qu'à l'attribution (`canGrantRole`) : retirer Admin ou Secrétaire exige `access:admins`, retirer Super Admin un Super Admin. Un Ministre au périmètre restreint ne retire que les rôles de ses ministères. Supprime aussi les départements rattachés au rôle. Limité en débit. Journalisé.",
+        "description": "**Accès** : permission `access:manage` — dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`).\n\nMême règle d'anti-escalade qu'à l'attribution (`canGrantRole`) : retirer Admin, Secrétaire, Comptable ou Référent soins pastoraux exige `access:admins`, retirer Super Admin un Super Admin. Un Ministre au périmètre restreint ne retire que les rôles de ses ministères. Supprime aussi les départements rattachés au rôle. Limité en débit. Journalisé.",
         "security": [
           {
             "session": []

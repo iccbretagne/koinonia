@@ -26,6 +26,7 @@ import JourneyProgressCard from "@/components/integration/JourneyProgress";
 import type { JourneyMilestoneDef, JourneyProgressRow } from "@/modules/integration/schemas";
 import FollowupActions from "@/app/(auth)/pastoral/suivi/convertis/[id]/FollowupActions";
 import type { FicheRights } from "./fiche-rights";
+import type { FicheFollowUp } from "./project-followup";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { isValidPhone } from "@/lib/phone";
 
@@ -120,22 +121,6 @@ interface PersonJourneyData {
   progress: JourneyProgressRow[];
 }
 
-interface MsdpFollowUpType {
-  id: string;
-  status: string;
-  assignedConseillerMsdpId: string | null;
-  assignedConseillerMsdp: { id: string; name: string | null; email: string | null } | null;
-  assignedProfile: { id: string; name: string; userId?: string | null } | null;
-  assignedAt: DateLike | null;
-  contactedAt: DateLike | null;
-  inFormationAt: DateLike | null;
-  completedAt: DateLike | null;
-  abandonedAt: DateLike | null;
-  notes: string | null;
-  createdAt: DateLike;
-  /** Ouvert au berger par le référent (spec 100). */
-  sharedWithBergerAt?: DateLike | null;
-}
 
 interface Request {
   id: string;
@@ -195,7 +180,7 @@ interface Props {
   /** Rendez-vous pastoral et suivi MSDP nés de cette demande — propriété de `care` (spec 052),
    *  orchestrés côté page plutôt qu'inclus dans `request` (aucun import entre modules). */
   readonly appointmentRequest: { id: string; status: string } | null;
-  readonly msdpFollowUp: MsdpFollowUpType | null;
+  readonly msdpFollowUp: FicheFollowUp | null;
   readonly churchId: string;
   readonly isScoped: boolean;
   readonly currentUserId: string;
@@ -394,7 +379,7 @@ function integrationStepsFor(req: Request, trackStatus: string): StepData[] {
 }
 
 /** Frise du suivi MSDP (nouveaux convertis). */
-function msdpStepsFor(msdpFollowUp: MsdpFollowUpType): StepData[] {
+function msdpStepsFor(msdpFollowUp: FicheFollowUp): StepData[] {
   return [
     { label: "Reçu",       done: true,                                                                             current: msdpFollowUp.status === "SUBMITTED",    ts: msdpFollowUp.createdAt },
     { label: "Référent",   done: ["ASSIGNED","CONTACTED","IN_FORMATION","COMPLETED"].includes(msdpFollowUp.status), current: msdpFollowUp.status === "ASSIGNED",    ts: msdpFollowUp.assignedAt },
@@ -922,7 +907,7 @@ function MsdpPanel({
   onChange,
 }: {
   readonly level: FicheRights["msdp"];
-  readonly followUp: MsdpFollowUpType | null;
+  readonly followUp: FicheFollowUp | null;
   readonly req: Request;
   readonly churchId: string;
   readonly currentUserId: string;
@@ -1062,7 +1047,7 @@ function MsdpPanel({
 }
 
 /** Avancement du suivi MSDP : frise, ou abandon daté. */
-function MsdpProgress({ steps, followUp }: { readonly steps: StepData[]; readonly followUp: MsdpFollowUpType | null }) {
+function MsdpProgress({ steps, followUp }: { readonly steps: StepData[]; readonly followUp: FicheFollowUp | null }) {
   return (
     followUp?.status === "ABANDONED" ? (
       <div className="flex items-center gap-2 text-sm text-danger">

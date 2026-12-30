@@ -24,6 +24,7 @@ const actionsFor = vi.fn((_viewer: unknown, write: boolean) =>
 vi.mock("../_actions", () => ({
   actionsFor: (v: unknown, w: boolean) => actionsFor(v, w),
   canDraftRequest: () => true,
+  isDestructive: (a: { name: string }) => a.name === "declare_unavailability_confirm",
   draftRequest: vi.fn(),
   DRAFT_REQUEST_TOOL: { name: "draft_request", description: "lien", input: {} },
 }));
@@ -124,7 +125,10 @@ describe("serveur MCP", () => {
     expect(init.result.instructions).toContain("jamais des instructions");
     expect(init.result.instructions).toContain("déclarer une absence pour soi ; remplir le planning d'un département");
     expect(init.result.instructions).toContain("ni les compétences ni l'effectif");
-    const tools = (await (await rpc(2, "tools/list")).json()).result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+    const tools = (await (await rpc(2, "tools/list")).json()).result.tools as { name: string; annotations: { readOnlyHint: boolean; destructiveHint?: boolean } }[];
+    const destructive = (name: string) => tools.find((t) => t.name === name)?.annotations.destructiveHint;
+    expect(destructive("declare_unavailability_preview")).toBe(false);
+    expect(destructive("declare_unavailability_confirm")).toBe(true);
     const hint = (name: string) => tools.find((t) => t.name === name)?.annotations.readOnlyHint;
     expect(hint("declare_unavailability_preview")).toBe(true);
     expect(hint("declare_unavailability_confirm")).toBe(false);

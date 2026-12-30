@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import type { MediaPhoto } from "@/generated/prisma/client";
 import {
+  getObjectSize,
   downloadFile,
   uploadFile,
   deleteMediaFile,
@@ -40,6 +41,11 @@ export type StoreEventPhotoResult = { photo: MediaPhoto } | { rejected: string }
  */
 export async function storeEventPhoto(input: StoreEventPhotoInput): Promise<StoreEventPhotoResult> {
   try {
+    // Taille réelle lue avant de charger l'objet : la taille annoncée à la signature n'engage pas.
+    const size = await getObjectSize(input.quarantineKey);
+    if (size === null) return { rejected: REJECT_NOT_FOUND };
+    if (size > MAX_PHOTO_SIZE) return { rejected: REJECT_TOO_LARGE };
+
     let buffer: Buffer;
     try {
       buffer = await downloadFile(input.quarantineKey);

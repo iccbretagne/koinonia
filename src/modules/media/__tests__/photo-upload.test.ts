@@ -10,6 +10,7 @@ import { prismaMock } from "@/__mocks__/prisma";
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 const storage = {
+  getObjectSize: vi.fn(async (_k: string): Promise<number | null> => 1000),
   downloadFile: vi.fn(async (_k: string): Promise<Buffer> => Buffer.alloc(0)),
   uploadFile: vi.fn(async () => {}),
   deleteMediaFile: vi.fn(async (_k: string) => {}),
@@ -55,6 +56,18 @@ describe("storeEventPhoto", () => {
     expect(await u.storeEventPhoto(input)).toEqual({ rejected: u.REJECT_NOT_A_PHOTO });
     expect(prismaMock.mediaPhoto.create).not.toHaveBeenCalled();
     expect(storage.deleteMediaFile).toHaveBeenCalledWith(input.quarantineKey);
+  });
+
+  it("objet trop lourd : refusé sans être chargé, quarantaine supprimée", async () => {
+    storage.getObjectSize.mockResolvedValueOnce(50 * 1024 * 1024 + 1);
+    expect(await u.storeEventPhoto(input)).toEqual({ rejected: u.REJECT_TOO_LARGE });
+    expect(storage.downloadFile).not.toHaveBeenCalled();
+    expect(storage.deleteMediaFile).toHaveBeenCalledWith(input.quarantineKey);
+  });
+
+  it("objet absent : refusé", async () => {
+    storage.getObjectSize.mockResolvedValueOnce(null);
+    expect(await u.storeEventPhoto(input)).toEqual({ rejected: u.REJECT_NOT_FOUND });
   });
 
   it("contenu quelconque : refusé", async () => {

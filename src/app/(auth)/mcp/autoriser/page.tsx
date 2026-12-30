@@ -77,12 +77,13 @@ export default async function AuthorizeAssistantPage({
           )}
         >
           <p className="text-sm text-ink">
-            <strong>{clientName}</strong> demande à lire vos informations dans Koinonia.
+            Une application demande à lire vos informations dans Koinonia. Elle se présente comme «&nbsp;<strong>{clientName}</strong>&nbsp;».
           </p>
-          <p className="text-xs text-ink-subtle">
-            Après votre choix, vous serez renvoyé vers <strong className="text-ink-muted">{returnHost}</strong>. Si ce
-            n&apos;est pas l&apos;assistant que vous utilisez, refusez.
-          </p>
+          <Alert tone="warning">
+            Koinonia ne vérifie pas ce nom. L&apos;accès sera donné à <strong className="break-all">{returnHost}</strong>.
+            Refusez si ce n&apos;est pas l&apos;assistant que vous utilisez, ou si vous n&apos;avez pas lancé cette
+            connexion vous-même.
+          </Alert>
 
           {available.length === 1 ? (
             <>

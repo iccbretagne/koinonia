@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { requireChurchPermission, resolveChurchId } from "@/lib/auth";
+import { hasChurchPermission, requireChurchPermission, resolveChurchId } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
+import { DEPT_FN, isAdminOnlyFunction } from "@/lib/department-functions";
 import type { Session } from "next-auth";
 import { updateSchema, patchFunctionSchema } from "./contract";
 
@@ -87,14 +88,23 @@ export async function PATCH(
     const patchSession = await requireChurchPermission("events:manage", patchChurchId);
     const body = await request.json();
     const data = patchFunctionSchema.parse(body);
+    if (data.function !== null && !Object.hasOwn(DEPT_FN, data.function)) throw new ApiError(400, "Fonction inconnue");
 
     const dept = await prisma.department.findUnique({
       where: { id: departmentId },
-      select: { id: true, isSystem: true, ministry: { select: { churchId: true } } },
+      select: { id: true, isSystem: true, function: true, ministry: { select: { churchId: true } } },
     });
     if (!dept) throw new ApiError(404, "Département introuvable");
     if (dept.isSystem && !patchSession.user.isSuperAdmin) {
       throw new ApiError(403, "Ce département système ne peut pas être modifié");
+    }
+
+    if (
+      dept.function !== data.function &&
+      (isAdminOnlyFunction(dept.function) || isAdminOnlyFunction(data.function)) &&
+      !(await hasChurchPermission(patchSession, "access:admins", patchChurchId))
+    ) {
+      throw new ApiError(403, "Cette fonction ouvre des données sensibles : seul un Admin de l'église peut la donner ou la retirer");
     }
 
     // Une fonction peut désormais être portée par plusieurs départements (spec 046) : on

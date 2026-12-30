@@ -7,7 +7,7 @@ export const updateSchema = z.object({
 });
 
 export const patchFunctionSchema = z.object({
-  function: z.string().nullable(),
+  function: z.string().max(50).nullable(),
 });
 
 export const contract = defineContract({
@@ -21,7 +21,7 @@ export const contract = defineContract({
   },
   PATCH: {
     summary: "Définition de la fonction d'un département",
-    description: "Affecte (ou retire avec `null`) la fonction du département (ex. `CAPTATION_AUDIO`). Plusieurs départements peuvent porter la même fonction (spec 046). Un département système n'est modifiable que par un Super Admin. Journalisé.",
+    description: "Affecte (ou retire avec `null`) la fonction du département (ex. `CAPTATION_AUDIO` ; fonction inconnue : 400). Plusieurs départements peuvent porter la même fonction (spec 046). Secrétariat, Intégration, MSDP, Vie des STAR, Formation, Navette et Librairie ne se donnent ou ne se retirent qu'avec `access:admins` (403 sinon). Un département système n'est modifiable que par un Super Admin. Journalisé.",
     access: "events:manage",
     body: patchFunctionSchema,
     response: "Département avec sa fonction (`id`, `name`, `function`)",

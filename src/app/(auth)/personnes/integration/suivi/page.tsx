@@ -56,12 +56,15 @@ export default async function SuiviPage() {
       milestones={milestones}
       initialJourneys={journeys.map((j) => ({
         ...j,
+        // Coordonnées et notes : accès complet seulement ; cocher un jalon n'en a pas besoin.
+        ...(fullAccess ? {} : { phone: null, email: null, notes: null }),
         createdAt: j.createdAt.toISOString(),
         progress: j.progress.map((p) => ({ key: p.key, reachedAt: p.reachedAt.toISOString() })),
         editable: editableMilestoneIds(milestones, roles, referent.has(j.id)),
       })) satisfies Journey[]}
       defaultEditable={editableMilestoneIds(milestones, roles, false)}
       canCreate={fullAccess}
+      showContacts={fullAccess}
     />
   );
 }

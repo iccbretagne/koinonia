@@ -4,6 +4,7 @@ import { sendEmail, buildAppointmentScheduledEmail, buildAppointmentRejectedEmai
 import { DEPT_FN } from "@/lib/department-functions";
 import type { ResolvedAssignee } from "./assignee";
 import { REJECT_REASON_LABELS, type REJECT_REASON_CODES } from "./appointment-state";
+import { escapeHtml } from "@/lib/html";
 import { paths } from "@/lib/paths";
 
 type RejectReasonCode = (typeof REJECT_REASON_CODES)[number];
@@ -58,7 +59,7 @@ export async function notifyAssigneeAssigned(params: {
     const email: NotificationEmailContent | undefined = assignee.email
       ? {
           subject: `Un ${label} vous a été confié`,
-          html: `<p>Bonjour ${assignee.name ?? ""},</p><p>Un ${label} concernant <strong>${personName}</strong> vous a été confié.</p><p><a href="${appUrl}${link}">Voir →</a></p>`,
+          html: `<p>Bonjour ${escapeHtml(assignee.name ?? "")},</p><p>Un ${label} concernant <strong>${escapeHtml(personName)}</strong> vous a été confié.</p><p><a href="${appUrl}${link}">Voir →</a></p>`,
         }
       : undefined;
     await createNotification(
@@ -82,7 +83,7 @@ export async function notifyAssigneeAssigned(params: {
     await sendEmail({
       to: assignee.email,
       subject: `Un ${label} vous a été confié`,
-      html: `<p>Bonjour ${assignee.name ?? ""},</p><p>Un ${label} concernant <strong>${personName}</strong> vous a été confié.</p><p><a href="${appUrl}${link}">Voir →</a></p>`,
+      html: `<p>Bonjour ${escapeHtml(assignee.name ?? "")},</p><p>Un ${label} concernant <strong>${escapeHtml(personName)}</strong> vous a été confié.</p><p><a href="${appUrl}${link}">Voir →</a></p>`,
     }).catch(() => {});
   }
 }

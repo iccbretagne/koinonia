@@ -23,27 +23,16 @@ vi.mock("@/lib/prisma", () => ({
   prisma: prismaMock,
 }));
 
+const { validateMediaFile } = await vi.importActual<typeof import("@/modules/media/services/files")>("@/modules/media/services/files");
 vi.mock("@/modules/media", () => ({
   getFileOriginalKey: vi.fn().mockReturnValue("media-events/me-1/file-1/v1/file.mp4"),
-  MAX_FILE_SIZE: 500 * 1024 * 1024,
+  getSignedPutUrl: vi.fn().mockResolvedValue("https://s3.example.com/presigned-url"),
+  validateMediaFile,
 }));
 
 vi.mock("@/lib/rate-limit", () => ({
   requireRateLimit: vi.fn(),
   RATE_LIMIT_MUTATION: { windowMs: 60000, max: 10 },
-}));
-
-vi.mock("@/lib/s3", () => ({
-  s3Media: {},
-  MEDIA_BUCKET: "test-bucket",
-}));
-
-vi.mock("@aws-sdk/s3-request-presigner", () => ({
-  getSignedUrl: vi.fn().mockResolvedValue("https://s3.example.com/presigned-url"),
-}));
-
-vi.mock("@aws-sdk/client-s3", () => ({
-  PutObjectCommand: vi.fn(),
 }));
 
 const { POST } = await import("../sign/route");
