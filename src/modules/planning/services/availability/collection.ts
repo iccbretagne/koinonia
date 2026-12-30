@@ -47,7 +47,6 @@ async function upcomingMonthEvents(db: DbClient, churchId: string, month: Date, 
   return db.event.findMany({
     where: {
       churchId,
-      isRecurrenceParent: false,
       date: { gte: month > now ? month : now, lt: nextMonthStart(month) },
       eventDepts: { some: {} },
     },
@@ -166,7 +165,7 @@ async function openCollections(
     const upcoming = await upcomingMonthEvents(db, churchId, month, now);
     if (upcoming.length === 0) continue;
     const first = await db.event.findFirst({
-      where: { churchId, isRecurrenceParent: false, date: { gte: month, lt: nextMonthStart(month) }, eventDepts: { some: {} } },
+      where: { churchId, date: { gte: month, lt: nextMonthStart(month) }, eventDepts: { some: {} } },
       orderBy: { date: "asc" },
       select: { date: true },
     });

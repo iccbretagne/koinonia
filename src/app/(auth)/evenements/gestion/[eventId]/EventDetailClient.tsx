@@ -3,7 +3,7 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import { FileText } from "lucide-react";
-import { Button, Checkbox, Modal, RadioGroup, StatusChip, buttonClasses, useToast } from "@/components/ui";
+import { Alert, Button, Checkbox, Modal, RadioGroup, StatusChip, buttonClasses, useToast } from "@/components/ui";
 import { paths } from "@/lib/paths";
 
 interface Department {
@@ -17,6 +17,9 @@ type ToggleField = "allowAnnouncements" | "trackedForDiscipleship" | "reportEnab
 
 type PendingAction = { type: ToggleField } | { type: "department"; dept: Department };
 
+const formatSeriesDay = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+
 /** Objet de chaque réglage, pour le libellé « activer/désactiver … » de la confirmation. */
 const TOGGLE_LABELS: Record<ToggleField, string> = {
   allowAnnouncements: "les annonces",
@@ -29,6 +32,8 @@ const TOGGLE_LABELS: Record<ToggleField, string> = {
 interface Props {
   readonly eventId: string;
   readonly isRecurring?: boolean;
+  /** Fiche ouverte par « Série » : dates de la série à partir de celle-ci ; portée « et les suivants » par défaut. */
+  readonly seriesSummary?: { count: number; from: string; to: string } | null;
   readonly allowAnnouncements: boolean;
   readonly trackedForDiscipleship: boolean;
   readonly reportEnabled: boolean;
@@ -37,7 +42,7 @@ interface Props {
   readonly departments: Department[];
 }
 
-export default function EventDetailClient({ eventId, isRecurring, allowAnnouncements: initialAllowAnnouncements, trackedForDiscipleship: initialTrackedForDiscipleship, reportEnabled: initialReportEnabled, statsEnabled: initialStatsEnabled, welcomeDutyEnabled: initialWelcomeDutyEnabled, departments }: Props) {
+export default function EventDetailClient({ eventId, isRecurring, seriesSummary, allowAnnouncements: initialAllowAnnouncements, trackedForDiscipleship: initialTrackedForDiscipleship, reportEnabled: initialReportEnabled, statsEnabled: initialStatsEnabled, welcomeDutyEnabled: initialWelcomeDutyEnabled, departments }: Props) {
   const [depts, setDepts] = useState(departments);
   const [loading, setLoading] = useState<string | null>(null);
   const [allowAnnouncements, setAllowAnnouncements] = useState(initialAllowAnnouncements);
@@ -52,14 +57,15 @@ export default function EventDetailClient({ eventId, isRecurring, allowAnnouncem
   const [savingWelcomeDuty, setSavingWelcomeDuty] = useState(false);
 
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  const [seriesScope, setSeriesScope] = useState<"single" | "future">("single");
+  const defaultScope: "single" | "future" = seriesSummary ? "future" : "single";
+  const [seriesScope, setSeriesScope] = useState<"single" | "future">(defaultScope);
   const toast = useToast();
 
   function requestAction(action: PendingAction) {
     if (!isRecurring) {
       void executeAction(action, false);
     } else {
-      setSeriesScope("single");
+      setSeriesScope(defaultScope);
       setPendingAction(action);
     }
   }
@@ -146,6 +152,14 @@ export default function EventDetailClient({ eventId, isRecurring, allowAnnouncem
           Voir le planning des STAR
         </Link>
       </div>
+
+      {seriesSummary && (
+        <Alert tone="info">
+          Série : {seriesSummary.count > 1 ? `${seriesSummary.count} dates` : "1 date"} du {formatSeriesDay(seriesSummary.from)}
+          {seriesSummary.count > 1 && <> au {formatSeriesDay(seriesSummary.to)}</>}. Chaque réglage s&apos;applique par
+          défaut à cette date et aux suivantes de la série.
+        </Alert>
+      )}
 
       {/* Modale de confirmation série */}
       <Modal open={pendingAction !== null} onClose={() => setPendingAction(null)} title="Modifier la série">

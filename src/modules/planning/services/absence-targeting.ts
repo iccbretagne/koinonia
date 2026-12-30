@@ -205,7 +205,7 @@ export async function validateTargeting(
   }
 
   const events = await db.event.findMany({
-    where: { id: { in: eventIds }, churchId, isRecurrenceParent: false },
+    where: { id: { in: eventIds }, churchId },
     select: { id: true, title: true, date: true, eventDepts: { select: { departmentId: true } } },
   });
   if (events.length !== eventIds.length) {
@@ -261,7 +261,6 @@ export async function listTargetOptions(
   const events = await db.event.findMany({
     where: {
       churchId,
-      isRecurrenceParent: false,
       date: { gte: from, lte: to },
       eventDepts: { some: { departmentId: { in: departmentIds } } },
     },
