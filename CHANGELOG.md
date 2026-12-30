@@ -6,6 +6,8 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [v1.59.1] - 2026-12-30
+
 ### Corrigé
 
 - **Première date d'une série d'événements** : le premier culte d'une série récurrente (par exemple le 10 janvier) manquait dans « Mes disponibilités », la collecte et les relances de disponibilités, la déclaration d'absence ciblée, les réponses de l'assistant (planning, réservations de salle) et les outils des assistants IA (planning, compte rendu, photos, doublons à la création). Cette date porte `isRecurrenceParent` mais reste un vrai événement daté : plus aucune de ces lectures ne l'écarte.
