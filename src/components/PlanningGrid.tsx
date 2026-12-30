@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
-import { Check, CircleCheck, CircleDashed, CloudAlert, Lock, MessageSquare, Repeat, TriangleAlert, UserMinus, X, type LucideIcon } from "lucide-react";
+import { CalendarClock, Check, CircleCheck, CircleDashed, CloudAlert, Lock, MessageSquare, Repeat, TriangleAlert, UserMinus, X, type LucideIcon } from "lucide-react";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
@@ -69,6 +69,11 @@ function rank(a: MemberAvailability | null | undefined): number {
   return AVAILABILITY_RANK[a.state];
 }
 
+/** Statuts qui placent le STAR sur le service. */
+function isPlacedStatus(status: string | null | undefined): boolean {
+  return status === "EN_SERVICE" || status === "EN_SERVICE_DEBRIEF" || status === "REMPLACANT";
+}
+
 /** Raison affichée quand on place un STAR indisponible (avertissement, jamais un blocage). */
 function unavailabilityReason(a: MemberAvailability | null | undefined): string | null {
   if (!a) return null;
@@ -96,8 +101,9 @@ function AvailabilityChip({ availability }: { readonly availability: MemberAvail
         </StatusChip>
       );
     default:
+      // Le rouge est réservé à « Pas disponible » : le retard reste neutre, porté par l'icône et le libellé.
       return availability.overdue ? (
-        <StatusChip tone="danger" icon={TriangleAlert}>Sans réponse · en retard</StatusChip>
+        <StatusChip tone="neutral" icon={TriangleAlert}>Sans réponse · en retard</StatusChip>
       ) : (
         <StatusChip tone="neutral" icon={CircleDashed}>Sans réponse</StatusChip>
       );
@@ -211,7 +217,7 @@ function MemberRow({
 }) {
   const name = `${member.firstName} ${member.lastName}`;
   const reason = unavailabilityReason(member.availability);
-  const placed = member.status === "EN_SERVICE" || member.status === "EN_SERVICE_DEBRIEF" || member.status === "REMPLACANT";
+  const placed = isPlacedStatus(member.status);
   const busy = member.availability?.busyElsewhere ?? [];
   return (
     <li
@@ -229,7 +235,9 @@ function MemberRow({
         )}
         <AvailabilityChip availability={member.availability} />
         {busy.length > 0 && (
-          <span className="text-[13px] leading-[18px] text-ink-muted">De service en {busy.join(", ")}</span>
+          <StatusChip tone="warning" icon={CalendarClock} className="whitespace-normal! h-auto! py-0.5">
+            Déjà en service ce jour-là : {busy.join(", ")}
+          </StatusChip>
         )}
         {member.availability?.enteredByThirdParty && (
           <span className="text-[13px] leading-[18px] text-ink-subtle">Réponse saisie par un responsable</span>
@@ -293,6 +301,9 @@ export default function PlanningGrid({
   const [confirmAction, setConfirmAction] = useState<"ask" | "relance" | null>(null);
   const [withdrawals, setWithdrawals] = useState<GridWithdrawal[]>([]);
   const [acting, setActing] = useState(false);
+  const [pendingConflict, setPendingConflict] = useState<
+    { memberId: string; status: string; name: string; busy: string[] } | null
+  >(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hasWithdrawalsRef = useRef(false);
   useEffect(() => {
@@ -370,7 +381,18 @@ export default function PlanningGrid({
     [eventId, departmentId, toast]
   );
 
+  /** Placer un STAR déjà en service ailleurs le même jour demande une confirmation (jamais un blocage). */
   const handleStatusChange = (memberId: string, status: string | null) => {
+    const member = members.find((m) => m.id === memberId);
+    const busy = member?.availability?.busyElsewhere ?? [];
+    if (member && busy.length > 0 && isPlacedStatus(status) && !isPlacedStatus(member.status)) {
+      setPendingConflict({ memberId, status: status!, name: `${member.firstName} ${member.lastName}`, busy });
+      return;
+    }
+    applyStatusChange(memberId, status);
+  };
+
+  const applyStatusChange = (memberId: string, status: string | null) => {
     const updated = members.map((m) => {
       if (m.id === memberId) {
         return { ...m, status };
@@ -545,6 +567,24 @@ export default function PlanningGrid({
         confirming={acting}
         onConfirm={() => confirmAction && runTeamAction(confirmAction)}
         onCancel={() => setConfirmAction(null)}
+      />
+
+      <ConfirmModal
+        open={pendingConflict !== null}
+        title={pendingConflict ? `${pendingConflict.name} est déjà en service ce jour-là` : ""}
+        message={
+          pendingConflict
+            ? `${pendingConflict.name} sert déjà le même jour en ${pendingConflict.busy.join(", ")}. Vérifiez avec ${pendingConflict.busy.length > 1 ? "ces départements" : "ce département"} avant de confirmer ce service ici aussi.`
+            : ""
+        }
+        confirmLabel="Placer quand même"
+        cancelLabel="Ne pas placer"
+        variant="primary"
+        onConfirm={() => {
+          if (pendingConflict) applyStatusChange(pendingConflict.memberId, pendingConflict.status);
+          setPendingConflict(null);
+        }}
+        onCancel={() => setPendingConflict(null)}
       />
 
       <section aria-label="Planning de l'équipe" className="overflow-hidden rounded-card border border-line bg-surface">

@@ -110,10 +110,16 @@ function DaysGrid({
   days,
   eventsByDate,
   todayStr,
+  selectedDate = null,
+  onSelectDate,
 }: {
   readonly days: { date: number; inMonth: boolean; dateStr: string }[];
   readonly eventsByDate: Map<string, CalendarEvent[]>;
   readonly todayStr: string;
+  /** Jour choisi sur mobile : la liste sous la grille ne montre que lui. */
+  readonly selectedDate?: string | null;
+  /** Sur mobile, toucher un jour qui porte des événements l'ouvre dans la liste. */
+  readonly onSelectDate?: (dateStr: string) => void;
 }) {
   return (
     <>
@@ -131,13 +137,26 @@ function DaysGrid({
         {days.map((day, idx) => {
           const dayEvents = eventsByDate.get(day.dateStr) || [];
           const isToday = day.dateStr === todayStr;
+          const isSelected = day.dateStr === selectedDate;
           return (
             <div
               key={day.dateStr}
-              className={`min-h-14 border-b border-r border-line p-1 md:min-h-[110px] md:p-1.5 ${
+              className={`relative min-h-14 border-b border-r border-line p-1 md:min-h-[110px] md:p-1.5 ${
                 idx % 7 === 6 ? "border-r-0" : ""
               } ${dayCellBackground(day.inMonth, isToday)}`}
             >
+              {onSelectDate && dayEvents.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onSelectDate(day.dateStr)}
+                  aria-pressed={isSelected}
+                  aria-label={`${dayLabel(day.dateStr)} : ${dayEvents.length} événement${dayEvents.length > 1 ? "s" : ""}`}
+                  data-html2canvas-ignore="true"
+                  className={`absolute inset-0 z-10 md:hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
+                    isSelected ? "ring-2 ring-inset ring-brand" : ""
+                  }`}
+                />
+              )}
               <div className="flex items-start justify-between">
                 <span
                   aria-current={isToday ? "date" : undefined}
@@ -180,6 +199,13 @@ function DaysGrid({
       </div>
     </>
   );
+}
+
+/** « Samedi 3 janvier » à partir d'une date AAAA-MM-JJ (heure locale). */
+function dayLabel(dateStr: string): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const label = new Date(y, m - 1, d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /** Événements d'un mois en lignes compactes : vue liste, et détail sous la grille sur mobile. */
@@ -261,8 +287,18 @@ export default function CalendarClient({ events }: Props) {
   });
 
   const [year, month] = currentMonth.split("-").map(Number);
+  /** Jour touché dans la grille sur mobile (vue Mois) ; nul = tout le mois. */
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const dayListRef = useRef<HTMLDivElement>(null);
+
+  function selectDate(dateStr: string) {
+    setSelectedDate((prev) => (prev === dateStr ? null : dateStr));
+    // Amène la liste du jour sous les yeux, sans dérouler tout le mois.
+    requestAnimationFrame(() => dayListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   function navigateMonth(delta: number) {
+    setSelectedDate(null);
     const d = new Date(year, month - 1 + delta, 1);
     setCurrentMonth(
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
@@ -399,10 +435,35 @@ export default function CalendarClient({ events }: Props) {
     calendarContent = (
       <div className="flex flex-col gap-4">
         <section className="overflow-hidden rounded-card border border-line bg-surface shadow-card" aria-label={printTitle}>
-          <DaysGrid days={calendarDays} eventsByDate={eventsByDate} todayStr={todayStr} />
+          <DaysGrid
+            days={calendarDays}
+            eventsByDate={eventsByDate}
+            todayStr={todayStr}
+            selectedDate={selectedDate}
+            onSelectDate={selectDate}
+          />
         </section>
-        <div className="md:hidden" data-html2canvas-ignore="true">
-          <EventRows events={monthEvents} />
+        <div ref={dayListRef} className="flex scroll-mt-20 flex-col gap-2 md:hidden" data-html2canvas-ignore="true">
+          {selectedDate ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-[15px] font-semibold text-ink">{dayLabel(selectedDate)}</h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(null)}
+                  className="min-h-11 rounded-control px-2 text-sm font-semibold text-brand-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+                >
+                  Voir tout le mois
+                </button>
+              </div>
+              <EventRows events={eventsByDate.get(selectedDate) ?? []} />
+            </>
+          ) : (
+            <>
+              <p className="text-[13px] leading-[18px] text-ink-muted">Touchez un jour pour voir ses événements.</p>
+              <EventRows events={monthEvents} />
+            </>
+          )}
         </div>
       </div>
     );
@@ -477,7 +538,7 @@ export default function CalendarClient({ events }: Props) {
             id="calendar-month"
             type="month"
             value={currentMonth}
-            onChange={(e) => { if (e.target.value) setCurrentMonth(e.target.value); }}
+            onChange={(e) => { if (e.target.value) { setSelectedDate(null); setCurrentMonth(e.target.value); } }}
             className={`${monthInputClasses} w-full max-w-60`}
           />
         </PeriodNav>
