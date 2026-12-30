@@ -160,6 +160,64 @@ describe("POST /api/events", () => {
     expect(body.childrenCreated).toBe(3); // March 8, 15, 22
   });
 
+  it("série avec délai : chaque occurrence a son échéance, même si l'écran envoie aussi la date calculée", async () => {
+    const parent = { id: "evt-parent", church: { id: "church-1", name: "ICC Rennes" }, eventDepts: [] };
+    prismaMock.event.create.mockResolvedValue(parent);
+    prismaMock.event.findUnique.mockResolvedValue(parent);
+
+    const request = new Request("http://localhost/api/events", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "Culte",
+        type: "CULTE",
+        date: "2027-01-10T10:00:00.000Z",
+        churchId: "church-1",
+        // L'écran envoie le délai choisi ET l'échéance qu'il en a calculée pour la première date.
+        deadlineOffset: "2d",
+        planningDeadline: "2027-01-08T10:00:00.000Z",
+        recurrenceRule: "weekly",
+        recurrenceEnd: "2027-01-24T23:00:00.000Z",
+      }),
+    });
+    const res = await POST(request);
+
+    expect(res.status).toBe(201);
+    const deadlines = prismaMock.event.create.mock.calls.map(
+      (c) => (c[0].data as { planningDeadline: Date }).planningDeadline.toISOString()
+    );
+    expect(deadlines).toEqual([
+      "2027-01-08T10:00:00.000Z",
+      "2027-01-15T10:00:00.000Z",
+      "2027-01-22T10:00:00.000Z",
+    ]);
+  });
+
+  it("série sans délai : la date limite fixe vaut pour toutes les occurrences", async () => {
+    const parent = { id: "evt-parent", church: { id: "church-1", name: "ICC Rennes" }, eventDepts: [] };
+    prismaMock.event.create.mockResolvedValue(parent);
+    prismaMock.event.findUnique.mockResolvedValue(parent);
+
+    const request = new Request("http://localhost/api/events", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "Culte",
+        type: "CULTE",
+        date: "2027-01-10T10:00:00.000Z",
+        churchId: "church-1",
+        planningDeadline: "2027-01-08T19:00:00.000Z",
+        recurrenceRule: "weekly",
+        recurrenceEnd: "2027-01-17T23:00:00.000Z",
+      }),
+    });
+    const res = await POST(request);
+
+    expect(res.status).toBe(201);
+    const deadlines = prismaMock.event.create.mock.calls.map(
+      (c) => (c[0].data as { planningDeadline: Date }).planningDeadline.toISOString()
+    );
+    expect(deadlines).toEqual(["2027-01-08T19:00:00.000Z", "2027-01-08T19:00:00.000Z"]);
+  });
+
   it("returns 400 for missing required fields", async () => {
     const request = new Request("http://localhost/api/events", {
       method: "POST",

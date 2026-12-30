@@ -77,7 +77,7 @@ async function eventsOnDay(churchId: string, day: string | undefined, now: Date)
   let target = day;
   if (!target) {
     const next = await prisma.event.findFirst({
-      where: { churchId, isRecurrenceParent: false, date: { gte: startOfToday(now) } },
+      where: { churchId, date: { gte: startOfToday(now) } },
       orderBy: { date: "asc" },
       select: { date: true },
     });
@@ -86,7 +86,7 @@ async function eventsOnDay(churchId: string, day: string | undefined, now: Date)
   }
   const window = dayWindow(target);
   const events = await prisma.event.findMany({
-    where: { churchId, isRecurrenceParent: false, date: { gte: window.from, lt: window.to } },
+    where: { churchId, date: { gte: window.from, lt: window.to } },
     select: { id: true, title: true, date: true },
     orderBy: { date: "asc" },
   });
@@ -449,7 +449,7 @@ export const PLANNING_QUESTIONS: DataQuestion[] = [
       const from = startOfToday();
       const to = new Date(from.getTime() + 7 * 86_400_000);
       const events = await prisma.event.findMany({
-        where: { churchId, isRecurrenceParent: false, date: { gte: from, lt: to } },
+        where: { churchId, date: { gte: from, lt: to } },
         select: { title: true, date: true, type: true },
         orderBy: { date: "asc" },
       });

@@ -174,7 +174,7 @@ type CreatePayload = { create: NewMediaEvent[] };
 
 async function sameDayPlanningEvents(churchId: string, dayKey: string) {
   return prisma.event.findMany({
-    where: { churchId, isRecurrenceParent: false, date: parisDayRange(dayKey) },
+    where: { churchId, date: parisDayRange(dayKey) },
     select: { id: true, title: true, date: true },
     orderBy: { date: "asc" },
   });

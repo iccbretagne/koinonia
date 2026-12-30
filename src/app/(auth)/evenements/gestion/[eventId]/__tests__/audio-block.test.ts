@@ -65,7 +65,7 @@ describe("Fiche d'événement — bloc audio", () => {
     prismaMock.event.findUnique.mockResolvedValue(baseEvent() as never);
     prismaMock.audioService.findUnique.mockResolvedValue(null);
 
-    const page = await EventDetailPage({ params: Promise.resolve({ eventId }) });
+    const page = await EventDetailPage({ params: Promise.resolve({ eventId }), searchParams: Promise.resolve({}) });
     const text = collectText(page).join(" ");
 
     expect(text).not.toContain("Enregistrement audio");
@@ -80,7 +80,7 @@ describe("Fiche d'événement — bloc audio", () => {
       segments: [{ rendition: { id: "r1" } }, { rendition: null }],
     } as never);
 
-    const page = await EventDetailPage({ params: Promise.resolve({ eventId }) });
+    const page = await EventDetailPage({ params: Promise.resolve({ eventId }), searchParams: Promise.resolve({}) });
     const text = collectText(page).join(" ");
 
     expect(text).toContain("Enregistrement audio");
@@ -102,7 +102,7 @@ describe("Fiche d'événement — bloc audio", () => {
       Promise.resolve({ id: "tok-1", ...data } as never)
     );
 
-    const page = await EventDetailPage({ params: Promise.resolve({ eventId }) });
+    const page = await EventDetailPage({ params: Promise.resolve({ eventId }), searchParams: Promise.resolve({}) });
     const text = collectText(page).join(" ");
 
     expect(text).toContain("Écouter l'enregistrement");

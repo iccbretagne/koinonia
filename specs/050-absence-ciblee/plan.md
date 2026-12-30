@@ -333,8 +333,7 @@ guide STAR / responsable, s'il existe une section absences.
 - **Performance du filtre de visibilité** : le `OR` sur relation est à surveiller. Les index
   `absence_departments(departmentId)` et `absence_events(eventId)` couvrent les jointures ; les
   volumes sont faibles (quelques centaines d'absences par église).
-- **Événements récurrents** : `target-options` liste les occurrences (enfants de série), jamais
-  le parent `isRecurrenceParent`, qu'il faut exclure.
+- **Événements récurrents** : `target-options` liste toutes les occurrences, **y compris** la première date de la série (`isRecurrenceParent`), qui est un vrai événement daté (correctif 2026-12 : l'exclure faisait disparaître le premier culte d'une série).
 - **Notifications en modification** : dédupliquer l'union avant/après pour ne pas notifier deux
   fois le même responsable.
 - **Tests existants** : `absence.service.test.ts` et `security.test.ts` appellent

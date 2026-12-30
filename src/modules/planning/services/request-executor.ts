@@ -150,10 +150,12 @@ async function executeAjoutEvenement(
     }
   }
 
-  // Un décalage (« 48h », « 3d ») s'applique à chaque occurrence ; une date fixe vaut pour toutes.
+  // Un décalage (« 48h », « 3d ») s'applique à chaque occurrence et l'emporte sur la date fixe
+  // (le formulaire envoie aussi l'échéance calculée pour la première date) ; sans décalage, une date
+  // fixe vaut pour toutes.
   const fixedDeadline = planningDeadlineRaw ? new Date(planningDeadlineRaw) : null;
   const deadlineFor = (d: Date) =>
-    deadlineOffset && !planningDeadlineRaw ? computeDeadlineFromOffset(d, deadlineOffset) : fixedDeadline;
+    deadlineOffset ? computeDeadlineFromOffset(d, deadlineOffset) : fixedDeadline;
 
   if (recurrenceRule && recurrenceEnd) {
     const { dates: childDates, truncated } = generateRecurrenceDates(eventDate, recurrenceRule, new Date(recurrenceEnd));

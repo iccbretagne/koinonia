@@ -82,7 +82,6 @@ export async function previewCreateEvents(input: z.infer<typeof createEventsInpu
   const existing = await prisma.event.findMany({
     where: {
       churchId: ctx.churchId,
-      isRecurrenceParent: false,
       date: { gte: new Date(sorted[0].getTime() - 86_400_000), lte: new Date(sorted.at(-1)!.getTime() + 86_400_000) },
     },
     select: { title: true, date: true },
