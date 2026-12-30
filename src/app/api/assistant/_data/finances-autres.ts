@@ -112,7 +112,6 @@ export const ROOMS_QUESTIONS: DataQuestion[] = [
           churchId,
           createdById: viewer.userId,
           status: "CONFIRMED",
-          isRecurrenceParent: false,
           endAt: { gte: new Date() },
         },
         select: { title: true, startAt: true, endAt: true, room: { select: { name: true } } },

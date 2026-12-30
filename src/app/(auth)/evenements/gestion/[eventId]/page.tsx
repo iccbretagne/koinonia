@@ -9,11 +9,14 @@ import EventDetailClient from "./EventDetailClient";
 import EventFormsBlock from "@/components/forms/EventFormsBlock";
 import { registry } from "@/lib/registry";
 import { paths } from "@/lib/paths";
+import { isOpenFlag } from "@/lib/opening-params";
 
 export default async function EventDetailPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ eventId: string }>;
+  readonly searchParams: Promise<{ serie?: string }>;
 }) {
   const session = await requireAuth();
   const { eventId } = await params;
@@ -43,6 +46,21 @@ export default async function EventDetailPage({
   const formsManager = forms.length > 0 && (await (await import("@/lib/auth")).hasChurchPermission(session, "forms:manage", event.churchId));
 
   const linkedDeptIds = new Set(event.eventDepts.map((ed) => ed.departmentId));
+
+  // « Série » (`?serie=1`) : la fiche s'ouvre comme réglage de la série, à partir de cette date
+  // — la première date de la série comprise (elle porte `isRecurrenceParent`).
+  const seriesParentId = event.isRecurrenceParent ? event.id : event.seriesId;
+  const seriesDates =
+    seriesParentId && isOpenFlag((await searchParams).serie)
+      ? await prisma.event.findMany({
+          where: { OR: [{ id: seriesParentId }, { seriesId: seriesParentId }], date: { gte: event.date } },
+          select: { date: true },
+          orderBy: { date: "asc" },
+        })
+      : null;
+  const seriesSummary = seriesDates && seriesDates.length > 0
+    ? { count: seriesDates.length, from: seriesDates[0].date.toISOString(), to: seriesDates.at(-1)!.date.toISOString() }
+    : null;
 
   // Signalement d'un enregistrement audio rattaché (spec 020) — events:manage (Super Admin,
   // Admin, Secrétaire) est un sous-ensemble strict des rôles ayant audio:view : aucun contrôle
@@ -99,6 +117,7 @@ export default async function EventDetailPage({
       <EventDetailClient
         eventId={event.id}
         isRecurring={event.isRecurrenceParent || !!event.seriesId}
+        seriesSummary={seriesSummary}
         allowAnnouncements={event.allowAnnouncements}
         trackedForDiscipleship={event.trackedForDiscipleship}
         reportEnabled={event.reportEnabled}

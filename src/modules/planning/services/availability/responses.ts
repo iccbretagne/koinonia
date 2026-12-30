@@ -85,7 +85,6 @@ export async function listMemberAvailability(
   const events = await db.event.findMany({
     where: {
       churchId,
-      isRecurrenceParent: false,
       date: { gte: from > now ? from : now, lt: to },
       eventDepts: { some: { departmentId: { in: deptIds } } },
     },

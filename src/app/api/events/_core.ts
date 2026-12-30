@@ -30,7 +30,10 @@ export function computeDeadlineFromOffset(eventDate: Date, offset: string): Date
  * 081, lot 3c). L'appelant a déjà vérifié `events:manage` dans l'église (et le débit).
  */
 export async function createEvent(session: Session, data: EventInput, details: Record<string, unknown> = {}) {
-  const useOffset = data.deadlineOffset && !data.planningDeadline;
+  // Un délai (« 2d », « 48h ») l'emporte sur la date fixe : l'écran envoie aussi la date qu'il en a
+  // calculée pour l'aperçu, qui ne vaut que pour la première occurrence. Chaque occurrence d'une
+  // série reçoit son échéance relative à sa propre date ; la date fixe ne sert que sans délai.
+  const useOffset = !!data.deadlineOffset;
   let deadline: Date | null = null;
   if (useOffset) {
     deadline = computeDeadlineFromOffset(new Date(data.date), data.deadlineOffset!);

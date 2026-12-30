@@ -89,7 +89,7 @@ async function findEvent(ctx: ActionContext, input: { eventId?: string; day?: st
   const { from, to } = dayWindow(input.day);
   const candidates = (
     await prisma.event.findMany({
-      where: { churchId: ctx.churchId, reportEnabled: true, isRecurrenceParent: false, date: { gte: from, lt: to } },
+      where: { churchId: ctx.churchId, reportEnabled: true, date: { gte: from, lt: to } },
       select: eventSelect,
     })
   ).filter((e) => isOnDay(e.date, input.day!));

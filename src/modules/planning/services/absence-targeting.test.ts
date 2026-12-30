@@ -351,7 +351,7 @@ describe("listTargetOptions", () => {
     ]);
   });
 
-  it("exclut les parents de série des événements proposés", async () => {
+  it("propose la première date d'une série (isRecurrenceParent) comme les autres occurrences", async () => {
     prismaMock.memberDepartment.findMany.mockResolvedValue([{ department: { id: "dept-1", name: "Louange" } }] as never);
     prismaMock.event.findMany.mockResolvedValue([
       { id: "evt-1", title: "Culte", date: new Date("2099-01-01"), eventDepts: [{ departmentId: "dept-1" }] },
@@ -363,7 +363,7 @@ describe("listTargetOptions", () => {
     });
 
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ isRecurrenceParent: false }) })
+      expect.objectContaining({ where: expect.not.objectContaining({ isRecurrenceParent: expect.anything() }) })
     );
     expect(result.events).toEqual([{ id: "evt-1", title: "Culte", date: new Date("2099-01-01"), departmentIds: ["dept-1"] }]);
   });

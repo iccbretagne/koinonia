@@ -578,8 +578,8 @@ export default function EventsClient({ initialEvents, churches, initialCreate = 
                     <Link href={paths.events.starView(ev.id)} className={buttonClasses("secondary", "sm")}>
                       Planning
                     </Link>
-                    {seriesParentId && seriesParentId !== ev.id && (
-                      <Link href={paths.admin.event(seriesParentId)} className={buttonClasses("secondary", "sm")} title="Configurer toute la série">
+                    {seriesParentId && (
+                      <Link href={paths.admin.event(seriesParentId, { serie: "1" })} className={buttonClasses("secondary", "sm")} title="Configurer toute la série">
                         Série
                       </Link>
                     )}

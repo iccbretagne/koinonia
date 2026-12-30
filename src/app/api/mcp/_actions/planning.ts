@@ -122,7 +122,7 @@ export async function eventsToStaff(input: z.infer<typeof eventsToStaffInput>, c
   const to = new Date(from.getTime() + (input.days ?? 31) * DAY_MS);
   const deptFilter = scope.scoped ? { departmentId: { in: scope.departmentIds } } : {};
   const events = await prisma.event.findMany({
-    where: { churchId: ctx.churchId, isRecurrenceParent: false, date: { gte: from, lt: to }, eventDepts: { some: deptFilter } },
+    where: { churchId: ctx.churchId, date: { gte: from, lt: to }, eventDepts: { some: deptFilter } },
     select: {
       id: true,
       title: true,

@@ -187,6 +187,31 @@ describe("executeAjoutEvenement — échéance de planning par décalage", () =>
   });
 });
 
+describe("executeAjoutEvenement — série avec délai et échéance calculée", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prismaMock.event.create.mockResolvedValue({ id: "evt-1" });
+  });
+
+  it("le délai l'emporte : chaque occurrence a son échéance relative", async () => {
+    const result = await executeRequest(tx, "req-1", "church-1", "AJOUT_EVENEMENT", {
+      eventTitle: "Culte",
+      eventType: "CULTE",
+      eventDate: "2027-01-10T10:00:00.000Z",
+      deadlineOffset: "2d",
+      planningDeadline: "2027-01-08T10:00:00.000Z",
+      recurrenceRule: "weekly",
+      recurrenceEnd: "2027-01-17T23:00:00.000Z",
+    }, "approver-1");
+
+    expect(result.success).toBe(true);
+    const deadlines = prismaMock.event.create.mock.calls.map(
+      (c) => (c[0].data as { planningDeadline: Date }).planningDeadline.toISOString()
+    );
+    expect(deadlines).toEqual(["2027-01-08T10:00:00.000Z", "2027-01-15T10:00:00.000Z"]);
+  });
+});
+
 describe("événements modifiés ou annulés par demande — notifications (spec 059)", () => {
   const oldDate = new Date("2099-03-01T09:00:00Z");
   const newDate = new Date("2099-03-01T10:00:00Z");

@@ -6,6 +6,12 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- **Première date d'une série d'événements** : le premier culte d'une série récurrente (par exemple le 10 janvier) manquait dans « Mes disponibilités », la collecte et les relances de disponibilités, la déclaration d'absence ciblée, les réponses de l'assistant (planning, réservations de salle) et les outils des assistants IA (planning, compte rendu, photos, doublons à la création). Cette date porte `isRecurrenceParent` mais reste un vrai événement daté : plus aucune de ces lectures ne l'écarte.
+- **Date limite de planification d'une série** : un délai choisi (« 2 jours avant »…) donne maintenant à chaque occurrence sa propre date limite. Jusqu'ici, l'écran envoyait aussi la date calculée pour la première occurrence, et toute la série recevait cette date fixe. Même règle pour une demande d'ajout d'événement approuvée. Les séries déjà créées gardent leur date limite : la corriger depuis la première date (crayon, Enregistrer, « Modifier toute la série »).
+- **Bouton « Série »** : présent aussi sur la première date d'une série. Il ouvre la fiche avec un repère « Série : N dates du … au … » et la portée « Cet événement et les suivants » présélectionnée ; « Configurer » garde la portée d'un seul événement.
+
 ## [v1.59.0] - 2026-12-30
 
 ### Ajouté
