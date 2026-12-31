@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, Ticket } from "lucide-react";
 import { Button, ConfirmModal, FilterChip, SearchInput, StatusChip, buttonClasses } from "@/components/ui";
 import type { BookingRow } from "@/modules/ticketing";
 import { AGE_GROUP_LABEL, CHARGE_STATUS_LABEL, formatEuros, type TicketingQuestion } from "@/modules/ticketing/schemas";
 import { useApi } from "../../use-api";
+import TicketLinkModal from "./TicketLinkModal";
 
 type Filter = "all" | "due" | "cancelled";
 
@@ -25,6 +26,7 @@ export default function BookingsTab({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [cancel, setCancel] = useState<{ bookingId: string; participantId: string | null; label: string } | null>(null);
+  const [ticket, setTicket] = useState<{ bookingId: string; participantId: string; name: string } | null>(null);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -88,10 +90,19 @@ export default function BookingsTab({
                     {p.firstName} {p.lastName} · {AGE_GROUP_LABEL[p.ageGroup]}
                     {p.entryPrice > 0 && ` · entrée ${CHARGE_STATUS_LABEL[p.entryStatus].toLowerCase()}`}
                   </span>
-                  {canManage && p.status === "ACTIVE" && b.participants.filter((x) => x.status === "ACTIVE").length > 1 && (
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setCancel({ bookingId: b.id, participantId: p.id, label: `${p.firstName} ${p.lastName}` })}>
-                      Annuler l&apos;inscription
-                    </Button>
+                  {canManage && p.status === "ACTIVE" && (
+                    <span className="flex flex-wrap gap-1">
+                      {b.status === "ACTIVE" && (
+                        <Button type="button" size="sm" variant="secondary" onClick={() => setTicket({ bookingId: b.id, participantId: p.id, name: `${p.firstName} ${p.lastName}` })}>
+                          <Ticket className="size-4" aria-hidden="true" strokeWidth={1.75} /> Billet
+                        </Button>
+                      )}
+                      {b.participants.filter((x) => x.status === "ACTIVE").length > 1 && (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setCancel({ bookingId: b.id, participantId: p.id, label: `${p.firstName} ${p.lastName}` })}>
+                          Annuler l&apos;inscription
+                        </Button>
+                      )}
+                    </span>
                   )}
                 </li>
               ))}
@@ -120,6 +131,7 @@ export default function BookingsTab({
           </li>
         ))}
       </ul>
+      {ticket && <TicketLinkModal eventId={eventId} target={ticket} onClose={() => setTicket(null)} />}
       {cancel && (
         <ConfirmModal
           open
