@@ -6,12 +6,6 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-## [v1.60.0] - 2026-12-31
-
-### Ajouté
-
-- **Billet d'un participant depuis l'administration** : dans l'onglet « Inscrits » d'un événement de billetterie, un bouton « Billet » sur chaque participant actif ouvre son billet (affichage, impression, PNG/PDF si un visuel est publié) et permet d'en copier ou partager le lien, par exemple pour une personne qui n'a pas reçu l'email. Réservé à l'organisation et à la trésorerie, comme « Renvoyer le récapitulatif » ; le lien ne donne accès qu'à ce billet.
-
 ### Modifié
 
 - **Rôles Comptable et Référent soins pastoraux** : comme Admin et Secrétaire, ils s'attribuent et se retirent par un Admin de l'église (ou le Super Admin), plus par le Secrétaire ; les personnes déjà nommées gardent leur rôle.
@@ -24,6 +18,12 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 ### Corrigé
 
 - **Emails d'intégration et de suivi** : un nom contenant des caractères spéciaux s'affiche tel qu'il a été saisi.
+
+## [v1.60.0] - 2026-12-31
+
+### Ajouté
+
+- **Billet d'un participant depuis l'administration** : dans l'onglet « Inscrits » d'un événement de billetterie, un bouton « Billet » sur chaque participant actif ouvre son billet (affichage, impression, PNG/PDF si un visuel est publié) et permet d'en copier ou partager le lien, par exemple pour une personne qui n'a pas reçu l'email. Réservé à l'organisation et à la trésorerie, comme « Renvoyer le récapitulatif » ; le lien ne donne accès qu'à ce billet.
 
 ## [v1.59.1] - 2026-12-30
 
