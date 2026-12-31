@@ -18,7 +18,7 @@ export default function TicketLinkModal({ eventId, target, onClose }: { readonly
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    void (async () => {
       try {
         const res = await fetch(`/api/ticketing/events/${eventId}/bookings/${target.bookingId}`);
         const data = await res.json().catch(() => ({}));
