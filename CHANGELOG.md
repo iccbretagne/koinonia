@@ -6,6 +6,11 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Demandes comptables : les cases deviennent les boutons** (demande de la compta) : chaque case du haut (À traiter, À verser, Pièce demandée, À justifier, Validées, Rejetées) ouvre sa liste, et l'écran s'ouvre sur « À traiter » pour la compta (sur toutes ses demandes pour les autres). Le bandeau « À traiter » et les deux rangées de pastilles disparaissent : le type passe dans une liste à côté de la recherche, et Annulées, Archivées, Toutes et l'Arriéré deviennent des liens sous le tableau. Dans « À traiter », le bouton de chaque ligne dit l'étape (« Prendre en charge », « Valider »).
+- **Tableau de bord de la trésorerie** (d'après la maquette de la compta) : quatre chiffres (disponible, solde après les demandes comptables en attente, entrées, sorties), entrées et sorties des six derniers mois, « À faire » (arbitrer les demandes en attente, solde négatif, mois à clôturer, chèques à remettre, budget), la dernière collecte par catégorie et les dernières sorties, puis le solde de chaque compte. Les demandes en attente (soumises ou en traitement) sont lues par la page, la trésorerie n'important pas la comptabilité (ADR-0027).
+
 ## [v1.60.0] - 2026-12-31
 
 ### Ajouté

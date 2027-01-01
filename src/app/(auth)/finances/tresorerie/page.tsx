@@ -19,6 +19,18 @@ import { ledgerQuerySchema, periodQuerySchema } from "@/modules/treasury/schemas
 import TreasuryClient from "./TreasuryClient";
 import { TREASURY_TABS, type TreasuryTab } from "./tabs";
 import { isOpenFlag } from "@/lib/opening-params";
+import { prisma } from "@/lib/prisma";
+import { toValidateWhere } from "@/modules/accounting";
+
+/**
+ * Demandes comptables pas encore tranchées (soumises ou en traitement), lues pour le tableau de
+ * bord : « après les demandes en attente » et « Arbitrer ». Lecture seule, la trésorerie n'importe
+ * pas la comptabilité (ADR-0027) : c'est cette page qui réunit les deux.
+ */
+async function pendingRequests(churchId: string) {
+  const agg = await prisma.financialRequest.aggregate({ where: toValidateWhere(churchId), _sum: { amount: true }, _count: { _all: true } });
+  return { count: agg._count._all, amount: Number(agg._sum.amount ?? 0) };
+}
 
 /**
  * Trésorerie de l'église (spec 076), rangée sous la comptabilité : Comptable, Admin, Super Admin.
@@ -64,7 +76,7 @@ export default async function TreasuryPage({
   const period = periodQuerySchema.safeParse({ from: one("du"), to: one("au") });
 
   const data = {
-    dashboard: tab === "tableau" ? await getDashboard(churchId) : null,
+    dashboard: tab === "tableau" ? { ...(await getDashboard(churchId)), pending: await pendingRequests(churchId) } : null,
     ledger: tab === "registre" ? await getLedger(churchId, ledgerQuery.success ? ledgerQuery.data : {}) : null,
     reports:
       tab === "rapports" ? await getReports(churchId, period.success ? period.data.from : undefined, period.success ? period.data.to : undefined) : null,

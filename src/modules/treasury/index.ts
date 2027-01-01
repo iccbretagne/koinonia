@@ -42,7 +42,7 @@ export { createCollection, listCollectionServices } from "./services/collections
 export { createDeposit, listChequesInHand, type ChequeInHand } from "./services/deposits";
 export { createTransfer, getTransferChurchId, updateTransfer } from "./services/transfers";
 export { budgetVsActual, copyBudget, getBudget, setBudget, type BudgetComparison, type BudgetRow } from "./services/budget";
-export { getDashboard, getReports, type Reports } from "./services/reports";
+export { getDashboard, getReports, lastCollection, type CollectionSummary, type Reports } from "./services/reports";
 export { buildTreasuryExport } from "./services/export";
 export { readReceipt } from "./services/receipts";
 export type { TreasuryActor } from "./services/common";
