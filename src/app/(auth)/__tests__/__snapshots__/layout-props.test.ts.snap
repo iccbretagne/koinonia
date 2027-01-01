@@ -123,6 +123,7 @@ exports[`AuthLayout — props de navigation > Admin aussi Admin d'une autre égl
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-a",
@@ -371,6 +372,7 @@ exports[`AuthLayout — props de navigation > Admin aussi pasteur, vue admin cho
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-a",
@@ -615,6 +617,7 @@ exports[`AuthLayout — props de navigation > Admin, équipe Photos configurée 
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-a",
@@ -786,6 +789,7 @@ exports[`AuthLayout — props de navigation > Comptable 1`] = `
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,
@@ -876,6 +880,7 @@ exports[`AuthLayout — props de navigation > Ministre 1`] = `
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "dept-1",
@@ -971,6 +976,7 @@ exports[`AuthLayout — props de navigation > Pasteur seul (profil pastoral, vue
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,
@@ -1043,6 +1049,7 @@ exports[`AuthLayout — props de navigation > Resp. département Communication, 
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-com",
@@ -1132,6 +1139,7 @@ exports[`AuthLayout — props de navigation > Resp. département Production Méd
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-prod",
@@ -1251,6 +1259,7 @@ exports[`AuthLayout — props de navigation > Référent soins pastoraux 1`] = `
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,
@@ -1342,6 +1351,7 @@ exports[`AuthLayout — props de navigation > STAR du Protocole 1`] = `
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,
@@ -1419,6 +1429,7 @@ exports[`AuthLayout — props de navigation > STAR lié, berger de famille 1`] =
   ],
   "configLinks": [],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,
@@ -1560,6 +1571,7 @@ exports[`AuthLayout — props de navigation > Secrétaire avec profil pastoral p
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-a",
@@ -1827,6 +1839,7 @@ exports[`AuthLayout — props de navigation > Super Admin 1`] = `
     },
   ],
   "currentChurchId": "church-1",
+  "demoSwitch": undefined,
   "departments": [
     {
       "id": "d-a",
@@ -2041,6 +2054,7 @@ exports[`AuthLayout — props de navigation > sans église courante, ni départe
     },
   ],
   "currentChurchId": null,
+  "demoSwitch": undefined,
   "departments": [],
   "famillesUrl": "https://familles.iccrennes.fr",
   "hasAbsences": false,

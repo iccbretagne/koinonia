@@ -32,6 +32,7 @@ Carte de toute la documentation, par public. Pour contribuer, commencer par
 | [deploiement/exploitation.md](deploiement/exploitation.md) | Cron, worker audio, sauvegardes et restauration, scripts S3 |
 | [deploiement/runbooks.md](deploiement/runbooks.md) | Opérations manuelles ponctuelles (bascule spec 092…) |
 | [staging.md](staging.md) | Environnement de recette |
+| [demo.md](demo.md) | Instance de démonstration (personnes fictives, « Voir en tant que… ») |
 | [security-exceptions.md](security-exceptions.md) | Limites de sécurité connues et acceptées |
 | [todo-separation-comptes-deploiement.md](todo-separation-comptes-deploiement.md) | Chantier ouvert : séparer compte runtime et compte de déploiement |
 | [guide-screenshots.md](guide-screenshots.md) | Produire les captures du guide utilisateur |

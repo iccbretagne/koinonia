@@ -54,6 +54,8 @@ const EXPECTED_SUPER_ADMIN_FILES = [
   "(auth)/plateforme/mcp/page.tsx",
   "(auth)/plateforme/eglises/nouvelle/page.tsx",
   "(auth)/plateforme/eglises/page.tsx",
+  // Instance de démo seulement (KOINONIA_DEMO) : désigner les opérateurs de démo (docs/demo.md).
+  "(auth)/profile/demo/page.tsx",
   "api/admin/app-icon/preview/route.ts",
   "api/admin/app-icon/route.ts",
   "api/assistant/_shared.ts",
