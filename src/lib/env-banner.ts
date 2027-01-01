@@ -5,6 +5,11 @@
 // plutôt que de passer dessous.
 export const STAGING_BUILD_VERSION = process.env.NEXT_PUBLIC_BUILD_VERSION ?? null;
 
+// Même workflow, deux cibles : `NEXT_PUBLIC_DEPLOY_TARGET=demo` (posé au build par
+// deploy-staging.yml, cible « demo ») change seulement le texte du bandeau. Voir docs/demo.md.
+export const ENV_BANNER_LABEL =
+  process.env.NEXT_PUBLIC_DEPLOY_TARGET === "demo" ? "Démo — données fictives" : "Recette — pas la production";
+
 // Hauteur du bandeau, répétée en toutes lettres (Tailwind scanne le code source pour des noms
 // de classes littéraux — une classe reconstruite par concaténation/`replace()` à l'exécution ne
 // serait pas détectée et son CSS ne serait jamais généré). Les trois valeurs ci-dessous doivent

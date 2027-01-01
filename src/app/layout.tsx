@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { appIconUrl, getAppIconVersion } from "@/modules/core";
 import {
   STAGING_BUILD_VERSION,
+  ENV_BANNER_LABEL,
   STAGING_BANNER_HEIGHT_CLASS,
   STAGING_BANNER_BODY_PADDING_CLASS,
 } from "@/lib/env-banner";
@@ -71,7 +72,7 @@ function StagingBanner() {
     >
       <TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
       <span className="font-display font-bold uppercase tracking-wider text-xs sm:text-sm truncate">
-        Recette — pas la production
+        {ENV_BANNER_LABEL}
       </span>
       <span className="hidden sm:inline text-xs opacity-70">(build {STAGING_BUILD_VERSION})</span>
     </output>

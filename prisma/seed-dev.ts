@@ -2,7 +2,7 @@ import "dotenv/config";
 import { fakerFR as faker } from "@faker-js/faker";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../src/generated/prisma/client";
-import { CHURCHES, MINISTRIES, DEPARTMENTS, USERS, IS_REAL_STRUCTURE } from "./fixtures/active";
+import { CHURCHES, MINISTRIES, DEPARTMENTS, USERS, IS_REAL_STRUCTURE, IS_DEMO, PEOPLE } from "./fixtures/active";
 
 /**
  * Jeu de données fictif pour l'environnement de développement des contributeurs.
@@ -36,7 +36,27 @@ function fakeMemberName() {
 }
 
 // Ancre temporelle fixe (déterminisme) — "aujourd'hui" pour le jeu de données dev.
-const TODAY = new Date("2026-08-01T08:00:00.000Z");
+// La démo, elle, doit rester à jour : son « aujourd'hui » est le moment du seed.
+const TODAY = IS_DEMO ? new Date() : new Date("2026-08-01T08:00:00.000Z");
+
+/**
+ * Démo : les cultes tombent le dimanche à 10 h 30 (heure de Paris, 09:30 UTC en hiver —
+ * une heure d'écart l'été est sans importance pour une démo). Dimanche prochain, ou
+ * aujourd'hui si l'on est dimanche avant le culte.
+ */
+function nextSundayService(from: Date): Date {
+  const d = new Date(from);
+  d.setUTCHours(9, 30, 0, 0);
+  const delta = (7 - d.getUTCDay()) % 7;
+  d.setUTCDate(d.getUTCDate() + (delta === 0 && d < from ? 7 : delta));
+  return d;
+}
+
+/**
+ * Démo : départements dont le planning du prochain culte reste vide, pour montrer l'alerte
+ * « planning pas encore fait » (ministère de l'Ordre d'Esther, Régie technique de Daniel).
+ */
+const DEMO_UNPLANNED_NEXT = new Set(["entretien", "navette", "regie-technique"]);
 function daysFrom(base: Date, days: number) {
   const d = new Date(base);
   d.setUTCDate(d.getUTCDate() + days);
@@ -149,7 +169,31 @@ async function main() {
 
   // ── Membres (STAR) par département ─────────────────────────────────────
   const membersByDeptKey: Record<string, { id: string; firstName: string; lastName: string }[]> = {};
-  for (const d of DEPARTMENTS) {
+  if (PEOPLE) {
+    // Démo : personnes nommées une à une, parfois dans deux départements.
+    for (const d of DEPARTMENTS) membersByDeptKey[d.key] = [];
+    for (const person of PEOPLE) {
+      const member = await prisma.member.create({
+        data: {
+          firstName: person.firstName,
+          lastName: person.lastName,
+          email: `${person.firstName}.${person.lastName}`
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase() + "@demo.invalid",
+          phone: faker.phone.number({ style: "national" }),
+          departments: {
+            create: person.departmentKeys.map((key, i) => ({
+              departmentId: departmentByKey[key].id,
+              isPrimary: i === 0,
+            })),
+          },
+        },
+      });
+      for (const key of person.departmentKeys) membersByDeptKey[key].push(member);
+    }
+  }
+  for (const d of PEOPLE ? [] : DEPARTMENTS) {
     const count = faker.number.int({ min: 4, max: 9 });
     membersByDeptKey[d.key] = [];
     for (let i = 0; i < count; i++) {
@@ -166,7 +210,10 @@ async function main() {
       membersByDeptKey[d.key].push(member);
     }
   }
-  const totalMembers = Object.values(membersByDeptKey).reduce((n, list) => n + list.length, 0);
+  // Une personne de la démo peut servir dans deux départements : on compte les personnes.
+  const totalMembers = PEOPLE
+    ? PEOPLE.length
+    : Object.values(membersByDeptKey).reduce((n, list) => n + list.length, 0);
   console.log(`${totalMembers} membres (STAR) créés`);
 
   // ── Comptes ─────────────────────────────────────────────────────────────
@@ -265,10 +312,12 @@ async function main() {
 
     if (linkDeptKey && !linkedEmails.has(u.email)) {
       linkedEmails.add(u.email);
+      // Démo : la fiche porte le vrai nom (fictif) du compte, « Sarah Lemoine ».
+      const [demoFirst, ...demoLast] = u.name.split(" ");
       const member = await prisma.member.create({
         data: {
-          firstName: u.displayName,
-          lastName: "(compte test)",
+          firstName: IS_DEMO ? demoFirst : u.displayName,
+          lastName: IS_DEMO ? demoLast.join(" ") : "(compte test)",
           email: u.email,
           departments: { create: { departmentId: departmentByKey[linkDeptKey].id, isPrimary: true } },
         },
@@ -331,14 +380,17 @@ async function main() {
 
   const events: { id: string; isPast: boolean }[] = [];
   // 6 cultes passés + 6 cultes à venir, un pour chaque dimanche autour de l'ancre TODAY
+  const serviceAnchor = IS_DEMO ? nextSundayService(TODAY) : TODAY;
   for (let week = -6; week <= 6; week++) {
-    const date = daysFrom(TODAY, week * 7);
+    const date = daysFrom(serviceAnchor, week * 7);
     const isPast = date < TODAY;
     const event = await prisma.event.create({
       data: {
-        title: `Culte du ${date.toLocaleDateString("fr-FR")}`,
+        title: `Culte du ${date.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}`,
         type: "CULTE",
         date,
+        // Démo : date limite la veille à midi (heure de Paris), comme en production.
+        planningDeadline: IS_DEMO && !isPast ? new Date(daysFrom(date, -1).setUTCHours(11, 0, 0, 0)) : undefined,
         churchId: churchByKey[mainChurchKey].id,
         reportEnabled: isPast,
         statsEnabled: true,
@@ -352,7 +404,8 @@ async function main() {
         data: { eventId: event.id, departmentId: departmentByKey[deptKey].id },
       });
       const members = membersByDeptKey[deptKey];
-      const onDuty = faker.helpers.arrayElements(members, Math.min(3, members.length));
+      const leftUnplanned = IS_DEMO && week === 0 && DEMO_UNPLANNED_NEXT.has(deptKey);
+      const onDuty = leftUnplanned ? [] : faker.helpers.arrayElements(members, Math.min(3, members.length));
       for (const member of onDuty) {
         await prisma.planning.create({
           data: {
@@ -397,7 +450,8 @@ async function main() {
     data: {
       title: "Soirée de prière",
       type: "PRIERE",
-      date: daysFrom(TODAY, 3),
+      // Démo : une heure ronde (19 h à Paris), pas l'heure du seed.
+      date: IS_DEMO ? new Date(daysFrom(TODAY, 3).setUTCHours(18, 0, 0, 0)) : daysFrom(TODAY, 3),
       churchId: churchByKey[mainChurchKey].id,
     },
   });
@@ -690,8 +744,8 @@ async function main() {
   const pastoralProfile = await prisma.pastoralProfile.create({
     data: {
       churchId: churchByKey[mainChurchKey].id,
-      name: "Pasteur Kervignac",
-      email: "pasteur@dev.local",
+      name: pastoralEntry?.name ?? "Pasteur Kervignac",
+      email: pastoralEntry?.email ?? "pasteur@dev.local",
       role: "PASTEUR",
       // Lié au seul compte « pasteur » (sans rôle d'église), jamais à un compte à rôle : un
       // profil pastoral lié bascule l'interface en « vue pastorale » par défaut (voir
@@ -955,6 +1009,11 @@ async function main() {
   });
   console.log("Journaux d'audit créés");
 
+  if (IS_DEMO) {
+    console.log("Seed de démo terminé — personnes fictives, dates relatives à aujourd'hui.");
+    console.log("Connexion : écran « Entrer en tant que… » (KOINONIA_DEMO=true), voir docs/demo.md");
+    return;
+  }
   console.log(
     IS_REAL_STRUCTURE
       ? "Seed terminé — structure et comptes RÉELS, contenu métier fabriqué (formation)."

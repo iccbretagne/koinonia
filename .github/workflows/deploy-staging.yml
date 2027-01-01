@@ -26,6 +26,14 @@ name: Deploy Staging
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Instance visee : recette (staging) ou demo (instance de demonstration, docs/demo.md)"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - demo
       note:
         description: "Note libre (raison du deploiement, ex: validation feat/X)"
         required: false
@@ -77,6 +85,14 @@ jobs:
           NEXT_PUBLIC_BUILD_VERSION: ${{ steps.version.outputs.version }}
           # Sites d'événement (spec 084) : actifs en recette, coupés en production (build de la CI sans ce drapeau).
           NEXT_PUBLIC_TICKETING_SITES_ENABLED: "true"
+          # Texte du bandeau : « Démo — données fictives » pour la cible demo (src/lib/env-banner.ts).
+          NEXT_PUBLIC_DEPLOY_TARGET: ${{ inputs.target }}
+
+      # Démo seulement : seed bundlé (faker inclus) pour régénérer la base de démo sur la VM,
+      # sans tsx ni tunnel SSH (docs/demo.md). Absent des artefacts de recette et de production.
+      - name: Bundle demo seed
+        if: inputs.target == 'demo'
+        run: npm run build:seed
 
       # Élague les devDependencies APRÈS le build : l'archive n'embarque plus typescript,
       # vitest, eslint, esbuild… La CLI `prisma` est en `dependencies` (requise sur le serveur
@@ -120,7 +136,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    environment: staging
+    # Environnement GitHub propre à chaque cible : secrets DEPLOY_* distincts (DEPLOY_PATH
+    # /opt/koinonia-demo pour la démo, même VM possible).
+    environment: ${{ inputs.target == 'demo' && 'demo' || 'staging' }}
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -142,17 +160,19 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          # Unité systemd de l'instance : `koinonia` (recette) ou `koinonia-demo` (démo).
+          SERVICE: ${{ inputs.target == 'demo' && 'koinonia-demo' || 'koinonia' }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           port: ${{ secrets.DEPLOY_PORT }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: VERSION,DEPLOY_PATH
+          envs: VERSION,DEPLOY_PATH,SERVICE
           script: |
             set -e
             DEPLOY_PATH="${DEPLOY_PATH:-/opt/koinonia}"
 
-            echo "Deploying staging v${VERSION}..."
+            echo "Deploying ${SERVICE} v${VERSION}..."
 
             # 1. Prepare release directory
             mkdir -p "$DEPLOY_PATH/releases/koinonia-${VERSION}"
@@ -175,11 +195,11 @@ jobs:
             ln -sfn "$DEPLOY_PATH/releases/koinonia-${VERSION}" "$DEPLOY_PATH/current"
 
             # 6. Restart
-            sudo systemctl restart koinonia
+            sudo systemctl restart "$SERVICE"
 
             # 6b. Restart audio worker (separate unit, ADR-0007) if installed on this host —
             # sans cela il continuerait de tourner sur le bundle de la release precedente.
-            if systemctl list-unit-files | grep -q '^koinonia-audio-worker\.service'; then
+            if [ "$SERVICE" = "koinonia" ] && systemctl list-unit-files | grep -q '^koinonia-audio-worker\.service'; then
               sudo systemctl restart koinonia-audio-worker
             else
               echo "koinonia-audio-worker.service absent — worker audio non deploye sur cet hote"
@@ -189,4 +209,4 @@ jobs:
             cd "$DEPLOY_PATH/releases"
             ls -1dt koinonia-*/ | tail -n +4 | xargs rm -rf || true
 
-            echo "Deploy staging v${VERSION} OK"
+            echo "Deploy ${SERVICE} v${VERSION} OK"

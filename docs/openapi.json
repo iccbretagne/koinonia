@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Koinonia",
-    "version": "1.58.0",
+    "version": "1.60.0",
     "description": "API interne de Koinonia, appelée par l'application (session NextAuth, même origine). Générée depuis les contrats `contract.ts` des routes — voir `docs/api.md` (conventions) et ADR-0023."
   },
   "components": {
@@ -9485,6 +9485,33 @@
                 "schema": {}
               }
             }
+          }
+        }
+      }
+    },
+    "/api/auth/demo-login": {
+      "post": {
+        "tags": [
+          "noyau"
+        ],
+        "summary": "Entrer en tant que… (instance de démonstration)",
+        "description": "**Accès** : public, sans session.\n\nDésactivée hors de l'instance de démo (404, `KOINONIA_DEMO`). Ouvre une session de 12 h pour l'un des comptes fictifs de la démo (`prisma/fixtures/demo.ts`, domaine `demo.invalid` seulement, jamais un Super Admin) et pose le cookie de session.",
+        "security": [],
+        "x-access": "public",
+        "requestBody": {
+          "description": "`profile` : clé d'un profil de la démo",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "302": {
+            "description": "Redirection vers `/`, qui choisit l'écran d'arrivée du compte"
           }
         }
       }

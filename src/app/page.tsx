@@ -8,6 +8,8 @@ import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/button-classes";
 import { DEV_USERS } from "../../prisma/fixtures/dev-users";
+import { DEMO_PROFILE_KEYS, DEMO_PROFILE_LABELS, DEMO_USERS } from "../../prisma/fixtures/demo";
+import { isDemoLoginEnabled } from "@/lib/demo-mode";
 import { paths } from "@/lib/paths";
 
 // Spec 055 : la page « Aujourd'hui » (/accueil) est l'accueil commun à tous les rôles d'une
@@ -56,6 +58,12 @@ export default async function LoginPage({
   }
 
   const devLoginEnabled = isDevLoginEnabled(process.env);
+  const demoLoginEnabled = isDemoLoginEnabled(process.env);
+  const demoProfiles = DEMO_PROFILE_KEYS.map((key) => ({
+    key,
+    name: DEMO_USERS.find((u) => u.key === key)!.name.replace(/^Pasteur /, ""),
+    label: DEMO_PROFILE_LABELS[key],
+  }));
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-brand-soft via-bg to-accent-soft p-4">
@@ -73,6 +81,27 @@ export default async function LoginPage({
         <p className="mb-8 text-center text-ink-muted">
           Le back-office opérationnel de votre église, en une seule application.
         </p>
+        {demoLoginEnabled && (
+          <div className="mb-6">
+            <h2 className="mb-1 text-center font-semibold text-ink">Entrer en tant que…</h2>
+            <p className="mb-4 text-center text-sm text-ink-muted">
+              Démonstration : personnes et données fictives.
+            </p>
+            <ul className="grid gap-2">
+              {demoProfiles.map((u) => (
+                <li key={u.key}>
+                  <form action="/api/auth/demo-login" method="POST">
+                    <input type="hidden" name="profile" value={u.key} />
+                    <button type="submit" className={`${buttonClasses("secondary")} w-full justify-between text-left`}>
+                      <span>{u.name}</span>
+                      <span className="text-sm text-ink-muted text-right">{u.label}</span>
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <form
           action={async () => {
             "use server";
