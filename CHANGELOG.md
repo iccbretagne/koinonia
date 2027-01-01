@@ -8,7 +8,7 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Ajouté
 
-- **Instance de démonstration** : jeu de données de démo (`npm run db:seed:demo`) sur la structure de la production, avec des personnes fictives aux prénoms tous différents et 5 à 10 personnes par équipe, dates relatives au jour du seed. Sur l'instance de démo seulement (`KOINONIA_DEMO=true`), l'écran de connexion propose « Entrer en tant que… » pour ouvrir l'un des profils fictifs sans compte Google. Le workflow Deploy Staging sait viser la recette ou la démo, avec un bandeau « Démo — données fictives ». Mise en place : `docs/demo.md`.
+- **Instance de démonstration** : jeu de données de démo (`npm run db:seed:demo`) sur la structure de la production, avec des personnes fictives aux prénoms tous différents et 5 à 10 personnes par équipe, dates relatives au jour du seed. Sur l'instance de démo seulement (`KOINONIA_DEMO=true`), une personne connectée par Google et qui a l'accès démo (`DEMO_OPERATOR_EMAILS`) peut « Voir en tant que… » l'un des profils fictifs depuis le menu du compte, avec un bandeau pour changer de profil ou revenir à son compte ; chaque changement est journalisé. Le workflow Deploy Staging sait viser la recette ou la démo, avec un bandeau « Démo — données fictives ». Mise en place : `docs/demo.md`.
 
 ## [v1.60.0] - 2026-12-31
 

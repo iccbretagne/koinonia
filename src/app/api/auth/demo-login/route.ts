@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { DEMO_SESSION_MS, isDemoAccountEmail, isDemoLoginEnabled } from "@/lib/demo-mode";
-import { openDemoSession } from "@/lib/session-login";
+import { returnToOperator, switchToDemoProfile } from "@/lib/demo-session";
 import { DEMO_PROFILE_KEYS, DEMO_USERS } from "../../../../../prisma/fixtures/demo";
 
 /** Redirection relative : l'instance tourne derrière Traefik, `request.url` porte l'hôte local. */
-function backToLogin() {
+function redirectHome() {
   return new NextResponse(null, { status: 302, headers: { Location: "/" } });
 }
 
+function forbidden() {
+  return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+}
+
 /**
- * « Entrer en tant que… » : ouvre une session pour un compte fictif de la démo, sans Google.
- * Gardes : voir `@/lib/demo-mode`. Comme la connexion de développement, une ligne `Session` et
- * son cookie suffisent (stratégie « database » d'Auth.js) ; la session en cours de l'appareil,
- * celle du profil précédent, est supprimée (`openDemoSession`).
+ * « Voir en tant que… » (instance de démo) : une personne connectée qui a l'accès démo (`DEMO_OPERATOR_EMAILS`) ouvre un compte fictif
+ * de la démo (`profile`), ou revient à son compte (`action=return`). Gardes : `@/lib/demo-mode`
+ * et `@/lib/demo-session`.
  */
 export async function POST(request: Request) {
   if (!isDemoLoginEnabled(process.env)) {
@@ -20,15 +23,18 @@ export async function POST(request: Request) {
   }
 
   const formData = await request.formData();
+  const response = redirectHome();
+
+  if (formData.get("action") === "return") {
+    return (await returnToOperator(request, response)) ? response : forbidden();
+  }
+
   const profile = formData.get("profile");
   const def =
     typeof profile === "string" && (DEMO_PROFILE_KEYS as readonly string[]).includes(profile)
       ? DEMO_USERS.find((u) => u.key === profile)
       : undefined;
-  if (!def || !isDemoAccountEmail(def.email)) return backToLogin();
+  if (!def || !isDemoAccountEmail(def.email)) return forbidden();
 
-  const response = backToLogin();
-  // Jamais un compte hors démo, jamais un Super Admin : revérifié sur la ligne en base.
-  const opened = await openDemoSession(request, response, def.email, DEMO_SESSION_MS, isDemoAccountEmail);
-  return opened ? response : backToLogin();
+  return (await switchToDemoProfile(request, response, def.email, DEMO_SESSION_MS)) ? response : forbidden();
 }

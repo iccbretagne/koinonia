@@ -43,26 +43,3 @@ export async function replaceSession(request: Request, response: NextResponse, u
   response.cookies.set(cookie.name, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: cookie.secure, expires });
 }
 
-/**
- * « Entrer en tant que… » de l'instance de démo (`@/lib/demo-mode`) : remplace la session de
- * l'appareil par une session ordinaire du compte `email`, seulement s'il est un compte de démo
- * (domaine `demo.invalid`, revérifié sur la ligne en base) et jamais un Super Admin.
- * Renvoie `false` sans rien écrire sinon.
- */
-export async function openDemoSession(
-  request: Request,
-  response: NextResponse,
-  email: string,
-  maxAgeMs: number,
-  isDemoEmail: (email: string | null | undefined) => boolean,
-): Promise<boolean> {
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !isDemoEmail(user.email) || user.isSuperAdmin) return false;
-  const cookie = sessionCookieFor(request);
-  if (cookie.current) await prisma.session.deleteMany({ where: { sessionToken: cookie.current } });
-  const sessionToken = randomUUID();
-  const expires = new Date(Date.now() + maxAgeMs);
-  await prisma.session.create({ data: { sessionToken, userId: user.id, expires } });
-  response.cookies.set(cookie.name, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: cookie.secure, expires });
-  return true;
-}

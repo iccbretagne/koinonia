@@ -1,13 +1,15 @@
 # Instance de démonstration
 
 Une instance de Koinonia **à part**, remplie de personnes fictives, pour montrer l'application
-(et, plus tard, la nouvelle interface 2.0) sans exposer aucune donnée réelle. On y entre par
-l'écran **« Entrer en tant que… »**, sans compte Google, en choisissant un profil.
+(et, plus tard, la nouvelle interface 2.0) sans exposer aucune donnée réelle. On s'y connecte
+**normalement, par Google** ; une personne qui a l'**accès démo** peut ensuite « **Voir en tant
+que…** » l'un des profils fictifs, puis revenir à son compte.
 
 ## Sommaire
 
 - [Principe](#principe)
 - [Ce que contient le jeu de données](#ce-que-contient-le-jeu-de-données)
+- [Voir en tant que…](#voir-en-tant-que)
 - [Mise en place sur la VM de recette](#mise-en-place-sur-la-vm-de-recette)
 - [Déployer](#déployer)
 - [Remettre les données à neuf](#remettre-les-données-à-neuf)
@@ -46,6 +48,31 @@ Source : `prisma/fixtures/demo.ts`, joué par `prisma/seed-dev.ts` avec `SEED_FI
   salle, rendez-vous pastoraux, demandes comptables, intégration, candidature, audio) en petite
   quantité.
 
+## Voir en tant que…
+
+1. On se connecte avec son compte Google (authentification inchangée, Super Admins et Admins
+   compris).
+2. Une personne qui a l'accès démo trouve « Voir en tant que… » dans le menu du compte
+   (`/profile/demo`) et choisit un profil.
+3. L'application s'affiche comme pour ce profil (mêmes droits, même menu, mêmes données). Un
+   bandeau « Vous voyez Koinonia comme… » propose « Changer » et « Revenir à mon compte ».
+4. Le compte de la personne reste ouvert **de côté** (cookie `httpOnly` `koinonia-demo-origin`) ;
+   chaque changement revérifie en base que c'est une session valide d'un compte qui a toujours
+   l'accès démo. Une session de profil dure 12 h au plus, jamais plus que celle de la personne.
+   « Se déconnecter » ferme les deux.
+5. Chaque changement est journalisé (`DemoProfileSwitch` : qui, quel compte).
+
+Trois verrous, tous côté serveur (`src/lib/demo-mode.ts`, `src/lib/demo-session.ts`) :
+
+| Verrou | Où | Effet s'il manque |
+|---|---|---|
+| `KOINONIA_DEMO=true` | `.env` de l'instance de démo | écran et route répondent 404 |
+| Accès démo : `DEMO_OPERATOR_EMAILS` (comptes Google, séparés par des virgules) | même `.env` | aucun menu, 403. Être Super Admin ne suffit pas |
+| Comptes ouvrables : domaine réservé `demo.invalid`, jamais un Super Admin | base de démo | refusé |
+
+Les profils proposés et leur libellé sont dans `prisma/fixtures/demo.ts` (`DEMO_PROFILE_KEYS`,
+`DEMO_PROFILE_LABELS`) ; le seed crée les comptes correspondants.
+
 ## Mise en place sur la VM de recette
 
 À faire une fois, en `sudo`, sur la VM de recette. Les chemins et commandes de base sont ceux de
@@ -83,17 +110,20 @@ AUTH_URL=https://demo.votre-domaine.com
 AUTH_TRUST_HOST=true
 PORT=3002
 FILE_STORAGE_DIR=/opt/koinonia-demo/shared/uploads
-# Écran « Entrer en tant que… » (src/lib/demo-mode.ts). JAMAIS ailleurs que sur la démo.
+# Mode démo (src/lib/demo-mode.ts). JAMAIS ailleurs que sur la démo.
 KOINONIA_DEMO=true
-# Facultatif : votre compte Google pour administrer la plateforme de démo.
-SUPER_ADMIN_EMAILS=
+# Accès démo : comptes Google qui peuvent « Voir en tant que… ».
+DEMO_OPERATOR_EMAILS=vous@exemple.org
+# Administrer la plateforme de démo (distinct de l'accès démo).
+SUPER_ADMIN_EMAILS=vous@exemple.org
 GOOGLE_CLIENT_ID=votre-google-client-id
 GOOGLE_CLIENT_SECRET=votre-google-client-secret
 ```
 
 Ne rien mettre d'autre : ni `SMTP_*`, ni `CRON_SECRET`, ni `VAPID_*`, ni bucket S3. Sans SMTP,
-les emails sont simplement journalisés. Si un compte Google doit s'y connecter, ajouter
-`https://demo.votre-domaine.com/api/auth/callback/google` aux URI de redirection OAuth.
+les emails sont simplement journalisés. Ajouter
+`https://demo.votre-domaine.com/api/auth/callback/google` aux URI de redirection OAuth : on s'y
+connecte par Google.
 
 ### 4. Service systemd
 
@@ -164,7 +194,7 @@ sudo -u koinonia sh -c 'set -a; . /opt/koinonia-demo/shared/.env; set +a; SEED_F
 ```
 
 Le script affiche la base visée (`… /koinonia_demo`) avant de la **vider** : vérifier cette ligne.
-Toutes les sessions sont fermées. Depuis un poste de développement, `npm run db:seed:demo` fait la
+Toutes les sessions sont fermées, et les comptes Google de la démo sont recréés à leur prochaine connexion. Depuis un poste de développement, `npm run db:seed:demo` fait la
 même chose (via un tunnel SSH, comme pour la [formation](staging.md#jeu-de-données-de-formation)).
 
 Pour une remise à neuf chaque nuit, une unité `koinonia-demo-seed.timer` peut lancer la même
@@ -172,9 +202,11 @@ commande ; non installée par défaut.
 
 ## Garde-fous
 
-- `KOINONIA_DEMO=true` n'apparaît **que** dans `/opt/koinonia-demo/shared/.env`. Même s'il
-  fuitait ailleurs, l'écran n'ouvrirait que des comptes au domaine `demo.invalid`, jamais un Super
-  Admin ; ces comptes n'existent que dans la base de démo.
+- `KOINONIA_DEMO=true` et `DEMO_OPERATOR_EMAILS` n'apparaissent **que** dans
+  `/opt/koinonia-demo/shared/.env` : sans accès à la machine, rien ne les allume. Même s'ils
+  fuitaient ailleurs, seuls des comptes au domaine `demo.invalid` pourraient être ouverts, jamais un
+  Super Admin ; ces comptes n'existent que dans la base de démo.
+- Personne n'entre sans connexion Google : la page de connexion est la même que partout.
 - Aucune donnée de production n'entre dans la démo : le seed n'en lit aucune.
 - La démo ne partage ni base, ni `.env`, ni `AUTH_SECRET`, ni dossier de fichiers avec la
   recette ; la production reste sur sa propre VM.

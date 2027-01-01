@@ -12,11 +12,11 @@ import type { DevUserDef } from "./dev-users";
  * - **5 à 10 personnes par équipe**, comptes liés compris — vérifié par
  *   `__tests__/demo.test.ts`.
  * - Un compte par profil de la maquette 2.0, au domaine `demo.invalid` : domaine réservé
- *   (RFC 2606), donc jamais un vrai compte Google. La connexion « Entrer en tant que… »
- *   (`POST /api/auth/demo-login`) n'accepte que ce domaine.
+ *   (RFC 2606), donc jamais un vrai compte Google. « Voir en tant que… »
+ *   (`POST /api/auth/demo-login`, `@/lib/demo-session`) n'ouvre que ce domaine.
  *
- * Consommé par `prisma/seed-dev.ts` (`SEED_FIXTURE=demo`, via `active.ts`) et par la page de
- * connexion (liste des profils).
+ * Consommé par `prisma/seed-dev.ts` (`SEED_FIXTURE=demo`, via `active.ts`) et par l'écran
+ * « Voir en tant que… » (`/profile/demo`, liste des profils).
  */
 
 export const DEMO_EMAIL_DOMAIN = "demo.invalid";
@@ -96,7 +96,7 @@ export const DEMO_USERS: DevUserDef[] = [
   { key: "tabitha", email: demoEmail("tabitha"), name: "Tabitha Renard", displayName: "Tabitha", role: "DEPARTMENT_HEAD", churchKey: "demo", departmentKeys: ["integration"] },
 ];
 
-/** Libellé du profil sur l'écran « Entrer en tant que… ». */
+/** Libellé du profil sur l'écran « Voir en tant que… » et dans le bandeau. */
 export const DEMO_PROFILE_LABELS: Record<(typeof DEMO_PROFILE_KEYS)[number], string> = {
   sarah: "STAR (Accueil)",
   lydie: "STAR de l'équipe Librairie",
@@ -110,7 +110,7 @@ export const DEMO_PROFILE_LABELS: Record<(typeof DEMO_PROFILE_KEYS)[number], str
   elie: "Pasteur",
 };
 
-/** Comptes proposés sur l'écran « Entrer en tant que… », dans cet ordre (un par profil). */
+/** Comptes proposés sur l'écran « Voir en tant que… », dans cet ordre (un par profil). */
 export const DEMO_PROFILE_KEYS = [
   "sarah",
   "lydie",

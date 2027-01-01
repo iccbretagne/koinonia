@@ -52,6 +52,8 @@ interface AuthLayoutShellProps extends Omit<NavigationInput, "jobsUnseenCount" |
   readonly hasBothRoles?: boolean;
   readonly switchViewAction?: ServerAction;
   readonly signOutAction: ServerAction;
+  /** Instance de démo : lignes « Voir en tant que… » / « Revenir à mon compte » du menu du compte. */
+  readonly demoSwitch?: { readonly impersonating: boolean };
   readonly children: React.ReactNode;
   readonly footer: React.ReactNode;
   /** Bandeau des messages système (spec 071), sous la barre supérieure. */
@@ -87,6 +89,7 @@ export default function AuthLayoutShell({
   hasBothRoles = false,
   switchViewAction,
   signOutAction,
+  demoSwitch,
   children,
   footer,
   banner,
@@ -194,7 +197,7 @@ export default function AuthLayoutShell({
     };
   }, [viewport, pref]);
 
-  const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction };
+  const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction, demoSwitch };
 
   return (
     <div

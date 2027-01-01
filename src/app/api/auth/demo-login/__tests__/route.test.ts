@@ -1,20 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { prismaMock } from "@/__mocks__/prisma";
 
-vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
+const switchToDemoProfile = vi.fn();
+const returnToOperator = vi.fn();
+vi.mock("@/lib/demo-session", () => ({
+  switchToDemoProfile: (...a: unknown[]) => switchToDemoProfile(...a),
+  returnToOperator: (...a: unknown[]) => returnToOperator(...a),
+}));
 
 const { POST } = await import("../route");
 
-function postForm(profile?: string, cookie?: string) {
+function post(fields: Record<string, string>) {
   const formData = new FormData();
-  if (profile !== undefined) formData.set("profile", profile);
-  return POST(
-    new Request("https://demo.example.org/api/auth/demo-login", {
-      method: "POST",
-      body: formData,
-      headers: cookie ? { cookie } : {},
-    })
-  );
+  for (const [k, v] of Object.entries(fields)) formData.set(k, v);
+  return POST(new Request("https://demo.example.org/api/auth/demo-login", { method: "POST", body: formData }));
 }
 
 describe("POST /api/auth/demo-login", () => {
@@ -26,53 +24,36 @@ describe("POST /api/auth/demo-login", () => {
 
   it("répond 404 hors de l'instance de démo", async () => {
     vi.stubEnv("KOINONIA_DEMO", "");
-    const res = await postForm("sarah");
+    const res = await post({ profile: "sarah" });
     expect(res.status).toBe(404);
-    expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    expect(switchToDemoProfile).not.toHaveBeenCalled();
   });
 
-  it("renvoie à l'écran de connexion pour un profil inconnu, sans rien lire", async () => {
-    const res = await postForm("super-admin");
+  it("refuse un profil inconnu sans rien tenter", async () => {
+    const res = await post({ profile: "super-admin" });
+    expect(res.status).toBe(403);
+    expect(switchToDemoProfile).not.toHaveBeenCalled();
+  });
+
+  it("ouvre un profil de démo connu et renvoie vers /", async () => {
+    switchToDemoProfile.mockResolvedValue(true);
+    const res = await post({ profile: "sarah" });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("/");
-    expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    expect(switchToDemoProfile.mock.calls[0][2]).toBe("sarah@demo.invalid");
+    expect(switchToDemoProfile.mock.calls[0][3]).toBe(12 * 60 * 60 * 1000);
   });
 
-  it("n'ouvre jamais un compte hors du domaine demo.invalid, même si la base le renvoie", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({ id: "u1", email: "vrai@gmail.com", isSuperAdmin: false });
-    const res = await postForm("sarah");
-    expect(res.status).toBe(302);
-    expect(prismaMock.session.create).not.toHaveBeenCalled();
+  it("répond 403 quand l'appareil n'a pas l'accès démo", async () => {
+    switchToDemoProfile.mockResolvedValue(false);
+    const res = await post({ profile: "sarah" });
+    expect(res.status).toBe(403);
   });
 
-  it("n'ouvre jamais un Super Admin", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({ id: "u1", email: "sarah@demo.invalid", isSuperAdmin: true });
-    await postForm("sarah");
-    expect(prismaMock.session.create).not.toHaveBeenCalled();
-  });
-
-  it("renvoie à l'écran de connexion si le seed de démo n'a pas été joué", async () => {
-    prismaMock.user.findUnique.mockResolvedValue(null);
-    await postForm("sarah");
-    expect(prismaMock.session.create).not.toHaveBeenCalled();
-  });
-
-  it("ouvre une session de 12 h et remplace celle de l'appareil", async () => {
-    prismaMock.user.findUnique.mockResolvedValue({ id: "u1", email: "sarah@demo.invalid", isSuperAdmin: false });
-    prismaMock.session.create.mockResolvedValue({});
-    prismaMock.session.deleteMany.mockResolvedValue({ count: 1 });
-
-    const res = await postForm("sarah", "__Secure-authjs.session-token=ancien");
-
-    expect(res.status).toBe(302);
-    expect(prismaMock.session.deleteMany).toHaveBeenCalledWith({ where: { sessionToken: "ancien" } });
-    const data = prismaMock.session.create.mock.calls[0][0].data;
-    expect(data.userId).toBe("u1");
-    const hours = (data.expires.getTime() - Date.now()) / 3_600_000;
-    expect(hours).toBeGreaterThan(11.9);
-    expect(hours).toBeLessThanOrEqual(12);
-    const setCookie = res.headers.get("set-cookie") ?? "";
-    expect(setCookie).toContain("__Secure-authjs.session-token=");
-    expect(setCookie.toLowerCase()).toContain("secure");
+  it("revient au compte mis de côté, ou 403", async () => {
+    returnToOperator.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect((await post({ action: "return" })).status).toBe(302);
+    expect((await post({ action: "return" })).status).toBe(403);
+    expect(switchToDemoProfile).not.toHaveBeenCalled();
   });
 });
