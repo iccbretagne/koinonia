@@ -6,6 +6,10 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- **Instance de démonstration** : jeu de données de démo (`npm run db:seed:demo`) sur la structure de la production, avec des personnes fictives aux prénoms tous différents et 5 à 10 personnes par équipe, dates relatives au jour du seed. Sur l'instance de démo seulement (`KOINONIA_DEMO=true`), un opérateur de démo connecté par Google (Super Admin d'office, ou compte désigné par un Super Admin, éventuellement jusqu'à une date) peut « Voir en tant que… » l'un des profils fictifs depuis le menu du compte, avec un bandeau pour changer de profil ou revenir à son compte ; chaque changement est journalisé. Le workflow Deploy Staging sait viser la recette ou la démo, avec un bandeau « Démo — données fictives » d'une autre couleur que celui de la recette. Mise en place : `docs/demo.md`.
+
 ### Modifié
 
 - **Demandes comptables : les cases deviennent les boutons** (demande de la compta) : chaque case du haut (À traiter, À verser, Pièce demandée, À justifier, Validées, Rejetées) ouvre sa liste, et l'écran s'ouvre sur « À traiter » pour la compta (sur toutes ses demandes pour les autres). Le bandeau « À traiter » et les deux rangées de pastilles disparaissent : le type passe dans une liste à côté de la recherche, et Annulées, Archivées, Toutes et l'Arriéré deviennent des liens sous le tableau. Dans « À traiter », le bouton de chaque ligne dit l'étape (« Prendre en charge », « Valider »).

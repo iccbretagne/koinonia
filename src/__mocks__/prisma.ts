@@ -24,6 +24,7 @@ export const prismaMock = {
   church: createModelMock(),
   user: createModelMock(),
   session: createModelMock(),
+  demoOperator: createModelMock(),
   userChurchRole: createModelMock(),
   userDepartment: createModelMock(),
   ministry: createModelMock(),

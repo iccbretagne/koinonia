@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Download, LogOut } from "lucide-react";
+import { ArrowLeftRight, Download, LogOut, Undo2, UserRoundCog } from "lucide-react";
+import { paths } from "@/lib/paths";
 import { ACCOUNT_PAGES } from "@/lib/navigation";
 import { sheetGroup } from "@/components/nav-styles";
 import { INSTALL_PATH, installHint, isInstallOffered, isNativePrompt } from "@/lib/install/detect";
@@ -17,6 +18,46 @@ export interface AccountActionsProps {
   readonly isInPastoralMode: boolean;
   readonly switchViewAction?: ServerAction;
   readonly signOutAction: ServerAction;
+  /**
+   * Instance de démo (docs/demo.md) : « Voir en tant que… » pour la personne qui a l'accès démo et
+   * le profil qu'elle joue, « Revenir à mon compte » pendant qu'elle en joue un. Absent ailleurs.
+   */
+  readonly demoSwitch?: { readonly impersonating: boolean };
+}
+
+/** Lignes de l'instance de démo, communes au menu et au panneau « Plus ». */
+function DemoRows({
+  demoSwitch,
+  row,
+  icon,
+  onNavigate,
+}: {
+  readonly demoSwitch: { readonly impersonating: boolean };
+  readonly row: string;
+  readonly icon: string;
+  readonly onNavigate?: () => void;
+}) {
+  return (
+    <>
+      <li>
+        <Link href={paths.profile.demo()} onClick={onNavigate} className={row}>
+          <UserRoundCog aria-hidden="true" className={icon} strokeWidth={1.75} />
+          Voir en tant que…
+        </Link>
+      </li>
+      {demoSwitch.impersonating && (
+        <li>
+          <form action="/api/auth/demo-login" method="POST">
+            <input type="hidden" name="action" value="return" />
+            <button type="submit" className={row}>
+              <Undo2 aria-hidden="true" className={icon} strokeWidth={1.75} />
+              Revenir à mon compte
+            </button>
+          </form>
+        </li>
+      )}
+    </>
+  );
 }
 
 const rowClass = `flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left text-[15px] text-ink
@@ -90,6 +131,7 @@ export default function AccountActions({
   isInPastoralMode,
   switchViewAction,
   signOutAction,
+  demoSwitch,
   onNavigate,
   variant = "menu",
 }: AccountActionsProps & { readonly onNavigate?: () => void; readonly variant?: "menu" | "sheet" }) {
@@ -106,6 +148,14 @@ export default function AccountActions({
             </li>
           ))}
           <InstallRow variant="sheet" onNavigate={onNavigate} />
+          {demoSwitch && (
+            <DemoRows
+              demoSwitch={demoSwitch}
+              row={`${sheetRowClass} text-ink`}
+              icon={`${sheetIconClass} text-ink-subtle`}
+              onNavigate={onNavigate}
+            />
+          )}
           {hasBothRoles && switchViewAction && (
             <li>
               <form action={switchViewAction}>
@@ -138,6 +188,7 @@ export default function AccountActions({
         </li>
       ))}
       <InstallRow variant="menu" onNavigate={onNavigate} />
+      {demoSwitch && <DemoRows demoSwitch={demoSwitch} row={rowClass} icon={iconClass} onNavigate={onNavigate} />}
       {hasBothRoles && switchViewAction && (
         <li>
           <form action={switchViewAction}>

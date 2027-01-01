@@ -175,6 +175,7 @@ export const SCREENS = {
   "planning.remplacement": "/planning/remplacements/[id]",
   profile: "/profile",
   "profile.assistants": "/profile/assistants",
+  "profile.demo": "/profile/demo",
   "profile.notifications": "/profile/notifications",
   requests: "/demandes",
   ressources: "/ressources",
@@ -381,6 +382,7 @@ export const SCREEN_META: Record<ScreenKey, ScreenMeta> = {
   "planning.remplacement": m("planning", "planning", "Remplacement"),
   profile: m("account", null, "Mon profil"),
   "profile.assistants": m("account", "profile", "Assistants connectés"),
+  "profile.demo": m("account", "profile", "Voir en tant que…"),
   "profile.notifications": m("account", "profile", "Notifications"),
   requests: m("requests", null, "Mes demandes"),
   ressources: m("resources", null, "Ressources"),
@@ -668,6 +670,7 @@ export const paths = {
   plateforme: s0("plateforme"),
   profile: Object.assign(s0("profile"), {
     assistants: s0("profile.assistants"),
+    demo: s0("profile.demo"),
     notifications: s0("profile.notifications"),
   }),
   requests: Object.assign(s0("requests"), {

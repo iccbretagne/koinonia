@@ -3,6 +3,8 @@ import { DEV_CHURCHES, DEV_MINISTRIES, DEV_DEPARTMENTS } from "./dev-structure";
 import type { DevChurchDef, DevMinistryDef, DevDepartmentDef } from "./dev-structure";
 import { DEV_USERS } from "./dev-users";
 import type { DevUserDef } from "./dev-users";
+import { DEMO_CHURCHES, DEMO_MINISTRIES, DEMO_DEPARTMENTS, DEMO_USERS, DEMO_PEOPLE } from "./demo";
+import type { DemoPersonDef } from "./demo";
 
 /**
  * Fixture active du seed : la structure fictive de développement par défaut, ou
@@ -55,10 +57,27 @@ function loadFixtureFile(path: string): FixtureFile {
   return parsed as FixtureFile;
 }
 
+/**
+ * `SEED_FIXTURE=demo` : jeu de l'environnement de démo (`./demo.ts`, versionné, fictif) —
+ * structure calquée sur la production, personnes nommées une à une, dates relatives à
+ * aujourd'hui. Exclusif de `SEED_FIXTURE_FILE`.
+ */
+export const IS_DEMO = process.env.SEED_FIXTURE === "demo";
+
 const fixturePath = process.env.SEED_FIXTURE_FILE;
-const fixture: FixtureFile | null = fixturePath ? loadFixtureFile(fixturePath) : null;
+if (IS_DEMO && fixturePath) {
+  throw new Error("SEED_FIXTURE=demo et SEED_FIXTURE_FILE sont exclusifs : choisir l'un ou l'autre.");
+}
+const fixture: FixtureFile | null = IS_DEMO
+  ? { churches: DEMO_CHURCHES, ministries: DEMO_MINISTRIES, departments: DEMO_DEPARTMENTS, users: DEMO_USERS }
+  : fixturePath
+    ? loadFixtureFile(fixturePath)
+    : null;
 
 export const IS_REAL_STRUCTURE = fixture !== null;
+
+/** Personnes nommées une à une (démo) ; `null` : effectifs tirés au hasard par le seed. */
+export const PEOPLE: DemoPersonDef[] | null = IS_DEMO ? DEMO_PEOPLE : null;
 
 export const CHURCHES: DevChurchDef[] = fixture?.churches ?? DEV_CHURCHES;
 export const MINISTRIES: DevMinistryDef[] = fixture?.ministries ?? DEV_MINISTRIES;
@@ -67,7 +86,7 @@ export const USERS: DevUserDef[] = fixture?.users ?? DEV_USERS;
 
 if (fixture) {
   console.log(
-    `Fixture : ${fixturePath} — ${CHURCHES.length} église(s), ${MINISTRIES.length} ministère(s), ` +
+    `Fixture : ${IS_DEMO ? "démo" : fixturePath} — ${CHURCHES.length} église(s), ${MINISTRIES.length} ministère(s), ` +
       `${DEPARTMENTS.length} département(s), ${USERS.length} rôle(s).`
   );
 }
