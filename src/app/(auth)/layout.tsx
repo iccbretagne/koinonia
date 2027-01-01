@@ -7,6 +7,10 @@ import { prisma } from "@/lib/prisma";
 import AuthLayoutShell from "@/components/AuthLayoutShell";
 import TillShell from "@/components/bookshop/TillShell";
 import SystemMessageBanner from "@/components/SystemMessageBanner";
+import DemoViewBanner from "@/components/DemoViewBanner";
+import { isDemoAccountEmail, isDemoLoginEnabled } from "@/lib/demo-mode";
+import { closeOperatorSession, closeOrphanDemoSession, DEMO_ORIGIN_COOKIE, demoSwitchState } from "@/lib/demo-session";
+import { DEMO_PROFILE_LABELS, DEMO_USERS } from "../../../prisma/fixtures/demo";
 import type { RoleKey as TourRoleKey } from "@/lib/tour-steps";
 import { landingHref } from "@/lib/navigation";
 import { loadNavigationInputOnce, currentPrimaryRole } from "@/lib/navigation-input";
@@ -74,6 +78,13 @@ async function assistantShell(session: Session, currentChurchId: string | null |
 async function signOutAction() {
   "use server";
   await forgetPushDeviceOnSignOut();
+  // Démo : la session mise de côté pendant « Voir en tant que… » est fermée aussi.
+  const cookieStore = await cookies();
+  const origin = cookieStore.get(DEMO_ORIGIN_COOKIE)?.value;
+  if (origin) {
+    await closeOperatorSession(origin);
+    cookieStore.delete(DEMO_ORIGIN_COOKIE);
+  }
   await signOut({ redirectTo: "/" });
 }
 
@@ -93,7 +104,25 @@ export default async function AuthLayout({
 
   const hasPastoralProfile = pastoralChurchIds.length > 0;
 
-  if (!session.user.isSuperAdmin && churchRoles.length === 0 && !hasPastoralProfile) {
+  // Instance de démo seulement : accès démo et profil joué (docs/demo.md).
+  const demo = isDemoLoginEnabled(process.env)
+    ? await demoSwitchState({
+        email: session.user.email,
+        isSuperAdmin: session.user.isSuperAdmin,
+        originToken: (await cookies()).get(DEMO_ORIGIN_COOKIE)?.value,
+      })
+    : { canSwitch: false, impersonating: false };
+  if (isDemoLoginEnabled(process.env) && isDemoAccountEmail(session.user.email) && !demo.impersonating) {
+    const cookieStore = await cookies();
+    await closeOrphanDemoSession(
+      cookieStore.get("__Secure-authjs.session-token")?.value ?? cookieStore.get("authjs.session-token")?.value,
+    );
+    redirect("/");
+  }
+  const demoProfile = demo.impersonating ? DEMO_USERS.find((u) => u.email === session.user.email) : undefined;
+
+  // Une personne qui a l'accès démo n'a pas besoin d'un rôle dans l'église de démo pour choisir un profil.
+  if (!session.user.isSuperAdmin && churchRoles.length === 0 && !hasPastoralProfile && !demo.canSwitch) {
     redirect("/no-access");
   }
 
@@ -184,7 +213,7 @@ export default async function AuthLayout({
   // Spec 038 (CA10) : un utilisateur dont TOUS les rôles ne portent que sur des modules
   // désactivés conserve `churchRoles.length > 0` ; le critère réel est « aucune entrée de
   // navigation disponible » (`hasAnyNavigation`), même parcours « aucun accès ».
-  if (!hasAnyNavigation) {
+  if (!hasAnyNavigation && !demo.canSwitch) {
     redirect("/no-access");
   }
 
@@ -214,8 +243,21 @@ export default async function AuthLayout({
       hasBothRoles={hasBothRoles}
       switchViewAction={isInPastoralMode ? switchToAdminMode : switchToPastoralMode}
       signOutAction={signOutAction}
+      demoSwitch={demo.canSwitch ? { impersonating: demo.impersonating } : undefined}
       footer={footerContent}
-      banner={bannerMessages.length > 0 ? <SystemMessageBanner messages={bannerMessages} /> : undefined}
+      banner={
+        demo.impersonating || bannerMessages.length > 0 ? (
+          <>
+            {demo.impersonating && (
+              <DemoViewBanner
+                name={session.user.name ?? session.user.email ?? "ce profil"}
+                label={demoProfile ? DEMO_PROFILE_LABELS[demoProfile.key as keyof typeof DEMO_PROFILE_LABELS] : undefined}
+              />
+            )}
+            {bannerMessages.length > 0 && <SystemMessageBanner messages={bannerMessages} />}
+          </>
+        ) : undefined
+      }
       assistant={assistant}
     >
       {children}

@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Montserrat, Source_Sans_3 } from "next/font/google";
-import { TriangleAlert } from "lucide-react";
+import { Presentation, TriangleAlert } from "lucide-react";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { ToastProvider } from "@/components/ui/Toast";
 import { appIconUrl, getAppIconVersion } from "@/modules/core";
 import {
   STAGING_BUILD_VERSION,
+  ENV_BANNER_LABEL,
+  IS_DEMO_BUILD,
   STAGING_BANNER_HEIGHT_CLASS,
   STAGING_BANNER_BODY_PADDING_CLASS,
 } from "@/lib/env-banner";
@@ -63,15 +65,19 @@ function StagingBanner() {
 
   return (
     <output
-      className={`fixed top-0 inset-x-0 z-banner ${STAGING_BANNER_HEIGHT_CLASS} flex items-center justify-center gap-2 px-3 bg-accent text-on-accent shadow-float`}
+      className={`fixed top-0 inset-x-0 z-banner ${STAGING_BANNER_HEIGHT_CLASS} flex items-center justify-center gap-2 px-3 ${IS_DEMO_BUILD ? "bg-info text-on-info" : "bg-accent text-on-accent"} shadow-float`}
       style={{
         backgroundImage:
           "repeating-linear-gradient(135deg, rgba(0,0,0,0.12) 0 14px, transparent 14px 28px)",
       }}
     >
-      <TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+      {IS_DEMO_BUILD ? (
+        <Presentation aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+      ) : (
+        <TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+      )}
       <span className="font-display font-bold uppercase tracking-wider text-xs sm:text-sm truncate">
-        Recette — pas la production
+        {ENV_BANNER_LABEL}
       </span>
       <span className="hidden sm:inline text-xs opacity-70">(build {STAGING_BUILD_VERSION})</span>
     </output>

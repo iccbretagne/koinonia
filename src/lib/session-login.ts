@@ -42,3 +42,4 @@ export async function replaceSession(request: Request, response: NextResponse, u
   await prisma.session.create({ data: { sessionToken, userId, expires, scope: TILL_SCOPE } });
   response.cookies.set(cookie.name, sessionToken, { httpOnly: true, sameSite: "lax", path: "/", secure: cookie.secure, expires });
 }
+
