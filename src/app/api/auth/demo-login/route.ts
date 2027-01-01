@@ -13,7 +13,7 @@ function forbidden() {
 }
 
 /**
- * « Voir en tant que… » (instance de démo) : une personne connectée qui a l'accès démo (`DEMO_OPERATOR_EMAILS`) ouvre un compte fictif
+ * « Voir en tant que… » (instance de démo) : un opérateur de démo connecté (Super Admin, ou désigné par un Super Admin) ouvre un compte fictif
  * de la démo (`profile`), ou revient à son compte (`action=return`). Gardes : `@/lib/demo-mode`
  * et `@/lib/demo-session`.
  */

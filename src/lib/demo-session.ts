@@ -2,7 +2,7 @@
  * « Voir en tant que… » de l'instance de démo (`@/lib/demo-mode`, docs/demo.md).
  *
  * On se connecte d'abord normalement (Google) ; une personne qui a l'**accès démo**
- * (`DEMO_OPERATOR_EMAILS`) peut alors ouvrir l'un des comptes fictifs, puis revenir à son compte.
+ * (opérateur de démo, `@/lib/demo-operators`) peut alors ouvrir l'un des comptes fictifs, puis revenir à son compte.
  * Sa propre session n'est ni supprimée ni prolongée : son jeton est mis de côté dans un cookie
  * `httpOnly` (`DEMO_ORIGIN_COOKIE`) pendant qu'elle joue un profil. Chaque geste revérifie en base
  * que ce jeton est une session ordinaire, non expirée, d'un compte qui a toujours l'accès démo.
@@ -14,7 +14,8 @@
 import { randomUUID } from "node:crypto";
 import type { NextResponse } from "next/server";
 import { cookieValue } from "./cookies";
-import { isDemoAccountEmail, isDemoOperatorEmail } from "./demo-mode";
+import { isDemoAccountEmail } from "./demo-mode";
+import { isDemoOperator } from "./demo-operators";
 import { logAudit } from "./audit";
 import { prisma } from "./prisma";
 import { sessionCookieFor } from "./session-login";
@@ -32,10 +33,16 @@ export async function operatorSession(token: string | null | undefined): Promise
   if (!token) return null;
   const row = await prisma.session.findUnique({
     where: { sessionToken: token },
-    select: { sessionToken: true, expires: true, scope: true, userId: true, user: { select: { email: true } } },
+    select: {
+      sessionToken: true,
+      expires: true,
+      scope: true,
+      userId: true,
+      user: { select: { email: true, isSuperAdmin: true } },
+    },
   });
   if (!row || row.scope !== null || row.expires <= new Date()) return null;
-  if (!isDemoOperatorEmail(row.user.email, process.env)) return null;
+  if (!(await isDemoOperator(row.user))) return null;
   return { token: row.sessionToken, expires: row.expires, userId: row.userId };
 }
 
@@ -119,11 +126,21 @@ export async function closeOperatorSession(originToken: string | null | undefine
  */
 export async function demoSwitchState(input: {
   email: string | null | undefined;
+  isSuperAdmin: boolean;
   originToken: string | null | undefined;
 }): Promise<{ canSwitch: boolean; impersonating: boolean }> {
-  if (isDemoOperatorEmail(input.email, process.env)) return { canSwitch: true, impersonating: false };
+  if (await isDemoOperator(input)) return { canSwitch: true, impersonating: false };
   if (!isDemoAccountEmail(input.email) || !(await operatorSession(input.originToken))) {
     return { canSwitch: false, impersonating: false };
   }
   return { canSwitch: true, impersonating: true };
+}
+
+/**
+ * Un compte de démo n'a de session que par « Voir en tant que… ». Si la personne qui l'a ouvert
+ * n'est plus opérateur (retirée, date de fin passée) ou s'est déconnectée, la session du profil est
+ * fermée au prochain écran.
+ */
+export async function closeOrphanDemoSession(sessionToken: string | null | undefined): Promise<void> {
+  if (sessionToken) await prisma.session.deleteMany({ where: { sessionToken } });
 }

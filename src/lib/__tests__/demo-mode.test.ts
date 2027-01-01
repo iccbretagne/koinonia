@@ -20,13 +20,3 @@ describe("isDemoAccountEmail — seul domaine ouvrable", () => {
   });
 });
 
-describe("isDemoOperatorEmail — accès démo", () => {
-  const env = { DEMO_OPERATOR_EMAILS: "Ismael@Example.org, autre@example.org" };
-  it("ne donne l'accès qu'aux comptes listés, jamais à un compte de démo", async () => {
-    const { isDemoOperatorEmail } = await import("@/lib/demo-mode");
-    expect(isDemoOperatorEmail("ismael@example.org", env)).toBe(true);
-    expect(isDemoOperatorEmail("inconnu@example.org", env)).toBe(false);
-    expect(isDemoOperatorEmail("sarah@demo.invalid", { DEMO_OPERATOR_EMAILS: "sarah@demo.invalid" })).toBe(false);
-    expect(isDemoOperatorEmail("ismael@example.org", {})).toBe(false);
-  });
-});

@@ -8,8 +8,8 @@ import AuthLayoutShell from "@/components/AuthLayoutShell";
 import TillShell from "@/components/bookshop/TillShell";
 import SystemMessageBanner from "@/components/SystemMessageBanner";
 import DemoViewBanner from "@/components/DemoViewBanner";
-import { isDemoLoginEnabled } from "@/lib/demo-mode";
-import { closeOperatorSession, DEMO_ORIGIN_COOKIE, demoSwitchState } from "@/lib/demo-session";
+import { isDemoAccountEmail, isDemoLoginEnabled } from "@/lib/demo-mode";
+import { closeOperatorSession, closeOrphanDemoSession, DEMO_ORIGIN_COOKIE, demoSwitchState } from "@/lib/demo-session";
 import { DEMO_PROFILE_LABELS, DEMO_USERS } from "../../../prisma/fixtures/demo";
 import type { RoleKey as TourRoleKey } from "@/lib/tour-steps";
 import { landingHref } from "@/lib/navigation";
@@ -108,9 +108,17 @@ export default async function AuthLayout({
   const demo = isDemoLoginEnabled(process.env)
     ? await demoSwitchState({
         email: session.user.email,
+        isSuperAdmin: session.user.isSuperAdmin,
         originToken: (await cookies()).get(DEMO_ORIGIN_COOKIE)?.value,
       })
     : { canSwitch: false, impersonating: false };
+  if (isDemoLoginEnabled(process.env) && isDemoAccountEmail(session.user.email) && !demo.impersonating) {
+    const cookieStore = await cookies();
+    await closeOrphanDemoSession(
+      cookieStore.get("__Secure-authjs.session-token")?.value ?? cookieStore.get("authjs.session-token")?.value,
+    );
+    redirect("/");
+  }
   const demoProfile = demo.impersonating ? DEMO_USERS.find((u) => u.email === session.user.email) : undefined;
 
   // Une personne qui a l'accès démo n'a pas besoin d'un rôle dans l'église de démo pour choisir un profil.

@@ -1011,7 +1011,7 @@ async function main() {
 
   if (IS_DEMO) {
     console.log("Seed de démo terminé — personnes fictives, dates relatives à aujourd'hui.");
-    console.log("Connexion Google, puis « Voir en tant que… » (KOINONIA_DEMO=true, DEMO_OPERATOR_EMAILS), voir docs/demo.md");
+    console.log("Connexion Google, puis « Voir en tant que… » (KOINONIA_DEMO=true ; Super Admins et opérateurs désignés), voir docs/demo.md");
     return;
   }
   console.log(

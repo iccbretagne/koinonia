@@ -2,7 +2,7 @@
 
 Une instance de Koinonia **à part**, remplie de personnes fictives, pour montrer l'application
 (et, plus tard, la nouvelle interface 2.0) sans exposer aucune donnée réelle. On s'y connecte
-**normalement, par Google** ; une personne qui a l'**accès démo** peut ensuite « **Voir en tant
+**normalement, par Google** ; un **opérateur de démo** peut ensuite « **Voir en tant
 que…** » l'un des profils fictifs, puis revenir à son compte.
 
 ## Sommaire
@@ -52,13 +52,13 @@ Source : `prisma/fixtures/demo.ts`, joué par `prisma/seed-dev.ts` avec `SEED_FI
 
 1. On se connecte avec son compte Google (authentification inchangée, Super Admins et Admins
    compris).
-2. Une personne qui a l'accès démo trouve « Voir en tant que… » dans le menu du compte
+2. Un opérateur de démo trouve « Voir en tant que… » dans le menu du compte
    (`/profile/demo`) et choisit un profil.
 3. L'application s'affiche comme pour ce profil (mêmes droits, même menu, mêmes données). Un
    bandeau « Vous voyez Koinonia comme… » propose « Changer » et « Revenir à mon compte ».
 4. Le compte de la personne reste ouvert **de côté** (cookie `httpOnly` `koinonia-demo-origin`) ;
    chaque changement revérifie en base que c'est une session valide d'un compte qui a toujours
-   l'accès démo. Une session de profil dure 12 h au plus, jamais plus que celle de la personne.
+   l'accès. Une session de profil dure 12 h au plus, jamais plus que celle de la personne.
    « Se déconnecter » ferme les deux.
 5. Chaque changement est journalisé (`DemoProfileSwitch` : qui, quel compte).
 
@@ -67,8 +67,14 @@ Trois verrous, tous côté serveur (`src/lib/demo-mode.ts`, `src/lib/demo-sessio
 | Verrou | Où | Effet s'il manque |
 |---|---|---|
 | `KOINONIA_DEMO=true` | `.env` de l'instance de démo | écran et route répondent 404 |
-| Accès démo : `DEMO_OPERATOR_EMAILS` (comptes Google, séparés par des virgules) | même `.env` | aucun menu, 403. Être Super Admin ne suffit pas |
+| Opérateur de démo : Super Admin d'office, ou compte désigné par un Super Admin (table `demo_operators`, fin facultative) | base de démo | aucun menu, 403 |
 | Comptes ouvrables : domaine réservé `demo.invalid`, jamais un Super Admin | base de démo | refusé |
+
+**Opérateurs de démo** : en bas de « Voir en tant que… », un Super Admin ajoute un compte Google
+(avec, s'il le souhaite, une date de fin pour un accès temporaire) ou le retire. Ce rôle n'existe
+que sur la démo : ailleurs, la table reste vide et l'écran répond 404. Ajouts et retraits sont
+journalisés (`DemoOperator`). Un compte retiré ou arrivé à sa date de fin perd l'accès au geste
+suivant ; s'il joue un profil à ce moment-là, la session du profil est fermée au prochain écran.
 
 Les profils proposés et leur libellé sont dans `prisma/fixtures/demo.ts` (`DEMO_PROFILE_KEYS`,
 `DEMO_PROFILE_LABELS`) ; le seed crée les comptes correspondants.
@@ -112,9 +118,7 @@ PORT=3002
 FILE_STORAGE_DIR=/opt/koinonia-demo/shared/uploads
 # Mode démo (src/lib/demo-mode.ts). JAMAIS ailleurs que sur la démo.
 KOINONIA_DEMO=true
-# Accès démo : comptes Google qui peuvent « Voir en tant que… ».
-DEMO_OPERATOR_EMAILS=vous@exemple.org
-# Administrer la plateforme de démo (distinct de l'accès démo).
+# Super Admin de la démo : opérateur d'office, désigne les autres opérateurs.
 SUPER_ADMIN_EMAILS=vous@exemple.org
 GOOGLE_CLIENT_ID=votre-google-client-id
 GOOGLE_CLIENT_SECRET=votre-google-client-secret
@@ -202,9 +206,9 @@ commande ; non installée par défaut.
 
 ## Garde-fous
 
-- `KOINONIA_DEMO=true` et `DEMO_OPERATOR_EMAILS` n'apparaissent **que** dans
-  `/opt/koinonia-demo/shared/.env` : sans accès à la machine, rien ne les allume. Même s'ils
-  fuitaient ailleurs, seuls des comptes au domaine `demo.invalid` pourraient être ouverts, jamais un
+- `KOINONIA_DEMO=true` n'apparaît **que** dans `/opt/koinonia-demo/shared/.env` : sans accès à
+  la machine, rien ne l'allume ; sans lui, écran, route et gestion des opérateurs répondent 404.
+  Même s'il fuitait ailleurs, seuls des comptes au domaine `demo.invalid` pourraient être ouverts, jamais un
   Super Admin ; ces comptes n'existent que dans la base de démo.
 - Personne n'entre sans connexion Google : la page de connexion est la même que partout.
 - Aucune donnée de production n'entre dans la démo : le seed n'en lit aucune.

@@ -42,6 +42,21 @@ model Session {
   @@map("sessions")
 }
 
+/// Opérateur de démo (docs/demo.md) : compte Google autorisé à « Voir en tant que… » sur
+/// l'instance de démo seulement (`KOINONIA_DEMO=true`). Désigné par un Super Admin (eux le sont
+/// d'office). Table vide et jamais lue ailleurs que sur la démo.
+model DemoOperator {
+  id          String    @id @default(cuid())
+  /// En minuscules ; jamais un compte `demo.invalid`.
+  email       String    @unique
+  /// Fin de l'accès (accès temporaire) ; nul = sans fin.
+  expiresAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  @@map("demo_operators")
+}
+
 model VerificationToken {
   identifier String
   token      String   @unique

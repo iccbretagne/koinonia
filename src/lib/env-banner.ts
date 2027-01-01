@@ -6,9 +6,10 @@
 export const STAGING_BUILD_VERSION = process.env.NEXT_PUBLIC_BUILD_VERSION ?? null;
 
 // Même workflow, deux cibles : `NEXT_PUBLIC_DEPLOY_TARGET=demo` (posé au build par
-// deploy-staging.yml, cible « demo ») change seulement le texte du bandeau. Voir docs/demo.md.
-export const ENV_BANNER_LABEL =
-  process.env.NEXT_PUBLIC_DEPLOY_TARGET === "demo" ? "Démo — données fictives" : "Recette — pas la production";
+// deploy-staging.yml, cible « demo ») change le texte et la couleur du bandeau : la démo se
+// distingue de la recette au premier coup d'œil. Voir docs/demo.md.
+export const IS_DEMO_BUILD = process.env.NEXT_PUBLIC_DEPLOY_TARGET === "demo";
+export const ENV_BANNER_LABEL = IS_DEMO_BUILD ? "Démo — données fictives" : "Recette — pas la production";
 
 // Hauteur du bandeau, répétée en toutes lettres (Tailwind scanne le code source pour des noms
 // de classes littéraux — une classe reconstruite par concaténation/`replace()` à l'exécution ne

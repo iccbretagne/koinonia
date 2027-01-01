@@ -14,21 +14,23 @@ function req(cookie = "") {
   return new Request("https://demo.example.org/api/auth/demo-login", { method: "POST", headers: cookie ? { cookie } : {} });
 }
 
-function sessionRow(token: string, email: string, extra: Record<string, unknown> = {}) {
-  return { sessionToken: token, expires: FUTURE, scope: null, userId: `id-${token}`, user: { email }, ...extra };
+function sessionRow(token: string, email: string, extra: Record<string, unknown> = {}, isSuperAdmin = false) {
+  return { sessionToken: token, expires: FUTURE, scope: null, userId: `id-${token}`, user: { email, isSuperAdmin }, ...extra };
 }
 
 describe("demo-session — « Voir en tant que… »", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("DEMO_OPERATOR_EMAILS", ` ${OPERATOR.toUpperCase()} , autre@example.org`);
+    // Opérateur désigné : seule la ligne de OPERATOR existe.
+    prismaMock.demoOperator.findUnique.mockImplementation((async ({ where }: { where: { email: string } }) =>
+      where.email === OPERATOR ? { expiresAt: null } : null) as never);
     prismaMock.session.create.mockResolvedValue({});
     prismaMock.session.deleteMany.mockResolvedValue({ count: 1 });
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("refuse un appareil sans accès démo, même Super Admin", async () => {
-    prismaMock.session.findUnique.mockResolvedValue(sessionRow("t1", "superadmin@example.org"));
+  it("refuse un appareil sans accès démo", async () => {
+    prismaMock.session.findUnique.mockResolvedValue(sessionRow("t1", "quelquun@example.org"));
     const ok = await switchToDemoProfile(req("__Secure-authjs.session-token=t1"), NextResponse.json({}), "sarah@demo.invalid", 3_600_000);
     expect(ok).toBe(false);
     expect(prismaMock.session.create).not.toHaveBeenCalled();
@@ -48,6 +50,12 @@ describe("demo-session — « Voir en tant que… »", () => {
     prismaMock.user.findUnique.mockResolvedValue({ id: "u1", email: "sarah@demo.invalid", isSuperAdmin: true });
     expect(await switchToDemoProfile(req("__Secure-authjs.session-token=t1"), NextResponse.json({}), "sarah@demo.invalid", 1)).toBe(false);
     expect(prismaMock.session.create).not.toHaveBeenCalled();
+  });
+
+  it("un Super Admin est opérateur d'office", async () => {
+    prismaMock.session.findUnique.mockResolvedValue(sessionRow("t1", "sa@example.org", {}, true));
+    prismaMock.user.findUnique.mockResolvedValue({ id: "u1", email: "sarah@demo.invalid", isSuperAdmin: false });
+    expect(await switchToDemoProfile(req("__Secure-authjs.session-token=t1"), NextResponse.json({}), "sarah@demo.invalid", 1)).toBe(true);
   });
 
   it("garde la session de la personne de côté et ouvre le profil", async () => {
@@ -81,11 +89,13 @@ describe("demo-session — « Voir en tant que… »", () => {
   });
 
   it("indique au menu l'accès démo et le profil joué", async () => {
-    expect(await demoSwitchState({ email: OPERATOR, originToken: null })).toEqual({ canSwitch: true, impersonating: false });
-    expect(await demoSwitchState({ email: "autre-personne@example.org", originToken: null })).toEqual({ canSwitch: false, impersonating: false });
+    const state = (email: string, originToken: string | null, isSuperAdmin = false) => demoSwitchState({ email, isSuperAdmin, originToken });
+    expect(await state(OPERATOR, null)).toEqual({ canSwitch: true, impersonating: false });
+    expect(await state("sa@example.org", null, true)).toEqual({ canSwitch: true, impersonating: false });
+    expect(await state("autre-personne@example.org", null)).toEqual({ canSwitch: false, impersonating: false });
     prismaMock.session.findUnique.mockResolvedValue(sessionRow("t1", OPERATOR));
-    expect(await demoSwitchState({ email: "sarah@demo.invalid", originToken: "t1" })).toEqual({ canSwitch: true, impersonating: true });
+    expect(await state("sarah@demo.invalid", "t1")).toEqual({ canSwitch: true, impersonating: true });
     prismaMock.session.findUnique.mockResolvedValue(null);
-    expect(await demoSwitchState({ email: "sarah@demo.invalid", originToken: "t1" })).toEqual({ canSwitch: false, impersonating: false });
+    expect(await state("sarah@demo.invalid", "t1")).toEqual({ canSwitch: false, impersonating: false });
   });
 });
