@@ -1,23 +1,30 @@
 import { ApiError } from "@/lib/api-utils";
-import { getCurrentChurchId, requireAuth } from "@/lib/auth";
-import { requireShuttleAccess, requireShuttleManager } from "@/modules/shuttle/auth";
+import { requireAuth } from "@/lib/auth";
+import { requireFinanceChurchId } from "@/lib/finance-access";
+import { requireShuttleAccess, requireShuttleManager, requireShuttleRead } from "@/modules/shuttle/auth";
 import { entryInputSchema, RECEIPT_MAX_BYTES, type EntryInput } from "@/modules/shuttle/schemas";
 
 /** Corps multipart : un justificatif de 10 Mo plus les données et l'enveloppe. */
 const MAX_BODY_BYTES = 11 * 1024 * 1024;
 
 type Access = Awaited<ReturnType<typeof requireShuttleAccess>>;
+/** Lire, écrire (équipe ou compta), tenir le registre (compta). Sans précision : écrire. */
+type Level = "read" | "write" | "manage";
+
+function requireLevel(churchId: string, level: Level): Promise<Access> {
+  if (level === "manage") return requireShuttleManager(churchId);
+  return level === "read" ? requireShuttleRead(churchId) : requireShuttleAccess(churchId);
+}
 
 export function actorOf({ session, manager }: Access) {
   return { id: session.user.id!, name: session.user.name ?? session.user.email ?? "Un membre", manager };
 }
 
-/** Église courante, puis accès au registre de la navette dans cette église. */
-export async function currentChurchAccess(managerOnly = false) {
+/** Église affichée par l'espace Finances (spec 107), puis accès à son registre de la navette. */
+export async function currentChurchAccess(level: Level = "write") {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
-  if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
-  const access = managerOnly ? await requireShuttleManager(churchId) : await requireShuttleAccess(churchId);
+  const churchId = await requireFinanceChurchId(session);
+  const access = await requireLevel(churchId, level);
   return { churchId, ...access };
 }
 
@@ -49,11 +56,11 @@ export async function readEntryForm(request: Request) {
  * Accès à une ligne : l'église qui fait foi est celle de la ligne, jamais le contexte affiché.
  * Une ligne inconnue répond 404.
  */
-export async function entryAccess(entryId: string, managerOnly = false) {
+export async function entryAccess(entryId: string, level: Level = "write") {
   const { getEntryChurchId } = await import("@/modules/shuttle");
   const churchId = await getEntryChurchId(entryId);
   if (!churchId) throw new ApiError(404, "Ligne introuvable");
-  const access = managerOnly ? await requireShuttleManager(churchId) : await requireShuttleAccess(churchId);
+  const access = await requireLevel(churchId, level);
   return { churchId, ...access };
 }
 
@@ -77,6 +84,7 @@ export async function assertTreasuryLink(
   if (!accountId && !existing?.treasuryAccountId) return;
   const { assertTreasuryDateOpen, getActiveTreasuryAccount } = await import("@/modules/treasury");
   if (accountId && input) {
+    await (await import("@/modules/treasury/auth")).requireTreasuryAccess(churchId, "read");
     await getActiveTreasuryAccount(churchId, accountId);
     await assertTreasuryDateOpen(churchId, new Date(`${input.date}T00:00:00Z`));
   }

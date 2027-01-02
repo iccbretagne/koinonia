@@ -1,8 +1,11 @@
-import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { registry, rolePermissions } from "@/lib/registry";
+import { requireAuth } from "@/lib/auth";
+import { financeChurchFor, getFinanceContext } from "@/lib/finance-access";
+import { registry } from "@/lib/registry";
 import { prisma } from "@/lib/prisma";
 import { forbidden, notFound } from "next/navigation";
-import { getAccountingDepartmentScope, getRequestJustification, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { getAccountingDepartmentScope, getAccountingPermissions, getRequestJustification, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { requireTreasuryAccess } from "@/modules/treasury/auth";
+import { Alert } from "@/components/ui";
 import RequestDetail from "./RequestDetail";
 
 export default async function AccountingRequestDetailPage({
@@ -12,11 +15,14 @@ export default async function AccountingRequestDetailPage({
 }) {
   const { id } = await params;
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  // Église de la demande si la personne y est ou en tient les comptes (spec 107) : un lien de
+  // notification s'ouvre sans changer les comptes affichés.
+  const target = await prisma.financialRequest.findUnique({ where: { id }, select: { churchId: true, church: { select: { name: true } } } });
+  const churchId = await financeChurchFor(session, target?.churchId);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
   const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-  const perms = new Set(roles.flatMap((r: string) => rolePermissions[r as keyof typeof rolePermissions] ?? []));
+  const { permissions: perms, delegatedReader } = await getAccountingPermissions(session, churchId);
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
   if (!perms.has("accounting:view") && !isPastoral) {
     forbidden();
@@ -62,8 +68,9 @@ export default async function AccountingRequestDetailPage({
       allowedDeptIds = userRoles.flatMap((r) => r.departments.map((d) => d.departmentId));
     }
     const inScope = !!req.departmentId && allowedDeptIds.includes(req.departmentId);
-    // Lecture pastorale (spec 092, exception 3) : toute demande de l'église, en consultation.
-    if (!inScope && !isPastoral) return notFound();
+    // Lecture pastorale (spec 092, exception 3) ou consultation déléguée (spec 107) : toute demande
+    // de l'église, en lecture seule.
+    if (!inScope && !isPastoral && !delegatedReader) return notFound();
     readOnly = !inScope;
   }
 
@@ -78,6 +85,7 @@ export default async function AccountingRequestDetailPage({
         }
       : {}),
     amount: req.amount.toString(),
+    depositReturnedAmount: req.depositReturnedAmount?.toString() ?? null,
     payments: req.payments.map((p) => ({
       ...p,
       amount:         p.amount.toString(),
@@ -87,7 +95,7 @@ export default async function AccountingRequestDetailPage({
 
   // Comptes de trésorerie proposés à la remise d'un paiement (spec 076), si le module est actif.
   const treasuryAccounts =
-    canManage && registry.has("treasury")
+    canManage && registry.has("treasury") && (await requireTreasuryAccess(churchId, "read").then(() => true, () => false))
       ? (await import("@/modules/treasury").then((m) => m.listAccounts(churchId, { includeArchived: false }))).map((a) => ({ id: a.id, name: a.name }))
       : [];
 
@@ -102,8 +110,15 @@ export default async function AccountingRequestDetailPage({
   const submitterActive =
     (await prisma.userChurchRole.count({ where: { userId: req.submittedById, churchId } })) > 0;
 
+  const otherAccounts = (await getFinanceContext(session)).churchId !== churchId;
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
+      {otherAccounts && (
+        <Alert tone="info" title={`Demande de ${target?.church.name}.`}>
+          Ces comptes ne sont pas ceux que l&apos;espace Finances affiche en ce moment.
+        </Alert>
+      )}
       <RequestDetail
         key={`${req.attachments.length}-${req.pieceRequestCount}-${req.pieceRequestedAt?.getTime() ?? 0}`}
         submitterActive={submitterActive}

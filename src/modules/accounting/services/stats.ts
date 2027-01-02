@@ -1,31 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { computeFundTracking, type TrackedJustification } from "./fund-tracking";
+import { SHUTTLE_NATURE_LABELS, isShuttleNature } from "./shuttle-fields";
+import { previousSelection, resolvePeriodRange, trendWindow, type PeriodSelection } from "./stats-period";
 
 /**
  * Statistiques comptables d'une église (spec comptabilité) : vue d'ensemble, répartition par
- * statut, type et département sur la période, tendance des 12 derniers mois et paiements en
- * retard. Partagé par la page /accounting/stats (rendu initial) et GET /api/accounting/stats.
+ * statut, type et département sur la période choisie (en cours, passée ou libre), tendance
+ * mensuelle autour de la période et paiements en retard. Partagé par la page
+ * /finances/statistiques (rendu initial), GET /api/accounting/stats et le rapport exécutif.
  */
 
-export type Period = "month" | "quarter" | "year";
-
-function getPeriodRange(period: Period): { from: Date; to: Date } {
-  const now = new Date();
-  const to = new Date(now);
-  to.setHours(23, 59, 59, 999);
-
-  const from = new Date(now);
-  if (period === "month") {
-    from.setDate(1);
-  } else if (period === "quarter") {
-    from.setMonth(Math.floor(now.getMonth() / 3) * 3, 1);
-  } else {
-    from.setMonth(0, 1);
-  }
-  from.setHours(0, 0, 0, 0);
-
-  return { from, to };
-}
+export type { Period, PeriodSelection } from "./stats-period";
 
 type StatsPayment = { amount: unknown; releasedAt: Date | null; releasedAmount: unknown };
 type StatsRequest = {
@@ -86,16 +71,41 @@ function byDepartment(requests: StatsRequest[]) {
   return [...deptMap.values()].sort((a, b) => b.amount - a.amount);
 }
 
+/**
+ * Navette par nature (décision du 2 janvier 2027) : demandes non annulées ni rejetées, litres et
+ * kilomètres cumulés. L'historique repris de l'ancien registre y figure, marqué à part, mais
+ * reste hors des autres totaux.
+ */
+export function shuttleByNature(
+  rows: readonly { status: string; amount: unknown; shuttleNature: string | null; shuttleLiters: number | null; shuttleKm: number | null; imported: boolean }[]
+) {
+  const map = new Map<string, { nature: string; label: string; count: number; amount: number; importedAmount: number; liters: number; km: number }>();
+  for (const r of rows) {
+    if (!isShuttleNature(r.shuttleNature) || r.status === "CANCELLED" || r.status === "REJECTED") continue;
+    const e = map.get(r.shuttleNature) ?? { nature: r.shuttleNature, label: SHUTTLE_NATURE_LABELS[r.shuttleNature], count: 0, amount: 0, importedAmount: 0, liters: 0, km: 0 };
+    e.count++;
+    e.amount += Number(r.amount);
+    if (r.imported) e.importedAmount += Number(r.amount);
+    e.liters += r.shuttleLiters ?? 0;
+    e.km += r.shuttleKm ?? 0;
+    map.set(r.shuttleNature, e);
+  }
+  return [...map.values()]
+    .map((e) => ({ ...e, amount: Math.round(e.amount * 100) / 100, importedAmount: Math.round(e.importedAmount * 100) / 100, liters: Math.round(e.liters * 100) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
-/** Montants soumis et versés sur les 12 mois commençant à `since`. */
+/** Montants soumis et versés sur les `count` mois commençant à `since`. */
 function monthlyTrend(
   since: Date,
+  count: number,
   trendRequests: { createdAt: Date; amount: unknown }[],
   trendPayments: StatsPayment[]
 ) {
   const months = new Map<string, { submitted: number; released: number }>();
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < count; i++) {
     const d = new Date(since);
     d.setMonth(d.getMonth() + i);
     months.set(monthKey(d), { submitted: 0, released: 0 });
@@ -115,12 +125,17 @@ function monthlyTrend(
 
 
 /** Statistiques de la période (année en cours par défaut) pour l'église. */
-export async function computeAccountingStats(churchId: string, period: Period = "year") {
-  const { from, to } = getPeriodRange(period);
+export async function computeAccountingStats(
+  churchId: string,
+  selection: PeriodSelection = { period: "year" },
+  now = new Date()
+) {
+  const { from, to } = resolvePeriodRange(selection, now);
 
   // ── Demandes de la période ────────────────────────────────────────────────
+  // L'historique repris de l'ancien registre de la navette reste hors des totaux.
   const requests = await prisma.financialRequest.findMany({
-    where: { churchId, createdAt: { gte: from, lte: to } },
+    where: { churchId, createdAt: { gte: from, lte: to }, importedShuttleEntryId: null },
     include: {
       department: { select: { id: true, name: true, function: true } },
       payments: {
@@ -169,21 +184,18 @@ export async function computeAccountingStats(churchId: string, period: Period = 
     trackedJustifications
   );
 
-  // ── Tendance mensuelle (12 derniers mois, indépendant de la période) ──────
-  const trendSince = new Date();
-  trendSince.setMonth(trendSince.getMonth() - 11);
-  trendSince.setDate(1);
-  trendSince.setHours(0, 0, 0, 0);
+  // ── Tendance mensuelle : les mois de la période, 6 au moins, 24 au plus ─────
+  const { since: trendSince, months: trendMonths } = trendWindow({ from, to });
 
   const [trendRequests, trendPayments] = await Promise.all([
     prisma.financialRequest.findMany({
-      where: { churchId, createdAt: { gte: trendSince } },
+      where: { churchId, createdAt: { gte: trendSince, lte: to }, importedShuttleEntryId: null },
       select: { createdAt: true, amount: true },
     }),
     prisma.financialPayment.findMany({
       where: {
         request: { churchId },
-        releasedAt: { gte: trendSince, not: null },
+        releasedAt: { gte: trendSince, lte: to, not: null },
       },
       select: { releasedAt: true, releasedAmount: true, amount: true },
     }),
@@ -207,16 +219,23 @@ export async function computeAccountingStats(churchId: string, period: Period = 
     scheduledDate: p.scheduledDate.toISOString(),
   }));
 
+  const shuttleRows = await prisma.financialRequest.findMany({
+    where: { churchId, createdAt: { gte: from, lte: to }, shuttleNature: { not: null } },
+    select: { status: true, amount: true, shuttleNature: true, shuttleLiters: true, shuttleKm: true, importedShuttleEntryId: true },
+  });
+
   const trackedIds = new Set(Object.values(fundTracking.requestIds).flat());
   return {
-    period,
+    period: selection.period,
+    selection: { period: selection.period, offset: selection.offset ?? 0, from: selection.from, to: selection.to },
     dateRange: { from: from.toISOString(), to: to.toISOString() },
     overview: overview(requests),
     byStatus: countAndAmountBy(requests, (r) => r.status).map(([status, v]) => ({ status, ...v })),
     byType: countAndAmountBy(requests, (r) => r.type).map(([type, v]) => ({ type, ...v })),
     byDepartment: byDepartment(requests),
-    byMonth: monthlyTrend(trendSince, trendRequests, trendPayments),
+    byMonth: monthlyTrend(trendSince, trendMonths, trendRequests, trendPayments),
     overduePayments,
+    shuttleByNature: shuttleByNature(shuttleRows.map((r) => ({ ...r, imported: !!r.importedShuttleEntryId }))),
     fundTracking: {
       ...fundTracking,
       /** Libellés des demandes rangées dans une case, pour ouvrir la liste depuis un montant. */
@@ -226,3 +245,25 @@ export async function computeAccountingStats(churchId: string, period: Period = 
     },
   };
 }
+
+export type AccountingStats = Awaited<ReturnType<typeof computeAccountingStats>>;
+
+/**
+ * Rapport exécutif d'une église sur une période : ses statistiques, celles de la période de même
+ * nature juste avant (comparaison) et le nom de l'église. Jamais de somme entre églises.
+ */
+export async function computeAccountingReport(churchId: string, selection: PeriodSelection, now = new Date()) {
+  const [church, current, previous] = await Promise.all([
+    prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
+    computeAccountingStats(churchId, selection, now),
+    computeAccountingStats(churchId, previousSelection(selection), now),
+  ]);
+  return {
+    churchName: church?.name ?? "",
+    generatedAt: now.toISOString(),
+    current,
+    previous: { dateRange: previous.dateRange, overview: previous.overview, fundTotals: previous.fundTracking.totals },
+  };
+}
+
+export type AccountingReport = Awaited<ReturnType<typeof computeAccountingReport>>;

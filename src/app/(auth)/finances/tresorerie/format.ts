@@ -1,3 +1,5 @@
+import { financeHeaders } from "@/lib/finance-church-client";
+
 export const euro = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 
 export const frDate = (iso: string) =>
@@ -31,7 +33,8 @@ export async function api<T = unknown>(url: string, init?: RequestInit & { json?
   const { json, ...rest } = init ?? {};
   const res = await fetch(url, {
     ...rest,
-    ...(json === undefined ? {} : { body: JSON.stringify(json), headers: { "Content-Type": "application/json" } }),
+    ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+    headers: { ...financeHeaders(), ...(json === undefined ? {} : { "Content-Type": "application/json" }) },
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {

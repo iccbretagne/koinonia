@@ -18,8 +18,10 @@ export interface ClosureData {
 export default function ClosureTab({
   data,
   ledger,
+  canClose = true,
   canReopen,
 }: {
+  readonly canClose?: boolean;
   readonly data: ClosureData;
   readonly ledger: LedgerResult;
   readonly canReopen: boolean;
@@ -105,9 +107,9 @@ export default function ClosureTab({
           <p className="text-[15px] leading-[22px] text-ink">
             Une fois clôturé, {monthTitle(month).toLowerCase()} ne peut plus être modifié. Seul un Admin peut le rouvrir, avec un motif.
           </p>
-          <Button disabled={closed || busy} onClick={() => setConfirm(true)}>
+          {canClose && <Button disabled={closed || busy} onClick={() => setConfirm(true)}>
             {closed ? `${monthTitle(month)} est clôturé` : `Clôturer ${monthTitle(month).toLowerCase()}`}
-          </Button>
+          </Button>}
         </section>
         <section>
           <h2 className="mb-2 font-display text-[17px] font-semibold leading-6 text-ink">Mois clôturés</h2>

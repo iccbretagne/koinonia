@@ -1,20 +1,17 @@
-import { requireAuth, getCurrentChurchId, hasPastoralRead } from "@/lib/auth";
+import { requireAuth, hasPastoralRead } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { rolePermissions } from "@/lib/registry";
 import { buildAccountingStatusEmail } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
-import { cancelPieceRequest, claimJustification, editRequest, notifyAccountingNewRequest, getAccountingDepartmentScope, requestPiece, setRequestArchived } from "@/modules/accounting";
+import { cancelPieceRequest, claimJustification, editRequest, notifyAccountingNewRequest, getAccountingDepartmentScope, requestPiece, setRequestArchived, recordDepositReturn, cancelDepositReturn } from "@/modules/accounting";
 import type { z } from "zod";
+import { accountingAccessFor } from "../../_access";
 import { patchSchema } from "./contract";
 import { paths } from "@/lib/paths";
 
-function hasPermission(permissions: string[], perm: string) {
-  return permissions.includes(perm);
-}
-
-/** Demande vue en lecture pastorale : sans email du demandeur, pièces réduites à leur nom. */
-function pastoralProjection<
+/** Demande vue en lecture pastorale ou en consultation déléguée (spec 107) : sans email du demandeur, pièces réduites à leur nom. */
+function readOnlyProjection<
   T extends { submittedBy: { email: string | null } | null; attachments: { id: string; filename: string; mimeType: string; size: number }[] },
 >(req: T) {
   return {
@@ -32,16 +29,6 @@ export async function GET(
   try {
     const session = await requireAuth();
     const { id } = await params;
-    const churchId = await getCurrentChurchId(session);
-    if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
-
-    const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-    const perms = roles.flatMap((r) => rolePermissions[r] ?? []);
-    const canView = hasPermission(perms, "accounting:view");
-    // Lecture pastorale (spec 092, exception 3) : toute l'église, en lecture seule.
-    const pastoralRead = hasPastoralRead(session, churchId);
-    if (!canView && !pastoralRead) throw new ApiError(403, "Accès refusé");
-
     const req = await prisma.financialRequest.findUnique({
       where: { id },
       include: {
@@ -56,18 +43,23 @@ export async function GET(
       },
     });
 
+    const { churchId, permissions, delegatedReader } = await accountingAccessFor(session, req?.churchId);
+    const canView = permissions.has("accounting:view");
+    // Lecture pastorale (spec 092, exception 3) : toute l'église, en lecture seule.
+    const pastoralRead = hasPastoralRead(session, churchId);
+    if (!canView && !pastoralRead) throw new ApiError(403, "Accès refusé");
     if (req?.churchId !== churchId) throw new ApiError(404, "Demande introuvable");
 
     // Scope : managers voient tout ; sinon vérifier que la demande est dans le périmètre
-    if (!hasPermission(perms, "accounting:manage")) {
+    if (!permissions.has("accounting:manage")) {
       // Propre demande → toujours accessible
       if (req.submittedById !== session.user.id!) {
         const allowedDeptIds = canView ? ((await getAccountingDepartmentScope(session, churchId)) ?? []) : [];
         if (!req.departmentId || !allowedDeptIds.includes(req.departmentId)) {
-          if (!pastoralRead) throw new ApiError(403, "Accès refusé");
-          // Hors périmètre de rôle, lu au seul titre pastoral : ni email du demandeur ni clé de
+          if (!pastoralRead && !delegatedReader) throw new ApiError(403, "Accès refusé");
+          // Hors périmètre de rôle, lu au seul titre pastoral ou délégué : ni email du demandeur ni clé de
           // stockage des pièces (leur téléchargement reste refusé par `canReadAttachment`).
-          return successResponse(pastoralProjection(req));
+          return successResponse(readOnlyProjection(req));
         }
       }
     }
@@ -81,6 +73,11 @@ export async function GET(
 type PatchBody = z.infer<typeof patchSchema>;
 type ExistingRequest = NonNullable<Awaited<ReturnType<typeof prisma.financialRequest.findUnique>>>;
 type ActionContext = { id: string; existing: ExistingRequest; userId: string; userName: string; churchId: string };
+
+/** Décision de la compta au journal de l'église, avec l'église d'origine si elle est déléguée. */
+function auditDecision({ id, userId, churchId }: Pick<ActionContext, "id" | "userId" | "churchId">, details: Record<string, unknown>) {
+  return logAudit({ userId, churchId, action: "UPDATE", entityType: "FinancialRequest", entityId: id, details });
+}
 
 /** Seul le demandeur peut annuler, seulement si SUBMITTED. */
 async function cancelRequest({ id, existing, userId, churchId }: ActionContext) {
@@ -97,8 +94,9 @@ async function cancelRequest({ id, existing, userId, churchId }: ActionContext) 
 
 /** Le demandeur modifie sa demande en attente (spec 098) ; la compta est prévenue à chaque fois. */
 async function editOwnRequest({ id, userId, churchId }: ActionContext, body: Extract<PatchBody, { action: "edit" }>) {
-  const { type, label, description, amount, departmentId } = body;
-  const updated = await editRequest(id, { userId, churchId }, { type, label, description, amount, departmentId });
+  const { type, label, description, amount, departmentId, shuttleNature, shuttleVendor, shuttleLiters, shuttleKm } = body;
+  const shuttle = shuttleNature === undefined ? undefined : { shuttleNature, shuttleVendor, shuttleLiters, shuttleKm };
+  const updated = await editRequest(id, { userId, churchId }, { type, label, description, amount, departmentId, shuttle });
   notifyAccountingNewRequest(churchId, updated, { edited: true }).catch(() => {});
   return updated;
 }
@@ -118,12 +116,13 @@ async function processRequest(
       processedAt:  new Date(),
     },
   });
+  await auditDecision({ id, userId, churchId }, { action: "process", priority: body.priority });
   await notifySubmitter(existing, "PROCESSING", churchId, body.priority, body.priorityNote);
   return updated;
 }
 
 async function approveRequest(
-  { id, existing, churchId }: ActionContext,
+  { id, existing, userId, churchId }: ActionContext,
   body: Extract<PatchBody, { action: "approve" }>
 ) {
   if (existing.status !== "PROCESSING") throw new ApiError(400, "La demande n'est pas en cours de traitement");
@@ -148,6 +147,7 @@ async function approveRequest(
     return req;
   });
 
+  await auditDecision({ id, userId, churchId }, { action: "approve", payments: body.payments.map((p) => p.amount) });
   await notifySubmitter(existing, "APPROVED", churchId);
   return updated;
 }
@@ -168,6 +168,7 @@ async function rejectRequest(
       processedAt:     new Date(),
     },
   });
+  await auditDecision({ id, userId, churchId }, { action: "reject", reason: body.rejectionReason });
   await notifySubmitter(existing, "REJECTED", churchId, undefined, undefined, body.rejectionReason);
   return updated;
 }
@@ -191,6 +192,10 @@ function manageAction(context: ActionContext, body: Exclude<PatchBody, { action:
     case "archive":
     case "unarchive":
       return setRequestArchived(context.id, body.action === "archive", { id: context.userId, churchId: context.churchId });
+    case "recordDepositReturn":
+      return recordDepositReturn(context.id, body, { id: context.userId, churchId: context.churchId });
+    case "cancelDepositReturn":
+      return cancelDepositReturn(context.id, { id: context.userId, churchId: context.churchId });
   }
 }
 
@@ -201,13 +206,8 @@ export async function PATCH(
   try {
     const session = await requireAuth();
     const { id } = await params;
-    const churchId = await getCurrentChurchId(session);
-    if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
-
-    const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-    const perms = roles.flatMap((r) => rolePermissions[r] ?? []);
-
     const existing = await prisma.financialRequest.findUnique({ where: { id } });
+    const { churchId, permissions } = await accountingAccessFor(session, existing?.churchId);
     if (existing?.churchId !== churchId) throw new ApiError(404, "Demande introuvable");
 
     const body = patchSchema.parse(await request.json());
@@ -217,7 +217,7 @@ export async function PATCH(
     if (body.action === "edit") return successResponse(await editOwnRequest(context, body));
 
     // Les autres actions requièrent accounting:manage
-    if (!hasPermission(perms, "accounting:manage")) throw new ApiError(403, "Accès refusé");
+    if (!permissions.has("accounting:manage")) throw new ApiError(403, "Accès refusé");
     return successResponse(await manageAction(context, body));
   } catch (error) {
     return errorResponse(error);

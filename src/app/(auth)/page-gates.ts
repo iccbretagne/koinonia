@@ -47,6 +47,22 @@ function moduleGuard(call: string, run: (churchId: string) => Promise<unknown>):
   return { call, check: async ({ churchId }) => churchId && run(churchId) };
 }
 
+/**
+ * Écran de l'espace Finances (spec 107) : même garde, dans l'église dont il montre les comptes — la
+ * sienne, ou celle que la personne tient par délégation.
+ */
+function financeGuard(call: string, run: (churchId: string) => Promise<unknown>): PageGate {
+  return {
+    call,
+    check: async ({ churchId }) => {
+      if (!churchId) return;
+      const { getFinanceContext } = await import("@/lib/finance-access");
+      const { requireAuth } = await import("@/lib/auth");
+      return run((await getFinanceContext(await requireAuth())).churchId ?? churchId);
+    },
+  };
+}
+
 const superAdmin: PageGate = { call: "requireSuperAdmin()", check: () => requireSuperAdmin() };
 
 const audio = (perm: string) =>
@@ -77,9 +93,9 @@ export const PAGE_GATES: Readonly<Record<string, PageGate>> = {
   "/personnes/portail-accueil": moduleGuard("requirePortalEdit(churchId)", async (c) => (await import("@/modules/portal/auth")).requirePortalEdit(c)),
   "/finances/dons": permission("giving:manage"),
   "/finances/dons/slide": permission("giving:manage"),
-  "/finances/statistiques": permission("accounting:stats"),
-  "/finances/navette": moduleGuard("requireShuttleAccess(churchId)", async (c) => (await import("@/modules/shuttle/auth")).requireShuttleAccess(c)),
-  "/finances/tresorerie": moduleGuard("requireTreasuryAccess(churchId)", async (c) => (await import("@/modules/treasury/auth")).requireTreasuryAccess(c)),
+  "/finances/statistiques": financeGuard('requireAccountingAccess("accounting:stats", churchId)', async (c) => (await import("@/modules/accounting/auth")).requireAccountingAccess("accounting:stats", c)),
+  "/finances/navette": financeGuard("requireShuttleRead(churchId)", async (c) => (await import("@/modules/shuttle/auth")).requireShuttleRead(c)),
+  "/finances/tresorerie": financeGuard('requireTreasuryAccess(churchId, "read")', async (c) => (await import("@/modules/treasury/auth")).requireTreasuryAccess(c, "read")),
   // Médias
   "/medias/audio/parametres": audio("audio:manage"),
   "/medias/audio/production": audio("audio:view"),

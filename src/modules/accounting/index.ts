@@ -1,6 +1,14 @@
 export { assertAttachmentsAssignable, canReadAttachment } from "./services/attachments";
 export { getAccountingDepartmentScope, accountingScopeWhere } from "./services/scope";
-export { computeAccountingStats, type Period } from "./services/stats";
+export { getAccountingPermissions, type AccountingPermissions } from "./services/permissions";
+export {
+  computeAccountingStats,
+  computeAccountingReport,
+  type AccountingStats,
+  type AccountingReport,
+  type Period,
+  type PeriodSelection,
+} from "./services/stats";
 export {
   cancelOwnRequest,
   createLinkedExpenseReport,
@@ -13,12 +21,13 @@ export {
   type LinkedExpenseReportInput,
 } from "./services/requests";
 export { cancelPieceRequest, PIECE_MAX_FILES, requestPiece, submitPieces, getRequestChurchId, type PieceActor } from "./services/piece-requests";
-export { listTreasuryPayments, listTreasuryReturns, setPaymentTreasuryAccount } from "./services/treasury-link";
+export { listTreasuryPayments, listTreasuryReturns, getPaymentChurchId, setPaymentTreasuryAccount } from "./services/treasury-link";
 export {
   assertOverageAllowed,
   claimJustification,
   countOpenJustifications,
   getJustification,
+  getJustificationChurchId,
   getJustificationSettings,
   getRequestJustification,
   listJustifications,
@@ -46,3 +55,4 @@ export {
   setRequestArchived,
   type ArchiveInput,
 } from "./services/archive";
+export { recordDepositReturn, cancelDepositReturn, type DepositReturnInput } from "./services/deposit";

@@ -5,7 +5,7 @@ import { treasuryOf } from "../../../_shared";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await treasuryOf(await getEntryChurchId(id), "Ligne introuvable");
+    await treasuryOf(await getEntryChurchId(id), "Ligne introuvable", "read");
     return successResponse(await getEntryHistory(id));
   } catch (error) {
     return errorResponse(error);

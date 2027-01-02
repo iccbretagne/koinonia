@@ -6,10 +6,12 @@ import Link from "next/link";
 import AttachmentManager, { type AttachmentItem } from "@/app/(auth)/finances/components/AttachmentManager";
 import { Alert, Button, Input, Select, Textarea, buttonClasses, fieldLabelClasses, useToast } from "@/components/ui";
 import { paths } from "@/lib/paths";
+import { DEFAULT_SHUTTLE_VENDOR, NATURES_WITH_VENDOR, SHUTTLE_NATURES, SHUTTLE_NATURE_LABELS, isShuttleNature } from "@/modules/accounting/schemas";
 
 interface Department {
   id: string;
   name: string;
+  function?: string | null;
   ministry: { name: string };
 }
 
@@ -45,6 +47,10 @@ export interface EditSource {
   inSeries: boolean;
   /** Complément d'un dépassement : reste une note de frais. */
   isComplement: boolean;
+  shuttleNature?: string | null;
+  shuttleVendor?: string | null;
+  shuttleLiters?: number | null;
+  shuttleKm?: number | null;
 }
 
 interface Props {
@@ -77,6 +83,21 @@ export default function NewRequestForm({ departments, correction, complement, ed
     description:  source?.description ?? "",
     amount:       source?.amount ?? (complement ? String(complement.remaining) : ""),
   });
+  // Précisions de la Navette (décision du 2 janvier 2027), proposées pour ce département seulement.
+  const [shuttle, setShuttle] = useState({
+    nature: edit?.shuttleNature ?? "",
+    vendor: edit?.shuttleVendor ?? DEFAULT_SHUTTLE_VENDOR,
+    liters: edit?.shuttleLiters ? String(edit.shuttleLiters) : "",
+    km:     edit?.shuttleKm ? String(edit.shuttleKm) : "",
+  });
+  const isShuttle = departments.find((d) => d.id === form.departmentId)?.function === "NAVETTE";
+  const shuttleNature = isShuttle && isShuttleNature(shuttle.nature) ? shuttle.nature : null;
+  const shuttleBody = {
+    shuttleNature,
+    shuttleVendor: shuttleNature && NATURES_WITH_VENDOR.includes(shuttleNature) ? shuttle.vendor || null : null,
+    shuttleLiters: shuttleNature === "FUEL" && shuttle.liters ? Number.parseFloat(shuttle.liters) : null,
+    shuttleKm:     shuttleNature === "MILEAGE" && shuttle.km ? Number.parseInt(shuttle.km) : null,
+  };
   const [recurrence, setRecurrence] = useState({
     every:     "1",
     unit:      "MONTH" as "WEEK" | "MONTH",
@@ -112,6 +133,7 @@ export default function NewRequestForm({ departments, correction, complement, ed
             label:        form.label,
             description:  form.description || null,
             amount,
+            ...shuttleBody,
           }),
         });
       } else if (mode === "recurring") {
@@ -141,6 +163,7 @@ export default function NewRequestForm({ departments, correction, complement, ed
             attachmentIds: attachments.map((a) => a.id),
             correctionOfId: correction?.id,
             overageOfJustificationId: complement?.justificationId,
+            ...shuttleBody,
           }),
         });
       }
@@ -230,6 +253,33 @@ export default function NewRequestForm({ departments, correction, complement, ed
           ...departments.map((d) => ({ value: d.id, label: `${d.ministry.name} — ${d.name}` })),
         ]}
       />
+
+      {/* Navette : nature de la dépense et précisions */}
+      {isShuttle && mode !== "recurring" && (
+        <fieldset className="flex min-w-0 flex-col gap-4 rounded-card border border-line p-4">
+          <legend className="px-1 font-display text-[15px] font-semibold leading-[22px] text-ink">Navette</legend>
+          <Select
+            label="Nature de la dépense"
+            value={shuttle.nature}
+            onChange={(e) => setShuttle((v) => ({ ...v, nature: e.target.value }))}
+            required
+            options={[
+              { value: "", label: "Choisir…" },
+              ...SHUTTLE_NATURES.map((n) => ({ value: n, label: SHUTTLE_NATURE_LABELS[n] })),
+            ]}
+            hint={shuttleNature === "DEPOSIT" ? "La comptabilité suivra son retour jusqu'à la restitution par le loueur." : undefined}
+          />
+          {shuttleNature && NATURES_WITH_VENDOR.includes(shuttleNature) && (
+            <Input label="Loueur ou fournisseur" value={shuttle.vendor} maxLength={100} onChange={(e) => setShuttle((v) => ({ ...v, vendor: e.target.value }))} />
+          )}
+          {shuttleNature === "FUEL" && (
+            <Input label="Litres (facultatif)" type="number" inputMode="decimal" min={0.01} step={0.01} value={shuttle.liters} onChange={(e) => setShuttle((v) => ({ ...v, liters: e.target.value }))} />
+          )}
+          {shuttleNature === "MILEAGE" && (
+            <Input label="Kilomètres" type="number" inputMode="numeric" min={1} step={1} required value={shuttle.km} onChange={(e) => setShuttle((v) => ({ ...v, km: e.target.value }))} />
+          )}
+        </fieldset>
+      )}
 
       {/* Intitulé */}
       <Input

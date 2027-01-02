@@ -184,6 +184,39 @@ export const FINANCES: readonly KnowledgeEntry[] = [
     screens: [paths.accounting.tresorerie()],
   },
   {
+    key: "KB-PILOTAGE-CONFIER",
+    kind: "howto",
+    title: "Confier les comptes à une autre église",
+    questions: [
+      "confier nos comptes à une autre église",
+      "déléguer la comptabilité",
+      "code de pilotage financier",
+      "la compta de rennes tient nos comptes",
+      "reprendre nos comptes",
+    ],
+    answer:
+      "Dans « Paramètres de l'église », bloc « Pilotage financier », touchez « Confier les comptes », choisissez les droits et transmettez le code (24 heures, une seule fois) à l'Admin de l'autre église, qui le saisit dans ses propres paramètres et choisit les personnes. « Reprendre les comptes » y met fin aussitôt.",
+    audience: { permissions: ["church:settings"] },
+    otherwise: "Seul l'Admin d'une église peut en confier les comptes.",
+  },
+  {
+    key: "KB-PILOTAGE-TENIR",
+    kind: "howto",
+    title: "Tenir les comptes d'une autre église",
+    questions: [
+      "tenir les comptes d'une autre église",
+      "changer d'église dans les finances",
+      "vue régionale",
+      "voir la trésorerie d'une église fille",
+    ],
+    answer:
+      "Si une autre église vous a confié ses comptes, « Finances » affiche un bandeau pour choisir les comptes affichés, et « Vue régionale » montre ce qui attend dans chaque église. Sans bandeau, aucune église ne vous est confiée : demandez à l'Admin de votre église.",
+    href: paths.accounting.regional(),
+    hrefLabel: "Vue régionale",
+    audience: { permissions: ["accounting:manage"] },
+    screens: [paths.accounting.regional()],
+  },
+  {
     key: "KB-104",
     kind: "howto",
     title: "Clôturer le mois",

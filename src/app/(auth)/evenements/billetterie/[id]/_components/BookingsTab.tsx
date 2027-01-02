@@ -16,11 +16,14 @@ export default function BookingsTab({
   bookings,
   canManage,
   questions,
+  ticketsEnabled = true,
 }: {
   readonly eventId: string;
   readonly bookings: BookingRow[];
   readonly canManage: boolean;
   readonly questions: TicketingQuestion[];
+  /** Faux : événement sans billets (spec 106), pas de lien de billet à transmettre. */
+  readonly ticketsEnabled?: boolean;
 }) {
   const { call, busy } = useApi();
   const [search, setSearch] = useState("");
@@ -92,7 +95,7 @@ export default function BookingsTab({
                   </span>
                   {canManage && p.status === "ACTIVE" && (
                     <span className="flex flex-wrap gap-1">
-                      {b.status === "ACTIVE" && (
+                      {b.status === "ACTIVE" && ticketsEnabled && (
                         <Button type="button" size="sm" variant="secondary" onClick={() => setTicket({ bookingId: b.id, participantId: p.id, name: `${p.firstName} ${p.lastName}` })}>
                           <Ticket className="size-4" aria-hidden="true" strokeWidth={1.75} /> Billet
                         </Button>

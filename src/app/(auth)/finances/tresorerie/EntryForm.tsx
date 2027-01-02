@@ -1,5 +1,6 @@
 "use client";
 
+import { financeHeaders } from "@/lib/finance-church-client";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Alert, Button, Input, Modal, Select, fieldLabelClasses, useToast } from "@/components/ui";
@@ -96,6 +97,7 @@ export default function EntryForm({
       const res = await fetch(line ? `/api/accounting/tresorerie/entries/${line.id}` : "/api/accounting/tresorerie/entries", {
         method: line ? "PATCH" : "POST",
         body,
+        headers: financeHeaders(),
       });
       const json = await res.json().catch(() => ({}));
       if (res.status === 409) {

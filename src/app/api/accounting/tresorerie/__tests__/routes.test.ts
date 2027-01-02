@@ -4,6 +4,7 @@ import { createSession } from "@/__mocks__/auth";
 /** Accès simulé : compta (`manage`), Admin (`reopen`) ou aucun, dans `church-1` seulement. */
 let role: "manage" | "reopen" | "none" = "manage";
 const session = createSession({ id: "user-1" });
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: vi.fn(async () => session),
   getCurrentChurchId: vi.fn(async () => "church-1"),

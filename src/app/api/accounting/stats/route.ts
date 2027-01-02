@@ -1,19 +1,21 @@
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { requireChurchPermission } from "@/lib/auth";
-import { computeAccountingStats, type Period } from "@/modules/accounting";
+import { computeAccountingStats } from "@/modules/accounting";
+import { requireAccountingAccess } from "@/modules/accounting/auth";
+import { periodSelectionError, selectionFromParams } from "@/modules/accounting/schemas";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const churchId = searchParams.get("churchId");
-    const period = (searchParams.get("period") ?? "year") as Period;
-
     if (!churchId) throw new ApiError(400, "churchId requis");
-    if (!["month", "quarter", "year"].includes(period)) throw new ApiError(400, "period invalide");
 
-    await requireChurchPermission("accounting:stats", churchId);
+    const selection = selectionFromParams((key) => searchParams.get(key));
+    const invalid = periodSelectionError(selection);
+    if (invalid) throw new ApiError(400, invalid);
 
-    return successResponse(await computeAccountingStats(churchId, period));
+    await requireAccountingAccess("accounting:stats", churchId);
+
+    return successResponse(await computeAccountingStats(churchId, selection));
   } catch (error) {
     return errorResponse(error);
   }

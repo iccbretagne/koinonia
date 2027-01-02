@@ -4,11 +4,11 @@ import { addDays, isJustificationClaimable, monthOf, needsJustification, nextSta
 const base = { type: "BUDGET_ADVANCE" as const, hasAttachment: true, departmentFunction: null, fromShuttle: false, isOverage: false };
 
 describe("justificatifs après la remise des fonds — règles (spec 078)", () => {
-  it("éligibilité : avances et notes de frais sans pièce ; jamais la navette, ni une note issue de la navette, ni une note liée", () => {
+  it("éligibilité : avances et notes de frais sans pièce ; la navette comme les autres depuis le 2 janvier 2027, jamais une note issue du registre, ni une note liée", () => {
     expect(needsJustification(base)).toBe(true);
     expect(needsJustification({ ...base, type: "EXPENSE_REPORT" })).toBe(false);
     expect(needsJustification({ ...base, type: "EXPENSE_REPORT", hasAttachment: false })).toBe(true);
-    expect(needsJustification({ ...base, departmentFunction: "NAVETTE" })).toBe(false);
+    expect(needsJustification({ ...base, departmentFunction: "NAVETTE" })).toBe(true);
     expect(needsJustification({ ...base, type: "EXPENSE_REPORT", hasAttachment: false, fromShuttle: true })).toBe(false);
     expect(needsJustification({ ...base, type: "EXPENSE_REPORT", hasAttachment: false, isOverage: true })).toBe(false);
   });

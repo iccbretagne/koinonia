@@ -7,6 +7,9 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 
+/** Change le menu du Comptable le temps du scénario : lancé après les autres, un viewport à la fois. */
+const PILOTAGE = /pilotage-financier\.spec\.ts/;
+
 const common = {
   locale: "fr-FR",
   timezoneId: "Europe/Paris",
@@ -25,14 +28,26 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "desktop",
-      testIgnore: /auth\.setup\.ts/,
+      testIgnore: [/auth\.setup\.ts/, PILOTAGE],
       dependencies: ["setup"],
       use: { ...devices["Desktop Chrome"], ...common, viewport: { width: 1280, height: 800 } },
     },
     {
       name: "mobile",
-      testIgnore: /auth\.setup\.ts/,
+      testIgnore: [/auth\.setup\.ts/, PILOTAGE],
       dependencies: ["setup"],
+      use: { ...devices["Pixel 7"], ...common },
+    },
+    {
+      name: "pilotage",
+      testMatch: PILOTAGE,
+      dependencies: ["desktop", "mobile"],
+      use: { ...devices["Desktop Chrome"], ...common, viewport: { width: 1280, height: 800 } },
+    },
+    {
+      name: "pilotage-mobile",
+      testMatch: PILOTAGE,
+      dependencies: ["pilotage"],
       use: { ...devices["Pixel 7"], ...common },
     },
   ],

@@ -34,7 +34,9 @@ export default function BudgetTab({
   rows,
   comparison,
   categories,
+  canWrite = true,
 }: {
+  readonly canWrite?: boolean;
   readonly year: number;
   readonly rows: BudgetRow[];
   readonly comparison: BudgetComparison[];
@@ -148,7 +150,7 @@ export default function BudgetTab({
         </nav>
         {over > 0 && <StatusChip tone="danger">{over} dépassement{over > 1 ? "s" : ""}</StatusChip>}
         {warn > 0 && <StatusChip tone="warning">{warn} à surveiller</StatusChip>}
-        <div className="ml-auto flex flex-wrap gap-2">
+        {canWrite && <div className="ml-auto flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setCopy("budget")} disabled={busy}>Reprendre le budget {year - 1}</Button>
           <Button variant="secondary" onClick={() => setCopy("actual")} disabled={busy}>Reprendre le réalisé {year - 1}</Button>
           {editing ? (
@@ -156,7 +158,7 @@ export default function BudgetTab({
           ) : (
             <Button onClick={() => setEditing(true)}>Modifier le budget</Button>
           )}
-        </div>
+        </div>}
       </div>
       <p className="text-[15px] leading-[22px] text-ink-muted">Montants annuels, répartis également sur les 12 mois. Le réalisé vient du registre, sans les transferts entre comptes.</p>
       {error && <Alert tone="danger">{error}</Alert>}
