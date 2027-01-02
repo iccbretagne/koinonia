@@ -14,7 +14,7 @@ import type { NavPage, NavSpace, SpaceKey } from "@/lib/navigation";
 import { paths } from "@/lib/paths";
 
 /**
- * Navigation de l'interface 2.0 (spec 106) : les mêmes pages que `buildSpaces`, rangées par
+ * Navigation de l'interface 2.0 (spec 108) : les mêmes pages que `buildSpaces`, rangées par
  * **responsabilité** de la personne (« ce dont je m'occupe ») au lieu de domaines de données.
  * Fonction pure : elle ne décide d'aucun droit, n'ajoute ni ne retire aucune page
  * (`responsibilities.test.ts` le vérifie) ; elle change l'ordre, le groupe et la phrase

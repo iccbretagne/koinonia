@@ -143,6 +143,11 @@ export interface NavigationInput {
   readonly hasShuttle?: boolean;
   /** Trésorerie de l'église (spec 076), rangée dans Finances : `treasury:manage`. */
   readonly hasTreasury?: boolean;
+  /**
+   * Pilotage financier délégué (spec 107) : `pages` remplace les écrans Finances quand la personne
+   * tient les comptes d'une autre église ; `null` dans ses propres comptes. Présent = vue régionale.
+   */
+  readonly financeSteering?: { readonly pages: readonly { readonly href: string; readonly label: string }[] | null };
   /** Billetterie (spec 074) : `ticketing:manage` ou un rôle sur un événement actif. */
   readonly hasTicketing?: boolean;
   /** Formulaires (spec 079, 085) : `forms:manage`, intervenant ou accès délégué dans l'église courante. */
@@ -294,6 +299,10 @@ const INTEGRATION_SHORT_LABELS: Record<string, string> = {
 /** Finances : demandes comptables, statistiques, navette, trésorerie, page de dons. */
 function financePagesFor(input: NavigationInput, giving: NavPage[]): NavPage[] {
   const pages: NavPage[] = [];
+  const steering = input.financeSteering;
+  if (steering) pages.push({ href: paths.accounting.regional(), label: "Vue régionale" });
+  // Comptes d'une autre église : ses écrans délégués seulement, jamais la page de dons.
+  if (steering?.pages) return [...pages, ...steering.pages];
   // Seul le Comptable (et l'administration) traite les demandes : le Ministre et le Resp.
   // département (accounting:view sans manage) passent par « Mes demandes ».
   if (input.hasAccountingManage) {
@@ -311,8 +320,9 @@ function financePagesFor(input: NavigationInput, giving: NavPage[]): NavPage[] {
  * les espaces de service : la lecture pastorale (calendrier, comptes rendus, discipolat, demandes
  * comptables en consultation) et les écrans personnels du compte. Les espaces Pastoral,
  * Administration et Plateforme sont gardés entiers (ce que le layout a autorisé), les liens
- * externes (Familles) aussi. Tout écran de gestion (gérer les événements, traitement des demandes,
- * grille des départements, billetterie, trésorerie…) disparaît. Ce filtre ne décide d'aucun droit.
+ * externes (Familles) aussi. La trésorerie y figure en consultation (lecture pastorale, 2 janvier
+ * 2027). Tout écran de gestion (gérer les événements, traitement des demandes, grille des
+ * départements, billetterie…) disparaît. Ce filtre ne décide d'aucun droit.
  */
 const PASTORAL_VIEW_HREFS: ReadonlySet<string> = new Set([
   paths.planning(),
@@ -326,6 +336,7 @@ const PASTORAL_VIEW_HREFS: ReadonlySet<string> = new Set([
   paths.events.mesInscriptions(),
   paths.accounting.requests(),
   paths.accounting.stats(),
+  paths.accounting.tresorerie(),
   paths.accounting.navette(),
   paths.audio(),
   paths.jobs(),

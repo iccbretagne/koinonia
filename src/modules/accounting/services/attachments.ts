@@ -1,6 +1,7 @@
 import type { Session } from "next-auth";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { ApiError } from "@/lib/api-utils";
+import { getAccountingPermissions } from "./permissions";
 
 type PrismaClientOrTx = Pick<PrismaClient, "financialAttachment">;
 
@@ -41,7 +42,7 @@ export async function assertAttachmentsAssignable(
 
 /**
  * Autorise la lecture d'une pièce déposée par quelqu'un d'autre : réservée au traitement
- * comptable (accounting:manage) dans l'église de la pièce — pas à la simple soumission.
+ * comptable (accounting:manage, par un rôle ou une délégation) dans l'église de la pièce — pas à la simple soumission.
  * L'église de la pièce fait autorité, jamais un contexte affiché.
  */
 export async function canReadAttachment(
@@ -51,9 +52,6 @@ export async function canReadAttachment(
   if (attachment.uploadedById && attachment.uploadedById === session.user.id) return true;
   if (session.user.isSuperAdmin) return true;
 
-  const { rolePermissions } = await import("@/lib/registry");
-  const roles = session.user.churchRoles.filter((r) => r.churchId === attachment.churchId);
-  const permissions = new Set(roles.flatMap((r) => rolePermissions[r.role] ?? []));
-
+  const { permissions } = await getAccountingPermissions(session, attachment.churchId);
   return permissions.has("accounting:manage");
 }

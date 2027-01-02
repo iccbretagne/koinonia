@@ -1,6 +1,6 @@
-# Plan — spec 106
+# Plan — spec 108
 
-Décision structurante : [ADR-0040](../../docs/adr/0040-interface-2-derriere-un-drapeau.md).
+Décision structurante : [ADR-0041](../../docs/adr/0041-interface-2-derriere-un-drapeau.md).
 
 | Partie | Où |
 |---|---|

@@ -67,7 +67,8 @@ export function splitJustification(j: TrackedJustification): Map<string, Partial
 export function classifyRequest(r: TrackedRequest, justifications: Map<string, TrackedJustification>): Partial<Record<FundBox, number>> {
   const released = cents(r.released);
   if (released <= 0) return {};
-  if (r.departmentFunction === "NAVETTE") return { shuttle: released };
+  // Navette sans justification ouverte : versement suivi par son registre (avant le 2 janvier 2027).
+  if (r.departmentFunction === "NAVETTE" && !r.justificationId) return { shuttle: released };
   if (r.isOverage || r.fromShuttle) return { justified: released };
   const j = r.justificationId ? justifications.get(r.justificationId) : undefined;
   if (j) return splitJustification(j).get(r.id) ?? { toJustify: released };

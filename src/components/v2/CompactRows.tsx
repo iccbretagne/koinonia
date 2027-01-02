@@ -13,7 +13,7 @@ export interface CompactRow {
 }
 
 /**
- * Liste de personnes ou d'objets, interface 2.0 (spec 106) : une ligne par élément, appui pour le
+ * Liste de personnes ou d'objets, interface 2.0 (spec 108) : une ligne par élément, appui pour le
  * geste principal, « ⋯ » pour les autres, cases à cocher seulement en mode sélection.
  */
 export default function CompactRows({

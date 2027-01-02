@@ -13,7 +13,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import { loadHomeLayout } from "../home-layout-data";
 import LayoutEditor from "./LayoutEditor";
 
-/** Ajuster mon accueil (spec 106) : ses blocs, ou le modèle d'un rôle pour `church:settings`. */
+/** Ajuster mon accueil (spec 108) : ses blocs, ou le modèle d'un rôle pour `church:settings`. */
 export default async function AdjustHomePage({ searchParams }: Readonly<{ searchParams: Promise<{ role?: string }> }>) {
   if (!(await isUxV2())) notFound();
   const session = await requireAuth();

@@ -5,7 +5,7 @@ import { actorOf, entryAccess } from "../../../_shared";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await entryAccess(id);
+    await entryAccess(id, "read");
     const entry = await loadShuttleEntry(id);
     if (!entry.receiptKey) throw new ApiError(404, "Aucun justificatif");
     const bytes = await readReceipt(entry.receiptKey);

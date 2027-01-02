@@ -10,9 +10,12 @@ import { createSession, createAdminSession, createDepartmentHeadSession } from "
 const mockRequireCurrentChurchPermission = vi.fn();
 const mockRequireAuth = vi.fn();
 
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireCurrentChurchPermission: (...args: unknown[]) => mockRequireCurrentChurchPermission(...args),
   requireAuth: (...args: unknown[]) => mockRequireAuth(...args),
+  getCurrentChurchId: async () => "church-1",
+  requireChurchPermission: async (...args: unknown[]) => (await mockRequireCurrentChurchPermission(...args)).session,
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/email", () => ({
@@ -36,6 +39,7 @@ const headSession = createDepartmentHeadSession([{ id: "dept-a", name: "A" }]);
 
 function asDepartmentHead() {
   mockRequireCurrentChurchPermission.mockResolvedValue({ session: headSession, churchId: "church-1" });
+  mockRequireAuth.mockResolvedValue(headSession);
   prismaMock.userChurchRole.findMany.mockResolvedValue([
     { ministryId: null, departments: [{ departmentId: "dept-a" }] },
   ] as never);

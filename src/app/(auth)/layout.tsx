@@ -77,7 +77,7 @@ async function assistantShell(session: Session, currentChurchId: string | null |
   }
 }
 
-/** Interface 2.0 (spec 106) : passer de l'une à l'autre sur cet appareil, instance ouverte seulement. */
+/** Interface 2.0 (spec 108) : passer de l'une à l'autre sur cet appareil, instance ouverte seulement. */
 async function switchInterfaceAction() {
   "use server";
   if (!uxV2Available()) return;

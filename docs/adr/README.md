@@ -66,7 +66,8 @@ Statuts possibles : `Proposé`, `Accepté`, `Rejeté`, `Déprécié`, `Remplacé
 | [0037](0037-connexion-rapide-caisse-qr.md) | Connexion rapide à la caisse par QR code, hors Google | Accepté |
 | [0038](0038-formulaires-versionnes-par-instantane.md) | Formulaires versionnés par instantané, moteur partagé hors module | Accepté |
 | [0039](0039-chiffrement-notes-pastorales.md) | Notes d'entretien pastorales : lecture réservée à l'auteur et chiffrement applicatif côté serveur | Accepté |
-| [0040](0040-interface-2-derriere-un-drapeau.md) | Interface 2.0 : deux présentations dans une même application, derrière un drapeau | Proposé |
+| [0040](0040-pilotage-financier-delegue.md) | Pilotage financier délégué entre églises : intersection des droits, hors de la garde générique | Accepté |
+| [0041](0041-interface-2-derriere-un-drapeau.md) | Interface 2.0 : deux présentations dans une même application, derrière un drapeau | Proposé |
 
 ## Note sur les ADR 0001–0003
 

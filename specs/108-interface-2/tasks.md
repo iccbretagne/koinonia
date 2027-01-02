@@ -1,4 +1,4 @@
-# Tâches — spec 106
+# Tâches — spec 108
 
 - [x] Drapeau d'instance et retour à l'interface actuelle
 - [x] Accueil par responsabilité, recherche par geste, menu, barre du bas

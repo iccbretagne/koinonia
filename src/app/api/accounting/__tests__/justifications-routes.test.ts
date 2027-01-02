@@ -6,9 +6,13 @@ import type { Session } from "next-auth";
 import { createSession } from "@/__mocks__/auth";
 
 let session: Session = createSession();
+// Aucune délégation (spec 107) : ces droits viennent des seuls rôles.
+vi.mock("@/modules/finance-delegation", () => ({ listSteeredChurches: async () => [] }));
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: vi.fn(async () => session),
   getCurrentChurchId: vi.fn(async () => "church-1"),
+  requireChurchPermission: async () => { throw new Error("FORBIDDEN"); },
 }));
 let treasuryActive = true;
 vi.mock("@/lib/registry", () => ({
@@ -21,6 +25,8 @@ vi.mock("@/lib/registry", () => ({
 }));
 
 const accounting = {
+  ...(await vi.importActual<object>("@/modules/accounting/services/permissions")),
+  getJustificationChurchId: vi.fn(async () => "church-1"),
   getAccountingDepartmentScope: vi.fn(async () => null as string[] | null),
   getJustification: vi.fn(async () => ({ id: "j-1" })),
   listJustifications: vi.fn(async () => []),
@@ -38,6 +44,7 @@ const treasury = {
   assertTreasuryDateOpen: vi.fn(async () => undefined),
 };
 vi.mock("@/modules/treasury", () => treasury);
+vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess: vi.fn(async () => ({ session })) }));
 
 const list = await import("../justifications/route");
 const detail = await import("../justifications/[id]/route");

@@ -252,7 +252,7 @@ export default function BookingForm({
           <fieldset className="space-y-3">
             <legend className="font-semibold text-ink">Contact de la réservation</legend>
             <Input label="Nom" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
-            <Input label="Email" type="email" autoComplete="email" hint="Vos billets et le lien de votre réservation y seront envoyés." value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+            <Input label="Email" type="email" autoComplete="email" hint={event.ticketsEnabled ? "Vos billets et le lien de votre réservation y seront envoyés." : "Le lien de votre réservation y sera envoyé."} value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
             <PhoneInput label="Téléphone (facultatif)" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
           </fieldset>
           {unaccompanied && (
@@ -285,7 +285,7 @@ export default function BookingForm({
           {total > 0 && event.methods.length > 0 && (
             <Alert tone="info" title="Paiement après l'inscription.">
               Moyens acceptés : {event.methods.map((m) => PAYMENT_METHOD_LABEL[m]).join(", ")}. Les instructions et la référence à
-              indiquer s&apos;affichent juste après, et vous sont envoyées par email. Vos billets sont émis tout de suite.
+              indiquer s&apos;affichent juste après, et vous sont envoyées par email.{event.ticketsEnabled ? " Vos billets sont émis tout de suite." : ""}
             </Alert>
           )}
           <TurnstileWidget siteKey={turnstileSiteKey} onToken={setToken} resetSignal={reset} />

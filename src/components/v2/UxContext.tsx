@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 
 interface UxState {
-  /** Interface 2.0 active pour ce navigateur (spec 106). */
+  /** Interface 2.0 active pour ce navigateur (spec 108). */
   readonly v2: boolean;
   /** Ouvre la recherche « Que voulez-vous faire ? » de la coquille. */
   readonly openSearch: () => void;

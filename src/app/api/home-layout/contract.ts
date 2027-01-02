@@ -14,7 +14,7 @@ export const putSchema = z.object({
 export const contract = defineContract({
   PUT: {
     summary: "Ordre et blocs masqués de l'Accueil 2.0",
-    description: "Sans `role`, le réglage de l'appelant dans l'église courante ; avec `role`, le modèle de ce rôle. Présentation seule : aucun écran n'est retiré du menu (spec 106).",
+    description: "Sans `role`, le réglage de l'appelant dans l'église courante ; avec `role`, le modèle de ce rôle. Présentation seule : aucun écran n'est retiré du menu (spec 108).",
     access: "session",
     accessNote: "membre de l'église courante ; `church:settings` pour le modèle d'un rôle",
     body: putSchema,

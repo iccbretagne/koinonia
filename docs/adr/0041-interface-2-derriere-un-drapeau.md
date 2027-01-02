@@ -1,11 +1,11 @@
-# ADR-0040 — Interface 2.0 : deux présentations dans une même application, derrière un drapeau
+# ADR-0041 — Interface 2.0 : deux présentations dans une même application, derrière un drapeau
 
 - **Statut** : Proposé
 - **Date** : 2027-01-02
 
 ## Contexte
 
-La refonte de l'interface (release 2.0, spec 106) change l'accueil, la navigation mobile et la mise en
+La refonte de l'interface (release 2.0, spec 108) change l'accueil, la navigation mobile et la mise en
 forme des écrans les plus utilisés. Elle doit être essayée sur l'instance de démo par de vrais
 responsables avant toute bascule, pendant que la production continue de recevoir des corrections.
 Le contenu, les adresses, les API et les droits ne changent pas.

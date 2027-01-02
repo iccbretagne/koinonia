@@ -3,7 +3,7 @@ import type { RoleKey } from "@/lib/tour-steps";
 import { paths } from "@/lib/paths";
 
 /**
- * Barre du bas de l'interface 2.0 (spec 106) : quatre cases au plus, puis « Menu ». « Planning » est
+ * Barre du bas de l'interface 2.0 (spec 108) : quatre cases au plus, puis « Menu ». « Planning » est
  * toujours la même case : ses propres services **et** ses équipes s'y choisissent en haut de
  * l'écran. La case propre à un rôle se cherche dans **tous** les rôles de la personne, pas
  * seulement le premier. Aucun droit n'en dépend (`destinationFor` lit la navigation).

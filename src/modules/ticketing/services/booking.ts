@@ -284,9 +284,12 @@ export function bookingMail(booking: FullBooking): BookingMail {
     contactName: booking.contactName,
     reference: booking.reference,
     manageUrl: manageUrl(deriveToken("manage", booking.id, booking.tokenSalt), base),
-    tickets: booking.participants
-      .filter((p) => p.status === "ACTIVE")
-      .map((p) => ({ name: `${p.firstName} ${p.lastName}`, url: ticketUrl(deriveToken("ticket", p.id, booking.tokenSalt), base) })),
+    tickets: booking.event.ticketsEnabled
+      ? booking.participants
+          .filter((p) => p.status === "ACTIVE")
+          .map((p) => ({ name: `${p.firstName} ${p.lastName}`, url: ticketUrl(deriveToken("ticket", p.id, booking.tokenSalt), base) }))
+      : [],
+    withTickets: booking.event.ticketsEnabled,
     balances: b,
     instructions: paymentInstructions(booking.reference, config),
   };
@@ -347,6 +350,7 @@ export async function getBookingView(bookingId: string) {
       status: event.status,
       optionPaymentDeadline: event.optionPaymentDeadline?.toISOString() ?? null,
       allowOnsitePayment: event.allowOnsitePayment,
+      ticketsEnabled: event.ticketsEnabled,
     },
     scanCode: `KOINONIA-RESA:${deriveToken("scan", booking.id, booking.tokenSalt)}`,
     participants: booking.participants.map((p) => ({
@@ -357,7 +361,7 @@ export async function getBookingView(bookingId: string) {
       status: p.status,
       entryPrice: Number(p.entryPrice),
       entryStatus: p.entryStatus,
-      ticketUrl: p.status === "ACTIVE" ? ticketUrl(deriveToken("ticket", p.id, booking.tokenSalt)) : null,
+      ticketUrl: p.status === "ACTIVE" && event.ticketsEnabled ? ticketUrl(deriveToken("ticket", p.id, booking.tokenSalt)) : null,
       refundableNow: refundableNow(event.entryRefundable, event.entryRefundDeadline, now),
     })),
     items: booking.items.map((i) => ({
@@ -637,7 +641,8 @@ export async function getTicket(token: string) {
     where: { ticketTokenHash: hashToken(token) },
     include: { booking: { select: { reference: true } }, event: { include: { church: { select: { name: true } } } } },
   });
-  if (!participant) throw new ApiError(404, "Billet introuvable");
+  // Événement sans billets (spec 106) : même réponse qu'un billet inconnu.
+  if (!participant || participant.event.ticketsEnabled === false) throw new ApiError(404, "Billet introuvable");
   return {
     firstName: participant.firstName,
     lastName: participant.lastName,

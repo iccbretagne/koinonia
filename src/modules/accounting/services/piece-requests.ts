@@ -87,9 +87,12 @@ async function notifyAccounting(churchId: string, req: { id: string; label: stri
   const prisma = await db();
   const { notifyUsers } = await import("@/lib/notifications");
   const { sendEmail, buildGenericNotificationEmail, parseEmailList } = await import("@/lib/email");
-  const [church, accountants] = await Promise.all([
+  const { delegatedRecipients } = await import("@/lib/finance-access");
+  const [church, accountants, delegates] = await Promise.all([
     prisma.church.findUnique({ where: { id: churchId }, select: { accountingEmails: true } }),
     prisma.userChurchRole.findMany({ where: { churchId, role: "ACCOUNTANT" }, select: { userId: true } }),
+    // Compta qui tient ces comptes depuis une autre église (spec 107).
+    delegatedRecipients(churchId, "accounting.manage"),
   ]);
   const content = {
     title: "Nouvelle pièce sur une demande",
@@ -102,7 +105,7 @@ async function notifyAccounting(churchId: string, req: { id: string; label: stri
       console.error("[accounting] sendEmail to accountingEmails failed:", err?.message ?? err)
     );
   }
-  await notifyUsers([...new Set(accountants.map((a) => a.userId))], {
+  await notifyUsers([...new Set([...accountants.map((a) => a.userId), ...delegates])], {
     domain: "accounting",
     type: "ACCOUNTING_PIECE_SUBMITTED",
     ...content,

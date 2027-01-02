@@ -26,7 +26,7 @@ import { loadTodoQueues } from "./TodoBlock";
 import type { OpenAssignment } from "@/modules/campaigns";
 
 /**
- * Accueil 2.0 (spec 106) : d'abord la recherche et ce qui attend la personne, puis **un bloc par
+ * Accueil 2.0 (spec 108) : d'abord la recherche et ce qui attend la personne, puis **un bloc par
  * responsabilité** (son service, ses équipes, les personnes qu'elle accompagne, l'église…). Une
  * personne à plusieurs rôles voit tous ses blocs, sans changer de vue. Mêmes données, mêmes droits
  * et mêmes écrans que l'Accueil actuel.

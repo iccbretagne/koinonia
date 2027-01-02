@@ -389,7 +389,7 @@ async function loadShortcutInput(
   };
 }
 
-/** Interface 2.0 (spec 106) : prénom (fiche liée d'abord), nom de l'église et questionnaires. */
+/** Interface 2.0 (spec 108) : prénom (fiche liée d'abord), nom de l'église et questionnaires. */
 async function homeV2Props(session: Awaited<ReturnType<typeof requireAuth>>, churchId: string) {
   const [church, link, questionnaires, requests] = await Promise.all([
     prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),

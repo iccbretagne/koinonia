@@ -84,7 +84,7 @@ export default function DataTable<T extends { id: string }>({
   sort,
   onSortChange,
 }: DataTableProps<T>) {
-  // Interface 2.0 (spec 106), au téléphone : lignes repliées, dépliées une à une.
+  // Interface 2.0 (spec 108), au téléphone : lignes repliées, dépliées une à une.
   const { v2 } = useUx();
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
   const isOpen = (id: string) => !v2 || data.length <= OPEN_BELOW || id === highlightedId || openIds.has(id);

@@ -7,7 +7,7 @@ export const contract = defineContract({
     description:
       "Deux lignes liées : sortie du compte source, entrée sur le compte cible. Le total de l'église ne change pas ; le transfert n'est ni une recette ni une dépense. Refusé dans un mois clôturé. Journalisé.",
     access: "treasury:manage",
-    accessNote: "dans l'église courante",
+    accessNote: "dans l'église dont Finances affiche les comptes (spec 107)",
     body: transferInputSchema,
     status: 201,
     response: "`{ groupId, ids }`",

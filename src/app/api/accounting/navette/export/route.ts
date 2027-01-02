@@ -6,7 +6,7 @@ import { currentChurchAccess } from "../_shared";
 
 export async function GET(request: Request) {
   try {
-    const { churchId, session } = await currentChurchAccess(true);
+    const { churchId, session } = await currentChurchAccess("manage");
     const { from, to } = ledgerQuerySchema.pick({ from: true, to: true }).parse(
       Object.fromEntries(new URL(request.url).searchParams)
     );

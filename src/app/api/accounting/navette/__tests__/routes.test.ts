@@ -8,11 +8,13 @@ const requireShuttleAccess = vi.fn(async (churchId: string) => {
   if (role === "none" || churchId !== "church-1") throw new Error("FORBIDDEN");
   return { session, manager: role === "manager", member: role === "member", hasTeam: true };
 });
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: vi.fn(async () => session),
   getCurrentChurchId: vi.fn(async () => "church-1"),
 }));
 vi.mock("@/modules/shuttle/auth", () => ({
+  requireShuttleRead: (c: string) => requireShuttleAccess(c),
   requireShuttleAccess: (c: string) => requireShuttleAccess(c),
   requireShuttleManager: async (c: string) => {
     const a = await requireShuttleAccess(c);
@@ -24,6 +26,9 @@ vi.mock("@/lib/rate-limit", () => ({ requireRateLimit: vi.fn(), RATE_LIMIT_MUTAT
 vi.mock("@/lib/registry", () => ({ registry: { has: () => true } }));
 const treasury = { getActiveTreasuryAccount: vi.fn(), assertTreasuryDateOpen: vi.fn() };
 vi.mock("@/modules/treasury", () => treasury);
+
+const requireTreasuryAccess = vi.fn(async () => ({ session }));
+vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess }));
 
 const shuttle = {
   createEntry: vi.fn(async () => ({ id: "new" })),

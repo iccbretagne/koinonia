@@ -39,7 +39,7 @@ function Choices({ name, value, disabled, onChange }: { readonly name: string; r
 }
 
 /**
- * Une date, interface 2.0 (spec 106) : un appui enregistre. La réponse vaut pour toutes ses équipes ;
+ * Une date, interface 2.0 (spec 108) : un appui enregistre. La réponse vaut pour toutes ses équipes ;
  * « Répondre équipe par équipe » reste possible à qui sert à plusieurs endroits.
  */
 export default function EventAnswerV2({

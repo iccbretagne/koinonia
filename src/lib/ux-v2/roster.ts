@@ -1,4 +1,4 @@
-/** Groupes de la feuille de planning 2.0 (spec 106), du plus simple à placer au moins probable. */
+/** Groupes de la feuille de planning 2.0 (spec 108), du plus simple à placer au moins probable. */
 
 export type RosterGroupKey = "available" | "ifNeeded" | "notAsked" | "noResponse" | "unavailable";
 

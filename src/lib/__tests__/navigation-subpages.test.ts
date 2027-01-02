@@ -69,6 +69,7 @@ const everything: NavigationInput = {
   hasAccountingStats: true,
   hasShuttle: true,
   hasTreasury: true,
+  financeSteering: { pages: null },
   hasTicketing: true,
   hasForms: true,
   hasCampaigns: true,

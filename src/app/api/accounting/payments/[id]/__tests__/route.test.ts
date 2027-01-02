@@ -4,8 +4,9 @@ import { createSession } from "@/__mocks__/auth";
 
 /** Paiement « payé depuis » un compte de trésorerie (spec 076, ADR-0027). */
 const session = createSession({ id: "compta-1" });
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(async () => session), getCurrentChurchId: vi.fn(async () => "church-1") }));
+vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(async () => session), getCurrentChurchId: vi.fn(async () => "church-1"), requireChurchPermission: async () => { throw new Error("FORBIDDEN"); } }));
 let treasuryEnabled = true;
 vi.mock("@/lib/registry", () => ({
   rolePermissions: { ADMIN: ["accounting:manage"] },
@@ -15,6 +16,7 @@ vi.mock("@/lib/email", () => ({ buildAccountingPaymentEmail: vi.fn(() => ({ subj
 vi.mock("@/lib/notifications", () => ({ createNotification: vi.fn() }));
 const getActiveTreasuryAccount = vi.fn();
 const assertTreasuryDateOpen = vi.fn();
+vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess: vi.fn(async () => ({ session })) }));
 vi.mock("@/modules/treasury", () => ({
   getActiveTreasuryAccount: (...a: unknown[]) => getActiveTreasuryAccount(...a),
   assertTreasuryDateOpen: (...a: unknown[]) => assertTreasuryDateOpen(...a),

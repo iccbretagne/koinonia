@@ -1,4 +1,4 @@
-# Spec 106 — Interface 2.0, mobile d'abord
+# Spec 108 — Interface 2.0, mobile d'abord
 
 **Statut** : en essai sur la démo · **Origine** : demande d'Ismaël du 2027-01-02, entretien avec Ophélie du 2026-12-28
 

@@ -26,7 +26,7 @@ interface CommandPaletteProps {
   readonly pages: readonly SearchablePage[];
   /** Actions autorisées (`paletteActions`) : chacune ouvre un formulaire de son écran. */
   readonly actions?: readonly PaletteAction[];
-  /** Interface 2.0 (spec 106) : gestes courants, à la place des actions et des espaces. */
+  /** Interface 2.0 (spec 108) : gestes courants, à la place des actions et des espaces. */
   readonly intents?: readonly Intent[];
   /** Destinations de la barre du bas, proposées d'abord sans saisie (spec 092). */
   readonly destinations?: readonly BottomDestination[];

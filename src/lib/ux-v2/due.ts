@@ -1,4 +1,4 @@
-/** Échéances en clair et courtes (spec 106) : une ligne au téléphone, à l'heure de Paris. */
+/** Échéances en clair et courtes (spec 108) : une ligne au téléphone, à l'heure de Paris. */
 
 const TZ = "Europe/Paris";
 const day = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: TZ });

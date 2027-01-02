@@ -1,4 +1,5 @@
 import { requireCurrentChurchPermission } from "@/lib/auth";
+import { requireDisplayedAccounting } from "../_access";
 import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { getAccountingDepartmentScope, accountingScopeWhere } from "@/modules/accounting";
@@ -6,7 +7,7 @@ import { createSchema } from "./contract";
 
 export async function GET(request: Request) {
   try {
-    const { session, churchId } = await requireCurrentChurchPermission("accounting:view");
+    const { session, churchId } = await requireDisplayedAccounting("accounting:view");
     const scope = await getAccountingDepartmentScope(session, churchId);
 
     const { searchParams } = new URL(request.url);

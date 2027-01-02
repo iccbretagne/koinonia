@@ -1,5 +1,6 @@
 "use client";
 
+import { financeHeaders } from "@/lib/finance-church-client";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, FileText, Image as ImageIcon, X } from "lucide-react";
@@ -243,7 +244,7 @@ export default function EntryForm({
     try {
       const res = await fetch(
         editing ? `/api/accounting/navette/entries/${seed.line.id}` : "/api/accounting/navette/entries",
-        { method: editing ? "PATCH" : "POST", body }
+        { method: editing ? "PATCH" : "POST", body, headers: financeHeaders() }
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {

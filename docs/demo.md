@@ -190,7 +190,7 @@ redémarre `koinonia-demo` (jamais le service ni le worker de la recette).
 
 ### Interface 2.0
 
-Le build de la démo active l'**interface 2.0** (spec 106, [ADR-0040](adr/0040-interface-2-derriere-un-drapeau.md)) :
+Le build de la démo active l'**interface 2.0** (spec 108, [ADR-0041](adr/0041-interface-2-derriere-un-drapeau.md)) :
 accueil par responsabilité, recherche « Que voulez-vous faire ? », planning date à date. Recette et
 production gardent l'interface actuelle. Sur la démo, « Revenir à l'interface actuelle » (menu du
 compte) permet de comparer sur son appareil ; « Essayer l'interface 2.0 » y revient.

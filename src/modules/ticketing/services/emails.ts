@@ -104,6 +104,8 @@ export interface BookingMail {
   reference: string;
   manageUrl: string;
   tickets: MailTicket[];
+  /** Faux : événement sans billets (spec 106), aucun billet ni rien à présenter à l'entrée. */
+  withTickets: boolean;
   balances: Balances;
   instructions: PaymentInstructions | null;
 }
@@ -185,7 +187,7 @@ export function releasedEmail(m: BookingMail, labels: string[]) {
       `<p>Bonjour ${esc(m.contactName)},</p>
        <p>Faute de paiement à la date limite, ces options ont été retirées de votre réservation :</p>
        <ul>${labels.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
-       <p>Vos billets restent valables.</p>
+       ${m.withTickets ? "<p>Vos billets restent valables.</p>" : "<p>Votre inscription reste valable.</p>"}
        ${button(m.manageUrl, "Ma réservation")}`
     ),
   };
@@ -197,7 +199,7 @@ export function dayBeforeEmail(m: BookingMail) {
     html: layout(
       m.event,
       `<p>Bonjour ${esc(m.contactName)},</p>
-       <p>Nous vous attendons demain. Présentez votre billet à l'entrée, sur votre téléphone ou imprimé.</p>
+       <p>${m.withTickets ? "Nous vous attendons demain. Présentez votre billet à l'entrée, sur votre téléphone ou imprimé." : "Nous vous attendons demain. Aucun billet à présenter : votre inscription suffit."}</p>
        ${ticketsBlock(m.tickets)}
        ${instructionsBlock(m.balances.due, m.instructions)}
        ${button(m.manageUrl, "Ma réservation")}`

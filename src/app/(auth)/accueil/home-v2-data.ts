@@ -9,7 +9,7 @@ import type { OpenAssignment } from "@/modules/campaigns";
 import type { TodoQueue } from "./TodoBlock";
 
 /**
- * Données de l'Accueil 2.0 (spec 106). Rien de nouveau pour la personne : chaque lecture reprend le
+ * Données de l'Accueil 2.0 (spec 108). Rien de nouveau pour la personne : chaque lecture reprend le
  * droit et le périmètre de l'écran où elle mène (`planning:department` et `getUserDepartmentScope`
  * pour les équipes, fiche liée pour ses propres réponses).
  */

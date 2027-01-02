@@ -1,7 +1,7 @@
 import { RESPONSIBILITY_ORDER, type ResponsibilityKey } from "./responsibilities";
 
 /**
- * Ordre et visibilité des blocs de l'Accueil 2.0 (spec 106) : un modèle par rôle, réglé par
+ * Ordre et visibilité des blocs de l'Accueil 2.0 (spec 108) : un modèle par rôle, réglé par
  * l'administration, puis l'ajustement de chacun. Fonctions pures. Masquer un bloc ne retire aucun
  * écran : il reste au menu et dans la recherche ; « À faire » n'est jamais masqué.
  */

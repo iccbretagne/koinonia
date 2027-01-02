@@ -26,7 +26,7 @@ function currentMonth(): string {
 }
 
 /**
- * Événements du mois, interface 2.0 (spec 106) : une ligne par date, qui ouvre ses réglages ; tous
+ * Événements du mois, interface 2.0 (spec 108) : une ligne par date, qui ouvre ses réglages ; tous
  * les autres gestes sous « ⋯ », et les cases à cocher seulement quand on veut en changer plusieurs.
  */
 export default function EventListV2({

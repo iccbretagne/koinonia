@@ -23,7 +23,7 @@ const shortDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "nume
 const time = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 
 /**
- * Planning d'une équipe, interface 2.0 (spec 106). Sans événement : la liste de ses dates et qui y
+ * Planning d'une équipe, interface 2.0 (spec 108). Sans événement : la liste de ses dates et qui y
  * est placé. Avec un événement : la saisie de cette date, et « Date suivante » pour enchaîner.
  * Les autres vues (`children`) sont celles de l'écran actuel.
  */

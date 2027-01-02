@@ -11,6 +11,7 @@ import { prismaMock } from "@/__mocks__/prisma";
 const C = "church-1";
 let session = createSession();
 
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: async () => session,
   getCurrentChurchId: async () => C,
@@ -18,7 +19,8 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/modules/shuttle/auth", () => ({ isShuttleVisible: async () => false }));
 vi.mock("@/modules/treasury/auth", () => ({ isTreasuryVisible: async () => false }));
-vi.mock("@/modules/accounting", () => ({
+vi.mock("@/modules/accounting", async () => ({
+  ...(await vi.importActual<object>("@/modules/accounting/services/permissions")),
   accountingQueueCounts: async () => ({ submitted: 0, processing: 0, toPay: 0, toJustify: 0 }),
   getJustificationSettings: async () => null,
   isJustificationClaimable: () => false,

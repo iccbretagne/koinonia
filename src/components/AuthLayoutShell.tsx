@@ -63,7 +63,7 @@ interface AuthLayoutShellProps extends Omit<NavigationInput, "jobsUnseenCount" |
   readonly footer: React.ReactNode;
   /** Bandeau des messages système (spec 071), sous la barre supérieure. */
   readonly banner?: React.ReactNode;
-  /** Instance où l'interface 2.0 est ouverte (spec 106) ; absent ailleurs, rien ne change. */
+  /** Instance où l'interface 2.0 est ouverte (spec 108) ; absent ailleurs, rien ne change. */
   readonly ui?: { readonly v2: boolean; readonly roles: readonly RoleKey[]; readonly switchAction: ServerAction };
   /** Assistant de prise en main (spec 075) ; absent ou inactif : aucune bulle, le guide reste au menu du compte. */
   readonly assistant?: AssistantShellProps;

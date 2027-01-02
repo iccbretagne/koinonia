@@ -1,5 +1,5 @@
 /**
- * Interface 2.0 (spec 106, ADR-0040) : drapeau d'instance, **coupé par défaut**. Actif si
+ * Interface 2.0 (spec 108, ADR-0041) : drapeau d'instance, **coupé par défaut**. Actif si
  * `NEXT_PUBLIC_UX_V2=true` (posé au build par le déploiement de la démo) ou `UX_V2=true` (fichier
  * `.env` du serveur). Sur une instance où il est actif, chacun peut revenir à l'interface actuelle
  * sur son appareil (cookie `koinonia-ui`) : mêmes adresses, mêmes droits, seule la présentation change.

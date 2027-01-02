@@ -75,6 +75,7 @@ koinonia/
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
 │   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
+│   │   ├── finance-delegation/  # Pilotage financier délégué entre églises (spec 107, ADR-0040)
 │   │   ├── bookshop/            # Librairie (spec 097, réintégration d'eLib) : droits, équipe LIBRAIRIE, accueil
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
@@ -91,7 +92,7 @@ koinonia/
 │   │   │   ├── evenements/      # Calendrier de l'eglise (un seul ecran), [eventId], annonces/, gestion/,
 │   │   │   │                    #   comptes-rendus/, service-accueil/, billetterie/, formulaires/, mes-inscriptions/
 │   │   │   ├── demandes/        # Mes demandes, nouvelle/, [id]/, traitement/ (Secretariat), rendez-vous/, questionnaires/
-│   │   │   ├── finances/        # demandes/ (compta), statistiques/, navette/, tresorerie/, dons/ ; racine = redirection
+│   │   │   ├── finances/        # demandes/ (compta), statistiques/, navette/, tresorerie/, regional/, dons/ ; racine = redirection
 │   │   │   ├── medias/          # Accueil a cartes : photos/, visuels/, reseaux-sociaux/, galerie/, partages/,
 │   │   │   │                    #   audio/ (onglets ecouter/production/parametres, spec 021)
 │   │   │   ├── personnes/       # star/ (fiches STAR), discipolat/, integration/, candidatures/, mes-membres/
@@ -368,7 +369,7 @@ menu de l'avatar et panneau « Plus ») affiche une ligne **contextuelle** « In
 l'application », absente une fois installée ; la carte d'Accueil se masque 30 jours par appareil
 (`localStorage`).
 
-**Interface 2.0** (spec 106, [ADR-0040](docs/adr/0040-interface-2-derriere-un-drapeau.md)) : seconde
+**Interface 2.0** (spec 108, [ADR-0041](docs/adr/0041-interface-2-derriere-un-drapeau.md)) : seconde
 présentation, **coupée par défaut** (`NEXT_PUBLIC_UX_V2` posé au build de la démo, ou `UX_V2=true`),
 mêmes adresses, mêmes API, mêmes droits. Serveur : `isUxV2()` (`src/lib/ux-v2/server.ts`) ; client :
 `useUx().v2` (`src/components/v2/UxContext.tsx`). Chacun revient à l'interface actuelle sur son
@@ -783,7 +784,8 @@ seule (`ENABLED_MODULES`) :
   centimes), catégories et objets d'offrandes spéciales, collecte de culte (espèces par catégorie,
   chèques un par un, deux compteurs), remise au compte commun (bordereau, chèques cochés),
   transferts entre comptes (ni recette ni dépense), budget annuel, rapports, export. La
-  Secrétaire n'y a **aucun** accès. `treasury:reopen` (Super Admin, Admin) rouvre un mois
+  Secrétaire n'y a **aucun** accès. Un profil pastoral de l'église la **consulte** (lecture seule,
+  ni export ni justificatif, `pastoralOnly` de `requireTreasuryAccess`, décision du 2 janvier 2027). `treasury:reopen` (Super Admin, Admin) rouvre un mois
   clôturé, avec un motif journalisé
 - **Mois clôturé** (`treasury_closures`) : aucune écriture datée de ce mois, y compris les
   reprises — `assertTreasuryDateOpen` est appelé par les routes de paiement et de navette
@@ -793,6 +795,29 @@ seule (`ENABLED_MODULES`) :
   la couche `src/app` ; le registre les **lit** (`listTreasuryPayments` de `accounting`, table
   `shuttle_entries` gardée par `registry.has("shuttle")`) en lecture seule. Idem pour la librairie (remises et reversements posés sur un compte, `registry.has("bookshop")`). `accounting` et
   `shuttle` n'importent jamais `treasury`. Le compte bancaire commun n'est pas suivi
+
+**Pilotage financier délégué** (spec 107, [ADR-0040](docs/adr/0040-pilotage-financier-delegue.md)),
+module `finance-delegation`, désactivable (`ENABLED_MODULES`), **aucune permission propre** :
+- Une église **confie** ses comptes à une autre : l'Admin (`church:settings`) choisit les droits et
+  obtient un code à usage unique (24 h, empreinte seule) que l'Admin de l'église qui pilote accepte
+  en désignant des personnes ou `allAccountants` (rôle Comptable) ; ou le Super Admin met en place
+  directement (`/api/finance-delegations/direct`). Une délégation vivante par église (`liveKey`),
+  révocable des deux côtés, tous les Admins prévenus, journal des deux côtés
+- **Droit effectif** relu en base à chaque requête (`listSteeredChurches`) : délégation active ∧
+  droit confié et déclaré (`delegableCapabilities` des manifestes) ∧ personne désignée ∧ même
+  permission tenue **par un rôle** dans l'église qui pilote. Non transitif. Jamais délégables :
+  `treasury:reopen`, dons, trésorerie de la librairie, `accounting:submit`, rôles, paramètres
+- Gardes : `requireAccountingAccess`/`getAccountingPermissions` (`@/modules/accounting`), `requireTreasuryAccess(église,
+  "read"|"write"|"close")` (écriture par défaut), `requireShuttleRead/Access/Manager`, toutes par
+  `@/lib/finance-access` (échec fermé ; aucun module n'importe `finance-delegation`).
+  **Jamais** `requireChurchPermission` pour `accounting:view/stats/manage` (`accounting-guard.test.ts`)
+- **Église affichée** : tout écran ou route Finances lit `getFinanceContext` / `requireFinanceChurchId`,
+  jamais `getCurrentChurchId` ; cookie `koinonia-finance-church` sans droit propre, en-tête
+  `x-finance-church` des écritures (`financeHeaders()`), écart ⇒ **412**. Objet identifié :
+  `financeChurchFor` (l'église de l'objet). `/finances/dons` et « Nouvelle demande » restent dans
+  l'église courante (`SteeringNotice`). `/finances/regional` : une carte par église, **jamais de somme**
+- `logAudit` ajoute `via: "delegation"` et l'église d'origine. Ni l'assistant ni le MCP ne voient la
+  délégation (`getShuttleAccess` reste pur)
 
 **Spécificités du module assistant** (spec 075, [ADR-0028](docs/adr/0028-assistant-moteur-interchangeable.md))
 — désactivable (`ENABLED_MODULES`), **aucune permission propre** :
@@ -946,6 +971,10 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   nommé), à l'inscription comme à la modification d'une réservation. Contrôle de cohérence à
   l'enregistrement (écran, MCP, import), conservé à l'export/import/duplication (clés `oN`).
   Sans réglage : facultative et toujours proposée (rétrocompatible)
+- **Événement sans billets** (spec 106) : `TicketingEvent.ticketsEnabled` (défaut vrai), case « Billets
+  nominatifs » des Règles. Faux : aucun lien de billet dans les emails (`bookingMail.withTickets`),
+  « Ma réservation » sans QR, `getTicket` en 404, pas d'onglet « Visuel du billet » ; écrans de
+  terrain inchangés. MCP `update_ticketing_event`, export/import/duplication (absent = vrai)
 - **Options par tranche d'âge** (spec 104) : `ageGroups` d'une option par participant (vide :
   toutes). `openToAge` (`@/modules/ticketing/schemas`) filtre le formulaire et la page de
   réservation ; `planSelections(…, ageGroup)` refuse en 400 une option fermée à la tranche et

@@ -23,7 +23,7 @@ import { normalizeText, type NavSpace, type PaletteAction, type PaletteActionKey
 import { paths } from "@/lib/paths";
 
 /**
- * « Que voulez-vous faire ? » (interface 2.0, spec 106) : les gestes courants, écrits comme les gens
+ * « Que voulez-vous faire ? » (interface 2.0, spec 108) : les gestes courants, écrits comme les gens
  * les disent, avec les mots qu'ils tapent. **Fonctions pures, aucun droit** : un geste n'existe que
  * si son écran est déjà dans la navigation de la personne (`buildSpaces`) ou si son action est déjà
  * autorisée par la recherche (`paletteActions`).

@@ -145,6 +145,8 @@ export const prismaMock = {
   integrationFormDraft: createModelMock(),
   // Module comptabilité
   financialSeries: createModelMock(),
+  financeDelegation: createModelMock(),
+  financeDelegationMember: createModelMock(),
   financialRequest: createModelMock(),
   financialAttachment: createModelMock(),
   financialPayment: createModelMock(),

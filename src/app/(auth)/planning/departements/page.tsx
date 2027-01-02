@@ -220,7 +220,7 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
         })
       : null;
 
-  // Interface 2.0 (spec 106) : la saisie part de la liste des dates, puis s'enchaîne date à date.
+  // Interface 2.0 (spec 108) : la saisie part de la liste des dates, puis s'enchaîne date à date.
   if (selectedDeptId && (await isUxV2())) {
     return (
       <DepartmentPlanningV2

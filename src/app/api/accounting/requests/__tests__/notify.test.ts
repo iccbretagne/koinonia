@@ -67,7 +67,8 @@ describe("POST /api/accounting/requests — notification emails multiples", () =
     const res = await POST(postRequest({ type: "EXPENSE_REPORT", label: "Taxi", amount: 42 }));
     expect(res.status).toBe(201);
 
-    await vi.waitFor(() => expect(mockSendEmail).toHaveBeenCalled());
+    // Premier passage : la notification charge ses modules à la demande, parfois en plus d'une seconde.
+    await vi.waitFor(() => expect(mockSendEmail).toHaveBeenCalled(), { timeout: 4000 });
     expect(mockSendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: ["compta@icc.fr", "responsable@icc.fr"] })
     );

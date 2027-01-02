@@ -102,6 +102,41 @@ function monthsToClose(firstMonth: string | null, current: string, closed: Set<s
   return out;
 }
 
+export interface CollectionSummary {
+  date: string;
+  label: string;
+  total: number;
+  lines: { name: string; amount: number }[];
+}
+
+/**
+ * Dernière collecte saisie jusqu'à aujourd'hui (la plus récente par date), totaux par catégorie,
+ * espèces et chèques réunis. Calcul pur sur les lignes du registre.
+ */
+export function lastCollection(lines: RawLine[], today: string): CollectionSummary | null {
+  let latest: RawLine | null = null;
+  for (const l of lines) {
+    if (!l.collectionId || l.date > today) continue;
+    if (!latest || l.date > latest.date || (l.date === latest.date && l.createdAt > latest.createdAt)) latest = l;
+  }
+  if (!latest) return null;
+  const byName = new Map<string, number>();
+  let total = 0;
+  for (const l of lines) {
+    if (l.collectionId !== latest.collectionId) continue;
+    const c = cents(l.amount);
+    total += c;
+    const name = l.purposeName ?? l.categoryName ?? "Collecte";
+    byName.set(name, (byName.get(name) ?? 0) + c);
+  }
+  return {
+    date: latest.date,
+    label: latest.label,
+    total: euros(total),
+    lines: [...byName].map(([name, c]) => ({ name, amount: euros(c) })).sort((a, b) => b.amount - a.amount),
+  };
+}
+
 /** Tableau de bord d'un mois (AAAA-MM ; défaut : mois courant). */
 export async function getDashboard(churchId: string, month?: string, now = new Date()) {
   await ensureDefaults(churchId);
@@ -129,6 +164,12 @@ export async function getDashboard(churchId: string, month?: string, now = new D
     previous: period(shiftMonth(target, -1)),
     lastYear: period(shiftMonth(target, -12)),
     recent: ledger.lines.slice(-8).reverse(),
+    months: Array.from({ length: 6 }, (_, i) => shiftMonth(target, i - 5)).map((m) => {
+      const p = m === target ? ledger.period : period(m);
+      return { month: m, inflows: p.inflows, outflows: p.outflows };
+    }),
+    recentOutflows: ledger.lines.filter((l) => l.direction === "OUT" && l.kind !== "TRANSFER").slice(-5).reverse(),
+    lastCollection: lastCollection(lines, today),
     warnings: ledger.warnings,
     chequesInHand: { count: cheques.reduce((s, c) => s + c.count, 0), total: euros(cheques.reduce((s, c) => s + cents(c.amount), 0)) },
     toClose: monthsToClose(firstMonth, current, closed),

@@ -23,7 +23,7 @@ export interface AccountActionsProps {
    * le profil qu'elle joue, « Revenir à mon compte » pendant qu'elle en joue un. Absent ailleurs.
    */
   readonly demoSwitch?: { readonly impersonating: boolean };
-  /** Instance où l'interface 2.0 est ouverte (spec 106) : passer de l'une à l'autre sur cet appareil. */
+  /** Instance où l'interface 2.0 est ouverte (spec 108) : passer de l'une à l'autre sur cet appareil. */
   readonly uiSwitch?: { readonly v2: boolean; readonly action: ServerAction };
 }
 
