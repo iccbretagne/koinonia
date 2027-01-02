@@ -79,15 +79,27 @@ function auditDecision({ id, userId, churchId }: Pick<ActionContext, "id" | "use
   return logAudit({ userId, churchId, action: "UPDATE", entityType: "FinancialRequest", entityId: id, details });
 }
 
+/**
+ * Change l'état d'une demande seulement si elle est encore dans l'un des états attendus : deux
+ * décisions simultanées (double clic, deux comptables) n'en laissent passer qu'une.
+ */
+async function moveRequest(
+  client: Pick<typeof prisma, "financialRequest">,
+  id: string,
+  from: ExistingRequest["status"][],
+  data: Parameters<typeof prisma.financialRequest.updateMany>[0]["data"]
+) {
+  const moved = await client.financialRequest.updateMany({ where: { id, status: { in: from } }, data });
+  if (moved.count !== 1) throw new ApiError(409, "Cette demande vient d'être traitée par quelqu'un d'autre. Rechargez la page.");
+  return client.financialRequest.findUniqueOrThrow({ where: { id } });
+}
+
 /** Seul le demandeur peut annuler, seulement si SUBMITTED. */
 async function cancelRequest({ id, existing, userId, churchId }: ActionContext) {
   if (existing.submittedById !== userId) throw new ApiError(403, "Accès refusé");
   if (existing.status !== "SUBMITTED") throw new ApiError(400, "Seule une demande en attente peut être annulée");
 
-  const updated = await prisma.financialRequest.update({
-    where: { id },
-    data: { status: "CANCELLED" },
-  });
+  const updated = await moveRequest(prisma, id, ["SUBMITTED"], { status: "CANCELLED" });
   await notifySubmitter(existing, "CANCELLED", churchId);
   return updated;
 }
@@ -106,15 +118,12 @@ async function processRequest(
   body: Extract<PatchBody, { action: "process" }>
 ) {
   if (existing.status !== "SUBMITTED") throw new ApiError(400, "La demande n'est pas en attente");
-  const updated = await prisma.financialRequest.update({
-    where: { id },
-    data: {
-      status:       "PROCESSING",
-      priority:     body.priority,
-      priorityNote: body.priorityNote,
-      processedById: userId,
-      processedAt:  new Date(),
-    },
+  const updated = await moveRequest(prisma, id, ["SUBMITTED"], {
+    status:       "PROCESSING",
+    priority:     body.priority,
+    priorityNote: body.priorityNote,
+    processedById: userId,
+    processedAt:  new Date(),
   });
   await auditDecision({ id, userId, churchId }, { action: "process", priority: body.priority });
   await notifySubmitter(existing, "PROCESSING", churchId, body.priority, body.priorityNote);
@@ -128,10 +137,7 @@ async function approveRequest(
   if (existing.status !== "PROCESSING") throw new ApiError(400, "La demande n'est pas en cours de traitement");
 
   const updated = await prisma.$transaction(async (tx) => {
-    const req = await tx.financialRequest.update({
-      where: { id },
-      data: { status: "APPROVED" },
-    });
+    const req = await moveRequest(tx, id, ["PROCESSING"], { status: "APPROVED" });
     await tx.financialPayment.createMany({
       data: body.payments.map((p) => ({
         requestId:     id,
@@ -159,14 +165,11 @@ async function rejectRequest(
   if (!["SUBMITTED", "PROCESSING"].includes(existing.status)) {
     throw new ApiError(400, "Cette demande ne peut plus être rejetée");
   }
-  const updated = await prisma.financialRequest.update({
-    where: { id },
-    data: {
-      status:          "REJECTED",
-      rejectionReason: body.rejectionReason,
-      processedById:   userId,
-      processedAt:     new Date(),
-    },
+  const updated = await moveRequest(prisma, id, ["SUBMITTED", "PROCESSING"], {
+    status:          "REJECTED",
+    rejectionReason: body.rejectionReason,
+    processedById:   userId,
+    processedAt:     new Date(),
   });
   await auditDecision({ id, userId, churchId }, { action: "reject", reason: body.rejectionReason });
   await notifySubmitter(existing, "REJECTED", churchId, undefined, undefined, body.rejectionReason);

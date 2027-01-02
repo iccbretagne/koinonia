@@ -47,7 +47,8 @@ describe("PATCH /api/accounting/payments/[id] — compte de trésorerie", () => 
       request: { churchId: "church-1", label: "Câbles", submittedById: "u2", amount: 50 },
     });
     prismaMock.$transaction.mockImplementation(async (fn: (tx: typeof prismaMock) => unknown) => fn(prismaMock));
-    prismaMock.financialPayment.update.mockResolvedValue({ id: "p1" });
+    prismaMock.financialPayment.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.financialPayment.findUniqueOrThrow.mockResolvedValue({ id: "p1" });
     prismaMock.financialPayment.count.mockResolvedValue(1);
     prismaMock.user.findUnique.mockResolvedValue({ name: "U", email: "u@example.invalid" });
     prismaMock.church.findUnique.mockResolvedValue({ name: "Église" });
@@ -55,7 +56,7 @@ describe("PATCH /api/accounting/payments/[id] — compte de trésorerie", () => 
 
   it("sans compte : payé depuis le compte commun, rien n'est repris", async () => {
     expect((await PATCH(req({}), params)).status).toBe(200);
-    expect(prismaMock.financialPayment.update.mock.calls[0][0].data.treasuryAccountId).toBeNull();
+    expect(prismaMock.financialPayment.updateMany.mock.calls[0][0].data.treasuryAccountId).toBeNull();
     expect(getActiveTreasuryAccount).not.toHaveBeenCalled();
   });
 
@@ -63,7 +64,7 @@ describe("PATCH /api/accounting/payments/[id] — compte de trésorerie", () => 
     expect((await PATCH(req({ treasuryAccountId: "caisse" }), params)).status).toBe(200);
     expect(getActiveTreasuryAccount).toHaveBeenCalledWith("church-1", "caisse");
     expect(assertTreasuryDateOpen).toHaveBeenCalledWith("church-1", new Date("2026-11-02T10:00:00.000Z"));
-    expect(prismaMock.financialPayment.update.mock.calls[0][0].data.treasuryAccountId).toBe("caisse");
+    expect(prismaMock.financialPayment.updateMany.mock.calls[0][0].data.treasuryAccountId).toBe("caisse");
   });
 
   it("mois clôturé ou compte archivé dans la trésorerie : 400, le paiement n'est pas confirmé", async () => {
@@ -71,12 +72,19 @@ describe("PATCH /api/accounting/payments/[id] — compte de trésorerie", () => 
     expect((await PATCH(req({ treasuryAccountId: "caisse" }), params)).status).toBe(400);
     getActiveTreasuryAccount.mockRejectedValueOnce(new ApiError(400, "Ce compte de trésorerie est archivé"));
     expect((await PATCH(req({ treasuryAccountId: "caisse" }), params)).status).toBe(400);
-    expect(prismaMock.financialPayment.update).not.toHaveBeenCalled();
+    expect(prismaMock.financialPayment.updateMany).not.toHaveBeenCalled();
   });
 
   it("trésorerie désactivée : le champ est refusé", async () => {
     treasuryEnabled = false;
     expect((await PATCH(req({ treasuryAccountId: "caisse" }), params)).status).toBe(400);
-    expect(prismaMock.financialPayment.update).not.toHaveBeenCalled();
+    expect(prismaMock.financialPayment.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("déjà confirmé entre-temps : 409, ni reliquat ni notification", async () => {
+    prismaMock.financialPayment.updateMany.mockResolvedValue({ count: 0 });
+    expect((await PATCH(req({ releasedAmount: 20 }), params)).status).toBe(409);
+    expect(prismaMock.financialPayment.updateMany.mock.calls[0][0].where).toEqual({ id: "p1", releasedAt: null });
+    expect(prismaMock.financialPayment.create).not.toHaveBeenCalled();
   });
 });

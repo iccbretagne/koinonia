@@ -40,8 +40,9 @@ export async function PATCH(
     const remainder = Number((planned - released).toFixed(2));
 
     const result = await prisma.$transaction(async (tx) => {
-      const updated = await tx.financialPayment.update({
-        where: { id },
+      // Prise conditionnelle : deux confirmations simultanées ne comptent qu'une remise.
+      const taken = await tx.financialPayment.updateMany({
+        where: { id, releasedAt: null },
         data: {
           releasedAt:     new Date(body.releasedAt),
           releasedAmount: released,
@@ -50,6 +51,8 @@ export async function PATCH(
           treasuryAccountId,
         },
       });
+      if (taken.count !== 1) throw new ApiError(409, "Ce paiement vient d'être confirmé par quelqu'un d'autre. Rechargez la page.");
+      const updated = await tx.financialPayment.findUniqueOrThrow({ where: { id } });
 
       // Si remise partielle → créer une tranche résiduelle non confirmée
       let residual = null;

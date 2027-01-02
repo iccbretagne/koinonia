@@ -22,6 +22,7 @@ import { treasuryTabs, type TreasuryTab } from "./tabs";
 import { isOpenFlag } from "@/lib/opening-params";
 import { prisma } from "@/lib/prisma";
 import { toValidateWhere } from "@/modules/accounting";
+import { requireAccountingAccess } from "@/modules/accounting/auth";
 
 /**
  * Demandes comptables pas encore tranchées (soumises ou en traitement), lues pour le tableau de
@@ -29,6 +30,9 @@ import { toValidateWhere } from "@/modules/accounting";
  * pas la comptabilité (ADR-0027) : c'est cette page qui réunit les deux.
  */
 async function pendingRequests(churchId: string) {
+  // Les demandes comptables ont leur propre droit : une délégation limitée à la trésorerie ne les voit pas.
+  const allowed = await requireAccountingAccess("accounting:view", churchId).then(() => true, () => false);
+  if (!allowed) return null;
   const agg = await prisma.financialRequest.aggregate({ where: toValidateWhere(churchId), _sum: { amount: true }, _count: { _all: true } });
   return { count: agg._count._all, amount: Number(agg._sum.amount ?? 0) };
 }

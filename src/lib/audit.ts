@@ -19,16 +19,23 @@ interface AuditLogEntry {
   details?: Record<string, unknown>;
 }
 
+/** Écritures de la comptabilité, de la trésorerie et de la navette : les seules qu'une délégation permet. */
+const FINANCE_ENTITY = /^(Financial|Treasury|Shuttle)/;
+
 /**
- * Geste fait par quelqu'un qui n'est pas de l'église (pilotage financier délégué, spec 107) : la
- * délégation et l'église d'origine sont ajoutées ici, une fois pour toutes les écritures.
+ * Geste permis par un pilotage financier délégué (spec 107) : la délégation et l'église d'origine
+ * sont ajoutées ici, une fois pour toutes les écritures. Une personne qui a aussi un rôle dans
+ * l'église (`localRole`) n'est signalée que sur les écritures financières.
  */
-async function delegatedDetails(userId: string, churchId: string | undefined) {
+async function delegatedDetails({ userId, churchId, entityType }: AuditLogEntry) {
   if (!churchId) return null;
   try {
     const { financeAuditOrigin } = await import("./finance-access");
     const origin = await financeAuditOrigin(userId, churchId);
-    return origin && { via: "delegation", ...origin };
+    if (!origin) return null;
+    const { localRole, ...details } = origin;
+    if (!localRole) return { via: "delegation", ...details };
+    return FINANCE_ENTITY.test(entityType) ? { via: "delegation", ...details, localRole } : null;
   } catch {
     return null;
   }
@@ -42,7 +49,7 @@ function withContext(details: Record<string, unknown> | undefined) {
 
 export async function logAudit(entry: AuditLogEntry) {
   try {
-    const delegated = await delegatedDetails(entry.userId, entry.churchId);
+    const delegated = await delegatedDetails(entry);
     await prisma.auditLog.create({
       data: {
         userId: entry.userId,

@@ -23,8 +23,8 @@ export interface Dashboard {
   /** Cinq dernières sorties du mois, la plus récente en tête. */
   recentOutflows: LedgerResult["lines"];
   lastCollection: CollectionSummary | null;
-  /** Demandes comptables soumises ou en traitement, toute l'église (lues par la page). */
-  pending: { count: number; amount: number };
+  /** Demandes comptables soumises ou en traitement, toute l'église (lues par la page) ; `null` sans accès à la comptabilité. */
+  pending: { count: number; amount: number } | null;
 }
 
 const CARD = "flex flex-col gap-4 rounded-card border border-line bg-surface p-4 shadow-card md:p-5";
@@ -79,15 +79,16 @@ function AmountBars({ rows, tone }: {
  * dernières sorties, puis le solde de chaque compte.
  */
 export default function DashboardTab({ dashboard: d, canWrite = true }: { readonly dashboard: Dashboard; readonly canWrite?: boolean }) {
-  const afterPending = d.total - d.pending.amount;
+  const { pending } = d;
+  const afterPending = d.total - (pending?.amount ?? 0);
   const todo: { key: string; href: string; tone: Tone; title: string; text: string }[] = [
-    ...(d.pending.count > 0
+    ...(pending && pending.count > 0
       ? [{
           key: "pending",
           href: paths.accounting.requests(),
-          tone: (d.pending.amount > d.total ? "danger" : "warning") as Tone,
+          tone: (pending.amount > d.total ? "danger" : "warning") as Tone,
           title: "Arbitrer les demandes en attente",
-          text: `${euro(d.pending.amount)} demandés (${d.pending.count} demande${d.pending.count > 1 ? "s" : ""}) pour ${euro(d.total)} disponibles.`,
+          text: `${euro(pending.amount)} demandés (${pending.count} demande${pending.count > 1 ? "s" : ""}) pour ${euro(d.total)} disponibles.`,
         }]
       : []),
     ...d.warnings.map((w) => ({
@@ -139,13 +140,13 @@ export default function DashboardTab({ dashboard: d, canWrite = true }: { readon
           <span className="text-xl font-bold tabular-nums md:text-[28px] md:leading-9">{euro(d.total)}</span>
           <span className="text-[13px] leading-[18px]">{signed(d.period.inflows - d.period.outflows)} depuis le 1er</span>
         </Link>
-        <Link href={paths.accounting.requests()} className={`flex flex-col gap-1 rounded-card bg-warning-soft p-3 md:p-5 ${FOCUS}`}>
+        {pending && <Link href={paths.accounting.requests()} className={`flex flex-col gap-1 rounded-card bg-warning-soft p-3 md:p-5 ${FOCUS}`}>
           <span className="text-[14px] font-semibold leading-5 text-warning md:text-[15px]">Après les demandes en attente</span>
           <span className={`text-xl font-bold tabular-nums md:text-[28px] md:leading-9 ${afterPending < 0 ? "text-danger" : "text-ink"}`}>{euro(afterPending)}</span>
           <span className="text-[13px] leading-[18px] text-ink-muted">
-            {d.pending.count > 0 ? `si les ${euro(d.pending.amount)} demandés sont validés` : "aucune demande en attente"}
+            {pending.count > 0 ? `si les ${euro(pending.amount)} demandés sont validés` : "aucune demande en attente"}
           </span>
-        </Link>
+        </Link>}
         <Link href={paths.accounting.tresorerie({ onglet: "registre" })} className={`flex flex-col gap-1 rounded-card bg-success-soft p-3 md:p-5 ${FOCUS}`}>
           <span className="text-[14px] font-semibold leading-5 text-success md:text-[15px]">Entrées</span>
           <span className="text-xl font-bold tabular-nums text-success md:text-[28px] md:leading-9">{euro(d.period.inflows)}</span>

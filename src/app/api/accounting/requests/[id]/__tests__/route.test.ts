@@ -59,7 +59,9 @@ describe("/api/accounting/requests/[id]", () => {
     vi.clearAllMocks();
     mockRequireAuth.mockResolvedValue(createAdminSession());
     mockGetCurrentChurchId.mockResolvedValue("church-1");
-    prismaMock.financialRequest.update.mockImplementation(async ({ data }: { data: object }) => ({ id: "req-1", ...data }));
+    prismaMock.$transaction.mockImplementation(async (fn: (tx: typeof prismaMock) => unknown) => fn(prismaMock));
+    prismaMock.financialRequest.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.financialRequest.findUniqueOrThrow.mockResolvedValue({ id: "req-1" });
     prismaMock.user.findUnique.mockResolvedValue({ name: "Jean", email: "jean@x.fr" });
     prismaMock.church.findUnique.mockResolvedValue({ name: "ICC" });
   });
@@ -96,7 +98,7 @@ describe("/api/accounting/requests/[id]", () => {
       prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
       const res = await patch({ action: "cancel" });
       expect(res.status).toBe(200);
-      expect(prismaMock.financialRequest.update).toHaveBeenCalledWith({ where: { id: "req-1" }, data: { status: "CANCELLED" } });
+      expect(prismaMock.financialRequest.updateMany).toHaveBeenCalledWith({ where: { id: "req-1", status: { in: ["SUBMITTED"] } }, data: { status: "CANCELLED" } });
       expect(mockCreateNotification).toHaveBeenCalledWith(
         expect.objectContaining({ type: "ACCOUNTING_CANCELLED", title: "Demande annulée" }),
         { email: { subject: "s", html: "h" } }
@@ -152,8 +154,8 @@ describe("/api/accounting/requests/[id]", () => {
       prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
       const res = await patch({ action: "process", priority: "URGENT", priorityNote: "avant dimanche" });
       expect(res.status).toBe(200);
-      expect(prismaMock.financialRequest.update).toHaveBeenCalledWith({
-        where: { id: "req-1" },
+      expect(prismaMock.financialRequest.updateMany).toHaveBeenCalledWith({
+        where: { id: "req-1", status: { in: ["SUBMITTED"] } },
         data: expect.objectContaining({ status: "PROCESSING", priority: "URGENT", processedById: "user-1" }),
       });
       expect(mockCreateNotification).toHaveBeenCalledWith(
@@ -180,6 +182,15 @@ describe("/api/accounting/requests/[id]", () => {
       expect(prismaMock.financialRequest.create).not.toHaveBeenCalled();
     });
 
+    it("déjà validée entre-temps : 409, aucune tranche ni notification en double", async () => {
+      prismaMock.financialRequest.findUnique.mockResolvedValue(existing({ status: "PROCESSING" }));
+      prismaMock.financialRequest.updateMany.mockResolvedValue({ count: 0 });
+      const res = await patch({ action: "approve", payments: [{ amount: 120, scheduledDate: "2026-06-01T00:00:00.000Z" }] });
+      expect(res.status).toBe(409);
+      expect(prismaMock.financialPayment.createMany).not.toHaveBeenCalled();
+      expect(mockCreateNotification).not.toHaveBeenCalled();
+    });
+
     it("crée l'occurrence suivante d'une série active à la validation", async () => {
       prismaMock.financialRequest.findUnique.mockResolvedValue(existing({ status: "PROCESSING", seriesId: "s1", occurrenceNumber: 2 }));
       prismaMock.financialSeries.findUnique.mockResolvedValue({
@@ -202,8 +213,8 @@ describe("/api/accounting/requests/[id]", () => {
       prismaMock.financialRequest.findUnique.mockResolvedValue(existing());
       const res = await patch({ action: "reject", rejectionReason: "Hors budget" });
       expect(res.status).toBe(200);
-      expect(prismaMock.financialRequest.update).toHaveBeenCalledWith({
-        where: { id: "req-1" },
+      expect(prismaMock.financialRequest.updateMany).toHaveBeenCalledWith({
+        where: { id: "req-1", status: { in: ["SUBMITTED", "PROCESSING"] } },
         data: expect.objectContaining({ status: "REJECTED", rejectionReason: "Hors budget" }),
       });
     });

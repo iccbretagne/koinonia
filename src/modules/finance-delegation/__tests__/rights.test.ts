@@ -101,8 +101,15 @@ describe("delegationOrigin", () => {
   it("nomme l'église d'origine d'un geste délégué, rien pour une personne de l'église", async () => {
     prismaMock.financeDelegation.findFirst.mockResolvedValue(delegation);
     prismaMock.userChurchRole.findMany.mockResolvedValue([{ churchId: "rennes", role: "ACCOUNTANT" }]);
-    expect(await delegationOrigin("u1", "vannes")).toEqual({ delegationId: "d1", fromChurchId: "rennes" });
+    expect(await delegationOrigin("u1", "vannes")).toEqual({ delegationId: "d1", fromChurchId: "rennes", localRole: false });
     prismaMock.userChurchRole.findMany.mockResolvedValue([{ churchId: "vannes", role: "ADMIN" }, { churchId: "rennes", role: "ACCOUNTANT" }]);
+    expect(await delegationOrigin("u1", "vannes")).toBeNull();
+  });
+  it("garde la trace d'une personne qui a un autre rôle dans l'église (STAR, Ministre…)", async () => {
+    prismaMock.financeDelegation.findFirst.mockResolvedValue(delegation);
+    prismaMock.userChurchRole.findMany.mockResolvedValue([{ churchId: "vannes", role: "STAR" }, { churchId: "rennes", role: "ACCOUNTANT" }]);
+    expect(await delegationOrigin("u1", "vannes")).toEqual({ delegationId: "d1", fromChurchId: "rennes", localRole: true });
+    prismaMock.userChurchRole.findMany.mockResolvedValue([{ churchId: "vannes", role: "ACCOUNTANT" }]);
     expect(await delegationOrigin("u1", "vannes")).toBeNull();
   });
 });

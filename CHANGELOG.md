@@ -32,6 +32,8 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 - **Super Admin aussi Ministre ou Responsable** : le droit le plus large l'emporte partout. Il choisit n'importe quelle église dans le sélecteur, même sans y avoir de rôle, et y gère ministères, départements et accès sans être limité à son autre rôle. Même correction pour un Admin aussi Ministre (Départements) et, dans la compta, pour un Ministre aussi responsable d'un département d'un autre ministère.
 - **Ministères** : créer, renommer ou supprimer un ministère revient à l'administration de l'église, comme l'écran l'affichait déjà.
+- **Comptabilité à plusieurs** : quand deux personnes valident la même demande ou confirment la même remise au même moment, une seule décision compte ; l'autre est invitée à recharger la page. Plus de tranche en double.
+- **Pilotage financier délégué** : le journal garde l'église d'origine même si la personne a aussi un autre rôle dans l'église pilotée ; sans accès à la trésorerie, on ne retire plus une ligne de son registre et on n'y voit plus le total des demandes en attente.
 - **Emails d'intégration et de suivi** : un nom contenant des caractères spéciaux s'affiche tel qu'il a été saisi.
 
 ## [v1.60.0] - 2026-12-31
