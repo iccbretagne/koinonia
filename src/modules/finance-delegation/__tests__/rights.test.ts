@@ -3,7 +3,7 @@ import type { Role } from "@/generated/prisma/client";
 import { createSession } from "@/__mocks__/auth";
 import { prismaMock } from "@/__mocks__/prisma";
 
-/** Droits délégués (spec 106, ADR-0040) : intersection relue en base, jamais prolongée. */
+/** Droits délégués (spec 107, ADR-0040) : intersection relue en base, jamais prolongée. */
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/registry", async () => {
   const { ModuleRegistry } = await import("@/core/module-registry");

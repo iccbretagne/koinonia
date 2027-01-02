@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prismaMock } from "@/__mocks__/prisma";
 
-/** Vie d'une délégation (spec 106) : code à usage unique, mise en place directe, révocation. */
+/** Vie d'une délégation (spec 107) : code à usage unique, mise en place directe, révocation. */
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/registry", async () => {
   const { ModuleRegistry } = await import("@/core/module-registry");

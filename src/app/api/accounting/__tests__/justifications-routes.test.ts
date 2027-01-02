@@ -6,7 +6,7 @@ import type { Session } from "next-auth";
 import { createSession } from "@/__mocks__/auth";
 
 let session: Session = createSession();
-// Aucune délégation (spec 106) : ces droits viennent des seuls rôles.
+// Aucune délégation (spec 107) : ces droits viennent des seuls rôles.
 vi.mock("@/modules/finance-delegation", () => ({ listSteeredChurches: async () => [] }));
 vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({

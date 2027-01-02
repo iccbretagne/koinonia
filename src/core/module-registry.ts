@@ -48,7 +48,7 @@ export interface NotificationDomainDescriptor {
 }
 
 /**
- * Droit qu'une église peut confier à une autre (spec 106, ADR-0040). Le module qui possède les
+ * Droit qu'une église peut confier à une autre (spec 107, ADR-0040). Le module qui possède les
  * données déclare ce qui est délégable ; **tout ce qui n'est pas déclaré ne l'est pas**. La clé
  * (`treasury.write`) porte un point pour ne jamais se confondre avec une permission.
  */
@@ -207,7 +207,7 @@ export class ModuleRegistry {
   }
 
   /**
-   * Agrège les droits délégables des modules enregistrés (spec 106), dans l'ordre de déclaration :
+   * Agrège les droits délégables des modules enregistrés (spec 107), dans l'ordre de déclaration :
    * un module désactivé n'en propose plus. Throw si deux modules déclarent la même clé.
    */
   collectDelegableCapabilities(): DelegableCapabilityDescriptor[] {

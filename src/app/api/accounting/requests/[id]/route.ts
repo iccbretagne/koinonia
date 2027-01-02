@@ -10,7 +10,7 @@ import { accountingAccessFor } from "../../_access";
 import { patchSchema } from "./contract";
 import { paths } from "@/lib/paths";
 
-/** Demande vue en lecture pastorale ou en consultation déléguée (spec 106) : sans email du demandeur, pièces réduites à leur nom. */
+/** Demande vue en lecture pastorale ou en consultation déléguée (spec 107) : sans email du demandeur, pièces réduites à leur nom. */
 function readOnlyProjection<
   T extends { submittedBy: { email: string | null } | null; attachments: { id: string; filename: string; mimeType: string; size: number }[] },
 >(req: T) {

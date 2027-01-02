@@ -1,5 +1,5 @@
 /**
- * Droits effectifs d'une personne sur les comptes d'une autre église (spec 106, ADR-0040).
+ * Droits effectifs d'une personne sur les comptes d'une autre église (spec 107, ADR-0040).
  *
  * Un droit délégué n'existe que si **toutes** ces conditions sont vraies, relues en base à chaque
  * requête — jamais gardées dans la session :

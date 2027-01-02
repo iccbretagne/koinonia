@@ -35,7 +35,7 @@ export const rolePermissions = buildRolePermissions(registry);
 export const notificationDomains = buildNotificationDomains(registry);
 
 /**
- * Droits qu'une église peut confier à une autre (spec 106, ADR-0040), déclarés par les modules
+ * Droits qu'une église peut confier à une autre (spec 107, ADR-0040), déclarés par les modules
  * actifs. Liste blanche : une clé absente d'ici n'ouvre jamais rien, même enregistrée en base.
  */
 export const delegableCapabilities = registry.collectDelegableCapabilities();

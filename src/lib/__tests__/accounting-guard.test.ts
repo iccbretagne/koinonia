@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { globSync, readFileSync } from "node:fs";
 
 /**
- * Cliquet (spec 106, ADR-0040) : voir, suivre et traiter la comptabilité peut venir d'une
+ * Cliquet (spec 107, ADR-0040) : voir, suivre et traiter la comptabilité peut venir d'une
  * délégation. Un `requireChurchPermission` direct l'ignorerait, et un écran d'une église pilotée
  * répondrait dans l'église courante : ces trois permissions passent par `requireAccountingAccess`.
  * `isTreasuryVisible`/`getShuttleAccess` ont leurs propres gardes.

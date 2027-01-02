@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import FinanceChurchBar from "./FinanceChurchBar";
 
 /**
- * Espace Finances (spec 106) : quand la personne tient aussi les comptes d'autres églises, un
+ * Espace Finances (spec 107) : quand la personne tient aussi les comptes d'autres églises, un
  * bandeau dit toujours lesquels sont affichés et permet d'en changer. Les autres ne voient rien de
  * plus. Le reste de l'application reste dans l'église courante.
  */

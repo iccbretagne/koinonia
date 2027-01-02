@@ -20,7 +20,7 @@ interface AuditLogEntry {
 }
 
 /**
- * Geste fait par quelqu'un qui n'est pas de l'église (pilotage financier délégué, spec 106) : la
+ * Geste fait par quelqu'un qui n'est pas de l'église (pilotage financier délégué, spec 107) : la
  * délégation et l'église d'origine sont ajoutées ici, une fois pour toutes les écritures.
  */
 async function delegatedDetails(userId: string, churchId: string | undefined) {

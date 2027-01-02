@@ -1,7 +1,7 @@
 import { defineModule } from "@/core/module-registry";
 
 /**
- * Module finance-delegation — pilotage financier délégué (spec 106, ADR-0040).
+ * Module finance-delegation — pilotage financier délégué (spec 107, ADR-0040).
  *
  * Périmètre :
  *   - Une église confie tout ou partie de ses comptes à une autre : code à usage unique accepté

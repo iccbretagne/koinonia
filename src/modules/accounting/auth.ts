@@ -4,7 +4,7 @@ import { isForbiddenError } from "@/lib/forbidden";
 import { getAccountingPermissions } from "./services/permissions";
 
 /**
- * Garde des écrans et routes de la comptabilité (spec 106, ADR-0040) : la permission dans
+ * Garde des écrans et routes de la comptabilité (spec 107, ADR-0040) : la permission dans
  * `churchId` par un rôle (Super Admin et lecture pastorale compris, comme
  * `requireChurchPermission`), ou par une délégation de pilotage financier.
  *

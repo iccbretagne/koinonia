@@ -23,6 +23,7 @@ export function eventRow(overrides: Record<string, unknown> = {}) {
     allowOnsitePayment: false,
     allowUnaccompaniedMinors: false,
     allowWalkIns: false,
+    ticketsEnabled: true,
     entryRefundable: true,
     entryRefundDeadline: null,
     questions: [],

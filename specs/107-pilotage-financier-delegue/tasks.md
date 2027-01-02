@@ -1,4 +1,4 @@
-# Tasks 106 — Pilotage financier délégué
+# Tasks 107 — Pilotage financier délégué
 
 - [x] T1 Tables, migration, module, droits délégables dans les manifestes
 - [x] T2 Code à usage unique, acceptation, mise en place directe, changement, révocation

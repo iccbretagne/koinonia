@@ -122,7 +122,8 @@ export default async function TicketingEventPage({
   // Aperçu : le site de l'événement s'il est en ligne, sinon la page d'inscription.
   const link = view === "apercu" ? await getSharedLink(id, registrationUrl) : null;
   const pending = payments.filter((p) => p.kind === "DECLARATION" && p.status === "PENDING").length;
-  const tabs = VIEWS.filter((v) => allowed[v]).map((v) => ({
+  // Événement sans billets (spec 106) : pas de visuel de billet à composer.
+  const tabs = VIEWS.filter((v) => allowed[v] && (v !== "billet" || event.ticketsEnabled)).map((v) => ({
     view: v,
     href: paths.billetterie.event(id, { vue: v }),
     label: { apercu: "Aperçu", parametres: "Paramètres", options: "Options", inscrits: "Inscrits", reglements: "Règlements", equipe: "Équipe", presences: "Présences", restauration: "Suivi restauration", site: "Site", billet: "Visuel du billet" }[v],
@@ -171,10 +172,10 @@ export default async function TicketingEventPage({
       </PageHeader>
       {view === "apercu" && <EventFormsBlock forms={forms} manage={formsManager} />}
       {view === "apercu" && link && <Overview event={event} bookings={bookings} link={link} publicQr={qrPath(link.primary.url)} canConfigure={can.configure} siteHref={allowed.site ? paths.billetterie.event(id, { vue: "site" }) : null} />}
-      {view === "billet" && visual && <TicketVisualTab eventId={id} initial={visual} images={ticketImages} canEdit={can.configure} />}
+      {view === "billet" && visual && event.ticketsEnabled && <TicketVisualTab eventId={id} initial={visual} images={ticketImages} canEdit={can.configure} />}
       {view === "parametres" && <SettingsTab event={event} />}
       {view === "options" && <OptionsTab event={event} />}
-      {view === "inscrits" && bookings && <BookingsTab eventId={id} bookings={bookings} canManage={can.payments} questions={event.questions} />}
+      {view === "inscrits" && bookings && <BookingsTab eventId={id} bookings={bookings} canManage={can.payments} questions={event.questions} ticketsEnabled={event.ticketsEnabled} />}
       {view === "reglements" && bookings && <PaymentsTab eventId={id} bookings={bookings} payments={payments} />}
       {view === "equipe" && (
         <div className="space-y-8">

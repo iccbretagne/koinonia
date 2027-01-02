@@ -32,7 +32,7 @@ export const treasuryModule = defineModule({
     "treasury:reopen": ["SUPER_ADMIN", "ADMIN"],
   },
 
-  // Ce qu'une église peut confier à une autre (spec 106). Rouvrir un mois clôturé
+  // Ce qu'une église peut confier à une autre (spec 107). Rouvrir un mois clôturé
   // (`treasury:reopen`) n'y figure pas : ce geste reste à l'administration de l'église.
   delegableCapabilities: [
     {

@@ -130,7 +130,7 @@ function peopleText(d: DelegationView) {
 }
 
 /**
- * Pilotage financier (spec 106) dans les paramètres de l'église : confier ses comptes à une autre
+ * Pilotage financier (spec 107) dans les paramètres de l'église : confier ses comptes à une autre
  * église, et tenir ceux d'églises qui vous les ont confiés. Le Super Admin peut aussi tout mettre
  * en place directement.
  */

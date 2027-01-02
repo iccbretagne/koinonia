@@ -6,7 +6,7 @@ import { forbiddenError } from "@/lib/forbidden";
 /**
  * Accès à la trésorerie (spec 076) : Comptable, Admin, Super Admin, résolus par
  * `rolePermissions` dans l'église visée ; ou personne à qui cette église l'a confiée par
- * délégation (spec 106, ADR-0040). Aucun autre rôle, Secrétaire comprise. Un profil pastoral de
+ * délégation (spec 107, ADR-0040). Aucun autre rôle, Secrétaire comprise. Un profil pastoral de
  * l'église **consulte** (lecture pastorale, décision du 2 janvier 2027) : ni saisie, ni export,
  * ni justificatif (`pastoralOnly`), comme pour les demandes comptables.
  */

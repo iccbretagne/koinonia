@@ -33,7 +33,7 @@ export const accountingModule = defineModule({
     },
   ],
 
-  // Ce qu'une église peut confier à une autre (spec 106) : jamais la soumission d'une demande.
+  // Ce qu'une église peut confier à une autre (spec 107) : jamais la soumission d'une demande.
   delegableCapabilities: [
     {
       key: "accounting.read",

@@ -5,7 +5,7 @@ export interface AccountingPermissions {
   /** Permissions des rôles dans l'église, plus celles que la délégation ouvre. */
   permissions: ReadonlySet<string>;
   /**
-   * Lecture de toute l'église au seul titre d'une délégation de consultation (spec 106) : ni
+   * Lecture de toute l'église au seul titre d'une délégation de consultation (spec 107) : ni
    * email du demandeur, ni pièce ouvrable, ni écriture.
    */
   delegatedReader: boolean;
@@ -19,7 +19,7 @@ const DELEGATED: Record<string, readonly string[]> = {
 
 /**
  * Permissions comptables d'une personne dans une église : rôles de cette église et droits
- * délégués (spec 106, ADR-0040). Ni le Super Admin ni le profil pastoral n'y ajoutent rien :
+ * délégués (spec 107, ADR-0040). Ni le Super Admin ni le profil pastoral n'y ajoutent rien :
  * chaque appelant garde la règle qu'il avait pour eux.
  */
 export async function getAccountingPermissions(session: Session, churchId: string): Promise<AccountingPermissions> {

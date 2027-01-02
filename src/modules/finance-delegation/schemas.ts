@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Schémas et règles purs du pilotage délégué (spec 106), partagés avec l'écran. */
+/** Schémas et règles purs du pilotage délégué (spec 107), partagés avec l'écran. */
 
 export interface CapabilityView {
   key: string;

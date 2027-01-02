@@ -20,7 +20,7 @@ export function actorOf({ session, manager }: Access) {
   return { id: session.user.id!, name: session.user.name ?? session.user.email ?? "Un membre", manager };
 }
 
-/** Église affichée par l'espace Finances (spec 106), puis accès à son registre de la navette. */
+/** Église affichée par l'espace Finances (spec 107), puis accès à son registre de la navette. */
 export async function currentChurchAccess(level: Level = "write") {
   const session = await requireAuth();
   const churchId = await requireFinanceChurchId(session);

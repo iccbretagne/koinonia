@@ -1,5 +1,5 @@
 /**
- * Côté navigateur, église dont l'espace Finances montre les comptes (spec 106). Chaque écriture
+ * Côté navigateur, église dont l'espace Finances montre les comptes (spec 107). Chaque écriture
  * l'annonce au serveur, qui refuse (412) si le pilotage a changé dans un autre onglet.
  */
 const CHANNEL = "koinonia-finance-church";

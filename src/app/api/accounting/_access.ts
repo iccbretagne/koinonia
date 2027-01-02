@@ -5,7 +5,7 @@ import { financeChurchFor, requireFinanceChurchId } from "@/lib/finance-access";
 import { getAccountingPermissions } from "@/modules/accounting";
 import { requireAccountingAccess } from "@/modules/accounting/auth";
 
-/** Église affichée par l'espace Finances (spec 106), puis la permission comptable dans celle-ci. */
+/** Église affichée par l'espace Finances (spec 107), puis la permission comptable dans celle-ci. */
 export async function requireDisplayedAccounting(permission: "accounting:view" | "accounting:manage") {
   const churchId = await requireFinanceChurchId(await requireAuth());
   const session = await requireAccountingAccess(permission, churchId);

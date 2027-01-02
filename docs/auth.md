@@ -158,7 +158,7 @@ cette église. Deux mécanismes dérogent volontairement à cette règle, sur de
 | Vérifie dans | `requireChurchPermission` — garde générique du multi-tenant | `requireAudioListenAccess` — garde dédié, borné au module audio |
 | Qui l'accorde | l'administration (attribution du profil pastoral à une personne) | un Admin/Super Admin de l'église **propriétaire**, à une église entière |
 
-Troisième mécanisme, propre aux finances : le **pilotage financier délégué** (spec 106,
+Troisième mécanisme, propre aux finances : le **pilotage financier délégué** (spec 107,
 [ADR-0040](adr/0040-pilotage-financier-delegue.md)).
 
 | | Pilotage financier délégué |

@@ -144,7 +144,7 @@ export interface NavigationInput {
   /** Trésorerie de l'église (spec 076), rangée dans Finances : `treasury:manage`. */
   readonly hasTreasury?: boolean;
   /**
-   * Pilotage financier délégué (spec 106) : `pages` remplace les écrans Finances quand la personne
+   * Pilotage financier délégué (spec 107) : `pages` remplace les écrans Finances quand la personne
    * tient les comptes d'une autre église ; `null` dans ses propres comptes. Présent = vue régionale.
    */
   readonly financeSteering?: { readonly pages: readonly { readonly href: string; readonly label: string }[] | null };

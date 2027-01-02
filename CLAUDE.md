@@ -75,7 +75,7 @@ koinonia/
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
 │   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
-│   │   ├── finance-delegation/  # Pilotage financier délégué entre églises (spec 106, ADR-0040)
+│   │   ├── finance-delegation/  # Pilotage financier délégué entre églises (spec 107, ADR-0040)
 │   │   ├── bookshop/            # Librairie (spec 097, réintégration d'eLib) : droits, équipe LIBRAIRIE, accueil
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
@@ -785,7 +785,7 @@ seule (`ENABLED_MODULES`) :
   `shuttle_entries` gardée par `registry.has("shuttle")`) en lecture seule. Idem pour la librairie (remises et reversements posés sur un compte, `registry.has("bookshop")`). `accounting` et
   `shuttle` n'importent jamais `treasury`. Le compte bancaire commun n'est pas suivi
 
-**Pilotage financier délégué** (spec 106, [ADR-0040](docs/adr/0040-pilotage-financier-delegue.md)),
+**Pilotage financier délégué** (spec 107, [ADR-0040](docs/adr/0040-pilotage-financier-delegue.md)),
 module `finance-delegation`, désactivable (`ENABLED_MODULES`), **aucune permission propre** :
 - Une église **confie** ses comptes à une autre : l'Admin (`church:settings`) choisit les droits et
   obtient un code à usage unique (24 h, empreinte seule) que l'Admin de l'église qui pilote accepte
@@ -960,6 +960,10 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   nommé), à l'inscription comme à la modification d'une réservation. Contrôle de cohérence à
   l'enregistrement (écran, MCP, import), conservé à l'export/import/duplication (clés `oN`).
   Sans réglage : facultative et toujours proposée (rétrocompatible)
+- **Événement sans billets** (spec 106) : `TicketingEvent.ticketsEnabled` (défaut vrai), case « Billets
+  nominatifs » des Règles. Faux : aucun lien de billet dans les emails (`bookingMail.withTickets`),
+  « Ma réservation » sans QR, `getTicket` en 404, pas d'onglet « Visuel du billet » ; écrans de
+  terrain inchangés. MCP `update_ticketing_event`, export/import/duplication (absent = vrai)
 - **Options par tranche d'âge** (spec 104) : `ageGroups` d'une option par participant (vide :
   toutes). `openToAge` (`@/modules/ticketing/schemas`) filtre le formulaire et la page de
   réservation ; `planSelections(…, ageGroup)` refuse en 400 une option fermée à la tranche et

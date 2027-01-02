@@ -74,7 +74,7 @@ export default async function ChurchDetailPage({
         .catch(() => null)
     : null;
 
-  // Pilotage financier (spec 106) : proposé si un module financier délégable est actif.
+  // Pilotage financier (spec 107) : proposé si un module financier délégable est actif.
   const finance =
     registry.has("finance-delegation") && delegableCapabilities.length > 0
       ? await import("@/modules/finance-delegation").then(async (m) => ({

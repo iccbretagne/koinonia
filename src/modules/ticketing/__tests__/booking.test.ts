@@ -197,4 +197,26 @@ describe("réservations (spec 074)", () => {
     expect(ticket.hasVisual).toBe(false);
     expect(ticket.qr).toMatch(/\/billet\/b{64}$/);
   });
+
+  describe("événement sans billets (spec 106)", () => {
+    it("le billet répond comme un billet inconnu", async () => {
+      prismaMock.ticketingParticipant.findUnique.mockResolvedValue({
+        firstName: "Léo",
+        lastName: "K",
+        ageGroup: "CHILD",
+        status: "ACTIVE",
+        booking: { reference: "NT30-0042" },
+        event: { ...eventRow(), ticketsEnabled: false },
+      });
+      await expect(getTicket("b".repeat(64))).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("l'email de confirmation ne contient aucun lien de billet", async () => {
+      prismaMock.ticketingBooking.findUnique.mockResolvedValue(bookingRow({ event: { ...eventRow(), ticketsEnabled: false } }));
+      await createBooking("ev-1", input());
+      const html = (mailMocks.sendEmail.mock.calls[0] as unknown as [{ html: string }])[0].html;
+      expect(html).not.toContain("/billet/");
+      expect(html).not.toContain("Billet de");
+    });
+  });
 });

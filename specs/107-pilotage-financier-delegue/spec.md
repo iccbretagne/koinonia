@@ -1,6 +1,6 @@
-# Spec 106 — Pilotage financier délégué entre églises
+# Spec 107 — Pilotage financier délégué entre églises
 
-- **Numéro** : 106
+- **Numéro** : 107
 - **Statut** : Validée (décisions d'Ismaël du 2027-01-02)
 - **Créée le** : 2027-01-02
 

@@ -14,7 +14,7 @@ interface Option {
   hrefs: string[] | null;
 }
 
-/** Comptes affichés par l'espace Finances (spec 106) : toujours nommés, changés en un geste. */
+/** Comptes affichés par l'espace Finances (spec 107) : toujours nommés, changés en un geste. */
 export default function FinanceChurchBar({
   selected,
   steering,

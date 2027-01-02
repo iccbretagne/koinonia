@@ -72,7 +72,7 @@ async function audit(
 
 /**
  * La « compta » prévenue par la navette : Comptables de l'église et compta qui tient ses comptes
- * par délégation (spec 106) ; à défaut des uns et des autres, ses Admins.
+ * par délégation (spec 107) ; à défaut des uns et des autres, ses Admins.
  */
 export async function shuttleManagerRecipients(churchId: string): Promise<string[]> {
   const prisma = await db();

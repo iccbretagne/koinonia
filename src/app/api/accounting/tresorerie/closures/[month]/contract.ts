@@ -7,7 +7,7 @@ export const contract = defineContract({
     summary: "Réouverture d'un mois clôturé",
     description: "Réservée à l'Admin et au Super Admin. Motif obligatoire, conservé dans l'historique avec l'auteur et la date.",
     access: "treasury:reopen",
-    accessNote: "dans l'église dont Finances affiche les comptes (spec 106)",
+    accessNote: "dans l'église dont Finances affiche les comptes (spec 107)",
     params: z.object({ month: z.string() }),
     body: reopenSchema,
     response: "`{ reopened: true }`",

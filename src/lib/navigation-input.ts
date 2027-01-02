@@ -399,7 +399,7 @@ export interface LoadedNavigation {
   readonly hasAnyNavigation: boolean;
 }
 
-/** Comptes d'autres églises tenus au titre de l'église courante (spec 106) ; rien à afficher sinon. */
+/** Comptes d'autres églises tenus au titre de l'église courante (spec 107) ; rien à afficher sinon. */
 async function financeSteeringOf(session: Session, currentChurchId: string | null | undefined): Promise<NavigationInput["financeSteering"]> {
   if (!currentChurchId || !registry.has("finance-delegation")) return undefined;
   if ((await steeredChurches(session, currentChurchId)).length === 0) return undefined;

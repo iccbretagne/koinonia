@@ -21,7 +21,7 @@ export default async function GivingSettingsPage({
   } catch {
     forbidden();
   }
-  // Jamais déléguée (spec 106) : on n'affiche pas ses propres coordonnées bancaires sous le nom
+  // Jamais déléguée (spec 107) : on n'affiche pas ses propres coordonnées bancaires sous le nom
   // d'une autre église.
   const { steering } = await getFinanceContext(session);
   if (steering) return <SteeringNotice title="La page de dons ne se confie pas" churchName={steering.churchName} />;

@@ -1,5 +1,5 @@
 /**
- * Point d'accès neutre au pilotage financier délégué (spec 106, ADR-0040).
+ * Point d'accès neutre au pilotage financier délégué (spec 107, ADR-0040).
  *
  * Les modules financiers (`accounting`, `treasury`, `shuttle`) n'importent pas
  * `finance-delegation` : ils posent ici la question « cette personne a-t-elle un droit délégué

@@ -121,7 +121,7 @@ export default function ShuttleClient({
   readonly rentals: RentalOption[];
   readonly settings: { lowBalanceThreshold: number | null } | null;
   readonly manager: boolean;
-  /** Faux en consultation déléguée (spec 106) : aucun geste d'écriture. */
+  /** Faux en consultation déléguée (spec 107) : aucun geste d'écriture. */
   readonly canWrite?: boolean;
   readonly userId: string;
   readonly view: ShuttleView;

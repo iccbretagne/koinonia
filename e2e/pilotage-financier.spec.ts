@@ -3,7 +3,7 @@ import type { Page, TestInfo } from "@playwright/test";
 import { expect, test } from "./roles";
 
 /**
- * Pilotage financier délégué (spec 106) de bout en bout : confier, accepter, tenir, lire, reprendre.
+ * Pilotage financier délégué (spec 107) de bout en bout : confier, accepter, tenir, lire, reprendre.
  * Projet à part (`pilotage`), lancé après les autres : il ajoute « Vue régionale » au menu du compte
  * Comptable le temps du scénario. Données fictives seulement.
  */

@@ -3,7 +3,7 @@ import { getAccountingPermissions } from "./permissions";
 
 /**
  * Périmètre de lecture des demandes comptables dans une église :
- * - `null` : toutes les demandes (accounting:manage, ou consultation déléguée — spec 106) ;
+ * - `null` : toutes les demandes (accounting:manage, ou consultation déléguée — spec 107) ;
  * - sinon, les départements visibles — ceux du ou des ministères d'un Ministre, ceux assignés
  *   (`user_departments`) pour les autres rôles. Chacun voit en plus ses propres demandes.
  *

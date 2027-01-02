@@ -2299,7 +2299,7 @@ domaine de notification `giving`).
 
 ### Module Pilotage financier (`finance-delegation`)
 
-Spec 106, ADR-0040. Aucune écriture comptable n'y est gardée : elles restent dans l'église pilotée.
+Spec 107, ADR-0040. Aucune écriture comptable n'y est gardée : elles restent dans l'église pilotée.
 
 - `finance_delegations` : `ownerChurchId` (confie), `delegateChurchId` (pilote, nul tant que le code
   n'est pas accepté), `status` (`PENDING`, `ACTIVE`, `REVOKED`), `liveKey` (unique, = église qui

@@ -22,7 +22,7 @@ export default async function AccountingRequestsPage({
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
   const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-  // Rôles dans l'église, et comptes tenus par délégation (spec 106).
+  // Rôles dans l'église, et comptes tenus par délégation (spec 107).
   const { permissions: perms, delegatedReader } = await getAccountingPermissions(session, churchId);
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
   if (!perms.has("accounting:view") && !isPastoral) {

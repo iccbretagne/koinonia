@@ -7,7 +7,7 @@ import { getAccountingPermissions } from "@/modules/accounting";
 import { loadRegionalRows } from "./load";
 import RegionalList from "./RegionalList";
 
-/** Vue régionale (spec 106) : où en est chaque église dont on tient les comptes. */
+/** Vue régionale (spec 107) : où en est chaque église dont on tient les comptes. */
 export default async function RegionalPage() {
   const session = await requireAuth();
   const current = await getCurrentChurchId(session);

@@ -48,7 +48,7 @@ function moduleGuard(call: string, run: (churchId: string) => Promise<unknown>):
 }
 
 /**
- * Écran de l'espace Finances (spec 106) : même garde, dans l'église dont il montre les comptes — la
+ * Écran de l'espace Finances (spec 107) : même garde, dans l'église dont il montre les comptes — la
  * sienne, ou celle que la personne tient par délégation.
  */
 function financeGuard(call: string, run: (churchId: string) => Promise<unknown>): PageGate {

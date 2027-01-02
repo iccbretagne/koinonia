@@ -41,7 +41,7 @@ export const shuttleModule = defineModule({
     },
   ],
 
-  // Ce qu'une église peut confier à une autre (spec 106)
+  // Ce qu'une église peut confier à une autre (spec 107)
   delegableCapabilities: [
     {
       key: "shuttle.read",

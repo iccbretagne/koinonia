@@ -64,7 +64,7 @@ export default function TreasuryClient({
   readonly accounts: AccountView[];
   readonly categories: CategoryView[];
   readonly purposes: PurposeView[];
-  /** Faux en consultation déléguée (spec 106) : aucun geste d'écriture ni export. */
+  /** Faux en consultation déléguée (spec 107) : aucun geste d'écriture ni export. */
   readonly canWrite: boolean;
   /** Faux en lecture pastorale : les montants, pas les justificatifs. */
   readonly canSeeReceipts?: boolean;

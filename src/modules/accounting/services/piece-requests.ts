@@ -91,7 +91,7 @@ async function notifyAccounting(churchId: string, req: { id: string; label: stri
   const [church, accountants, delegates] = await Promise.all([
     prisma.church.findUnique({ where: { id: churchId }, select: { accountingEmails: true } }),
     prisma.userChurchRole.findMany({ where: { churchId, role: "ACCOUNTANT" }, select: { userId: true } }),
-    // Compta qui tient ces comptes depuis une autre église (spec 106).
+    // Compta qui tient ces comptes depuis une autre église (spec 107).
     delegatedRecipients(churchId, "accounting.manage"),
   ]);
   const content = {

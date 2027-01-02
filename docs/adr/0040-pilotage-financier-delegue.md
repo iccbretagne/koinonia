@@ -5,7 +5,7 @@
 
 ## Contexte
 
-Une église mère doit tenir les comptes de ses églises filles (spec 106). C'est le quatrième accès
+Une église mère doit tenir les comptes de ses églises filles (spec 107). C'est le quatrième accès
 transverse du projet, et le premier qui **écrit** sur des données sensibles. Trois voies :
 
 1. donner des rôles dans chaque église : trop large, et sans trace de qui a confié quoi ;

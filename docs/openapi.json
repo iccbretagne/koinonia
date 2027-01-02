@@ -1220,7 +1220,7 @@
           "shuttle"
         ],
         "summary": "Registre de la navette : relevé, soldes et synthèses",
-        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette (fonction de département NAVETTE), dans l'église dont Finances affiche les comptes (spec 106).\n\nSolde à date, totaux de la période (`from`/`to`, AAAA-MM-JJ ; absents = depuis le début), relevé chronologique avec solde courant, répartitions par type, mois et location, cautions en cours, avances personnelles avec l'état de leur remboursement. Les avances de budget versées par la comptabilité au département Navette y figurent en lecture seule (spec 073, lien B). Les notes de frais hors registre ne sont listées qu'au gestionnaire.",
+        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette (fonction de département NAVETTE), dans l'église dont Finances affiche les comptes (spec 107).\n\nSolde à date, totaux de la période (`from`/`to`, AAAA-MM-JJ ; absents = depuis le début), relevé chronologique avec solde courant, répartitions par type, mois et location, cautions en cours, avances personnelles avec l'état de leur remboursement. Les avances de budget versées par la comptabilité au département Navette y figurent en lecture seule (spec 073, lien B). Les notes de frais hors registre ne sont listées qu'au gestionnaire.",
         "security": [
           {
             "session": []
@@ -1319,7 +1319,7 @@
           "shuttle"
         ],
         "summary": "Déclaration d'une ligne du registre de la navette",
-        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette pour les dépenses, restitutions et remboursements du loueur, dans l'église dont Finances affiche les comptes (spec 106).\n\nMultipart : `data` (JSON, nature et champs de la ligne) et `file` (justificatif : photo JPEG, PNG, WebP ou PDF, 10 Mo au plus, type vérifié sur le contenu). Justificatif obligatoire pour une dépense, une caution restituée ou un remboursement du loueur. Solde de départ et abondements réservés à la comptabilité ; un seul solde de départ par église (409). 411 sans Content-Length et 413 au-delà de 11 Mo, avant lecture du corps. Prise en compte immédiate, sans validation ; journalisée ; une déclaration par l'équipe prévient la comptabilité ; le franchissement du seuil de solde bas alerte la comptabilité et les responsables.",
+        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette pour les dépenses, restitutions et remboursements du loueur, dans l'église dont Finances affiche les comptes (spec 107).\n\nMultipart : `data` (JSON, nature et champs de la ligne) et `file` (justificatif : photo JPEG, PNG, WebP ou PDF, 10 Mo au plus, type vérifié sur le contenu). Justificatif obligatoire pour une dépense, une caution restituée ou un remboursement du loueur. Solde de départ et abondements réservés à la comptabilité ; un seul solde de départ par église (409). 411 sans Content-Length et 413 au-delà de 11 Mo, avant lecture du corps. Prise en compte immédiate, sans validation ; journalisée ; une déclaration par l'équipe prévient la comptabilité ; le franchissement du seuil de solde bas alerte la comptabilité et les responsables.",
         "security": [
           {
             "session": []
@@ -1916,7 +1916,7 @@
           "shuttle"
         ],
         "summary": "Export d'une période du registre de la navette",
-        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nZIP : `releve.xlsx` (relevé avec solde courant, synthèse par type et par mois) et les justificatifs des lignes de la période. Journalisé.",
+        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nZIP : `releve.xlsx` (relevé avec solde courant, synthèse par type et par mois) et les justificatifs des lignes de la période. Journalisé.",
         "security": [
           {
             "session": []
@@ -1967,7 +1967,7 @@
           "shuttle"
         ],
         "summary": "Ajout au registre d'une note de frais de la Navette faite hors registre",
-        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nCrée une dépense « avance personnelle » au montant de la note de frais, avec une copie de sa première pièce jointe, liée à la demande (spec 073, lien C). 404 si la note de frais n'est pas du département Navette de l'église courante ; 409 si elle est déjà dans le registre. Journalisé.",
+        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nCrée une dépense « avance personnelle » au montant de la note de frais, avec une copie de sa première pièce jointe, liée à la demande (spec 073, lien C). 404 si la note de frais n'est pas du département Navette de l'église courante ; 409 si elle est déjà dans le registre. Journalisé.",
         "security": [
           {
             "session": []
@@ -2039,7 +2039,7 @@
           "shuttle"
         ],
         "summary": "Locations de véhicule de la navette",
-        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette, dans l'église dont Finances affiche les comptes (spec 106).",
+        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette, dans l'église dont Finances affiche les comptes (spec 107).",
         "security": [
           {
             "session": []
@@ -2068,7 +2068,7 @@
           "shuttle"
         ],
         "summary": "Création d'une location de véhicule",
-        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette, dans l'église dont Finances affiche les comptes (spec 106).\n\nRegroupe ensuite les dépenses liées (location, carburant, caution). Journalisée.",
+        "description": "**Accès** : permission `shuttle:manage` — ou membre de l'équipe navette, dans l'église dont Finances affiche les comptes (spec 107).\n\nRegroupe ensuite les dépenses liées (location, carburant, caution). Journalisée.",
         "security": [
           {
             "session": []
@@ -2214,7 +2214,7 @@
           "shuttle"
         ],
         "summary": "Réglages de la navette",
-        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 106).",
+        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 107).",
         "security": [
           {
             "session": []
@@ -2243,7 +2243,7 @@
           "shuttle"
         ],
         "summary": "Seuil d'alerte de solde bas de la navette",
-        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\n`null` désactive l'alerte. L'alerte part au franchissement du seuil à la baisse, vers la comptabilité et les responsables de la navette. Journalisé.",
+        "description": "**Accès** : permission `shuttle:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\n`null` désactive l'alerte. L'alerte part au franchissement du seuil à la baisse, vers la comptabilité et les responsables de la navette. Journalisé.",
         "security": [
           {
             "session": []
@@ -3325,7 +3325,7 @@
           "treasury"
         ],
         "summary": "Tableau de bord de la trésorerie",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nPour un mois (`month`, AAAA-MM ; défaut : mois courant) : solde de chaque compte et total, ouverture, entrées, sorties et clôture du mois, mêmes chiffres pour le mois précédent et le même mois de l'année précédente, derniers mouvements, chèques en caisse, mois terminés non clôturés, catégories de sortie qui dépassent ou approchent leur budget annuel, caisses passées sous zéro.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nPour un mois (`month`, AAAA-MM ; défaut : mois courant) : solde de chaque compte et total, ouverture, entrées, sorties et clôture du mois, mêmes chiffres pour le mois précédent et le même mois de l'année précédente, derniers mouvements, chèques en caisse, mois terminés non clôturés, catégories de sortie qui dépassent ou approchent leur budget annuel, caisses passées sous zéro.",
         "security": [
           {
             "session": []
@@ -3367,7 +3367,7 @@
           "treasury"
         ],
         "summary": "Comptes de trésorerie de l'église",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nCaisse, coffre, compte en ligne… avec leur solde de départ daté ; les comptes archivés sont inclus et marqués.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nCaisse, coffre, compte en ligne… avec leur solde de départ daté ; les comptes archivés sont inclus et marqués.",
         "security": [
           {
             "session": []
@@ -3396,7 +3396,7 @@
           "treasury"
         ],
         "summary": "Création d'un compte de trésorerie",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nNom unique dans l'église, nature (caisse, en ligne, autre), solde de départ daté (refusé dans un mois clôturé). Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nNom unique dans l'église, nature (caisse, en ligne, autre), solde de départ daté (refusé dans un mois clôturé). Journalisée.",
         "security": [
           {
             "session": []
@@ -3559,7 +3559,7 @@
           "treasury"
         ],
         "summary": "Budget prévisionnel et réalisé",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nBudget de l'année (`year`, défaut : l'année en cours) par catégorie et par mois, et comparaison avec le réalisé du registre (transferts exclus) pour le mois courant (décembre pour une année passée) et depuis le début de l'année : montant, écart, pourcentage. Une catégorie de sortie qui dépasse son budget annuel est signalée (`overBudget`), à partir de 90 % elle est à surveiller (`warning`).",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nBudget de l'année (`year`, défaut : l'année en cours) par catégorie et par mois, et comparaison avec le réalisé du registre (transferts exclus) pour le mois courant (décembre pour une année passée) et depuis le début de l'année : montant, écart, pourcentage. Une catégorie de sortie qui dépasse son budget annuel est signalée (`overBudget`), à partir de 90 % elle est à surveiller (`warning`).",
         "security": [
           {
             "session": []
@@ -3600,7 +3600,7 @@
           "treasury"
         ],
         "summary": "Saisie du budget d'une année",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nPar catégorie : un montant annuel réparti également sur les 12 mois (au centime, le reste sur décembre) ou les 12 montants mensuels. Les catégories absentes gardent leur budget. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nPar catégorie : un montant annuel réparti également sur les 12 mois (au centime, le reste sur décembre) ou les 12 montants mensuels. Les catégories absentes gardent leur budget. Journalisée.",
         "security": [
           {
             "session": []
@@ -3683,7 +3683,7 @@
           "treasury"
         ],
         "summary": "Reprise du budget de l'année précédente",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nCopie dans `year` le budget de `year − 1` (`from: \"budget\"`) ou son réalisé (`from: \"actual\"`), mois par mois, à ajuster ensuite. Remplace le budget des catégories reprises. 400 s'il n'y a rien à reprendre.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nCopie dans `year` le budget de `year − 1` (`from: \"budget\"`) ou son réalisé (`from: \"actual\"`), mois par mois, à ajuster ensuite. Remplace le budget des catégories reprises. 400 s'il n'y a rien à reprendre.",
         "security": [
           {
             "session": []
@@ -3744,7 +3744,7 @@
           "treasury"
         ],
         "summary": "Catégories d'entrées et de sorties",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nCréées par défaut à la première ouverture (dîmes, offrandes, offrandes spéciales… ; remises au compte commun, loyer…). `system` marque les catégories dont Koinonia a besoin.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nCréées par défaut à la première ouverture (dîmes, offrandes, offrandes spéciales… ; remises au compte commun, loyer…). `system` marque les catégories dont Koinonia a besoin.",
         "security": [
           {
             "session": []
@@ -3773,7 +3773,7 @@
           "treasury"
         ],
         "summary": "Création d'une catégorie",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nNom unique par sens dans l'église. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nNom unique par sens dans l'église. Journalisée.",
         "security": [
           {
             "session": []
@@ -3946,7 +3946,7 @@
           "treasury"
         ],
         "summary": "Chèques encore en caisse",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nChèques collectés et pas encore remis au compte commun, d'un compte (`accountId`) ou de tous.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nChèques collectés et pas encore remis au compte commun, d'un compte (`accountId`) ou de tous.",
         "security": [
           {
             "session": []
@@ -3988,7 +3988,7 @@
           "treasury"
         ],
         "summary": "Mois clôturés et réouvertures",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nMois clôturés (du plus récent au plus ancien) et réouvertures passées avec leur motif, leur auteur et leur date.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nMois clôturés (du plus récent au plus ancien) et réouvertures passées avec leur motif, leur auteur et leur date.",
         "security": [
           {
             "session": []
@@ -4017,7 +4017,7 @@
           "treasury"
         ],
         "summary": "Clôture d'un mois",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nSeul un mois terminé se clôture. Ses lignes ne se modifient plus et ses soldes sont figés : aucune saisie, correction, suppression ni reprise datée de ce mois n'est acceptée. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nSeul un mois terminé se clôture. Ses lignes ne se modifient plus et ses soldes sont figés : aucune saisie, correction, suppression ni reprise datée de ce mois n'est acceptée. Journalisée.",
         "security": [
           {
             "session": []
@@ -4069,7 +4069,7 @@
           "treasury"
         ],
         "summary": "Réouverture d'un mois clôturé",
-        "description": "**Accès** : permission `treasury:reopen` — dans l'église dont Finances affiche les comptes (spec 106).\n\nRéservée à l'Admin et au Super Admin. Motif obligatoire, conservé dans l'historique avec l'auteur et la date.",
+        "description": "**Accès** : permission `treasury:reopen` — dans l'église dont Finances affiche les comptes (spec 107).\n\nRéservée à l'Admin et au Super Admin. Motif obligatoire, conservé dans l'historique avec l'auteur et la date.",
         "security": [
           {
             "session": []
@@ -4132,7 +4132,7 @@
           "treasury"
         ],
         "summary": "Cultes proposés pour une collecte",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nÉvénements de type culte de l'église, sept jours avant et après aujourd'hui.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nÉvénements de type culte de l'église, sept jours avant et après aujourd'hui.",
         "security": [
           {
             "session": []
@@ -4161,7 +4161,7 @@
           "treasury"
         ],
         "summary": "Saisie de la collecte d'un culte",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nCulte (facultatif) ou date, compte (une caisse, en général), deux personnes qui ont compté (différentes), et par catégorie d'entrée : le total en espèces et les chèques un par un (montant, numéro facultatif) ou leur total (`count`). Crée en une transaction une ligne « Espèces » et une ligne « Chèque » par catégorie, et les chèques en caisse. Objet obligatoire pour une offrande spéciale. Refusée dans un mois clôturé. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nCulte (facultatif) ou date, compte (une caisse, en général), deux personnes qui ont compté (différentes), et par catégorie d'entrée : le total en espèces et les chèques un par un (montant, numéro facultatif) ou leur total (`count`). Crée en une transaction une ligne « Espèces » et une ligne « Chèque » par catégorie, et les chèques en caisse. Objet obligatoire pour une offrande spéciale. Refusée dans un mois clôturé. Journalisée.",
         "security": [
           {
             "session": []
@@ -4294,7 +4294,7 @@
           "treasury"
         ],
         "summary": "Remise au compte commun",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nSortie du compte (caisse), catégorie « Remises au compte commun », avec la référence du bordereau : montant = espèces remises + chèques cochés. Les chèques doivent être en caisse dans ce compte et collectés au plus tard à la date de remise ; ils quittent ensuite la liste des chèques en caisse. Refusée dans un mois clôturé. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nSortie du compte (caisse), catégorie « Remises au compte commun », avec la référence du bordereau : montant = espèces remises + chèques cochés. Les chèques doivent être en caisse dans ce compte et collectés au plus tard à la date de remise ; ils quittent ensuite la liste des chèques en caisse. Refusée dans un mois clôturé. Journalisée.",
         "security": [
           {
             "session": []
@@ -4372,7 +4372,7 @@
           "treasury"
         ],
         "summary": "Saisie d'une entrée ou d'une sortie de trésorerie",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nMultipart : `data` (JSON : compte, sens, catégorie, objet pour une offrande spéciale, moyen, montant positif, date, libellé, tiers ; `confirmDuplicate` pour confirmer un doublon) et `file` facultatif (justificatif : photo JPEG, PNG, WebP ou PDF, 10 Mo au plus, type vérifié sur le contenu). Catégorie active et du même sens ; les remises et les catégories reprises ne se saisissent pas ici. 409 si une ligne a la même date, le même montant, le même compte et la même catégorie, sauf confirmation. 400 si le mois est clôturé, si le compte est archivé ou si la date précède son solde de départ. 411 sans Content-Length, 413 au-delà de 11 Mo. Journalisée.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nMultipart : `data` (JSON : compte, sens, catégorie, objet pour une offrande spéciale, moyen, montant positif, date, libellé, tiers ; `confirmDuplicate` pour confirmer un doublon) et `file` facultatif (justificatif : photo JPEG, PNG, WebP ou PDF, 10 Mo au plus, type vérifié sur le contenu). Catégorie active et du même sens ; les remises et les catégories reprises ne se saisissent pas ici. 409 si une ligne a la même date, le même montant, le même compte et la même catégorie, sauf confirmation. 400 si le mois est clôturé, si le compte est archivé ou si la date précède son solde de départ. 411 sans Content-Length, 413 au-delà de 11 Mo. Journalisée.",
         "security": [
           {
             "session": []
@@ -4587,7 +4587,7 @@
           "treasury"
         ],
         "summary": "Export de la trésorerie d'une période",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nZIP : `tresorerie.xlsx` (registre avec soldes, synthèse, totaux par catégorie et par objet, par moyen, par mois) et les justificatifs des lignes de la période. Journalisé.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nZIP : `tresorerie.xlsx` (registre avec soldes, synthèse, totaux par catégorie et par objet, par moyen, par mois) et les justificatifs des lignes de la période. Journalisé.",
         "security": [
           {
             "session": []
@@ -4638,7 +4638,7 @@
           "treasury"
         ],
         "summary": "Registre de la trésorerie",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nLignes d'un compte (`accountId`) ou de tous les comptes, sur une période (`from`/`to`, AAAA-MM-JJ), avec le solde après chaque ligne ; ouverture, entrées, sorties et clôture de la période, qui se recoupent (tous comptes, les transferts ne sont ni des entrées ni des sorties) ; solde de chaque compte ; alertes de caisse négative. Les paiements de demandes et les abondements de la navette payés depuis un compte de trésorerie y figurent en lecture seule, avec un lien vers leur origine (ADR-0027). `categoryId` et `method` filtrent les lignes affichées sans changer les totaux.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nLignes d'un compte (`accountId`) ou de tous les comptes, sur une période (`from`/`to`, AAAA-MM-JJ), avec le solde après chaque ligne ; ouverture, entrées, sorties et clôture de la période, qui se recoupent (tous comptes, les transferts ne sont ni des entrées ni des sorties) ; solde de chaque compte ; alertes de caisse négative. Les paiements de demandes et les abondements de la navette payés depuis un compte de trésorerie y figurent en lecture seule, avec un lien vers leur origine (ADR-0027). `categoryId` et `method` filtrent les lignes affichées sans changer les totaux.",
         "security": [
           {
             "session": []
@@ -4724,7 +4724,7 @@
           "treasury"
         ],
         "summary": "Objets des offrandes spéciales",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nMissions, construction, actions de grâce, prémices, soutien… et ceux ajoutés par la compta.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nMissions, construction, actions de grâce, prémices, soutien… et ceux ajoutés par la compta.",
         "security": [
           {
             "session": []
@@ -4753,7 +4753,7 @@
           "treasury"
         ],
         "summary": "Ajout d'un objet d'offrande spéciale",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).",
         "security": [
           {
             "session": []
@@ -4908,7 +4908,7 @@
           "treasury"
         ],
         "summary": "Rapports de trésorerie d'une période",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nTotaux des entrées et des sorties par catégorie (offrandes spéciales détaillées par objet), par moyen et par mois, calculés depuis le registre (transferts exclus) : ils se recoupent avec lui.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nTotaux des entrées et des sorties par catégorie (offrandes spéciales détaillées par objet), par moyen et par mois, calculés depuis le registre (transferts exclus) : ils se recoupent avec lui.",
         "security": [
           {
             "session": []
@@ -4959,7 +4959,7 @@
           "treasury"
         ],
         "summary": "Transfert entre deux comptes de l'église",
-        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 106).\n\nDeux lignes liées : sortie du compte source, entrée sur le compte cible. Le total de l'église ne change pas ; le transfert n'est ni une recette ni une dépense. Refusé dans un mois clôturé. Journalisé.",
+        "description": "**Accès** : permission `treasury:manage` — dans l'église dont Finances affiche les comptes (spec 107).\n\nDeux lignes liées : sortie du compte source, entrée sur le compte cible. Le total de l'église ne change pas ; le transfert n'est ni une recette ni une dépense. Refusé dans un mois clôturé. Journalisé.",
         "security": [
           {
             "session": []
@@ -46318,6 +46318,9 @@
                     "type": "boolean"
                   },
                   "allowWalkIns": {
+                    "type": "boolean"
+                  },
+                  "ticketsEnabled": {
                     "type": "boolean"
                   },
                   "entryRefundable": {

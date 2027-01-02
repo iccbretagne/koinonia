@@ -1,7 +1,7 @@
 import { paths } from "@/lib/paths";
 
 /**
- * Écrans Finances ouverts par des droits délégués (spec 106), dans l'ordre du menu. Pur : partagé
+ * Écrans Finances ouverts par des droits délégués (spec 107), dans l'ordre du menu. Pur : partagé
  * par la navigation, le bandeau d'église et la vue régionale. Ne décide d'aucun droit.
  */
 export function steeringPages(

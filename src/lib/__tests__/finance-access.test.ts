@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession, fakeHasChurchPermission } from "@/__mocks__/auth";
 
 /**
- * Pilotage délégué (spec 106, ADR-0040) : église affichée, garde d'onglet, échec fermé, et
+ * Pilotage délégué (spec 107, ADR-0040) : église affichée, garde d'onglet, échec fermé, et
  * non-contamination (ADR-0010) — les autres gardes ne voient jamais la délégation.
  */
 const session = createSession({

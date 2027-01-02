@@ -59,7 +59,7 @@ async function loadRow(session: Session, church: { churchId: string; name: strin
 }
 
 /**
- * Vue régionale (spec 106) : sa propre église, puis chaque église dont la personne tient les
+ * Vue régionale (spec 107) : sa propre église, puis chaque église dont la personne tient les
  * comptes au titre de celle-ci. Aucune somme entre églises : chaque comptabilité reste distincte.
  */
 export async function loadRegionalRows(session: Session, current: string): Promise<RegionalRow[]> {

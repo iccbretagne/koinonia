@@ -359,7 +359,7 @@ export async function submitJustification(id: string, v: Viewer, input: { spentA
     link: paths.accounting.request(result.j.requests[0].id),
   };
   await notifyUsersWithRole(v.churchId, "ACCOUNTANT", notification);
-  // Compta qui tient ces comptes depuis une autre église (spec 106).
+  // Compta qui tient ces comptes depuis une autre église (spec 107).
   const delegates = await delegatedRecipients(v.churchId, "accounting.manage");
   if (delegates.length > 0) await notifyUsers(delegates, notification);
   return getJustification(id, v);

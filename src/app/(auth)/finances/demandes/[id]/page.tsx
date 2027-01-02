@@ -15,7 +15,7 @@ export default async function AccountingRequestDetailPage({
 }) {
   const { id } = await params;
   const session = await requireAuth();
-  // Église de la demande si la personne y est ou en tient les comptes (spec 106) : un lien de
+  // Église de la demande si la personne y est ou en tient les comptes (spec 107) : un lien de
   // notification s'ouvre sans changer les comptes affichés.
   const target = await prisma.financialRequest.findUnique({ where: { id }, select: { churchId: true, church: { select: { name: true } } } });
   const churchId = await financeChurchFor(session, target?.churchId);
@@ -68,7 +68,7 @@ export default async function AccountingRequestDetailPage({
       allowedDeptIds = userRoles.flatMap((r) => r.departments.map((d) => d.departmentId));
     }
     const inScope = !!req.departmentId && allowedDeptIds.includes(req.departmentId);
-    // Lecture pastorale (spec 092, exception 3) ou consultation déléguée (spec 106) : toute demande
+    // Lecture pastorale (spec 092, exception 3) ou consultation déléguée (spec 107) : toute demande
     // de l'église, en lecture seule.
     if (!inScope && !isPastoral && !delegatedReader) return notFound();
     readOnly = !inScope;

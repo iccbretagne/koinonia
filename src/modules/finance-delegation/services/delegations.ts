@@ -1,5 +1,5 @@
 /**
- * Vie d'une délégation de pilotage financier (spec 106, ADR-0040).
+ * Vie d'une délégation de pilotage financier (spec 107, ADR-0040).
  *
  * Deux chemins : l'Admin de l'église qui confie choisit les droits et obtient un **code à usage
  * unique** (24 h, empreinte seule en base) que l'église qui pilote accepte en choisissant les

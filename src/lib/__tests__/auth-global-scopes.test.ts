@@ -59,7 +59,7 @@ const EXPECTED_SUPER_ADMIN_FILES = [
   "api/admin/app-icon/preview/route.ts",
   "api/admin/app-icon/route.ts",
   "api/assistant/_shared.ts",
-  // Mise en place directe d'un pilotage financier (spec 106), sans code : engage deux églises.
+  // Mise en place directe d'un pilotage financier (spec 107), sans code : engage deux églises.
   "api/finance-delegations/direct/route.ts",
   "api/mcp/settings/route.ts",
   "api/ticketing/site-domains/[domainId]/route.ts",

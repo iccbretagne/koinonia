@@ -1,4 +1,4 @@
-# Plan 106 — Pilotage financier délégué
+# Plan 107 — Pilotage financier délégué
 
 Décision structurante : [ADR-0040](../../docs/adr/0040-pilotage-financier-delegue.md).
 

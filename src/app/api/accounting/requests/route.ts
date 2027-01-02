@@ -46,7 +46,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    // Consultation déléguée (spec 106) : ni email des demandeurs, ni clé de stockage des pièces.
+    // Consultation déléguée (spec 107) : ni email des demandeurs, ni clé de stockage des pièces.
     if ((await getAccountingPermissions(session, churchId)).delegatedReader) {
       return successResponse(
         requests.map((r) => ({

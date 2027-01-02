@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSession, fakeHasChurchPermission } from "@/__mocks__/auth";
 
-/** Routes du pilotage financier (spec 106) : qui peut confier, accepter, changer et mettre fin. */
+/** Routes du pilotage financier (spec 107) : qui peut confier, accepter, changer et mettre fin. */
 let session = createSession();
 const as = (churchId: string, role = "ADMIN", isSuperAdmin = false) =>
   createSession({ id: "u", isSuperAdmin, churchRoles: [{ id: "r", churchId, role: role as never, ministryId: null, church: { id: churchId, name: churchId, slug: churchId }, departments: [] }] });

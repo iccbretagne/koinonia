@@ -7,7 +7,7 @@ import { accountingAccessFor } from "../_access";
 /**
  * Lecteur des justificatifs (spec 078) : la compta voit tout, les autres voient leurs demandes et
  * celles de leur périmètre comptable. Église affichée par l'espace Finances, ou celle de l'objet
- * (`objectChurchId`) quand la route en désigne un (spec 106). Aucune permission nouvelle.
+ * (`objectChurchId`) quand la route en désigne un (spec 107). Aucune permission nouvelle.
  */
 export async function requireJustificationViewer(objectChurchId?: string | null): Promise<JustificationViewer> {
   const session = await requireAuth();

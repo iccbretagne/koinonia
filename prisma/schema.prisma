@@ -127,7 +127,7 @@ model Church {
   financialAttachments           FinancialAttachment[]
   financialJustifications        FinancialJustification[]
   financialJustificationSettings FinancialJustificationSettings?
-  // Pilotage financier délégué (spec 106)
+  // Pilotage financier délégué (spec 107)
   financeDelegationsGiven        FinanceDelegation[]             @relation("FinanceDelegationOwner")
   financeDelegationsReceived     FinanceDelegation[]             @relation("FinanceDelegationDelegate")
   // Module service d'accueil
@@ -3903,6 +3903,9 @@ model TicketingEvent {
   allowOnsitePayment       Boolean                @default(false)
   allowUnaccompaniedMinors Boolean                @default(false)
   allowWalkIns             Boolean                @default(false)
+  /// Billets nominatifs (QR, page /billet, lien dans les emails) : désactivés, la réservation suffit,
+  /// sans rien à présenter à l'entrée (spec 106).
+  ticketsEnabled           Boolean                @default(true)
   /// Remboursement de l'entrée payante en cas d'annulation, et sa date limite.
   entryRefundable          Boolean                @default(true)
   entryRefundDeadline      DateTime?
@@ -6147,7 +6150,7 @@ model IntegrationFormDraft {
   @@map("integration_form_drafts")
 }
 
-// ─── Pilotage financier délégué (spec 106, ADR-0040) ─────────────────────────
+// ─── Pilotage financier délégué (spec 107, ADR-0040) ─────────────────────────
 
 enum FinanceDelegationStatus {
   PENDING

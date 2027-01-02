@@ -68,7 +68,7 @@ export async function getShuttleAccess(session: Session, churchId: string, db?: 
 }
 
 /**
- * Droits sur la navette, délégation de pilotage financier comprise (spec 106, ADR-0040) :
+ * Droits sur la navette, délégation de pilotage financier comprise (spec 107, ADR-0040) :
  * `reader` lit seulement, `manager` tient le registre. `getShuttleAccess` ne lit jamais la
  * délégation : l'assistant et l'Accueil, qui l'appellent, restent dans l'église de la personne.
  */
