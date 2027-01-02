@@ -3,7 +3,9 @@
 import { useState, useEffect } from "react";
 import { Check, Copy, ExternalLink, Link2 } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { buttonClasses } from "@/components/ui/button-classes";
+import { buttonClasses, iconButtonClasses } from "@/components/ui/button-classes";
+import IconButton from "@/components/ui/IconButton";
+import { useUx } from "@/components/v2/UxContext";
 
 /**
  * Bandeau de lien public à copier — partagé entre plusieurs formulaires publics sans session
@@ -18,6 +20,7 @@ export default function PublicFormBanner({
   readonly path: string;
   readonly label: string;
 }) {
+  const { v2 } = useUx();
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
   // `window` n'existe pas au rendu serveur : l'origine ne peut etre connue qu'apres montage,
@@ -33,6 +36,21 @@ export default function PublicFormBanner({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => undefined);
+  }
+
+  // Interface 2.0 : une ligne, pour que la liste des personnes reste en haut du téléphone.
+  if (v2) {
+    return (
+      <div className="flex items-center gap-1 rounded-card border border-line bg-surface py-1 pl-4 pr-1">
+        <p className="min-w-0 flex-1 text-[15px] leading-5 text-ink" aria-live="polite">
+          {copied ? "Lien copié" : label}
+        </p>
+        <IconButton icon={copied ? Check : Copy} aria-label="Copier le lien" title="Copier le lien" onClick={copy} />
+        <a href={url} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le formulaire (nouvel onglet)" title="Ouvrir le formulaire" className={iconButtonClasses()}>
+          <ExternalLink aria-hidden="true" className="size-5" strokeWidth={1.75} />
+        </a>
+      </div>
+    );
   }
 
   return (

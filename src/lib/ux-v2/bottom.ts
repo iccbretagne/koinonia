@@ -22,6 +22,7 @@ const MAX_AFTER_HOME = 3;
 
 function labelled(d: BottomDestination): BottomDestination {
   if (d.key === "requestQueue" || d.key === "myRequests") return { ...d, label: "Demandes" };
+  if (d.key === "accountingRequests") return { ...d, label: "Compta" };
   return d;
 }
 

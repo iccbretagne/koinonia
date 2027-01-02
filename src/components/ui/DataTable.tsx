@@ -1,9 +1,10 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import Checkbox from "./Checkbox";
 import EmptyState from "./EmptyState";
+import { useUx } from "@/components/v2/UxContext";
 
 interface Column<T> {
   header: string;
@@ -31,6 +32,9 @@ function ariaSort(sortKey: string | undefined, sort: DataTableSort | undefined):
   if (!sortKey || sort?.key !== sortKey) return undefined;
   return sort.dir === "asc" ? "ascending" : "descending";
 }
+
+/** En interface 2.0, une liste aussi courte s'affiche dépliée : il n'y a rien à parcourir. */
+const OPEN_BELOW = 2;
 
 interface DataTableProps<T> {
   readonly columns: Column<T>[];
@@ -80,6 +84,10 @@ export default function DataTable<T extends { id: string }>({
   sort,
   onSortChange,
 }: DataTableProps<T>) {
+  // Interface 2.0 (spec 106), au téléphone : lignes repliées, dépliées une à une.
+  const { v2 } = useUx();
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
+  const isOpen = (id: string) => !v2 || data.length <= OPEN_BELOW || id === highlightedId || openIds.has(id);
   const allSelected = selectable && data.length > 0 && data.every((row) => selectedIds?.has(row.id));
   const someSelected = selectable && data.some((row) => selectedIds?.has(row.id)) && !allSelected;
 
@@ -131,6 +139,14 @@ export default function DataTable<T extends { id: string }>({
       next.add(id);
     }
     onSelectionChange(next);
+  }
+
+  function toggleOpen(id: string) {
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   }
 
   function rowState(id: string): "highlighted" | "selected" | "none" {
@@ -238,8 +254,26 @@ export default function DataTable<T extends { id: string }>({
                   />
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="min-w-0 break-words text-[15px] font-semibold leading-[22px] text-ink">{title}</div>
-                  {details.length > 0 && (
+                  <div className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="break-words text-[15px] font-semibold leading-[22px] text-ink">{title}</div>
+                      {!isOpen(row.id) && details[0] && (
+                        <div className="text-[13px] leading-[18px] text-ink-muted">{getCellValue(row, details[0].accessor)}</div>
+                      )}
+                    </div>
+                    {v2 && data.length > OPEN_BELOW && (details.length > 1 || actions) && (
+                      <button
+                        type="button"
+                        aria-expanded={isOpen(row.id)}
+                        aria-label={`Détails${typeof title === "string" ? ` de ${title}` : ` de la ligne ${index + 1}`}`}
+                        onClick={() => toggleOpen(row.id)}
+                        className="-my-1.5 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-control text-ink-muted hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus"
+                      >
+                        <ChevronDown aria-hidden="true" className={`size-5 transition-transform duration-200 ${isOpen(row.id) ? "rotate-180" : ""}`} strokeWidth={1.75} />
+                      </button>
+                    )}
+                  </div>
+                  {isOpen(row.id) && details.length > 0 && (
                     <dl className="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px] leading-[18px]">
                       {details.map((col, i) => (
                         <div key={i} className="contents">
@@ -249,7 +283,7 @@ export default function DataTable<T extends { id: string }>({
                       ))}
                     </dl>
                   )}
-                  {actions && <div className="mt-1 flex flex-wrap items-center justify-end gap-2">{actions(row)}</div>}
+                  {actions && <div className={`${isOpen(row.id) ? "flex" : "hidden"} mt-1 flex-wrap items-center justify-end gap-2`}>{actions(row)}</div>}
                 </div>
               </li>
             );

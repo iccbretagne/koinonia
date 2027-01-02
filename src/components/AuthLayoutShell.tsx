@@ -193,7 +193,7 @@ export default function AuthLayoutShell({
         setSearchOpen(true);
       },
     }),
-    [v2]
+    [v2, setPaletteLoaded, setSearchOpen]
   );
   const moreBadge = spaces
     .filter((s) => !destinations.some((d) => d.space === s.key))

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Session } from "next-auth";
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck } from "lucide-react";
@@ -17,6 +18,7 @@ import StatusChip from "@/components/ui/StatusChip";
 import SearchTrigger from "@/components/v2/SearchTrigger";
 import { NextServiceCard } from "../planning/MyPlanningView";
 import { loadMyPlanning } from "../planning/my-planning-data";
+import BookshopHomeCard from "./BookshopHomeCard";
 import InstallCard from "./InstallCard";
 import { loadHomeLayout } from "./home-layout-data";
 import { buildTasks, loadChurchGap, loadPendingAnswers, loadTeams, type HomeTask, type TeamStatus } from "./home-v2-data";
@@ -31,6 +33,8 @@ import type { OpenAssignment } from "@/modules/campaigns";
  */
 
 const TZ = "Europe/Paris";
+/** Un événement commencé depuis moins de six heures est encore « à venir ». */
+const STARTED_MS = 6 * 3600_000;
 const MAX_TASKS = 4;
 const MAX_TILES = 4;
 const MAX_EVENTS = 3;
@@ -243,14 +247,19 @@ export default async function HomeV2({
   name,
   churchName,
   questionnaires,
+  openRequests,
 }: {
   readonly session: Session;
   readonly churchId: string;
   readonly name: string | null;
   readonly churchName: string | null;
   readonly questionnaires: readonly OpenAssignment[];
+  /** Demandes de la personne encore ouvertes. */
+  readonly openRequests: number;
 }) {
   const now = new Date();
+  // Un service ou un culte commencé ce matin reste affiché.
+  const since = new Date(now.getTime() - STARTED_MS);
   const canPlanning = registry.has("planning") && (await hasChurchPermission(session, "planning:view", churchId));
   const [{ nav }, myPlanning, teams, gap, answers, queues, events, layout, canEdit] = await Promise.all([
     loadNavigationInputOnce(session, churchId, (session.user.pastoralChurchIds ?? []).includes(churchId)),
@@ -259,7 +268,7 @@ export default async function HomeV2({
     safe(loadChurchGap(session, churchId, now), null),
     safe(loadPendingAnswers(session, churchId, now), null),
     safe(loadTodoQueues(session, churchId), []),
-    safe(loadEvents(session, churchId, now), []),
+    safe(loadEvents(session, churchId, since), []),
     loadHomeLayout(session, churchId),
     hasChurchPermission(session, "planning:edit", churchId),
   ]);
@@ -271,7 +280,7 @@ export default async function HomeV2({
 
   const tasks = buildTasks({ teams: canEdit ? teams : null, gap, answers, queues, questionnaires, now });
   const nextService = (myPlanning?.plannings ?? [])
-    .filter((p) => new Date(p.eventDepartment.event.date) >= now)
+    .filter((p) => new Date(p.eventDepartment.event.date) >= since)
     .toSorted((a, b) => new Date(a.eventDepartment.event.date).getTime() - new Date(b.eventDepartment.event.date).getTime())[0];
   const scope = getUserDepartmentScope(session, churchId);
 
@@ -322,7 +331,9 @@ export default async function HomeV2({
   /** Les équipes déjà montrées avec leur état n'ont pas besoin d'une seconde ligne. */
   function itemsOf(g: Responsibility): readonly ResponsibilityItem[] {
     const listed = new Set(scope.scoped ? (teams ?? []).map((t) => t.id) : []);
-    return g.items.filter((i) => !i.deptId || !listed.has(i.deptId));
+    return g.items
+      .filter((i) => !i.deptId || !listed.has(i.deptId))
+      .map((i) => (openRequests > 0 && i.href === paths.requests() ? { ...i, description: `${openRequests} en cours de traitement` } : i));
   }
 
   return (
@@ -341,6 +352,10 @@ export default async function HomeV2({
       </header>
 
       <Tasks tasks={tasks} />
+
+      <Suspense fallback={null}>
+        <BookshopHomeCard session={session} churchId={churchId} />
+      </Suspense>
 
       <div className="gap-6 max-lg:flex max-lg:flex-col lg:columns-2 lg:[&>*]:mb-6 lg:[&>*]:break-inside-avoid">
         {shown.map((g) => (

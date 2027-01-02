@@ -83,6 +83,7 @@ Changer l'un de ces secrets **invalide les liens déjà envoyés**.
 |---|---|---|
 | `CSP_ENFORCE` | non | `true` : CSP bloquante ; vide : Report-Only ([procédure](#politique-de-sécurité-du-contenu-adr-0022)) |
 | `TICKETING_SITES_ENABLED` | non | Drapeau d'instance des sites d'événement, coupé par défaut en production |
+| `UX_V2` | non | `true` : interface 2.0 (spec 106), coupée par défaut ; chacun peut revenir à l'interface actuelle sur son appareil |
 | `SITE_BASE_DOMAIN` | non | Domaine dont les sous-domaines servent les sites |
 | `SITE_TARGET_HOST` | non | Cible DNS des domaines dédiés |
 | `TRAEFIK_PROVIDER_TOKEN` | non | Active les domaines dédiés (jeton de `/api/internal/*`) |
@@ -118,6 +119,7 @@ révèle pas sans cette clé.
 | `AUTH_DEV_LOGIN` | développement et job `e2e` de la CI | Connexion par compte de test. **Jamais en production ni en recette** : ignorée si `NODE_ENV=production`, mais ne doit pas y figurer |
 | `NEXT_PUBLIC_BUILD_VERSION` | build de recette | Version affichée dans le pied de page et bandeau « Environnement de recette » |
 | `NEXT_PUBLIC_TICKETING_SITES_ENABLED` | build de recette | Active les sites d'événement dans l'interface |
+| `NEXT_PUBLIC_UX_V2` | build de la démo | Active l'interface 2.0 (spec 106) |
 | `ASSISTANT_MODEL_REVISION` | `npm run assistant:model` | Révision Hugging Face du modèle (défaut `main`) |
 | `SEED_FIXTURE_FILE` | `db:seed:training` | Fixture de formation ([staging.md](../staging.md#jeu-de-données-de-formation)) |
 | `SRC_*`, `DST_*`, `MEDIAFLOW_*` | scripts `prisma/scripts/*` | Credentials des scripts de maintenance S3 ([exploitation.md](exploitation.md#scripts-de-maintenance-s3)) |

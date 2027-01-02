@@ -391,16 +391,18 @@ async function loadShortcutInput(
 
 /** Interface 2.0 (spec 106) : prénom (fiche liée d'abord), nom de l'église et questionnaires. */
 async function homeV2Props(session: Awaited<ReturnType<typeof requireAuth>>, churchId: string) {
-  const [church, link, questionnaires] = await Promise.all([
+  const [church, link, questionnaires, requests] = await Promise.all([
     prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
     prisma.memberUserLink.findUnique({
       where: { userId_churchId: { userId: session.user.id, churchId } },
       select: { member: { select: { firstName: true } } },
     }),
     loadQuestionnairesToFill(session, churchId),
+    registry.has("planning") ? loadMyRequests(session.user.id, churchId) : [],
   ]);
+  const openRequests = requests.filter((r) => OPEN_REQUEST_STATUSES.has(r.status)).length;
   const name = pickFirstName(link?.member.firstName) ?? pickFirstName(session.user.displayName) ?? pickFirstName(session.user.name) ?? null;
-  return { session, churchId, name, churchName: church?.name ?? null, questionnaires };
+  return { session, churchId, name, churchName: church?.name ?? null, questionnaires, openRequests };
 }
 
 export default async function TodayPage() {

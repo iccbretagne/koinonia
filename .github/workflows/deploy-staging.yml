@@ -87,6 +87,8 @@ jobs:
           NEXT_PUBLIC_TICKETING_SITES_ENABLED: "true"
           # Texte du bandeau : « Démo — données fictives » pour la cible demo (src/lib/env-banner.ts).
           NEXT_PUBLIC_DEPLOY_TARGET: ${{ inputs.target }}
+          # Interface 2.0 (spec 106, ADR-0040) : active sur la démo seulement, coupée en recette et en production.
+          NEXT_PUBLIC_UX_V2: ${{ inputs.target == 'demo' }}
 
       # Démo seulement : seed bundlé (faker inclus) pour régénérer la base de démo sur la VM,
       # sans tsx ni tunnel SSH (docs/demo.md). Absent des artefacts de recette et de production.

@@ -6,6 +6,9 @@ import { FileDown } from "lucide-react";
 import { Button, EmptyState, Input, SearchInput, Select, StatusChip, buttonClasses, controlClasses, useToast } from "@/components/ui";
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import { paths } from "@/lib/paths";
+import DateTile from "@/components/DateTile";
+import { getEventTypeLabel } from "@/lib/event-types";
+import { useUx } from "@/components/v2/UxContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -100,8 +103,36 @@ function fmtDateTime(iso: string) {
 
 type Tab = "list" | "stats";
 
+/** Un compte rendu, interface 2.0 : la date, l'état et le total, et toute la ligne l'ouvre. */
+function ReportRowV2({ event, readOnly }: { readonly event: EventItem; readonly readOnly: boolean }) {
+  const status = reportStatus(event.report);
+  const accueil = event.report ? getAccueilStats(event.report.sections) : null;
+  const chips = {
+    done: <StatusChip tone="success">Complété</StatusChip>,
+    empty: <StatusChip tone="warning">Vide</StatusChip>,
+    none: <StatusChip tone={readOnly ? "neutral" : "warning"}>{readOnly ? "Aucun" : "À écrire"}</StatusChip>,
+  };
+  const total = accueil && accueil.total > 0 ? `${accueil.total} personnes (${accueil.hommes} H, ${accueil.femmes} F)` : "";
+  return (
+    <li className="border-t border-line first:border-t-0">
+      <Link
+        href={paths.admin.eventReport(event.id)}
+        className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+      >
+        <DateTile date={event.date} timeZone="Europe/Paris" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold leading-[22px] text-ink">{event.title}</span>
+          <span className="block text-[13px] leading-[18px] text-ink-muted">{[getEventTypeLabel(event.type), total].filter(Boolean).join(" · ")}</span>
+        </span>
+        <span className="shrink-0">{chips[status]}</span>
+      </Link>
+    </li>
+  );
+}
+
 export default function ReportsClient({ events, churchId, readOnly = false }: Props) {
   const uid = useId();
+  const { v2 } = useUx();
   const [tab, setTab] = useState<Tab>("list");
   const [monthFilter, setMonthFilter] = useState<string>("all");
   const [exportFrom, setExportFrom] = useState<string>(() => {
@@ -227,6 +258,47 @@ export default function ReportsClient({ events, churchId, readOnly = false }: Pr
   const withReport = filteredEvents.filter((e) => e.report?.hasContent).length;
   const pending = totalEvents - filteredEvents.filter((e) => e.report !== null).length;
 
+  const filters = (
+    <>
+      <select
+        aria-label="Mois"
+        value={listMonthFilter}
+        onChange={(e) => setListMonthFilter(e.target.value)}
+        className={`${controlClasses()} w-full sm:w-auto`}
+      >
+        <option value="all">Tous les mois</option>
+        {availableMonths.map((m) => (
+          <option key={m} value={m}>
+            {new Date(m + "-01").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Type d'événement"
+        value={typeFilter}
+        onChange={(e) => setTypeFilter(e.target.value)}
+        className={`${controlClasses()} w-full sm:w-auto`}
+      >
+        <option value="all">Tous les types</option>
+        {availableTypes.map((t) => (
+          <option key={t} value={t}>{t}</option>
+        ))}
+      </select>
+      <select
+        aria-label="Statut du compte rendu"
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        className={`${controlClasses()} w-full sm:w-auto`}
+      >
+        <option value="all">Tous les statuts</option>
+        <option value="done">Complété</option>
+        <option value="empty">Vide</option>
+        <option value="none">Aucun compte rendu</option>
+      </select>
+    </>
+  );
+  const activeFilters = [listMonthFilter, typeFilter, statusFilter].filter((f) => f !== "all").length;
+
   return (
     <div>
       {/* Onglets */}
@@ -253,51 +325,33 @@ export default function ReportsClient({ events, churchId, readOnly = false }: Pr
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher un événement…"
-              className="min-w-[200px] max-w-xs flex-1"
+              className={v2 ? "w-full sm:max-w-xs" : "min-w-[200px] max-w-xs flex-1"}
             />
-            <select
-              aria-label="Mois"
-              value={listMonthFilter}
-              onChange={(e) => setListMonthFilter(e.target.value)}
-              className={`${controlClasses()} w-full sm:w-auto`}
-            >
-              <option value="all">Tous les mois</option>
-              {availableMonths.map((m) => (
-                <option key={m} value={m}>
-                  {new Date(m + "-01").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Type d'événement"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className={`${controlClasses()} w-full sm:w-auto`}
-            >
-              <option value="all">Tous les types</option>
-              {availableTypes.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Statut du compte rendu"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className={`${controlClasses()} w-full sm:w-auto`}
-            >
-              <option value="all">Tous les statuts</option>
-              <option value="done">Complété</option>
-              <option value="empty">Vide</option>
-              <option value="none">Aucun compte rendu</option>
-            </select>
+            {v2 ? (
+              <details className="group w-full">
+                <summary className="inline-flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-brand-text focus-visible:outline-2 focus-visible:outline-focus">
+                  Filtrer{activeFilters > 0 ? ` (${activeFilters})` : ""}
+                </summary>
+                <div className="flex flex-wrap gap-3 pt-2">{filters}</div>
+              </details>
+            ) : (
+              filters
+            )}
             <span className="ml-auto text-[13px] leading-[18px] text-ink-muted">
               {filteredListEvents.length}/{events.length} événement{events.length > 1 ? "s" : ""}
             </span>
           </div>
 
           {/* Liste */}
+          {v2 && filteredListEvents.length > 0 && (
+            <ul className="overflow-hidden rounded-card border border-line bg-surface">
+              {filteredListEvents.map((event) => (
+                <ReportRowV2 key={event.id} event={event} readOnly={readOnly} />
+              ))}
+            </ul>
+          )}
           <div className="flex flex-col gap-3">
-            {filteredListEvents.map((event) => {
+            {(v2 ? [] : filteredListEvents).map((event) => {
               const status = reportStatus(event.report);
 
               const accueil = event.report ? getAccueilStats(event.report.sections) : null;

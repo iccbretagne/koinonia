@@ -10,6 +10,8 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 - **Instance de démonstration** : jeu de données de démo (`npm run db:seed:demo`) sur la structure de la production, avec des personnes fictives aux prénoms tous différents et 5 à 10 personnes par équipe, dates relatives au jour du seed. Sur l'instance de démo seulement (`KOINONIA_DEMO=true`), un opérateur de démo connecté par Google (Super Admin d'office, ou compte désigné par un Super Admin, éventuellement jusqu'à une date) peut « Voir en tant que… » l'un des profils fictifs depuis le menu du compte, avec un bandeau pour changer de profil ou revenir à son compte ; chaque changement est journalisé. Le workflow Deploy Staging sait viser la recette ou la démo, avec un bandeau « Démo — données fictives » d'une autre couleur que celui de la recette. Mise en place : `docs/demo.md`.
 
+- **Interface 2.0, sur la démo seulement** : pensée pour le téléphone, sans rien retirer. L'Accueil montre d'abord ce qui attend la personne, puis un bloc par responsabilité (son service, ses équipes, les personnes qu'elle accompagne, l'église), y compris pour qui a plusieurs rôles. « Que voulez-vous faire ? » trouve un geste par des mots courants. Le planning d'une équipe part de la liste de ses dates, se remplit avec un seul bouton « Placer », reprend les personnes d'une autre date et passe à la suivante. « Dire si je suis là » enregistre en un appui. Événements, fiches STAR, discipolat, comptes rendus et tableaux tiennent en une ligne par élément. L'Admin règle un accueil par rôle, chacun ajuste ensuite le sien. Retour à l'interface actuelle possible depuis le menu du compte. Recette et production inchangées.
+
 ## [v1.60.0] - 2026-12-31
 
 ### Ajouté

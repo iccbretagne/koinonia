@@ -6,6 +6,8 @@ import { Alert, BulkActionBar, Button, Checkbox, ConfirmModal, EmptyState, Input
 import { useConfirm } from "@/app/(auth)/admin/use-confirm";
 
 type UserResult = { id: string; name: string | null; email: string; displayName: string | null; image: string | null };
+import { useUx } from "@/components/v2/UxContext";
+import CompactRows, { type CompactRow } from "@/components/v2/CompactRows";
 
 interface DeptRef {
   id: string;
@@ -56,6 +58,8 @@ const LS_FILTER_DEPT = "members_filter_dept";
 const LS_FILTER_SEARCH = "members_filter_search";
 
 export default function MembersClient({ initialMembers, departments, readOnly = false, canLink = false, scoped = false, churchId }: Props) {
+  const { v2 } = useUx();
+  const [selecting, setSelecting] = useState(false);
   const [members, setMembers] = useState(initialMembers);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
@@ -606,6 +610,33 @@ export default function MembersClient({ initialMembers, departments, readOnly = 
     }
   }
 
+  function openLink(m: Member) {
+    setLinkModal(m);
+    setUserQuery("");
+    setSelectedUser(null);
+    setUserResults([]);
+    setLinkError(null);
+  }
+
+  /** Interface 2.0 : mêmes gestes que la carte, sous les mêmes conditions, en une ligne. */
+  function compactRow(m: Member): CompactRow {
+    const observed = (m.observationDeptIds ?? []).length > 0;
+    return {
+      id: m.id,
+      title: `${m.firstName} ${m.lastName}`,
+      meta: [m.allDepartments.map((d) => d.name).join(", "), m.userLink ? "" : "aucun compte lié"].filter(Boolean).join(" · "),
+      chip: observed ? <StatusChip tone="warning">En observation</StatusChip> : undefined,
+      actions: [
+        ...(readOnly ? [] : [{ label: "Modifier la fiche", onSelect: () => openEdit(m) }]),
+        ...(canLink ? [m.userLink ? { label: "Délier le compte", onSelect: () => void handleUnlink(m) } : { label: "Lier un compte", onSelect: () => openLink(m) }] : []),
+        ...(!readOnly && m.allDepartments.length > 1 && m.allDepartments.some((d) => manageableIds.has(d.id))
+          ? [{ label: "Retirer d'un département", onSelect: () => { setRemoveError(null); setRemoveModal(m); } }]
+          : []),
+        ...(readOnly ? [] : [{ label: "Supprimer", tone: "danger" as const, onSelect: () => setPendingDelete(m) }]),
+      ],
+    };
+  }
+
   return (
     <>
       {/* Toolbar */}
@@ -650,7 +681,21 @@ export default function MembersClient({ initialMembers, departments, readOnly = 
           {filtered.length} STAR{filtered.length > 1 ? "s" : ""}
           {(search || filterDept) && ` sur ${members.length}`}
         </p>
-        {!readOnly && filtered.length > 0 && (
+        {v2 && !readOnly && filtered.length > 1 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={selecting}
+            onClick={() => {
+              if (selecting) setSelectedIds(new Set());
+              setSelecting((prev) => !prev);
+            }}
+          >
+            {selecting ? "Terminer" : "En modifier plusieurs"}
+          </Button>
+        )}
+        {(!v2 || selecting) && !readOnly && filtered.length > 0 && (
           <Button type="button" variant="ghost" size="sm" onClick={toggleSelectAll}>
             {selectedIds.size === filtered.length ? "Tout désélectionner" : "Tout sélectionner"}
           </Button>
@@ -663,6 +708,8 @@ export default function MembersClient({ initialMembers, departments, readOnly = 
           title={search || filterDept ? "Aucun STAR ne correspond" : "Aucun STAR"}
           description={search || filterDept ? "Modifiez la recherche ou le filtre." : undefined}
         />
+      ) : v2 ? (
+        <CompactRows rows={filtered.map(compactRow)} selecting={selecting} selectedIds={selectedIds} onToggle={toggleSelect} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((m) => {
@@ -732,7 +779,7 @@ export default function MembersClient({ initialMembers, departments, readOnly = 
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => { setLinkModal(m); setUserQuery(""); setSelectedUser(null); setUserResults([]); setLinkError(null); }}
+                          onClick={() => openLink(m)}
                         >
                           Lier un compte
                         </Button>

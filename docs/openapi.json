@@ -24611,6 +24611,135 @@
         }
       }
     },
+    "/api/home-layout": {
+      "put": {
+        "tags": [
+          "noyau"
+        ],
+        "summary": "Ordre et blocs masqués de l'Accueil 2.0",
+        "description": "**Accès** : toute personne connectée — membre de l'église courante ; `church:settings` pour le modèle d'un rôle.\n\nSans `role`, le réglage de l'appelant dans l'église courante ; avec `role`, le modèle de ce rôle. Présentation seule : aucun écran n'est retiré du menu (spec 106).",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "SUPER_ADMIN",
+                      "ADMIN",
+                      "SECRETARY",
+                      "MINISTER",
+                      "DEPARTMENT_HEAD",
+                      "DISCIPLE_MAKER",
+                      "REPORTER",
+                      "STAR",
+                      "PASTORAL_CARE_REFERENT",
+                      "ACCOUNTANT"
+                    ]
+                  },
+                  "order": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "service",
+                        "departments",
+                        "people",
+                        "events",
+                        "communication",
+                        "finances",
+                        "shared",
+                        "admin",
+                        "platform"
+                      ]
+                    },
+                    "maxItems": 9
+                  },
+                  "hidden": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "service",
+                        "departments",
+                        "people",
+                        "events",
+                        "communication",
+                        "finances",
+                        "shared",
+                        "admin",
+                        "platform"
+                      ]
+                    },
+                    "maxItems": 9
+                  }
+                },
+                "required": [
+                  "order",
+                  "hidden"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ ok: true }",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Corps invalide (détail Zod dans `details`)"
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "noyau"
+        ],
+        "summary": "Revenir au modèle de ses rôles",
+        "description": "**Accès** : toute personne connectée — réglage de l'appelant dans l'église courante.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-access": "session",
+        "responses": {
+          "200": {
+            "description": "{ ok: true }",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Session absente"
+          },
+          "403": {
+            "description": "Accès refusé"
+          }
+        }
+      }
+    },
     "/api/integration/convertis": {
       "post": {
         "tags": [

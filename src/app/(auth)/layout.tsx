@@ -270,15 +270,15 @@ export default async function AuthLayout({
           </>
         ) : undefined
       }
-      ui={
-        uxV2Available()
-          ? {
+      {...(uxV2Available()
+        ? {
+            ui: {
               v2: uxV2Active(true, cookieStore.get(UI_COOKIE)?.value),
               roles: rolesByPriority(churchRoles, currentChurchId, session.user.isSuperAdmin) as TourRoleKey[],
               switchAction: switchInterfaceAction,
-            }
-          : undefined
-      }
+            },
+          }
+        : {})}
       assistant={assistant}
     >
       {children}

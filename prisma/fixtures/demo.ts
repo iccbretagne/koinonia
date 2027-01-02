@@ -84,6 +84,8 @@ export const DEMO_USERS: DevUserDef[] = [
   // Même compte : faiseur de disciples et berger d'une famille (le seed le prend comme berger).
   { key: "josue-fd", email: demoEmail("josue"), name: "Josué Marchand", displayName: "Josué", role: "DISCIPLE_MAKER", churchKey: "demo", linkedMemberDepartmentKey: "protocole" },
   { key: "esther", email: demoEmail("esther"), name: "Esther Blanc", displayName: "Esther", role: "MINISTER", churchKey: "demo", ministryKey: "ordre" },
+  // Même compte : ministre d'un côté, responsable d'une équipe d'un autre ministère, et STAR de cette équipe.
+  { key: "esther-resp", email: demoEmail("esther"), name: "Esther Blanc", displayName: "Esther", role: "DEPARTMENT_HEAD", churchKey: "demo", departmentKeys: ["mla"], linkedMemberDepartmentKey: "mla" },
   { key: "ruth", email: demoEmail("ruth"), name: "Ruth Perrin", displayName: "Ruth", role: "PASTORAL_CARE_REFERENT", churchKey: "demo" },
   { key: "priscille", email: demoEmail("priscille"), name: "Priscille Gauthier", displayName: "Priscille", role: "SECRETARY", churchKey: "demo" },
   { key: "matthieu", email: demoEmail("matthieu"), name: "Matthieu Fabre", displayName: "Matthieu", role: "ACCOUNTANT", churchKey: "demo" },
@@ -102,7 +104,7 @@ export const DEMO_PROFILE_LABELS: Record<(typeof DEMO_PROFILE_KEYS)[number], str
   lydie: "STAR de l'équipe Librairie",
   daniel: "Responsable Régie technique",
   josue: "Plusieurs responsabilités",
-  esther: "Ministre de l'Ordre",
+  esther: "Ministre et responsable",
   ruth: "Soins pastoraux",
   priscille: "Secrétaire",
   matthieu: "Comptable",
