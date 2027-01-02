@@ -112,6 +112,7 @@ export default async function TreasuryPage({
         categories={categories}
         purposes={purposes}
         canWrite={access.canWrite}
+        canSeeReceipts={!access.pastoralOnly}
         canClose={access.canClose}
         canReopen={access.canReopen}
         data={data}

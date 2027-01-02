@@ -48,6 +48,15 @@ describe("trésorerie — accès (spec 076)", () => {
     await expect(requireTreasuryAccess("church-1")).rejects.toThrow("FORBIDDEN");
   });
 
+  it("un profil pastoral de l'église consulte, sans saisie ni justificatif ; pas dans une autre église", async () => {
+    session = { ...as("STAR"), user: { ...as("STAR").user, pastoralChurchIds: ["church-1"] } } as typeof session;
+    await expect(requireTreasuryAccess("church-1", "read")).resolves.toMatchObject({ canWrite: false, canClose: false, pastoralOnly: true });
+    await expect(requireTreasuryAccess("church-1")).rejects.toThrow("FORBIDDEN");
+    await expect(requireTreasuryAccess("church-1", "close")).rejects.toThrow("FORBIDDEN");
+    expect(await isTreasuryVisible(session, "church-1")).toBe(true);
+    await expect(requireTreasuryAccess("church-2", "read")).rejects.toThrow("FORBIDDEN");
+  });
+
   it("le Super Admin y accède partout", async () => {
     session = createSession({ isSuperAdmin: true, churchRoles: [] });
     await expect(requireTreasuryAccess("church-9")).resolves.toMatchObject({ canReopen: true });

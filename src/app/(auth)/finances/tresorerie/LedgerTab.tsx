@@ -55,11 +55,13 @@ function categoryOf(l: LedgerLine) {
 function EntryDetail({
   line,
   canWrite,
+  canSeeReceipts,
   onClose,
   onEdit,
   onEditTransfer,
 }: {
   readonly canWrite: boolean;
+  readonly canSeeReceipts: boolean;
   readonly line: LedgerLine;
   readonly onClose: () => void;
   readonly onEdit: () => void;
@@ -129,7 +131,7 @@ function EntryDetail({
             </div>
           ))}
         </dl>
-        {line.hasReceipt && (
+        {line.hasReceipt && canSeeReceipts && (
           <a href={`/api/accounting/tresorerie/entries/${line.id}/receipt`} target="_blank" rel="noreferrer" className={`${buttonClasses("secondary", "sm")} self-start`}>
             <Paperclip aria-hidden="true" className="size-4" strokeWidth={1.75} /> Voir le justificatif
           </a>
@@ -182,6 +184,7 @@ export default function LedgerTab({
   highlightId,
   openEntry = false,
   canWrite = true,
+  canSeeReceipts = true,
 }: {
   readonly ledger: LedgerResult;
   readonly accounts: AccountView[];
@@ -193,6 +196,7 @@ export default function LedgerTab({
   /** `?saisie=1` : ouvre le formulaire « Nouvelle ligne » à l'arrivée (un compte actif requis). */
   readonly openEntry?: boolean;
   readonly canWrite?: boolean;
+  readonly canSeeReceipts?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -323,6 +327,7 @@ export default function LedgerTab({
       {detail && (
         <EntryDetail
           canWrite={canWrite}
+          canSeeReceipts={canSeeReceipts}
           key={detail.id}
           line={detail}
           onClose={() => setDetailId(null)}

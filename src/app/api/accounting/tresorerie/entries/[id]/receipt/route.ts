@@ -5,7 +5,9 @@ import { treasuryOf } from "../../../_shared";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await treasuryOf(await getEntryChurchId(id), "Ligne introuvable", "read");
+    const { pastoralOnly } = await treasuryOf(await getEntryChurchId(id), "Ligne introuvable", "read");
+    // Lecture pastorale : les montants, jamais les pièces (même règle que les demandes comptables).
+    if (pastoralOnly) throw new ApiError(403, "Justificatif réservé à la comptabilité");
     const entry = await loadTreasuryEntry(id);
     if (!entry.receiptKey) throw new ApiError(404, "Aucun justificatif");
     const bytes = await readReceipt(entry.receiptKey);

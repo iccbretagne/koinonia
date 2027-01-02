@@ -52,6 +52,7 @@ export default function TreasuryClient({
   categories,
   purposes,
   canWrite,
+  canSeeReceipts = true,
   canClose,
   canReopen,
   data,
@@ -65,6 +66,8 @@ export default function TreasuryClient({
   readonly purposes: PurposeView[];
   /** Faux en consultation déléguée (spec 106) : aucun geste d'écriture ni export. */
   readonly canWrite: boolean;
+  /** Faux en lecture pastorale : les montants, pas les justificatifs. */
+  readonly canSeeReceipts?: boolean;
   readonly canClose: boolean;
   readonly canReopen: boolean;
   readonly data: TreasuryData;
@@ -101,6 +104,7 @@ export default function TreasuryClient({
               highlightId={highlightId}
               openEntry={openEntry}
               canWrite={canWrite}
+              canSeeReceipts={canSeeReceipts}
             />
           )}
           {tab === "collecte" && (

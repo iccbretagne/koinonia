@@ -26,7 +26,8 @@ export async function currentTreasury(level: TreasuryLevel = "write") {
 export async function treasuryOf(churchId: string | null, notFound: string, level: TreasuryLevel | "reopen" = "write") {
   if (!churchId) throw new ApiError(404, notFound);
   const access = level === "reopen" ? await requireTreasuryReopen(churchId) : await requireTreasuryAccess(churchId, level);
-  return { churchId, session: access.session, actor: { id: access.session.user.id! } };
+  const pastoralOnly = "pastoralOnly" in access ? access.pastoralOnly : false;
+  return { churchId, session: access.session, actor: { id: access.session.user.id! }, pastoralOnly };
 }
 
 /** Débit limité des écritures, par compte. */

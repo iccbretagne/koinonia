@@ -320,8 +320,9 @@ function financePagesFor(input: NavigationInput, giving: NavPage[]): NavPage[] {
  * les espaces de service : la lecture pastorale (calendrier, comptes rendus, discipolat, demandes
  * comptables en consultation) et les écrans personnels du compte. Les espaces Pastoral,
  * Administration et Plateforme sont gardés entiers (ce que le layout a autorisé), les liens
- * externes (Familles) aussi. Tout écran de gestion (gérer les événements, traitement des demandes,
- * grille des départements, billetterie, trésorerie…) disparaît. Ce filtre ne décide d'aucun droit.
+ * externes (Familles) aussi. La trésorerie y figure en consultation (lecture pastorale, 2 janvier
+ * 2027). Tout écran de gestion (gérer les événements, traitement des demandes, grille des
+ * départements, billetterie…) disparaît. Ce filtre ne décide d'aucun droit.
  */
 const PASTORAL_VIEW_HREFS: ReadonlySet<string> = new Set([
   paths.planning(),
@@ -335,6 +336,7 @@ const PASTORAL_VIEW_HREFS: ReadonlySet<string> = new Set([
   paths.events.mesInscriptions(),
   paths.accounting.requests(),
   paths.accounting.stats(),
+  paths.accounting.tresorerie(),
   paths.accounting.navette(),
   paths.audio(),
   paths.jobs(),

@@ -106,6 +106,7 @@ function displayPermissions(churchRoles: ChurchRoles, currentChurchId: string | 
     userPermissions.add("discipleship:view");
     userPermissions.add("planning:view");
     userPermissions.add("members:view"); // accès lecture membres + section "Mes demandes"
+    userPermissions.add("accounting:stats"); // statistiques et rapport exécutif, en lecture (PASTORAL_READ_PERMISSIONS)
   }
   return { userPermissions, canAccessDashboard };
 }
