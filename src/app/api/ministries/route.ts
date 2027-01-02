@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireChurchPermission } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
+import { assertCanManageMinistries } from "@/lib/ministry-management";
 import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
 import { bulkSchema, createSchema } from "./contract";
 
@@ -43,6 +44,7 @@ export async function PATCH(request: Request) {
     }
 
     const session = await requireChurchPermission("departments:manage", minChurchId);
+    assertCanManageMinistries(session, minChurchId);
 
     if (action === "delete") {
       await prisma.$transaction(async (tx) => {
@@ -115,6 +117,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const data = createSchema.parse(body);
     const session = await requireChurchPermission("departments:manage", data.churchId);
+    assertCanManageMinistries(session, data.churchId);
     requireRateLimit(request, { prefix: `mut:${session.user.id}`, ...RATE_LIMIT_MUTATION });
 
     const ministry = await prisma.ministry.create({

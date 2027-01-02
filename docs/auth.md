@@ -407,7 +407,7 @@ Un utilisateur peut avoir **plusieurs rôles** dans **plusieurs églises** via l
 ### Attribution
 
 - **Super Admin** : automatique à la première connexion si l'email est dans `SUPER_ADMIN_EMAILS`
-- **Autres rôles** : via l'interface admin (`/admin/access`), avec affectation optionnelle de ministère (MINISTER) ou départements (DEPARTMENT_HEAD). Admin et Secrétaire : par un Admin de l'église ou un Super Admin (`access:admins`) ; Super Admin : par un Super Admin uniquement
+- **Autres rôles** : via l'interface admin (`/admin/access`), avec affectation optionnelle de ministère (MINISTER) ou départements (DEPARTMENT_HEAD). Admin, Secrétaire, Comptable et Référent soins pastoraux : par un Admin de l'église ou un Super Admin (`access:admins`) ; Super Admin : par un Super Admin uniquement
 - **isDeputy** : la table `user_departments` (liaison `DEPARTMENT_HEAD` ↔ départements) dispose d'un flag `isDeputy` pour distinguer le responsable principal du responsable adjoint (deputy)
 - **STAR** : attribué depuis la fiche personne ou la page du rôle STAR dans `/admin/access` ; les
   départements visibles sont dérivés automatiquement depuis `MemberUserLink → Member →
@@ -489,7 +489,8 @@ RSP = Référent soins pastoraux, Compt = Comptable.
 en changer le nom, l'adresse publique ou le superviseur). `church:settings` couvre la configuration
 d'**une** église par son Admin : profils pastoraux, paramètres (`PUT /api/churches/[churchId]`
 hors nom/slug/superviseur), historique des modifications. `access:admins` s'ajoute à
-`access:manage` pour attribuer ou retirer les rôles Admin et Secrétaire (`canGrantRole`,
+`access:manage` pour attribuer ou retirer les rôles Admin, Secrétaire, Comptable et Référent soins
+pastoraux (`canGrantRole`,
 `src/lib/roles.ts`) ; le rôle Super Admin ne s'attribue que par un Super Admin.
 
 #### Module `planning`
@@ -1105,7 +1106,15 @@ const canManage = session.user.isSuperAdmin || session.user.churchRoles
 
 ### Cas particulier : PATCH departments/[id] (function)
 
-L'endpoint `PATCH /api/departments/[departmentId]` qui assigne une fonction départementale (String) est protégé par `events:manage`. Ce choix reflète que la configuration des fonctions est liée au workflow des annonces et événements, non à la gestion structurelle des départements.
+L'endpoint `PATCH /api/departments/[departmentId]` qui assigne une fonction départementale (String) est protégé par `events:manage`, et par `access:admins` en plus pour les fonctions qui ouvrent des dossiers de personnes ou de l'argent (`ADMIN_ONLY_FUNCTIONS`, `src/lib/department-functions.ts`), à donner comme à retirer. Ce choix reflète que la configuration des fonctions est liée au workflow des annonces et événements, non à la gestion structurelle des départements.
+
+### Cumul de rôles
+
+Le droit le plus large l'emporte. Un Super Admin porte en session le rôle `SUPER_ADMIN` dans chaque
+église (entrée `virtual`, non persistée), même s'il y est aussi Ministre ou Responsable. Les écrans et
+routes Ministères et Départements lisent `managedMinistryIds` (`src/lib/ministry-management.ts`) :
+`null` pour Super Admin et Admin, sinon les ministères du Ministre. Créer, renommer ou supprimer un
+ministère est réservé au Super Admin et à l'Admin.
 
 ### Visibilité des départements
 

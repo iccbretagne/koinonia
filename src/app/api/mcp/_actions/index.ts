@@ -22,6 +22,33 @@ import { MEDIA_ACTIONS } from "./media";
  */
 export const MCP_ACTIONS: McpActionDef[] = [...PERSONAL_ACTIONS, ...PLANNING_ACTIONS, ...DELEGATE_ACTIONS, ...REPORT_ACTIONS, ...EVENT_ACTIONS, ...SERVING_ACTIONS, ...TICKETING_ACTIONS, ...SITE_ACTIONS, ...TRANSFER_ACTIONS, ...TICKET_VISUAL_ACTIONS, ...CAMPAIGN_ACTIONS, ...PORTAL_ACTIONS, ...GUIDE_ACTIONS, ...MEDIA_ACTIONS];
 
+/**
+ * Actions qui ne font qu'ajouter (créer, déclarer, envoyer). Toute autre confirmation remplace,
+ * retire ou publie : elle est annoncée `destructiveHint` au client IA, qui peut alors redemander
+ * l'accord. Une action absente de cette liste est donc annoncée par excès, jamais par défaut.
+ */
+const ADDITIVE_ACTIONS: ReadonlySet<string> = new Set([
+  "declare_unavailability",
+  "declare_unavailability_for",
+  "remind_unanswered",
+  "create_events",
+  "reserve_room",
+  "create_interview_slots",
+  "create_media_events",
+  "media_import_ticket",
+  "media_export_ticket",
+  "create_ticketing_event",
+  "duplicate_ticketing_event",
+  "import_ticketing_event",
+  "add_ticketing_walkin",
+  "upload_ticketing_site_asset",
+  "upload_ticketing_ticket_image",
+  "upload_portal_asset",
+  "upload_guide_asset",
+]);
+
+export const isDestructive = (action: McpActionDef) => action.kind === "confirm" && !ADDITIVE_ACTIONS.has(action.action);
+
 export function actionsFor(viewer: AssistantViewer, write: boolean): McpActionDef[] {
   return write ? MCP_ACTIONS.filter((a) => a.available(viewer)) : [];
 }

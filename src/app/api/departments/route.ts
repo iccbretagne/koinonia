@@ -2,20 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { requireChurchPermission } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
+import { managedMinistryIds } from "@/lib/ministry-management";
 import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
-import type { Session } from "next-auth";
 import { bulkSchema, createSchema } from "./contract";
-
-function getMinisterMinistryIds(session: Session, churchId: string): string[] | null {
-  const churchRoles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  const isGlobal = session.user.isSuperAdmin || churchRoles.some((r) =>
-    ["SUPER_ADMIN", "ADMIN"].includes(r.role)
-  );
-  if (isGlobal) return null; // no restriction
-  return churchRoles
-    .filter((r) => r.role === "MINISTER" && r.ministryId)
-    .map((r) => r.ministryId as string);
-}
 
 export async function GET(request: Request) {
   try {
@@ -94,7 +83,7 @@ export async function PATCH(request: Request) {
 
     const session = await requireChurchPermission("departments:manage", deptChurchId);
 
-    const allowedMinistries = getMinisterMinistryIds(session, deptChurchId);
+    const allowedMinistries = managedMinistryIds(session, deptChurchId);
     if (allowedMinistries !== null) await assertWithinMinistries(ids, allowedMinistries, data?.ministryId);
 
     if (action === "delete") {
@@ -145,7 +134,7 @@ export async function POST(request: Request) {
     const session = await requireChurchPermission("departments:manage", ministryChurchId);
     requireRateLimit(request, { prefix: `mut:${session.user.id}`, ...RATE_LIMIT_MUTATION });
 
-    const allowedMinistries = getMinisterMinistryIds(session, ministryChurchId);
+    const allowedMinistries = managedMinistryIds(session, ministryChurchId);
     if (allowedMinistries !== null && !allowedMinistries.includes(data.ministryId)) {
       throw new ApiError(403, "Vous ne pouvez créer un département que dans votre ministère");
     }

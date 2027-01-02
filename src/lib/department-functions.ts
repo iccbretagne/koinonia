@@ -84,6 +84,21 @@ export const PERSONAL_DATA_FUNCTIONS: readonly DeptFunction[] = [
 ];
 
 /**
+ * Fonctions que seul un détenteur d'`access:admins` donne ou retire à un département : dossiers de
+ * personnes, et équipes qui tiennent de l'argent (navette, caisse de la librairie). Les autres
+ * restent réglées avec `events:manage`.
+ */
+export const ADMIN_ONLY_FUNCTIONS: readonly DeptFunction[] = [
+  ...PERSONAL_DATA_FUNCTIONS,
+  DEPT_FN.NAVETTE,
+  DEPT_FN.LIBRAIRIE,
+];
+
+export function isAdminOnlyFunction(fn: string | null): boolean {
+  return fn !== null && (ADMIN_ONLY_FUNCTIONS as readonly string[]).includes(fn);
+}
+
+/**
  * Fonction de département destinataire de chaque type de demande (spec 046) — routage
  * indépendant du nombre de départements qui la portent : une demande "suit la fonction",
  * pas un département assigné à sa création.

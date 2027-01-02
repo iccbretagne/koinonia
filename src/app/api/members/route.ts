@@ -39,7 +39,7 @@ export async function GET(request: Request) {
 
     let departmentFilter;
     if (departmentId) {
-      departmentFilter = { departmentId };
+      departmentFilter = { departmentId, department: { ministry: { churchId } } };
     } else if (scopedDeptIds) {
       departmentFilter = { departmentId: { in: scopedDeptIds } };
     } else {

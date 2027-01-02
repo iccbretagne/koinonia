@@ -18,6 +18,7 @@ import RequestDetail from "./RequestDetail";
 import DeleteItemButton from "@/components/DeleteItemButton";
 import { paths } from "@/lib/paths";
 import { ficheRights } from "./fiche-rights";
+import { projectFollowUp } from "./project-followup";
 import { editableMilestoneIds } from "@/modules/integration/schemas";
 
 /**
@@ -98,11 +99,7 @@ export default async function IntegrationRequestDetailPage({
   // Lien d'une notification MSDP (`?piste=msdp`) : la piste MSDP s'ouvre la première.
   if (piste === "msdp" && rights.msdp !== "none") rights.primary = "msdp";
 
-  // Projection du suivi selon le niveau : notes retirées hors « detail ».
-  const projectedFollowUp =
-    msdpFollowUp && rights.msdp !== "none"
-      ? { ...msdpFollowUp, notes: rights.msdp === "detail" ? msdpFollowUp.notes : null }
-      : null;
+  const projectedFollowUp = projectFollowUp(msdpFollowUp, rights.msdp);
   // Un lecteur sans accès à l'intégration (référent hors équipe) ne reçoit pas les notes du dossier.
   const projectedRequest =
     rights.integration === "full" || rights.integration === "berger" ? req : { ...req, notes: null };

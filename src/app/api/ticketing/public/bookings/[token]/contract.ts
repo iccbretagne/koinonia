@@ -14,7 +14,7 @@ export const contract = defineContract({
   PATCH: {
     summary: "Modification de ma réservation",
     description:
-      "`updateOptions` jusqu'à la date limite de paiement des options et dans la limite du stock (un changement de plat garde le prix ; une option retirée suit les règles de remboursement) ; `addParticipant` si l'inscription est ouverte ; `renameParticipant` jusqu'au début ; `updatePhone` ; `cancelParticipant` et `cancelBooking` (places et stock rendus, remboursement selon les règles). Email récapitulatif à chaque modification. 30 demandes par minute et par IP.",
+      "`updateOptions` jusqu'à la date limite de paiement des options et dans la limite du stock (un changement de plat garde le prix ; une option retirée suit les règles de remboursement) ; `addParticipant` si l'inscription est ouverte (20 participants actifs au plus) ; `renameParticipant` jusqu'au début ; `updatePhone` ; `cancelParticipant` et `cancelBooking` (places et stock rendus, remboursement selon les règles). Email récapitulatif à chaque modification. 30 demandes par minute et par IP, 40 par heure et par réservation.",
     access: "token",
     body: bookingPatchSchema,
     response: "`{ message }`",

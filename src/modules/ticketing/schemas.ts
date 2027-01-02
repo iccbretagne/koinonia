@@ -345,9 +345,12 @@ export const guardianSchema = z
   })
   .strict();
 
+/** Participants actifs d'une réservation, à la création comme par ajout. */
+export const MAX_BOOKING_PARTICIPANTS = 20;
+
 export const bookingCreateSchema = z
   .object({
-    participants: z.array(participantInputSchema).min(1).max(20),
+    participants: z.array(participantInputSchema).min(1).max(MAX_BOOKING_PARTICIPANTS),
     bookingOptions: z.array(selectionSchema).max(20).default([]),
     answers: z.record(z.string().max(40), z.string().trim().max(500)).default({}),
     contact: contactSchema,

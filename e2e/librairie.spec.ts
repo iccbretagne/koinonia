@@ -7,6 +7,12 @@ import { expect, test } from "./roles";
  * d'accessibilité (axe, WCAG 2 A + AA) sur ordinateur et téléphone. Données fictives seulement.
  */
 async function scan(page: Page, key: string) {
+  // Une feuille qui monte encore (280 ms) recouvre la page à moitié : axe mesurerait des
+  // contrastes de transition. On attend la fin des animations finies avant d'analyser.
+  await page.evaluate(async () => {
+    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(finite.map((a) => a.finished));
+  });
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(
     violations.map((v) => `${v.id} (${v.impact}) : ${v.nodes.length} élément(s), ex. ${v.nodes[0]?.target.join(" ")}`),

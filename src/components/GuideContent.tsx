@@ -288,7 +288,7 @@ const FEATURES: Feature[] = [
   // ── Administration ────────────────────────────────────────────────────────
   {
     name: "Accès & rôles",
-    description: "Attribuez les rôles (Ministre, Resp. Département, Secrétaire, FD, Reporter…). Validez ou rejetez les demandes d'onboarding, et liez ou déliez un compte à une fiche STAR. Un Ministre n'attribue que les rôles rattachables (Ministre, Resp. département, STAR) dans son ministère ; nommer un Admin ou un Secrétaire est réservé à l'Admin et au Super Admin. Un responsable de département peut être désigné adjoint.",
+    description: "Attribuez les rôles (Ministre, Resp. Département, Secrétaire, FD, Reporter…). Validez ou rejetez les demandes d'onboarding, et liez ou déliez un compte à une fiche STAR. Un Ministre n'attribue que les rôles rattachables (Ministre, Resp. département, STAR) dans son ministère ; nommer un Admin, un Secrétaire, un Comptable ou un Référent soins pastoraux est réservé à l'Admin et au Super Admin. Un responsable de département peut être désigné adjoint.",
     category: "Administration",
     screenshotTitle: "Accès & rôles",
     screenshotFile: "guide-access-roles.png",
@@ -296,7 +296,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Ministères & départements",
-    description: "Créez et organisez les ministères et leurs départements (le Ministre, dans son ministère). Configurez les fonctions de département (Secrétariat, Communication, Production Média, Photos, Captation audio, Intégration, MSDP…) — une fonction peut être partagée par plusieurs départements. Les ministères et départements « système » restent réservés au Super Admin.",
+    description: "Créez et organisez les ministères et leurs départements (le Ministre, dans son ministère). Configurez les fonctions de département (Secrétariat, Communication, Production Média, Photos, Captation audio, Intégration, MSDP…) — une fonction peut être partagée par plusieurs départements ; celles qui ouvrent des dossiers de personnes ou de l'argent (Secrétariat, Intégration, MSDP, Vie des STAR, Formation, Navette, Librairie) sont réglées par un Admin. Les ministères et départements « système » restent réservés au Super Admin.",
     category: "Administration",
     screenshotTitle: "Gestion des ministères et départements",
     screenshotFile: "guide-admin-departments.png",

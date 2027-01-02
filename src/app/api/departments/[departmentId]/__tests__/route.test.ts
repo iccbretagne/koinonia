@@ -3,7 +3,9 @@ import { prismaMock } from "@/__mocks__/prisma";
 
 const mockRequireChurchPermission = vi.fn();
 const mockResolveChurchId = vi.fn().mockResolvedValue("church-1");
+const mockHasChurchPermission = vi.fn();
 vi.mock("@/lib/auth", () => ({
+  hasChurchPermission: (...args: unknown[]) => mockHasChurchPermission(...args),
   requireChurchPermission: (...args: unknown[]) => mockRequireChurchPermission(...args),
   resolveChurchId: (...args: unknown[]) => mockResolveChurchId(...args),
 }));
@@ -27,6 +29,7 @@ describe("PATCH /api/departments/[departmentId] — assignation de fonction (spe
     mockRequireChurchPermission.mockResolvedValue({
       user: { id: "admin-1", isSuperAdmin: false },
     });
+    mockHasChurchPermission.mockResolvedValue(true);
     prismaMock.department.findUnique.mockResolvedValue({
       id: "dept-B",
       isSystem: false,
@@ -63,5 +66,33 @@ describe("PATCH /api/departments/[departmentId] — assignation de fonction (spe
 
     expect(res.status).toBe(200);
     expect(prismaMock.department.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["SECRETARIAT", "INTEGRATION", "MSDP", "VIE_DES_STAR", "FORMATION", "NAVETTE", "LIBRAIRIE"])(
+    "sans access:admins, %s ne se donne pas",
+    async (fn) => {
+      mockHasChurchPermission.mockResolvedValue(false);
+      const res = await PATCH(makeRequest({ function: fn }), { params: makeParams("dept-B") });
+      expect(res.status).toBe(403);
+      expect(prismaMock.department.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it("sans access:admins, une fonction sensible ne se retire pas non plus", async () => {
+    mockHasChurchPermission.mockResolvedValue(false);
+    prismaMock.department.findUnique.mockResolvedValue({ id: "dept-B", isSystem: false, function: "MSDP" } as never);
+    const res = await PATCH(makeRequest({ function: null }), { params: makeParams("dept-B") });
+    expect(res.status).toBe(403);
+  });
+
+  it("sans access:admins, une fonction ordinaire reste réglable", async () => {
+    mockHasChurchPermission.mockResolvedValue(false);
+    const res = await PATCH(makeRequest({ function: "PHOTOS" }), { params: makeParams("dept-B") });
+    expect(res.status).toBe(200);
+  });
+
+  it("refuse une fonction inconnue", async () => {
+    const res = await PATCH(makeRequest({ function: "AUTRE" }), { params: makeParams("dept-B") });
+    expect(res.status).toBe(400);
   });
 });

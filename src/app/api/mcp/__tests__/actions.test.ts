@@ -178,6 +178,16 @@ describe("préparer une demande", () => {
 });
 
 describe("libellés des actions (instructions du serveur)", () => {
+  it("annonce comme destructive toute confirmation qui n'est pas un simple ajout", () => {
+    const destructive = (name: string) => actions.isDestructive(actions.MCP_ACTIONS.find((a) => a.name === name)!);
+    for (const name of ["fill_planning_confirm", "purge_ticketing_test_bookings_confirm", "cancel_ticketing_booking_confirm", "publish_portal_confirm"]) {
+      expect(destructive(name), name).toBe(true);
+    }
+    for (const name of ["fill_planning_preview", "declare_unavailability_confirm", "create_events_confirm"]) {
+      expect(destructive(name), name).toBe(false);
+    }
+  });
+
   it("chaque action confirmée du catalogue a un libellé, et aucun libellé n'est orphelin", async () => {
     const { ACTION_LABELS } = await import("../_actions/labels");
     const registered = new Set(actions.MCP_ACTIONS.filter((a) => a.kind !== "read").map((a) => a.action));

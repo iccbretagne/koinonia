@@ -10,6 +10,7 @@ export const contract = defineContract({
     summary: "Modification d'un ministère",
     description: "Un ministère système n'est modifiable que par un Super Admin. Journalisé.",
     access: "departments:manage",
+    accessNote: "Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères",
     body: updateSchema,
     response: "Ministère mis à jour, avec son église",
   },
@@ -17,6 +18,7 @@ export const contract = defineContract({
     summary: "Suppression d'un ministère",
     description: "Refusée (400) si le ministère contient encore des départements. Un ministère système n'est supprimable que par un Super Admin. Journalisé.",
     access: "departments:manage",
+    accessNote: "Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères",
     response: "`{ success: true }`",
   },
 });

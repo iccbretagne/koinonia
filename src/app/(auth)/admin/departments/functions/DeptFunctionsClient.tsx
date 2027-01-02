@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Alert, CheckboxGroup, StatusChip, useToast } from "@/components/ui";
-import { DEPT_FN_LABEL, type DeptFunction } from "@/lib/department-functions";
+import { DEPT_FN_LABEL, isAdminOnlyFunction, type DeptFunction } from "@/lib/department-functions";
 
 interface Department {
   id: string;
@@ -13,6 +13,8 @@ interface Department {
 
 interface Props {
   readonly departments: Department[];
+  /** `access:admins` : fonctions qui ouvrent des dossiers de personnes ou de l'argent. */
+  readonly canSetSensitive: boolean;
 }
 
 const FUNCTIONS = [
@@ -116,7 +118,7 @@ async function patchDept(id: string, fn: string | null) {
   }
 }
 
-export default function DeptFunctionsClient({ departments }: Props) {
+export default function DeptFunctionsClient({ departments, canSetSensitive }: Props) {
   const [depts, setDepts] = useState(departments);
   const [saving, setSaving] = useState<string | null>(null);
   const toast = useToast();
@@ -158,6 +160,7 @@ export default function DeptFunctionsClient({ departments }: Props) {
           {FUNCTIONS.map((fn) => {
             const assigned = getAssigned(fn.key);
             const isSaving = saving === fn.key;
+            const locked = !canSetSensitive && isAdminOnlyFunction(fn.key);
             const assignedNames = depts
               .filter((d) => assigned.includes(d.id))
               .map((d) => d.name)
@@ -170,6 +173,9 @@ export default function DeptFunctionsClient({ departments }: Props) {
                   <h3 className="font-display text-[17px] font-semibold leading-6 text-ink">{fn.label}</h3>
                 </div>
                 <p className="mb-4 text-[13px] leading-[18px] text-ink-muted">{fn.description}</p>
+                {locked && (
+                  <p className="mb-3 text-[13px] leading-[18px] text-ink-muted">Réglée par un Admin de l&apos;église.</p>
+                )}
 
                 <CheckboxGroup
                   label="Départements assignés"
@@ -194,7 +200,7 @@ export default function DeptFunctionsClient({ departments }: Props) {
                           )}
                         </span>
                       ),
-                      disabled: isSaving || carriesOtherFunction,
+                      disabled: locked || isSaving || carriesOtherFunction,
                     };
                   })}
                 />

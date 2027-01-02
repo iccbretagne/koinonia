@@ -136,6 +136,18 @@ describe("réservations (spec 074)", () => {
       expect(notificationMocks.notifyUsers).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ type: "TICKETING_PICKUP_CANCELLED" }));
     });
 
+    it("ajouter un participant est refusé au-delà de 20 actifs, ou de 60 au total", async () => {
+      const person = (i: number, status: string) => ({ id: `x${i}`, firstName: "A", lastName: "B", ageGroup: "ADULT", status, entryPrice: 10, entryStatus: "DUE" });
+      const add = () => patchBooking("bk-1", { action: "addParticipant", participant: adult });
+      prismaMock.ticketingBooking.findUnique.mockResolvedValue(bookingRow({ participants: Array.from({ length: 20 }, (_, i) => person(i, "ACTIVE")) }));
+      expect((await rejection(add())).message).toMatch(/20 participants/);
+      prismaMock.ticketingBooking.findUnique.mockResolvedValue(
+        bookingRow({ participants: [person(0, "ACTIVE"), ...Array.from({ length: 59 }, (_, i) => person(i + 1, "CANCELLED"))] })
+      );
+      expect((await rejection(add())).statusCode).toBe(409);
+      expect(prismaMock.ticketingParticipant.create).not.toHaveBeenCalled();
+    });
+
     it("annuler le seul adulte en laissant un mineur seul est refusé", async () => {
       expect((await rejection(patchBooking("bk-1", { action: "cancelParticipant", participantId: "p1" }))).message).toMatch(/adulte/);
     });

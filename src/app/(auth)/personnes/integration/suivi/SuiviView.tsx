@@ -37,9 +37,11 @@ type Props = {
   /** Jalons cochables sur un dossier créé à l'écran (sans référent). */
   readonly defaultEditable: string[];
   readonly canCreate?: boolean;
+  /** Coordonnées transmises (accès complet) : sinon ni affichées ni cherchables. */
+  readonly showContacts?: boolean;
 };
 
-export default function SuiviView({ churchId, milestones, initialJourneys, defaultEditable, canCreate = false }: Props) {
+export default function SuiviView({ churchId, milestones, initialJourneys, defaultEditable, canCreate = false, showContacts = false }: Props) {
   const [journeys, setJourneys] = useState<Journey[]>(initialJourneys);
   // "ALL" ou l'id d'un jalon : dossiers qui ne l'ont pas encore atteint.
   const [filter, setFilter] = useState<string>("ALL");
@@ -144,7 +146,7 @@ export default function SuiviView({ churchId, milestones, initialJourneys, defau
       {/* Recherche */}
       <SearchInput
         aria-label="Rechercher un dossier"
-        placeholder="Rechercher par nom, téléphone ou email…"
+        placeholder={showContacts ? "Rechercher par nom, téléphone ou email…" : "Rechercher par nom…"}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         className="w-full sm:w-96"
@@ -170,8 +172,9 @@ export default function SuiviView({ churchId, milestones, initialJourneys, defau
                       {j.firstName} {j.lastName}
                     </p>
                     <p className="mt-0.5 text-xs text-ink-muted">
-                      {j.phone ?? j.email ?? "Aucun contact"}
-                      {j.sourceRequest?.assignedFamilyName && <> · {j.sourceRequest.assignedFamilyName}</>}
+                      {[showContacts ? (j.phone ?? j.email ?? "Aucun contact") : null, j.sourceRequest?.assignedFamilyName]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   </div>
                   <div className="shrink-0">

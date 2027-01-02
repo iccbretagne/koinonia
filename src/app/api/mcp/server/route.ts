@@ -9,7 +9,7 @@ import { buildSessionForUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { canWrite, publicOrigin, recordMcpCall, verifyAccessToken, type McpCaller } from "@/modules/mcp";
 import { buildViewer } from "../../assistant/_viewer";
-import { DRAFT_REQUEST_TOOL, actionsFor, canDraftRequest, draftRequest } from "../_actions";
+import { DRAFT_REQUEST_TOOL, actionsFor, canDraftRequest, draftRequest, isDestructive } from "../_actions";
 import { ACTION_LABELS } from "../_actions/labels";
 import { GUIDE_TOOL, NO_DATA, guideInput, renderResult, runTool, searchGuide, toolsFor } from "../_tools";
 
@@ -109,7 +109,7 @@ async function buildServer(caller: McpCaller) {
         description: action.description,
         inputSchema: action.input,
         ...(action.meta ? { _meta: action.meta } : {}),
-        annotations: { readOnlyHint: !confirm, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: !confirm, destructiveHint: isDestructive(action), idempotentHint: false, openWorldHint: false },
       },
       async (args) => {
         try {

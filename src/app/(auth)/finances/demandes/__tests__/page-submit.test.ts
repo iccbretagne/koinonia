@@ -25,6 +25,7 @@ vi.mock("@/modules/accounting", async () => ({
   getJustificationSettings: async () => null,
   isJustificationClaimable: () => false,
   isRequestArchived: () => false,
+  responsibleDepartmentIds: async () => [],
 }));
 vi.mock("../AccountingDashboard", () => ({ default: () => createElement("div", { "data-dashboard": true }) }));
 vi.mock("next/link", () => ({

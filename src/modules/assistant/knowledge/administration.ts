@@ -44,7 +44,7 @@ export const ADMINISTRATION: readonly KnowledgeEntry[] = [
       "département vie des STAR",
     ],
     answer:
-      "Dans l'espace « Administration », ouvrez « Fonctions des départements » et attribuez à un département une fonction : Captation Audio, Communication, Intégration, Modération, Navette, Photos, Production Média, Protocole, Secrétariat, Soins Pastoraux (MSDP), Sécurité ou Vie des STAR (PVS). Plusieurs départements peuvent porter la même fonction. Composer ces départements est une décision de sécurité : leurs membres reçoivent les droits de l'équipe correspondante.",
+      "Dans l'espace « Administration », ouvrez « Fonctions des départements » et attribuez à un département une fonction : Captation Audio, Communication, Intégration, Modération, Navette, Photos, Production Média, Protocole, Secrétariat, Soins Pastoraux (MSDP), Sécurité ou Vie des STAR (PVS). Plusieurs départements peuvent porter la même fonction. Secrétariat, Intégration, MSDP, Vie des STAR, Pôle formation, Navette et Librairie sont réglées par un Admin de l'église. Composer ces départements est une décision de sécurité : leurs membres reçoivent les droits de l'équipe correspondante.",
     href: paths.admin.departmentFunctions(),
     hrefLabel: "Fonctions des départements",
     audience: { permissions: ["events:manage"] },
@@ -70,7 +70,7 @@ export const ADMINISTRATION: readonly KnowledgeEntry[] = [
     title: "Attribuer ou retirer un rôle",
     questions: ["donner un rôle", "retirer un rôle", "nommer un responsable de département", "changer le rôle d'un utilisateur", "nommer un admin", "gérer les accès"],
     answer:
-      "Dans l'espace « Administration », ouvrez « Accès & rôles », choisissez la personne puis attribuez, modifiez ou retirez un rôle. Un Ministre ne peut agir que sur les rôles de ses ministères ; nommer ou retirer un Admin ou un Secrétaire revient à l'administration de l'église.",
+      "Dans l'espace « Administration », ouvrez « Accès & rôles », choisissez la personne puis attribuez, modifiez ou retirez un rôle. Un Ministre ne peut agir que sur les rôles de ses ministères ; nommer ou retirer un Admin, un Secrétaire, un Comptable ou un Référent soins pastoraux revient à l'administration de l'église.",
     href: paths.admin.access(),
     hrefLabel: "Accès & rôles",
     audience: { permissions: ["access:manage"] },

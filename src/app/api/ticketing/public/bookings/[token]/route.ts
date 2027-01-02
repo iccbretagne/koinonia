@@ -21,6 +21,8 @@ export async function PATCH(request: Request, { params }: Params) {
     requireRateLimit(request, { prefix: `ticketing-manage-mut:${getClientIp(request)}`, ...RATE_LIMIT_MUTATION });
     const { token } = await params;
     const bookingId = await bookingIdFromManageToken(token);
+    // Chaque modification envoie un email au contact : borne propre à la réservation, quelle que soit l'IP.
+    requireRateLimit(request, { prefix: `ticketing-manage-booking:${bookingId}`, windowMs: 3_600_000, max: 40 });
     const data = bookingPatchSchema.parse(await readJson(request));
     const result = await patchBooking(bookingId, data);
     return successResponse({ message: result.message });

@@ -3,7 +3,7 @@ import { financeChurchFor, getFinanceContext } from "@/lib/finance-access";
 import { registry } from "@/lib/registry";
 import { prisma } from "@/lib/prisma";
 import { forbidden, notFound } from "next/navigation";
-import { getAccountingDepartmentScope, getAccountingPermissions, getRequestJustification, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { getAccountingDepartmentScope, getAccountingPermissions, getRequestJustification, isJustificationClaimable, isRequestArchived, responsibleDepartmentIds } from "@/modules/accounting";
 import { requireTreasuryAccess } from "@/modules/treasury/auth";
 import { Alert } from "@/components/ui";
 import RequestDetail from "./RequestDetail";
@@ -21,7 +21,6 @@ export default async function AccountingRequestDetailPage({
   const churchId = await financeChurchFor(session, target?.churchId);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
-  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
   const { permissions: perms, delegatedReader } = await getAccountingPermissions(session, churchId);
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
   if (!perms.has("accounting:view") && !isPastoral) {
@@ -50,23 +49,9 @@ export default async function AccountingRequestDetailPage({
   const isOwn = req.submittedById === session.user.id!;
 
   // Scope : gestionnaires voient tout ; propriétaire aussi ; sinon vérifier le périmètre
-  const isMinister = roles.includes("MINISTER");
   let readOnly = false;
   if (!canManage && !isOwn) {
-    const userRoles = await prisma.userChurchRole.findMany({
-      where: { userId: session.user.id!, churchId },
-      include: { departments: { select: { departmentId: true } } },
-    });
-    let allowedDeptIds: string[];
-    if (isMinister) {
-      const ministryIds = userRoles.map((r) => r.ministryId).filter(Boolean) as string[];
-      const depts = ministryIds.length > 0
-        ? await prisma.department.findMany({ where: { ministryId: { in: ministryIds } }, select: { id: true } })
-        : [];
-      allowedDeptIds = depts.map((d) => d.id);
-    } else {
-      allowedDeptIds = userRoles.flatMap((r) => r.departments.map((d) => d.departmentId));
-    }
+    const allowedDeptIds = await responsibleDepartmentIds(session.user.id!, churchId);
     const inScope = !!req.departmentId && allowedDeptIds.includes(req.departmentId);
     // Lecture pastorale (spec 092, exception 3) ou consultation déléguée (spec 107) : toute demande
     // de l'église, en lecture seule.

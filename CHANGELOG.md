@@ -21,6 +21,18 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 - **Statistiques comptables : période au choix et rapport exécutif** : en tête de l'écran, le montant demandé de la période avec Mois, Trimestre, Année ou Dates libres, et des flèches pour remonter dans le passé (jusqu'à 10 ans). La période suit l'adresse de la page et la tendance s'aligne sur elle (6 à 24 mois). Nouveau « Rapport exécutif » à imprimer ou enregistrer en PDF : chiffres clés comparés à la période précédente, faits marquants, évolution mensuelle, départements, suivi de l'argent versé et paiements en retard, pour une seule église.
 - **Navette : retour aux demandes comptables** : l'entrée « Navette » quitte les menus (Finances, « Mes demandes », Accueil, recherche). Les dépenses de la navette passent par les demandes comptables, comme celles des autres départements, et ses avances suivent maintenant la règle commune des justificatifs après versement. Ses versements passés ne sont jamais proposés en arriéré. Le registre reste ouvert à son adresse pour l'historique, avec les mêmes droits.
 - **Tableau de bord de la trésorerie** (d'après la maquette de la compta) : quatre chiffres (disponible, solde après les demandes comptables en attente, entrées, sorties), entrées et sorties des six derniers mois, « À faire » (arbitrer les demandes en attente, solde négatif, mois à clôturer, chèques à remettre, budget), la dernière collecte par catégorie et les dernières sorties, puis le solde de chaque compte. Les demandes en attente (soumises ou en traitement) sont lues par la page, la trésorerie n'important pas la comptabilité (ADR-0027).
+- **Rôles Comptable et Référent soins pastoraux** : comme Admin et Secrétaire, ils s'attribuent et se retirent par un Admin de l'église (ou le Super Admin), plus par le Secrétaire ; les personnes déjà nommées gardent leur rôle.
+- **Fonctions des départements** : Secrétariat, Intégration, MSDP, Vie des STAR, Pôle formation, Navette et Librairie se règlent par un Admin de l'église ; le Secrétaire garde les autres.
+- **Suivi des arrivants** : le téléphone, l'email et les notes ne s'affichent qu'à l'équipe d'intégration ; le pôle formation coche les jalons à partir du nom.
+- **Réservation de billetterie** : 20 participants actifs au plus par réservation, ajouts compris.
+- **Connexion d'un assistant IA** : l'écran d'autorisation met en avant l'adresse qui recevra l'accès, et les actions qui remplacent ou retirent des données sont annoncées comme telles à l'assistant.
+- **Visuels** : une nouvelle version suit les mêmes règles de type et de taille que le premier dépôt ; un SVG ouvert seul se télécharge, son aperçu ne change pas.
+
+### Corrigé
+
+- **Super Admin aussi Ministre ou Responsable** : le droit le plus large l'emporte partout. Il choisit n'importe quelle église dans le sélecteur, même sans y avoir de rôle, et y gère ministères, départements et accès sans être limité à son autre rôle. Même correction pour un Admin aussi Ministre (Départements) et, dans la compta, pour un Ministre aussi responsable d'un département d'un autre ministère.
+- **Ministères** : créer, renommer ou supprimer un ministère revient à l'administration de l'église, comme l'écran l'affichait déjà.
+- **Emails d'intégration et de suivi** : un nom contenant des caractères spéciaux s'affiche tel qu'il a été saisi.
 
 ## [v1.60.0] - 2026-12-31
 

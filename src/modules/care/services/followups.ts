@@ -9,6 +9,7 @@ import { resolveAssignee, type ResolvedAssignee } from "./assignee";
 import { computeFollowupTransitionData, type FollowupActor, type FollowupPatchBody } from "./followup-state";
 import { recordCareHistory } from "./history";
 import { notifyAssigneeAssigned, notifyAssigneeUnassigned, notifyReferentsHandback } from "./notifications";
+import { escapeFields } from "@/lib/html";
 import { paths } from "@/lib/paths";
 import { currentHref, legacyAndCurrent } from "@/lib/legacy-paths";
 
@@ -304,7 +305,7 @@ export function buildMsdpCounselorNotifEmail(params: {
   followUpId: string;
   appUrl: string;
 }): string {
-  const { counselorName, personName, followUpId, appUrl } = params;
+  const { counselorName, personName, followUpId, appUrl } = escapeFields(params);
   return `<!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
@@ -389,7 +390,7 @@ export function buildMsdpInactivityEmail(params: {
   link: string;
   appUrl: string;
 }): string {
-  const { churchName, personName, status, daysSince, link, appUrl } = params;
+  const { churchName, personName, status, daysSince, link, appUrl } = escapeFields(params);
   const contextMap: Record<string, string> = {
     SUBMITTED: "Aucun référent n'a encore été désigné pour ce suivi.",
     ASSIGNED: "Un référent a été désigné mais le contact n'a pas encore été établi.",

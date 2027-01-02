@@ -36,7 +36,7 @@ export const patchSchema = z.object({
 export const contract = defineContract({
   POST: {
     summary: "Attribution d'un rôle à un utilisateur",
-    description: "Anti-escalade (`canGrantRole`) : attribuer Admin ou Secrétaire exige `access:admins` dans l'église, et le rôle Super Admin ne s'attribue que par un Super Admin. Le rôle Ministre requiert un ministère, le rôle Responsable de département au moins un département, tous de l'église visée (400 sinon) ; `departments` distingue principal et adjoint (`isDeputy`), `departmentIds` est l'ancien format. Un Ministre au périmètre restreint ne peut attribuer que Ministre, Responsable de département ou STAR, dans ses propres ministères (403 sinon). L'utilisateur est notifié (sauf auto-attribution). Limité en débit. Journalisé.",
+    description: "Anti-escalade (`canGrantRole`) : attribuer Admin, Secrétaire, Comptable ou Référent soins pastoraux exige `access:admins` dans l'église, et le rôle Super Admin ne s'attribue que par un Super Admin. Le rôle Ministre requiert un ministère, le rôle Responsable de département au moins un département, tous de l'église visée (400 sinon) ; `departments` distingue principal et adjoint (`isDeputy`), `departmentIds` est l'ancien format. Un Ministre au périmètre restreint ne peut attribuer que Ministre, Responsable de département ou STAR, dans ses propres ministères (403 sinon). L'utilisateur est notifié (sauf auto-attribution). Limité en débit. Journalisé.",
     access: "access:manage",
     accessNote: "dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`)",
     body: roleSchema,
@@ -53,7 +53,7 @@ export const contract = defineContract({
   },
   DELETE: {
     summary: "Retrait d'un rôle à un utilisateur",
-    description: "Même règle d'anti-escalade qu'à l'attribution (`canGrantRole`) : retirer Admin ou Secrétaire exige `access:admins`, retirer Super Admin un Super Admin. Un Ministre au périmètre restreint ne retire que les rôles de ses ministères. Supprime aussi les départements rattachés au rôle. Limité en débit. Journalisé.",
+    description: "Même règle d'anti-escalade qu'à l'attribution (`canGrantRole`) : retirer Admin, Secrétaire, Comptable ou Référent soins pastoraux exige `access:admins`, retirer Super Admin un Super Admin. Un Ministre au périmètre restreint ne retire que les rôles de ses ministères. Supprime aussi les départements rattachés au rôle. Limité en débit. Journalisé.",
     access: "access:manage",
     accessNote: "dans l'église du corps ; Ministre borné à son ministère (`getUserMinistryScope`)",
     body: roleSchema,

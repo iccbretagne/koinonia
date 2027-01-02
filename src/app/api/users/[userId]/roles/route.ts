@@ -142,7 +142,7 @@ export async function POST(
     const session = await requireChurchPermission("access:manage", churchId);
     requireRateLimit(request, { prefix: `roles:${session.user.id}`, ...RATE_LIMIT_SENSITIVE });
 
-    // Admin et Secrétaire : access:admins dans l'église ; Super Admin : un Super Admin seulement
+    // Admin, Secrétaire, Comptable, Référent soins pastoraux : access:admins dans l'église ; Super Admin : un Super Admin seulement
     const canGrantChurchAdmins = await hasChurchPermission(session, "access:admins", churchId);
     if (!canGrantRole(role as Role, { isSuperAdmin: session.user.isSuperAdmin, canGrantChurchAdmins })) {
       throw new ApiError(403, "Droits insuffisants pour attribuer ce rôle");

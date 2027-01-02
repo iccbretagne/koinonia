@@ -5,34 +5,19 @@
  */
 import { prisma } from "@/lib/prisma";
 import { requireMediaUploadAccess, resolveChurchId } from "@/lib/auth";
-import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
+import { successResponse, errorResponse } from "@/lib/api-utils";
 import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
-import { getFileOriginalKey, MAX_FILE_SIZE } from "@/modules/media";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { s3Media, MEDIA_BUCKET } from "@/lib/s3";
+import { getFileOriginalKey, getSignedPutUrl, validateMediaFile } from "@/modules/media";
 import { schema } from "./contract";
 
 const PRESIGNED_EXPIRY = 3600; // 1h
-
-const ALLOWED_MIME_TYPES = new Set([
-  // Images / visuels
-  "image/jpeg", "image/png", "image/webp", "image/svg+xml", "application/pdf",
-  // Vidéos
-  "video/mp4", "video/quicktime", "video/webm",
-]);
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const data = schema.parse(body);
 
-    if (!ALLOWED_MIME_TYPES.has(data.contentType)) {
-      throw new ApiError(400, `Type MIME non supporté : ${data.contentType}`);
-    }
-    if (data.size > MAX_FILE_SIZE) {
-      throw new ApiError(400, `Fichier trop lourd (max ${MAX_FILE_SIZE / 1024 / 1024}MB)`);
-    }
+    validateMediaFile(data.contentType, data.size);
 
     // Resolve church from target
     const churchId = data.mediaEventId
@@ -62,11 +47,8 @@ export async function POST(request: Request) {
 
     const originalKey = getFileOriginalKey(container, containerId, file.id, 1, ext);
 
-    const url = await getSignedUrl(
-      s3Media,
-      new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: originalKey, ContentType: data.contentType }),
-      { expiresIn: PRESIGNED_EXPIRY }
-    );
+    // Type signé : le dépôt ne peut pas en annoncer un autre.
+    const url = await getSignedPutUrl(originalKey, data.contentType, PRESIGNED_EXPIRY);
 
     return successResponse({ fileId: file.id, uploadUrl: url, key: originalKey, expiresIn: PRESIGNED_EXPIRY }, 201);
   } catch (error) {

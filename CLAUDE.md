@@ -493,6 +493,12 @@ transmission = **copie** rechiffrée chez un autre accompagnant, notifiée sans 
 d'audit sans contenu ; jamais dans l'assistant ni le MCP. Toute future garde ou exportation
 générique doit laisser ces tables de côté.
 
+**Cumul de rôles** : le droit le plus large l'emporte toujours. Un Super Admin porte en session le rôle
+`SUPER_ADMIN` dans **chaque** église (entrée `virtual`, `addVirtualSuperAdminRoles`, `src/lib/auth.ts`),
+même s'il y est aussi Ministre ou Responsable. Un filtre de ministère passe par `managedMinistryIds`
+(`src/lib/ministry-management.ts`, `null` = sans restriction), jamais par la seule présence d'un rôle
+Ministre ; créer, renommer ou supprimer un ministère est réservé au Super Admin et à l'Admin.
+
 **Visibilité des départements** :
 - Super Admin / Admin / Secrétaire : tous les départements de l'église (lecture globale)
 - Ministre : départements du ministère assigné
@@ -504,6 +510,9 @@ générique doit laisser ces tables de côté.
 - Membres en lecture seule dans l'admin (pas de `members:manage`) — mais valide les demandes
   d'accès et lie/délie un compte à une fiche STAR (`access:manage`, spec 054/#583 : ces deux
   gestes ne dépendent plus de `members:manage`)
+- N'attribue ni ne retire les rôles Admin, Secrétaire, Comptable et Référent soins pastoraux, et ne
+  règle pas les fonctions de département qui ouvrent des dossiers de personnes ou de l'argent
+  (`ADMIN_ONLY_FUNCTIONS`, `src/lib/department-functions.ts`) : `access:admins`
 - Gère les accès complets à l'accueil et aux parcours d'intégration (`integration:manage`)
 - Peut réserver une salle (`rooms:reserve`, spec 054/#583)
 - Accès complet aux comptes rendus (`reports:view` + `reports:edit`)
@@ -1278,15 +1287,15 @@ désactivable (`ENABLED_MODULES`), dépend de `core` seul :
   ministères — jamais un rôle transverse à l'église (`ADMIN`, `SECRETARY`, `REPORTER`,
   `ACCOUNTANT`, `DISCIPLE_MAKER`, `PASTORAL_CARE_REFERENT`)
 - L'anti-escalade `canGrantRole` (`src/lib/roles.ts`) s'applique en plus de ce périmètre :
-  attribuer ou retirer Admin/Secrétaire exige `access:admins` dans l'église (Admin, Super Admin),
+  attribuer ou retirer Admin, Secrétaire, Comptable ou Référent soins pastoraux exige `access:admins` dans l'église (Admin, Super Admin),
   et le rôle Super Admin ne s'attribue que par un Super Admin
 
 **Spécificités de l'Admin d'église** :
 - Administre **son** église : `church:settings` ouvre les profils pastoraux, les paramètres de
   l'église (`/admin/eglise/[churchId]`, lien « Paramètres de l'église » : emails du
   secrétariat et de la comptabilité, couleur, responsable pastoral) et l'historique des
-  modifications de l'église ; `access:admins` lui permet de nommer ou retirer un Admin ou un
-  Secrétaire dans cette église
+  modifications de l'église ; `access:admins` lui permet de nommer ou retirer un Admin, un
+  Secrétaire, un Comptable ou un Référent soins pastoraux dans cette église
 - Dépose le **logo de son église** (spec 072) dans ces mêmes paramètres : une image pour fond
   clair et une, facultative, pour fond sombre (table `church_logos`, service
   `@/modules/core`, `/api/churches/[churchId]/logo`, lecture réservée aux membres de l'église).
