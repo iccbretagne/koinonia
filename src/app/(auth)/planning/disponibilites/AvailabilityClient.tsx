@@ -22,8 +22,10 @@ import UnavailabilityPeriodForm, {
 } from "@/components/UnavailabilityPeriodForm";
 import MyPeriods from "./MyPeriods";
 import { paths } from "@/lib/paths";
+import { useUx } from "@/components/v2/UxContext";
+import EventAnswerV2 from "./EventAnswerV2";
 
-type Answer = "AVAILABLE" | "IF_NEEDED" | "UNAVAILABLE";
+export type Answer = "AVAILABLE" | "IF_NEEDED" | "UNAVAILABLE";
 type State = Answer | "NO_RESPONSE" | "NOT_ASKED";
 
 interface DeptState {
@@ -36,7 +38,7 @@ interface DeptState {
   enteredByThirdParty: boolean;
 }
 
-interface EventRow {
+export interface EventRow {
   id: string;
   title: string;
   date: string;
@@ -46,7 +48,7 @@ interface EventRow {
   plannedIn?: { departmentId: string; departmentName: string; withdrawable: boolean }[];
 }
 
-type AnswerInput = { answer: Answer; departmentIds?: string[] };
+export type AnswerInput = { answer: Answer; departmentIds?: string[] };
 
 /** Services planifiés qu'une réponse « Pas disponible » ferait quitter (désistement). */
 function withdrawnBy(event: EventRow, answers: AnswerInput[]) {
@@ -77,6 +79,9 @@ const ANSWERS: { value: Answer; label: string; active: string }[] = [
 
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const shortFmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
+/** Enregistrement de toutes les dates du mois à la fois. */
+const ALL_EVENTS = "*";
 
 /** Au-delà de ce nombre de STAR, « Répondre pour… » propose une recherche par nom. */
 const MEMBER_SEARCH_THRESHOLD = 8;
@@ -266,6 +271,7 @@ export default function AvailabilityClient({
   initialDeclare = false,
 }: Props) {
   const toast = useToast();
+  const { v2 } = useUx();
   const [memberId, setMemberId] = useState(initialMemberId ?? selfMembers[0]?.id ?? "");
   const [now] = useState(Date.now);
   const [month, setMonth] = useState<string | null>(initialMonth);
@@ -331,8 +337,17 @@ export default function AvailabilityClient({
     else void save(event, answers);
   }
 
-  async function save(event: EventRow, answers: AnswerInput[]) {
-    setSavingId(event.id);
+  /** Interface 2.0 : « Je peux » d'un coup pour toutes les dates du mois encore sans réponse. */
+  function answerAll(list: readonly EventRow[]) {
+    void send(ALL_EVENTS, list.map((e) => ({ eventId: e.id, answer: "AVAILABLE" as const })));
+  }
+
+  function save(event: EventRow, answers: AnswerInput[]) {
+    return send(event.id, answers.map((a) => ({ eventId: event.id, ...a })));
+  }
+
+  async function send(id: string, answers: (AnswerInput & { eventId: string })[]) {
+    setSavingId(id);
     try {
       const res = await fetch("/api/availability", {
         method: "PUT",
@@ -340,7 +355,7 @@ export default function AvailabilityClient({
         body: JSON.stringify({
           churchId,
           ...(memberId && !isSelf ? { memberId } : {}),
-          answers: answers.map((a) => ({ eventId: event.id, ...a })),
+          answers,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -385,6 +400,28 @@ export default function AvailabilityClient({
     eventsContent = (
       <p className="text-sm text-ink-muted">Aucun événement à venir pour {month ? monthLabel(month) : "ce mois"} dans vos départements.</p>
     );
+  } else if (v2) {
+    const waiting = events.filter((e) => e.departments.every((d) => d.state === "NO_RESPONSE" || d.state === "NOT_ASKED"));
+    eventsContent = (
+      <div className="flex flex-col gap-3">
+        {waiting.length > 1 && (
+          <Button variant="secondary" onClick={() => answerAll(waiting)} disabled={savingId !== null}>
+            Je peux pour les {waiting.length} dates sans réponse
+          </Button>
+        )}
+        <ul className="overflow-hidden rounded-card border border-line bg-surface">
+          {events.map((e) => (
+            <EventAnswerV2
+              key={e.id}
+              event={e}
+              highlighted={focusEventId === e.id}
+              saving={savingId === e.id || savingId === ALL_EVENTS}
+              onAnswer={(answer) => requestSave(e, [answer])}
+            />
+          ))}
+        </ul>
+      </div>
+    );
   } else {
     eventsContent = (
       <div className="space-y-4">
@@ -401,38 +438,55 @@ export default function AvailabilityClient({
     );
   }
 
+  const memberPicker = (
+    <div className="space-y-3">
+      {manageableMembers.length > MEMBER_SEARCH_THRESHOLD && (
+        <Input
+          type="search"
+          label="Rechercher un STAR"
+          placeholder="Prénom ou nom"
+          value={memberQuery}
+          onChange={(e) => setMemberQuery(e.target.value)}
+          hint={memberQuery.trim() ? `${plural(memberOptions.length, "STAR trouvé", "STAR trouvés")}` : undefined}
+          autoComplete="off"
+        />
+      )}
+      <Select
+        label="Répondre pour…"
+        value={isSelf ? "" : memberId}
+        onChange={(e) => setMemberId(e.target.value || (selfMembers[0]?.id ?? ""))}
+        placeholder={selfMembers.length > 0 ? "Moi-même" : "Choisir un STAR"}
+        options={memberOptions}
+      />
+    </div>
+  );
+  const selfTitle = v2 ? "Dire si je suis là" : "Mes disponibilités";
+
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className={`max-w-2xl ${v2 ? "space-y-5" : "space-y-6"}`}>
       <AvailabilityTabs self={selfMembers.length > 0} team={canViewOverview} collections={canSettings} />
       <PageHeader
-        title={isSelf ? "Mes disponibilités" : `Disponibilités de ${currentMember?.firstName} ${currentMember?.lastName}`}
-        description="Indiquez si vous pouvez servir. Votre responsable construit le planning à partir de vos réponses."
+        title={isSelf ? selfTitle : `Disponibilités de ${currentMember?.firstName} ${currentMember?.lastName}`}
+        description={
+          v2
+            ? "Un appui par date, c'est enregistré. Vos responsables font le planning avec vos réponses."
+            : "Indiquez si vous pouvez servir. Votre responsable construit le planning à partir de vos réponses."
+        }
       />
 
-      {manageableMembers.length > 0 && (
-        <div className="space-y-3">
-          {manageableMembers.length > MEMBER_SEARCH_THRESHOLD && (
-            <Input
-              type="search"
-              label="Rechercher un STAR"
-              placeholder="Prénom ou nom"
-              value={memberQuery}
-              onChange={(e) => setMemberQuery(e.target.value)}
-              hint={memberQuery.trim() ? `${plural(memberOptions.length, "STAR trouvé", "STAR trouvés")}` : undefined}
-              autoComplete="off"
-            />
-          )}
-          <Select
-            label="Répondre pour…"
-            value={isSelf ? "" : memberId}
-            onChange={(e) => setMemberId(e.target.value || (selfMembers[0]?.id ?? ""))}
-            placeholder={selfMembers.length > 0 ? "Moi-même" : "Choisir un STAR"}
-            options={memberOptions}
-          />
-        </div>
-      )}
+      {manageableMembers.length > 0 &&
+        (v2 ? (
+          <details open={!isSelf || selfMembers.length === 0} className="rounded-card border border-line bg-surface px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-semibold text-brand-text focus-visible:outline-2 focus-visible:outline-focus">
+              Répondre pour quelqu&apos;un de mon équipe
+            </summary>
+            <div className="pb-4">{memberPicker}</div>
+          </details>
+        ) : (
+          memberPicker
+        ))}
 
-      {months.length > 0 && (
+      {months.length > (v2 ? 1 : 0) && (
         <Tabs
           ariaLabel="Mois"
           idBase="availability-month"
@@ -453,8 +507,8 @@ export default function AvailabilityClient({
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="flex">
-        <Button variant="secondary" onClick={() => setPeriodOpen(true)}>
-          Pas disponible du … au …
+        <Button variant="secondary" onClick={() => setPeriodOpen(true)} className={v2 ? "max-sm:w-full" : ""}>
+          {v2 ? "Je serai absent plusieurs jours" : "Pas disponible du … au …"}
         </Button>
       </div>
 
@@ -471,7 +525,7 @@ export default function AvailabilityClient({
         />
       )}
 
-      {months.length > 0 ? (
+      {months.length > (v2 ? 1 : 0) ? (
         <TabPanel idBase="availability-month" value={month ?? ""}>
           {eventsContent}
         </TabPanel>

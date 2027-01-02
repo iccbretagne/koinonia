@@ -8,6 +8,7 @@ import { useModalDialog } from "@/components/ui/use-modal-dialog";
 import { filterByQuery, normalizeText, type BottomDestination, type PaletteAction, type SearchablePage } from "@/lib/navigation";
 import { resetLoadingToIdle, type Remote } from "./command-palette-remote";
 import { paths } from "@/lib/paths";
+import { queryStems, searchIntents, type Intent } from "@/lib/ux-v2/intents";
 
 /** Clé localStorage des pages récemment ouvertes depuis la palette (confort par personne). */
 const RECENT_KEY = "koinonia-recent-pages";
@@ -15,6 +16,7 @@ const RECENT_MAX = 5;
 const DEBOUNCE_MS = 250;
 const MIN_REMOTE_QUERY = 2;
 const PER_GROUP = 6;
+const MAX_SUGGESTED_INTENTS = 12;
 /** Clé de filtre lue par la liste des STAR (`admin/members`), pour y arriver déjà filtré. */
 const MEMBERS_SEARCH_KEY = "members_filter_search";
 
@@ -24,6 +26,8 @@ interface CommandPaletteProps {
   readonly pages: readonly SearchablePage[];
   /** Actions autorisées (`paletteActions`) : chacune ouvre un formulaire de son écran. */
   readonly actions?: readonly PaletteAction[];
+  /** Interface 2.0 (spec 106) : gestes courants, à la place des actions et des espaces. */
+  readonly intents?: readonly Intent[];
   /** Destinations de la barre du bas, proposées d'abord sans saisie (spec 092). */
   readonly destinations?: readonly BottomDestination[];
   readonly churchId: string | null;
@@ -92,6 +96,15 @@ function actionResult(a: PaletteAction): Result {
   return { id: `action:${a.key}`, label: a.label, href: a.href, icon: a.icon };
 }
 
+function intentResult(i: Intent): Result {
+  return { id: `intent:${i.key}`, label: i.label, context: i.hint, href: i.href, icon: i.icon };
+}
+
+/** Saisie sans ses mots vides (« je cherche un culte » → « cherche culte ») pour les listes. */
+function usefulWords(query: string, intents: readonly Intent[] | undefined): string {
+  return intents ? queryStems(query).join(" ") : query;
+}
+
 function destinationResult(d: BottomDestination): Result {
   return { id: `dest:${d.key}`, label: d.label, href: d.href, icon: d.icon };
 }
@@ -108,6 +121,7 @@ export default function CommandPalette({
   onClose,
   pages,
   actions = [],
+  intents,
   destinations = [],
   churchId,
   canSearchMembers,
@@ -127,6 +141,7 @@ export default function CommandPalette({
         onClose={onClose}
         pages={pages}
         actions={actions}
+        intents={intents}
         destinations={destinations}
         churchId={churchId}
         canSearchMembers={canSearchMembers}
@@ -140,6 +155,7 @@ function PaletteBody({
   onClose,
   pages,
   actions = [],
+  intents,
   destinations = [],
   churchId,
   canSearchMembers,
@@ -202,6 +218,12 @@ function PaletteBody({
         .map((h) => byHref.get(h))
         .filter((p): p is SearchablePage => !!p && !destHrefs.has(p.href));
       const quick = pages.filter((p) => !recent.includes(p.href) && !destHrefs.has(p.href)).slice(0, destinations.length > 0 ? 4 : 8);
+      if (intents) {
+        return [
+          { key: "intents", title: "Je veux…", results: intents.slice(0, MAX_SUGGESTED_INTENTS).map(intentResult) },
+          { key: "recent", title: "Ouvert récemment", results: recentPages.map(pageResult) },
+        ].filter((g) => g.results.length > 0);
+      }
       return [
         { key: "destinations", title: "Mes espaces", results: destinations.map(destinationResult) },
         { key: "actions", title: "Actions", results: actions.map(actionResult) },
@@ -211,16 +233,19 @@ function PaletteBody({
     }
 
     const out: Group[] = [];
-    const actionHits = filterByQuery(actions, q, (a) => a.label, (a) => a.label);
+    const intentHits = intents ? searchIntents(intents, q).slice(0, PER_GROUP) : [];
+    if (intentHits.length > 0) out.push({ key: "intents", title: "Je veux…", results: intentHits.map(intentResult) });
+    const actionHits = intents ? [] : filterByQuery(actions, q, (a) => a.label, (a) => a.label);
     if (actionHits.length > 0) out.push({ key: "actions", title: "Actions", results: actionHits.map(actionResult) });
-    const pageHits = filterByQuery(pages, q, (p) => `${p.label} ${p.context}`, (p) => p.label).slice(0, 8);
+    const intentHrefs = new Set(intentHits.map((i) => i.href));
+    const pageHits = filterByQuery(pages.filter((p) => !intentHrefs.has(p.href)), usefulWords(q, intents), (p) => `${p.label} ${p.context}`, (p) => p.label).slice(0, 8);
     if (pageHits.length > 0) out.push({ key: "pages", title: "Pages", results: pageHits.map(pageResult) });
 
     if (normalizeText(debounced).length >= MIN_REMOTE_QUERY) {
       if (members.status === "ready") {
         const hits = filterByQuery(
           members.rows,
-          debounced,
+          usefulWords(debounced, intents),
           (m) => `${m.firstName} ${m.lastName} ${m.lastName} ${m.firstName}`,
           (m) => `${m.firstName} ${m.lastName}`
         ).slice(0, PER_GROUP);
@@ -243,7 +268,7 @@ function PaletteBody({
         }
       }
       if (events.status === "ready") {
-        const hits = filterByQuery(events.rows, debounced, (e) => e.title, (e) => e.title)
+        const hits = filterByQuery(events.rows, usefulWords(debounced, intents), (e) => e.title, (e) => e.title)
           // Les plus proches d'aujourd'hui d'abord (la route renvoie du plus récent au plus ancien).
           .sort((a, b) => Math.abs(new Date(a.date).getTime() - now) - Math.abs(new Date(b.date).getTime() - now))
           .slice(0, PER_GROUP);
@@ -263,7 +288,7 @@ function PaletteBody({
       }
     }
     return out;
-  }, [query, debounced, pages, actions, destinations, recent, members, events, now]);
+  }, [query, debounced, pages, actions, intents, destinations, recent, members, events, now]);
 
   const flat = groups.flatMap((g) => g.results);
   const current = Math.min(activeIndex, Math.max(0, flat.length - 1));
@@ -332,7 +357,7 @@ function PaletteBody({
             aria-autocomplete="list"
             aria-activedescendant={flat.length > 0 ? optionId(current) : undefined}
             aria-label="Rechercher une page, un STAR, un événement"
-            placeholder="Rechercher une page, un STAR, un événement…"
+            placeholder={intents ? "Que voulez-vous faire ?" : "Rechercher une page, un STAR, un événement…"}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

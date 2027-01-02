@@ -17,6 +17,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import PageHeader from "@/components/ui/PageHeader";
 import { CalendarSearch, Church, LayoutGrid } from "lucide-react";
 import { paths } from "@/lib/paths";
+import { isUxV2 } from "@/lib/ux-v2/server";
+import DepartmentPlanningV2 from "./DepartmentPlanningV2";
 
 /** État vide commun : aucun département ou aucun événement sélectionné. */
 function SelectPrompt({ needsDepartment }: { readonly needsDepartment: boolean }) {
@@ -183,7 +185,9 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
   const canEditPlanning = userPermissions.has("planning:edit");
 
   // Auto-trigger guided tour on first visit with a role
+  // (jamais en interface 2.0 : la visite décrit les écrans actuels)
   const shouldTriggerTour =
+    !(await isUxV2()) &&
     !session.user.hasSeenTour &&
     !tour &&
     session.user.churchRoles.length > 0;
@@ -215,6 +219,30 @@ export default async function DashboardPage({ searchParams }: DashboardProps) {
           select: { name: true },
         })
       : null;
+
+  // Interface 2.0 (spec 106) : la saisie part de la liste des dates, puis s'enchaîne date à date.
+  if (selectedDeptId && (await isUxV2())) {
+    return (
+      <DepartmentPlanningV2
+        session={session}
+        churchId={currentChurchId}
+        deptId={selectedDeptId}
+        eventId={selectedEventId}
+        view={view}
+        canEdit={canEditPlanning}
+      >
+        {DEPARTMENT_VIEWS.has(view) &&
+          dashboardContent({
+            view,
+            churchId: currentChurchId,
+            deptId: selectedDeptId,
+            departmentName: selectedDepartment?.name,
+            churchName,
+            canEdit: canEditPlanning,
+          })}
+      </DepartmentPlanningV2>
+    );
+  }
 
   // Fetch events for the selected department (needed for event view)
   const events =

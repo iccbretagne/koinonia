@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Ellipsis, Menu, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { activeDestinationKey, type ActiveNav, type BottomDestination } from "@/lib/navigation";
 
@@ -13,6 +13,8 @@ interface BottomNavProps {
   readonly moreBadge?: number;
   readonly moreOpen?: boolean;
   readonly onMoreOpen: () => void;
+  /** Libellé de la dernière case (« Menu » dans l'interface 2.0). */
+  readonly moreText?: string;
 }
 
 const itemClass = `flex h-16 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 font-sans text-[11px] font-semibold leading-4
@@ -43,14 +45,14 @@ function Item({ icon: Icon, label, active, badge }: { readonly icon: LucideIcon;
  * adaptées au rôle (`bottomDestinations`), puis « Plus », actif quand la page courante
  * n'appartient à aucune d'elles.
  */
-export default function BottomNav({ destinations, active, moreBadge, moreOpen = false, onMoreOpen }: BottomNavProps) {
+export default function BottomNav({ destinations, active, moreBadge, moreOpen = false, onMoreOpen, moreText = "Plus" }: BottomNavProps) {
   const pathname = usePathname();
   const activeKey = activeDestinationKey(destinations, active, pathname);
   const moreActive = moreOpen || activeKey === null;
-  let moreLabel = "Plus";
+  let moreLabel = moreText;
   if (moreBadge) {
     const plural = moreBadge > 1 ? "s" : "";
-    moreLabel = `Plus, ${moreBadge} nouveauté${plural}`;
+    moreLabel = `${moreText}, ${moreBadge} nouveauté${plural}`;
   }
 
   return (
@@ -82,7 +84,7 @@ export default function BottomNav({ destinations, active, moreBadge, moreOpen = 
           aria-label={moreLabel}
           className={`${itemClass} ${moreActive ? "text-brand-text" : "text-ink-subtle hover:text-ink"}`}
         >
-          <Item icon={Ellipsis} label="Plus" active={moreActive} badge={moreBadge} />
+          <Item icon={moreText === "Menu" ? Menu : Ellipsis} label={moreText} active={moreActive} badge={moreBadge} />
         </button>
       </div>
     </nav>

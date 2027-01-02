@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeftRight, Download, LogOut, Undo2, UserRoundCog } from "lucide-react";
+import { ArrowLeftRight, Download, LogOut, Sparkles, Undo2, UserRoundCog } from "lucide-react";
 import { paths } from "@/lib/paths";
 import { ACCOUNT_PAGES } from "@/lib/navigation";
 import { sheetGroup } from "@/components/nav-styles";
@@ -23,6 +23,8 @@ export interface AccountActionsProps {
    * le profil qu'elle joue, « Revenir à mon compte » pendant qu'elle en joue un. Absent ailleurs.
    */
   readonly demoSwitch?: { readonly impersonating: boolean };
+  /** Instance où l'interface 2.0 est ouverte (spec 106) : passer de l'une à l'autre sur cet appareil. */
+  readonly uiSwitch?: { readonly v2: boolean; readonly action: ServerAction };
 }
 
 /** Lignes de l'instance de démo, communes au menu et au panneau « Plus ». */
@@ -132,6 +134,7 @@ export default function AccountActions({
   switchViewAction,
   signOutAction,
   demoSwitch,
+  uiSwitch,
   onNavigate,
   variant = "menu",
 }: AccountActionsProps & { readonly onNavigate?: () => void; readonly variant?: "menu" | "sheet" }) {
@@ -155,6 +158,16 @@ export default function AccountActions({
               icon={`${sheetIconClass} text-ink-subtle`}
               onNavigate={onNavigate}
             />
+          )}
+          {uiSwitch && (
+            <li>
+              <form action={uiSwitch.action}>
+                <button type="submit" className={`${sheetRowClass} text-ink`}>
+                  <Sparkles aria-hidden="true" className={`${sheetIconClass} text-ink-subtle`} strokeWidth={1.75} />
+                  {uiSwitch.v2 ? "Revenir à l'interface actuelle" : "Essayer l'interface 2.0"}
+                </button>
+              </form>
+            </li>
           )}
           {hasBothRoles && switchViewAction && (
             <li>
@@ -189,7 +202,17 @@ export default function AccountActions({
       ))}
       <InstallRow variant="menu" onNavigate={onNavigate} />
       {demoSwitch && <DemoRows demoSwitch={demoSwitch} row={rowClass} icon={iconClass} onNavigate={onNavigate} />}
-      {hasBothRoles && switchViewAction && (
+      {uiSwitch && (
+            <li>
+              <form action={uiSwitch.action}>
+                <button type="submit" className={rowClass}>
+                  <Sparkles aria-hidden="true" className={iconClass} strokeWidth={1.75} />
+                  {uiSwitch.v2 ? "Revenir à l'interface actuelle" : "Essayer l'interface 2.0"}
+                </button>
+              </form>
+            </li>
+          )}
+          {hasBothRoles && switchViewAction && (
         <li>
           <form action={switchViewAction}>
             <button type="submit" className={rowClass}>

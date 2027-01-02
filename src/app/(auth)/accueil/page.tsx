@@ -35,6 +35,8 @@ import { SkeletonList } from "@/components/ui/Skeleton";
 import { countUnstaffedDepartments, getStaffingGapViewer } from "@/modules/planning";
 import type { OpenAssignment } from "@/modules/campaigns";
 import { paths } from "@/lib/paths";
+import { isUxV2 } from "@/lib/ux-v2/server";
+import HomeV2 from "./HomeV2";
 
 /**
  * Accueil « Aujourd'hui » (spec 055, lot 4) : assemble, pour le rôle connecté, des données que
@@ -387,6 +389,20 @@ async function loadShortcutInput(
   };
 }
 
+/** Interface 2.0 (spec 106) : prénom (fiche liée d'abord), nom de l'église et questionnaires. */
+async function homeV2Props(session: Awaited<ReturnType<typeof requireAuth>>, churchId: string) {
+  const [church, link, questionnaires] = await Promise.all([
+    prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
+    prisma.memberUserLink.findUnique({
+      where: { userId_churchId: { userId: session.user.id, churchId } },
+      select: { member: { select: { firstName: true } } },
+    }),
+    loadQuestionnairesToFill(session, churchId),
+  ]);
+  const name = pickFirstName(link?.member.firstName) ?? pickFirstName(session.user.displayName) ?? pickFirstName(session.user.name) ?? null;
+  return { session, churchId, name, churchName: church?.name ?? null, questionnaires };
+}
+
 export default async function TodayPage() {
   const session = await requireAuth();
   const churchId = await getCurrentChurchId(session);
@@ -415,6 +431,8 @@ export default async function TodayPage() {
     const pastoral = await PastoralDashboard({ session, currentChurchId: churchId });
     if (pastoral) return pastoral;
   }
+
+  if (await isUxV2()) return <HomeV2 {...await homeV2Props(session, churchId)} />;
 
   // Raccourcis (spec 093) : lancés tout de suite, en parallèle du reste. Navigation du layout
   // (même calcul, une fois par requête), équipes lues une fois, files « À traiter » partagées

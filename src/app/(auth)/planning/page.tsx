@@ -8,6 +8,8 @@ import MyPlanningView from "./MyPlanningView";
 import { loadMyPlanning } from "./my-planning-data";
 import TicketingAssignments from "./TicketingAssignments";
 import { paths } from "@/lib/paths";
+import { isUxV2 } from "@/lib/ux-v2/server";
+import MySwitcher from "./MySwitcher";
 
 export default async function MyPlanningPage() {
   const session = await requireAuth();
@@ -23,6 +25,7 @@ export default async function MyPlanningPage() {
     // User has planning:view but no member link — show empty state
     return (
       <div className="flex flex-col gap-6">
+        <MySwitcher session={session} churchId={churchId} />
         <PageHeader title="Mon planning" />
         <TicketingAssignments userId={session.user.id} />
         <div className="rounded-card border border-line bg-surface">
@@ -45,7 +48,14 @@ export default async function MyPlanningPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Mon planning" description={memberName} />
+      <MySwitcher session={session} churchId={churchId} />
+      <PageHeader title="Mon planning" description={memberName}>
+        {(await isUxV2()) && (
+          <Link href={paths.disponibilites()} className={`${buttonClasses("secondary")} self-start max-sm:w-full`}>
+            Dire si je suis là
+          </Link>
+        )}
+      </PageHeader>
       <TicketingAssignments userId={session.user.id} />
       <MyPlanningView
         plannings={data.plannings}

@@ -22,6 +22,8 @@ import type { Session } from "next-auth";
 import { paths } from "@/lib/paths";
 import { PATHNAME_HEADER } from "@/lib/request-pathname";
 import { enforcePageGate } from "./page-gates";
+import { UI_CLASSIC, UI_COOKIE, uxV2Active, uxV2Available } from "@/lib/ux-v2/flag";
+import { rolesByPriority } from "@/lib/roles";
 import type { ChurchRoles } from "@/lib/navigation-input";
 
 /** Églises du sélecteur : celles des rôles, plus celles où l'utilisateur n'a qu'un profil pastoral. */
@@ -73,6 +75,16 @@ async function assistantShell(session: Session, currentChurchId: string | null |
   } catch {
     return { enabled: false, persona: "NIA" as const, firstName };
   }
+}
+
+/** Interface 2.0 (spec 106) : passer de l'une à l'autre sur cet appareil, instance ouverte seulement. */
+async function switchInterfaceAction() {
+  "use server";
+  if (!uxV2Available()) return;
+  const cookieStore = await cookies();
+  if (cookieStore.get(UI_COOKIE)?.value === UI_CLASSIC) cookieStore.delete(UI_COOKIE);
+  else cookieStore.set(UI_COOKIE, UI_CLASSIC, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  redirect(paths.accueil());
 }
 
 async function signOutAction() {
@@ -257,6 +269,15 @@ export default async function AuthLayout({
             {bannerMessages.length > 0 && <SystemMessageBanner messages={bannerMessages} />}
           </>
         ) : undefined
+      }
+      ui={
+        uxV2Available()
+          ? {
+              v2: uxV2Active(true, cookieStore.get(UI_COOKIE)?.value),
+              roles: rolesByPriority(churchRoles, currentChurchId, session.user.isSuperAdmin) as TourRoleKey[],
+              switchAction: switchInterfaceAction,
+            }
+          : undefined
       }
       assistant={assistant}
     >
