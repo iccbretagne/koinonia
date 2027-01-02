@@ -1,5 +1,6 @@
 "use client";
 
+import { financeHeaders } from "@/lib/finance-church-client";
 import { useState } from "react";
 import { Alert, Button, Input } from "@/components/ui";
 
@@ -22,7 +23,7 @@ export default function JustificationSettingsCard({ initial }: { readonly initia
     try {
       const res = await fetch("/api/accounting/justifications/settings", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...financeHeaders() },
         body: JSON.stringify({ firstReminderDays: Number(first), reminderIntervalDays: Number(every) }),
       });
       const json = await res.json();

@@ -22,9 +22,10 @@ import { formsModule } from "@/modules/forms/manifest";
 import { campaignsModule } from "@/modules/campaigns/manifest";
 import { portalModule } from "@/modules/portal/manifest";
 import { bookshopModule } from "@/modules/bookshop/manifest";
+import { financeDelegationModule } from "@/modules/finance-delegation/manifest";
 
 /**
- * Les 24 manifestes, importés depuis `manifest.ts` (ADR-0011) et non depuis l'index du
+ * Les 25 manifestes, importés depuis `manifest.ts` (ADR-0011) et non depuis l'index du
  * module — un manifeste ne doit tirer ni Prisma, ni NextAuth, ni S3, pour rester
  * consommable par des outils qui n'ont besoin que de la déclaration (composition du
  * registry, résolution de routes, tests).
@@ -58,4 +59,5 @@ export const allManifests = [
   campaignsModule,
   portalModule,
   bookshopModule,
+  financeDelegationModule,
 ] as const;

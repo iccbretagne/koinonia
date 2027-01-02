@@ -7,6 +7,7 @@ import { Alert, Button, FilterChip, IconButton, Input, Menu, Modal, Select, Stat
 import { Archive, Check, PencilLine, Plus, Repeat, X, Zap } from "lucide-react";
 import AttachmentManager from "@/app/(auth)/finances/components/AttachmentManager";
 import PieceRequestPanel from "./PieceRequestPanel";
+import ShuttlePanel, { type ShuttleInfo } from "./ShuttlePanel";
 import JustificationPanel, { type Justification } from "./JustificationPanel";
 import { paths } from "@/lib/paths";
 
@@ -51,7 +52,7 @@ interface Payment {
   treasuryAccountId?: string | null;
 }
 
-interface Request {
+interface Request extends Omit<ShuttleInfo, "status" | "amount"> {
   id: string;
   type: string;
   label: string;
@@ -307,6 +308,8 @@ export default function RequestDetail({ request: initial, canManage, isOwn, trea
           <p className="whitespace-pre-line text-[15px] leading-[22px] text-ink">{req.description}</p>
         </section>
       )}
+
+      <ShuttlePanel request={req} canManage={canManage && !readOnly} disabled={loading} onPatch={patch} />
 
       <PieceRequestPanel
         requestId={req.id}

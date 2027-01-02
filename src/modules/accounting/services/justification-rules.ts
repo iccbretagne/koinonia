@@ -27,22 +27,25 @@ export interface EligibilityInput {
 
 /**
  * Une demande entièrement versée attend des justificatifs : avance de budget, ou note de frais
- * payée sans pièce. Jamais la navette (registre déjà justifié), ni une note issue de la navette,
- * ni une note de frais liée à un dépassement (justifiée par l'avance).
+ * payée sans pièce. Jamais une note issue du registre de la navette, ni une note de frais liée à
+ * un dépassement (justifiée par l'avance). Depuis le 2 janvier 2027, les demandes du département
+ * Navette suivent la règle commune : le registre n'est plus la voie des dépenses de la navette.
  */
 export function needsJustification(r: EligibilityInput): boolean {
-  if (r.departmentFunction === "NAVETTE" || r.fromShuttle || r.isOverage) return false;
+  if (r.fromShuttle || r.isOverage) return false;
   if (r.type === "BUDGET_ADVANCE") return true;
   return !r.hasAttachment;
 }
 
 /**
  * Arriéré : demande éligible, entièrement versée, sans justification — versée avant la mise en
- * service du suivi. La compta peut alors en réclamer les justificatifs.
+ * service du suivi. La compta peut alors en réclamer les justificatifs. Jamais la navette : ses
+ * versements passés sont justifiés par son registre.
  */
 export function isJustificationClaimable(
   r: EligibilityInput & { justificationId: string | null; status: string; payments: { releasedAt: Date | string | null }[] }
 ): boolean {
+  if (r.departmentFunction === "NAVETTE") return false;
   if (r.justificationId || r.status !== "APPROVED" || r.payments.length === 0) return false;
   if (r.payments.some((p) => p.releasedAt === null)) return false;
   return needsJustification(r);

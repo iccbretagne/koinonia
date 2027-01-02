@@ -7,18 +7,16 @@ import { ChevronRight, Paperclip } from "lucide-react";
 import {
   Alert,
   Button,
-  CountBadge,
   DataTable,
   EmptyState,
-  FilterChip,
   SearchInput,
+  Select,
   StatusChip,
   buttonClasses,
   type StatusTone,
 } from "@/components/ui";
 import { paths } from "@/lib/paths";
-
-const TILE = "rounded-card border border-line bg-surface px-4 py-3 shadow-card";
+import { countByFilter, initialRequestFilter, matchesRequestFilter, type RequestFilter } from "./request-filters";
 
 const TYPE_LABELS: Record<string, string> = {
   EXPENSE_REPORT: "Note de frais",
@@ -61,6 +59,8 @@ interface Request {
   pieceRequestedAt?: string | Date | null;
   /** Archivée (spec 089) : close d'office, ou à la main sans action de la compta en attente. */
   archived?: boolean;
+  /** Navette : caution versée pas encore rendue par le loueur. */
+  depositPending?: boolean;
 }
 
 interface Stats {
@@ -112,24 +112,49 @@ function fmtAmount(n: number | string) {
   return Number(n).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 }
 
-const STATUS_FILTERS = [
-  { value: "",           label: "En cours" },
-  { value: "SUBMITTED",  label: "En attente" },
-  { value: "PROCESSING", label: "En traitement" },
-  { value: "APPROVED",   label: "Validées" },
-  { value: "REJECTED",   label: "Rejetées" },
-  { value: "CANCELLED",  label: "Annulées" },
-  { value: "JUSTIFY",    label: "À justifier" },
-  { value: "ARCHIVED",   label: "Archivées" },
+type Tile = { filter: RequestFilter; label: string; hint: string; tone: string };
+
+/** Cases du haut : chacune ouvre sa liste (demande de la compta, décembre 2026). */
+function tilesFor(canManage: boolean): Tile[] {
+  return [
+    canManage
+      ? { filter: "TODO", label: "À traiter", hint: "À prendre en charge ou valider", tone: "text-brand-text" }
+      : { filter: "TODO", label: "En attente", hint: "Pas encore validées par la compta", tone: "text-brand-text" },
+    { filter: "TO_PAY", label: "À verser", hint: "Tranches pas encore remises", tone: "text-info" },
+    { filter: "PIECE", label: "Pièce demandée", hint: "En attente du demandeur", tone: "text-warning" },
+    { filter: "JUSTIFY", label: "À justifier", hint: "Factures après versement", tone: "text-warning" },
+    { filter: "APPROVED", label: "Validées", hint: "Hors archives", tone: "text-success" },
+    { filter: "REJECTED", label: "Rejetées", hint: "Avec leur motif", tone: "text-danger" },
+  ];
+}
+
+const LIST_TITLES: Record<RequestFilter, string> = {
+  TODO: "À traiter",
+  TO_PAY: "À verser",
+  PIECE: "Pièce demandée",
+  JUSTIFY: "À justifier",
+  APPROVED: "Validées",
+  REJECTED: "Rejetées",
+  CANCELLED: "Annulées",
+  ARCHIVED: "Archivées",
+  ARREARS: "Arriéré",
+  DEPOSIT: "Cautions à rendre",
+  ALL: "Toutes les demandes",
+};
+
+const TYPE_OPTIONS = [
+  { value: "", label: "Tous types" },
+  { value: "EXPENSE_REPORT", label: "Notes de frais" },
+  { value: "BUDGET_ADVANCE", label: "Avances de budget" },
 ];
 
 export default function AccountingDashboard({ requests, stats, canManage, currentUserId, initialStatusFilter = "" }: Props) {
-  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [statusFilter, setStatusFilter] = useState<RequestFilter>(() => initialRequestFilter(initialStatusFilter, canManage));
   const [typeFilter, setTypeFilter] = useState("");
   const [search, setSearch] = useState("");
   const router = useRouter();
   const [claiming, setClaiming] = useState<string | null>(null);
-  const awaitingPiece = useMemo(() => requests.filter((r) => r.pieceRequestedAt).length, [requests]);
+  const counts = useMemo(() => countByFilter(requests), [requests]);
   const arrears = useMemo(() => requests.filter((r) => r.claimable), [requests]);
 
   /** Réclame les justificatifs de tout l'arriéré, une demande après l'autre (spec 078). */
@@ -151,22 +176,10 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
     router.refresh();
   }
 
-  const actionable = useMemo(
-    () => canManage ? requests.filter((r) => r.status === "SUBMITTED" || r.status === "PROCESSING") : [],
-    [requests, canManage]
-  );
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = requests.filter((r) => {
-      // Archivées (spec 089) : seulement sous leur filtre, sauf l'arriéré (à réclamer).
-      if (statusFilter === "ARCHIVED") { if (!r.archived) return false; }
-      else if (r.archived && statusFilter !== "ARREARS") return false;
-      if (statusFilter === "ARCHIVED") { /* déjà filtré */ }
-      else if (statusFilter === "JUSTIFY") { if (!r.justification) return false; }
-      else if (statusFilter === "PIECE") { if (!r.pieceRequestedAt) return false; }
-      else if (statusFilter === "ARREARS") { if (!r.claimable) return false; }
-      else if (statusFilter && r.status !== statusFilter) return false;
+      if (!matchesRequestFilter(r, statusFilter)) return false;
       if (typeFilter && r.type !== typeFilter) return false;
       if (q) {
         const hay = `${r.label} ${r.department?.name ?? ""} ${r.submittedBy.name ?? ""}`.toLowerCase();
@@ -177,104 +190,65 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
     return statusFilter === "JUSTIFY" ? list.sort((a, b) => justifyRank(a.justification) - justifyRank(b.justification)) : list;
   }, [requests, statusFilter, typeFilter, search]);
 
-  const statusFilters = [
-    ...STATUS_FILTERS,
-    ...(awaitingPiece > 0 ? [{ value: "PIECE", label: `Pièce demandée (${awaitingPiece})` }] : []),
-    ...(arrears.length > 0 ? [{ value: "ARREARS", label: `Arriéré (${arrears.length})` }] : []),
+  const tiles = tilesFor(canManage);
+  const moreLists: RequestFilter[] = [
+    "ALL", "CANCELLED", "ARCHIVED",
+    ...(arrears.length > 0 ? ["ARREARS" as const] : []),
+    ...(counts.DEPOSIT > 0 ? ["DEPOSIT" as const] : []),
   ];
-  const filtering = statusFilter !== "" || typeFilter !== "" || search.trim() !== "";
+  const narrowing = typeFilter !== "" || search.trim() !== "";
+  const total = counts[statusFilter];
 
   return (
     <div className="flex flex-col gap-5">
 
-      {/* Statistiques */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {[
-          { label: "En attente",     value: stats.submitted,       color: "text-warning" },
-          { label: "En traitement",  value: stats.processing,      color: "text-info" },
-          { label: "Validées",       value: stats.approved,        color: "text-success" },
-          { label: "Rejetées",       value: stats.rejected,        color: "text-danger" },
-          { label: "Paiements dus",  value: stats.pendingPayments, color: "text-brand-text" },
-          { label: "À justifier",    value: stats.toJustify,       color: "text-warning", filter: "JUSTIFY" },
-        ].map((s) => s.filter ? (
-          <button key={s.label} type="button" onClick={() => setStatusFilter(s.filter)} aria-pressed={statusFilter === s.filter}
-            className={`${TILE} text-left transition-colors duration-120 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>
-            <p className={`text-2xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{s.label}</p>
-          </button>
-        ) : (
-          <div key={s.label} className={TILE}>
-            <p className={`text-2xl font-bold tabular-nums ${s.color}`}>{s.value}</p>
-            <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{s.label}</p>
-          </div>
-        ))}
+      {/* Cases : chacune ouvre sa liste */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6" role="group" aria-label="Choisir une liste">
+        {tiles.map((t) => {
+          const on = statusFilter === t.filter;
+          return (
+            <button
+              key={t.filter}
+              type="button"
+              onClick={() => setStatusFilter(t.filter)}
+              aria-pressed={on}
+              className={`flex min-h-24 flex-col items-start gap-0.5 rounded-card p-3 text-left transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:p-4 ${
+                on ? "border-2 border-brand bg-brand-soft" : "border border-line bg-surface shadow-card hover:bg-surface-sunken"
+              }`}
+            >
+              <span className={`text-2xl font-bold tabular-nums ${t.tone}`}>{counts[t.filter]}</span>
+              <span className="font-display text-[14px] font-semibold leading-5 text-ink">{t.label}</span>
+              <span className="text-[13px] leading-[18px] text-ink-muted">{t.hint}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Bandeau "À traiter" */}
-      {actionable.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-card border border-brand/20 bg-brand-soft p-4" aria-labelledby="a-traiter">
-          <h2 id="a-traiter" className="flex items-center gap-2 font-display text-[17px] font-semibold leading-6 text-ink">
-            À traiter
-            <CountBadge count={actionable.length} />
-          </h2>
-          <ul className="flex flex-col gap-1.5">
-            {actionable.slice(0, 5).map((r) => {
-              const days = daysSince(r.createdAt);
-              return (
-                <li key={r.id}>
-                  <Link
-                    href={paths.accounting.request(r.id)}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-control border border-line bg-surface px-3 py-2.5 transition-colors duration-120 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-semibold leading-[22px] text-ink">{r.label}</p>
-                      <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">
-                        {r.department?.name ?? "Personnel"} · {fmtAmount(r.amount)} ·{" "}
-                        <span className={days >= 7 ? "font-semibold text-warning" : ""}>{days} j</span>
-                      </p>
-                    </div>
-                    <span className="flex shrink-0 items-center gap-1 whitespace-nowrap font-display text-[13px] font-semibold text-brand-text">
-                      {r.status === "SUBMITTED" ? "Prendre en charge" : "Valider"}
-                      <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {actionable.length > 5 && (
-            <p className="text-center text-[13px] leading-[18px] text-ink-muted">
-              Et {actionable.length - 5} {actionable.length - 5 > 1 ? "autres" : "autre"}
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* Filtres */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par état">
-            {statusFilters.map((f) => (
-              <FilterChip key={f.value} pressed={statusFilter === f.value} onClick={() => setStatusFilter(f.value)}>
-                {f.label}
-              </FilterChip>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par type">
-            {["", "EXPENSE_REPORT", "BUDGET_ADVANCE"].map((t) => (
-              <FilterChip key={t} pressed={typeFilter === t} onClick={() => setTypeFilter(t)}>
-                {t === "" ? "Tous types" : TYPE_LABELS[t]}
-              </FilterChip>
-            ))}
-          </div>
+      {/* Titre de la liste, type et recherche */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <h2 className="flex items-baseline gap-2 font-display text-[17px] font-semibold leading-6 text-ink">
+          {LIST_TITLES[statusFilter]}
+          <span className="font-body text-[14px] font-normal text-ink-muted">
+            {total} demande{total > 1 ? "s" : ""}
+          </span>
+        </h2>
+        <div className="flex gap-2 md:ml-auto">
+          <Select
+            label="Type de demande"
+            hideLabel
+            options={TYPE_OPTIONS}
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="w-40 shrink-0"
+          />
+          <SearchInput
+            aria-label="Rechercher une demande"
+            placeholder="Rechercher…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="min-w-0 flex-1 md:w-56 md:flex-none"
+          />
         </div>
-        <SearchInput
-          aria-label="Rechercher une demande"
-          placeholder="Rechercher…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full shrink-0 md:w-56"
-        />
       </div>
 
       {statusFilter === "ARREARS" && arrears.length > 0 && (
@@ -296,18 +270,28 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
       <DataTable
         data={filtered}
         emptyState={
-          filtering ? (
+          narrowing ? (
             <EmptyState
               size="sm"
-              title="Aucune demande pour ces filtres"
+              title="Aucune demande pour cette recherche"
               action={
-                <Button type="button" variant="secondary" onClick={() => { setStatusFilter(""); setTypeFilter(""); setSearch(""); }}>
-                  Effacer les filtres
+                <Button type="button" variant="secondary" onClick={() => { setTypeFilter(""); setSearch(""); }}>
+                  Effacer la recherche
                 </Button>
               }
             />
           ) : (
-            <EmptyState size="sm" title="Aucune demande en cours" />
+            <EmptyState
+              size="sm"
+              title={statusFilter === "TODO" && canManage ? "Rien à traiter pour le moment" : "Aucune demande dans cette liste"}
+              action={
+                statusFilter !== "ALL" ? (
+                  <Button type="button" variant="secondary" onClick={() => setStatusFilter("ALL")}>
+                    Voir toutes les demandes
+                  </Button>
+                ) : undefined
+              }
+            />
           )
         }
         columns={[
@@ -324,6 +308,7 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
                     {r.priority === "URGENT" && <StatusChip tone="danger">Urgent</StatusChip>}
                     {isOwn && <StatusChip tone="brand">Vous</StatusChip>}
                     <JustificationPill j={r.justification} claimable={r.claimable} />
+                    {r.depositPending && <StatusChip tone="warning">Caution à rendre</StatusChip>}
                     {r._count.attachments > 0 && (
                       <span className="inline-flex items-center gap-1 text-[13px] font-normal leading-[18px] text-ink-muted">
                         <Paperclip aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
@@ -363,15 +348,30 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
         ]}
         actions={(r) => (
           <Link href={paths.accounting.request(r.id)} className={`${buttonClasses("ghost", "sm")} whitespace-nowrap`}>
-            Ouvrir
+            {canManage && r.status === "SUBMITTED" ? "Prendre en charge" : canManage && r.status === "PROCESSING" ? "Valider" : "Ouvrir"}
             <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
           </Link>
         )}
       />
 
-      <p className="text-right text-[13px] leading-[18px] text-ink-muted">
-        {filtered.length} demande{filtered.length > 1 ? "s" : ""} · Total engagé : {fmtAmount(stats.totalAmount)}
-      </p>
+      <div className="flex flex-col gap-2 text-[14px] leading-[22px] text-ink-muted md:flex-row md:items-center md:justify-between">
+        <p className="flex flex-wrap items-center gap-x-1">
+          Voir aussi :
+          {moreLists.filter((f) => f !== statusFilter).map((f, i) => (
+            <span key={f} className="inline-flex items-center gap-1">
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <button
+                type="button"
+                onClick={() => setStatusFilter(f)}
+                className="min-h-11 font-semibold text-brand-text underline underline-offset-2 hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:min-h-0"
+              >
+                {LIST_TITLES[f]}{f === "ALL" ? "" : ` (${counts[f]})`}
+              </button>
+            </span>
+          ))}
+        </p>
+        <p className="md:text-right">Total engagé : <span className="font-semibold tabular-nums text-ink">{fmtAmount(stats.totalAmount)}</span></p>
+      </div>
     </div>
   );
 }

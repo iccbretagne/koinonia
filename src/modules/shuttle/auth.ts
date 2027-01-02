@@ -2,6 +2,7 @@ import type { Session } from "next-auth";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { requireAuth } from "@/lib/auth";
 import { DEPT_FN } from "@/lib/department-functions";
+import { delegatedCapabilities } from "@/lib/finance-access";
 import { forbiddenError } from "@/lib/forbidden";
 
 type Db = Pick<PrismaClient, "department" | "memberUserLink" | "memberDepartment">;
@@ -66,15 +67,36 @@ export async function getShuttleAccess(session: Session, churchId: string, db?: 
   return { manager, member: count > 0, hasTeam: true };
 }
 
-/** Gestionnaire ou membre de l'équipe navette de `churchId`, sinon `FORBIDDEN`. */
-export async function requireShuttleAccess(churchId: string) {
+/**
+ * Droits sur la navette, délégation de pilotage financier comprise (spec 107, ADR-0040) :
+ * `reader` lit seulement, `manager` tient le registre. `getShuttleAccess` ne lit jamais la
+ * délégation : l'assistant et l'Accueil, qui l'appellent, restent dans l'église de la personne.
+ */
+export async function getEffectiveShuttleAccess(session: Session, churchId: string, db?: Db) {
+  const access = await getShuttleAccess(session, churchId, db);
+  if (access.manager) return { ...access, reader: true, delegated: false };
+  const capabilities = await delegatedCapabilities(session, churchId);
+  const manager = capabilities.has("shuttle.manage");
+  const delegated = manager || capabilities.has("shuttle.read");
+  return { ...access, manager, reader: delegated || access.member, delegated };
+}
+
+/** Lire le registre de `churchId` : gestionnaire, équipe navette ou consultation déléguée, sinon `FORBIDDEN`. */
+export async function requireShuttleRead(churchId: string) {
   const session = await requireAuth();
-  const access = await getShuttleAccess(session, churchId);
-  if (!access.manager && !access.member) throw forbiddenError();
+  const access = await getEffectiveShuttleAccess(session, churchId);
+  if (!access.reader) throw forbiddenError();
   return { session, ...access };
 }
 
-/** Gestionnaire du registre (`shuttle:manage`) dans `churchId`, sinon `FORBIDDEN`. */
+/** Écrire au registre : gestionnaire ou membre de l'équipe navette de `churchId`, sinon `FORBIDDEN`. */
+export async function requireShuttleAccess(churchId: string) {
+  const access = await requireShuttleRead(churchId);
+  if (!access.manager && !access.member) throw forbiddenError();
+  return access;
+}
+
+/** Gestionnaire du registre (`shuttle:manage`, ou délégué) dans `churchId`, sinon `FORBIDDEN`. */
 export async function requireShuttleManager(churchId: string) {
   const result = await requireShuttleAccess(churchId);
   if (!result.manager) throw forbiddenError();
@@ -82,13 +104,12 @@ export async function requireShuttleManager(churchId: string) {
 }
 
 /**
- * Entrée « Navette » visible (spec 073) : membre de l'équipe, ou gestionnaire d'une église qui a
- * un département Navette. Faux si le module est désactivé ou en cas d'erreur de lecture.
+ * Entrée « Navette » des menus (spec 073) : plus proposée. Les demandes de la navette passent par
+ * les demandes comptables, comme celles des autres départements (décision du 2 janvier 2027). Le
+ * registre reste ouvert à son adresse pour l'historique, avec ses droits inchangés
+ * (`requireShuttleRead`). Remettre l'entrée = rétablir la règle : membre de l'équipe, ou
+ * gestionnaire d'une église qui a un département Navette.
  */
-export async function isShuttleVisible(session: Session, churchId: string | null | undefined): Promise<boolean> {
-  if (!churchId) return false;
-  const { registry } = await import("@/lib/registry");
-  if (!registry.has("shuttle")) return false;
-  const access = await getShuttleAccess(session, churchId).catch(() => null);
-  return !!access && (access.member || (access.manager && access.hasTeam));
+export async function isShuttleVisible(_session: Session, _churchId: string | null | undefined): Promise<boolean> {
+  return false;
 }

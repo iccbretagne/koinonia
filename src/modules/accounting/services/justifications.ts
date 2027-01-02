@@ -161,7 +161,7 @@ export async function claimJustification(requestId: string, v: Viewer): Promise<
     if (request?.churchId !== v.churchId) throw new ApiError(404, "Demande introuvable");
     if (request.justificationId) throw new ApiError(400, "Les justificatifs de cette demande sont déjà demandés");
     const result = await openJustificationIfDue(requestId, tx, { claimedAt: new Date() });
-    if (!result) throw new ApiError(400, "Cette demande n'attend pas de justificatif (pas entièrement versée, Navette, ou pièce déjà jointe)");
+    if (!result) throw new ApiError(400, "Cette demande n'attend pas de justificatif (pas entièrement versée, issue du registre de la navette, ou pièce déjà jointe)");
     return result;
   });
   await audit(v.userId, v.churchId, opened.id, { action: "claim", requestId });
@@ -349,15 +349,26 @@ export async function submitJustification(id: string, v: Viewer, input: { spentA
     return { j, spent, added: newIds.length };
   });
   await audit(v.userId, v.churchId, id, { action: "submit", spentAmount: result.spent, attachmentsAdded: result.added });
-  const { notifyUsersWithRole } = await import("@/lib/notifications");
-  await notifyUsersWithRole(v.churchId, "ACCOUNTANT", {
+  const { notifyUsers, notifyUsersWithRole } = await import("@/lib/notifications");
+  const { delegatedRecipients } = await import("@/lib/finance-access");
+  const notification = {
     domain: "accounting",
     type: "ACCOUNTING_JUSTIFICATION_SUBMITTED",
     title: "Justificatifs à vérifier",
     message: `${labelOf(result.j)} : ${fmt(result.spent)} dépensés.`,
     link: paths.accounting.request(result.j.requests[0].id),
-  });
+  };
+  await notifyUsersWithRole(v.churchId, "ACCOUNTANT", notification);
+  // Compta qui tient ces comptes depuis une autre église (spec 107).
+  const delegates = await delegatedRecipients(v.churchId, "accounting.manage");
+  if (delegates.length > 0) await notifyUsers(delegates, notification);
   return getJustification(id, v);
+}
+
+/** Église d'une justification, `null` si elle n'existe pas (garde de la route). */
+export async function getJustificationChurchId(id: string): Promise<string | null> {
+  const row = await (await db()).financialJustification.findUnique({ where: { id }, select: { churchId: true } });
+  return row?.churchId ?? null;
 }
 
 /** La compta accepte les factures, ou les renvoie avec un motif (les relances reprennent). */

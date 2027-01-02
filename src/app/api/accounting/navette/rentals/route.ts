@@ -5,7 +5,7 @@ import { currentChurchAccess } from "../_shared";
 
 export async function GET() {
   try {
-    const { churchId } = await currentChurchAccess();
+    const { churchId } = await currentChurchAccess("read");
     return successResponse(await listRentals(churchId));
   } catch (error) {
     return errorResponse(error);

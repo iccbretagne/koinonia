@@ -16,6 +16,7 @@ elles se jouent à la main, dans l'ordre indiqué, avec leur retour arrière.
 | Mettre à jour les captures du guide | Évolution de l'interface | [exploitation.md](exploitation.md#captures-du-guide-utilisateur) |
 | Campagne de collecte F9 2026 | Bilan annuel (échéances décembre 2026) | [campagnes-f9-2026.md](../campagnes-f9-2026.md) |
 | Reprise des données d'eLib (spec 097, lot 2) | Mise en service de la librairie d'une église venant d'eLib | [ci-dessous](#reprise-des-données-delib-spec-097-lot-2) |
+| Données comptables fictives sur la recette | Alimenter la comptabilité et la trésorerie d'églises de recette | [ci-dessous](#données-comptables-fictives-sur-la-recette) |
 | Recette du formulaire de candidature paramétrable (spec 103) | Avant la mise en production de la spec 103 | [ci-dessous](#recette-du-formulaire-de-candidature-paramétrable-spec-103) |
 
 Règle commune : **sauvegarder la base avant** (`sudo systemctl start koinonia-backup.service`,
@@ -152,6 +153,58 @@ avant la mise en production.
 **Retour arrière** : la version précédente de l'application lit encore les anciennes colonnes (non
 supprimées) ; les candidatures reçues après la bascule y apparaîtraient sans leurs réponses hors
 identité. Restaurer la sauvegarde si un retour complet est nécessaire.
+
+## Données comptables fictives sur la recette
+
+Script `scripts/recette-seed-finance.ts`, compilé dans le paquet (`dist/recette-seed-finance.mjs`).
+**Refusé hors recette** : `AUTH_URL` doit contenir `recette`, `staging`, `demo` ou `localhost`, sinon
+`--confirm-host <hôte>`. Pour chaque église : départements (sous un « Ministère central » si
+l'église n'a aucun ministère, réutilisés s'il y en a au moins quatre), demandes comptables sur six
+mois (tous états, tranches versées, retards), trésorerie complète si l'église n'en tient pas encore
+(trois comptes, collectes du dimanche avec chèques, remises, transferts, dépenses, budget, mois
+clôturés). Tout est saisi par des comptes fictifs `@recette.invalid`, sans rôle : `--purge` retire
+exactement ces données (la trésorerie seulement si elle ne contient aucune saisie réelle).
+
+```bash
+cd /opt/koinonia/current
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --list                       # églises et contenu
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug>               # essai à blanc
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --apply       # écriture
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --scale 0.4 --apply  # petite église
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --purge --apply      # retrait
+```
+
+Sans accès au serveur : workflow **Deploy Staging** (cible `staging`), champ `seed_finance` = `list`
+(liste des églises dans le journal du déploiement) ou `slug:échelle,slug:échelle` (écriture après
+le déploiement, par exemple `ejprn:1,vannes:0.4`). Jamais proposé pour la démo.
+
+## Reprise du registre de la navette en demandes comptables
+
+Script `scripts/navette-reprise.ts` (`dist/navette-reprise.mjs`), essai à blanc par défaut. Chaque
+dépense du registre (non supprimée, pas déjà liée à une demande) devient une demande **validée et
+archivée** du département de fonction Navette, datée du jour de la dépense, avec nature, loueur,
+litres, kilomètres et justificatif (même fichier). Une caution rendue ou retenue est notée rendue ;
+sinon elle reste « à rendre » dans la file de la compta. Abondements, solde de départ et
+remboursements du loueur restent dans le registre, qui n'est pas modifié.
+
+**Sans double compte** : aucune tranche de versement n'est créée (la trésorerie est inchangée) et les
+demandes reprises (`importedShuttleEntryId`) sont exclues des totaux des statistiques et du
+rapport exécutif ; le script compare ces totaux avant et après et sort en erreur s'ils diffèrent.
+**Relançable** : une ligne déjà reprise est ignorée (colonne unique). Une église sans département
+Navette est signalée et laissée de côté ; une ligne sans auteur est rattachée à un Admin de l'église.
+
+```bash
+cd /opt/koinonia/current
+node --env-file=../shared/.env dist/navette-reprise.mjs --list                    # ce qui serait repris
+node --env-file=../shared/.env dist/navette-reprise.mjs --church <slug> --apply   # une église
+node --env-file=../shared/.env dist/navette-reprise.mjs --all --apply             # toutes
+```
+
+Sur la recette sans accès au serveur : workflow **Deploy Staging**, champ `navette_reprise` =
+`essai` ou `appliquer`. **Retour arrière** : `DELETE FROM financial_attachments WHERE requestId IN
+(SELECT id FROM financial_requests WHERE importedShuttleEntryId IS NOT NULL)` puis `DELETE FROM
+financial_requests WHERE importedShuttleEntryId IS NOT NULL` (les fichiers restent, ils
+appartiennent au registre).
 
 ## Ajouter un runbook
 

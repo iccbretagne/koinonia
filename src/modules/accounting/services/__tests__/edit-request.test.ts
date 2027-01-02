@@ -48,7 +48,7 @@ describe("editRequest", () => {
     expect(prismaMock.department.findFirst).toHaveBeenCalledWith({ where: { id: "dept-b", ministry: { churchId: "church-1" } } });
     expect(prismaMock.financialRequest.updateMany).toHaveBeenCalledWith({
       where: { id: "req-1", status: "SUBMITTED" },
-      data: { type: "BUDGET_ADVANCE", label: "Micros", description: null, amount: 80, departmentId: "dept-b", editedAt: expect.any(Date) },
+      data: { type: "BUDGET_ADVANCE", label: "Micros", description: null, amount: 80, departmentId: "dept-b", shuttleNature: null, shuttleVendor: null, shuttleLiters: null, shuttleKm: null, editedAt: expect.any(Date) },
     });
     expect(logAudit).toHaveBeenCalledWith(expect.objectContaining({
       action: "UPDATE",

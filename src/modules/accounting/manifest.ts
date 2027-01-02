@@ -32,4 +32,25 @@ export const accountingModule = defineModule({
       visibleWith: ["accounting:submit", "accounting:view", "accounting:manage"],
     },
   ],
+
+  // Ce qu'une église peut confier à une autre (spec 107) : jamais la soumission d'une demande.
+  delegableCapabilities: [
+    {
+      key: "accounting.read",
+      group: "Demandes comptables",
+      label: "Consulter les demandes et les statistiques",
+      description: "Voir toutes les demandes de l'église, leurs paiements et les statistiques, sans rien modifier.",
+      level: "read",
+      requires: "accounting:manage",
+    },
+    {
+      key: "accounting.manage",
+      group: "Demandes comptables",
+      label: "Traiter les demandes",
+      description: "Valider, rejeter, planifier et remettre les paiements, suivre les justificatifs et ouvrir les pièces.",
+      level: "partial",
+      requires: "accounting:manage",
+      implies: ["accounting.read"],
+    },
+  ],
 });

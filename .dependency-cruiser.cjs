@@ -240,6 +240,19 @@ module.exports = {
       },
     },
     {
+      name: "no-finance-delegation-imports-other-modules",
+      severity: "error",
+      comment:
+        "Le module finance-delegation n'importe aucun autre module, et aucun module ne l'importe : les modules financiers passent par src/lib/finance-access.ts (spec 107, ADR-0040).",
+      from: {
+        path: "^src/modules/finance-delegation/",
+        pathNot: "/__tests__/",
+      },
+      to: {
+        path: "^src/modules/(?!finance-delegation/)",
+      },
+    },
+    {
       name: "no-assistant-imports-other-modules",
       severity: "error",
       comment:

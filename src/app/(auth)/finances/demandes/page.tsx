@@ -1,12 +1,13 @@
 import { forbidden } from "next/navigation";
-import { requireAuth, getCurrentChurchId } from "@/lib/auth";
-import { rolePermissions } from "@/lib/registry";
+import { requireAuth } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader, buttonClasses } from "@/components/ui";
 import AccountingDashboard from "./AccountingDashboard";
-import { accountingQueueCounts, getJustificationSettings, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { accountingQueueCounts, getAccountingPermissions, getJustificationSettings, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { isDepositPending } from "@/modules/accounting/schemas";
 import { accountingFilterFromParam } from "@/lib/opening-params";
 import JustificationSettingsCard from "./JustificationSettingsCard";
 import { paths } from "@/lib/paths";
@@ -17,11 +18,12 @@ export default async function AccountingRequestsPage({
   readonly searchParams: Promise<{ filtre?: string }>;
 }) {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
   const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-  const perms = new Set(roles.flatMap((r: string) => rolePermissions[r as keyof typeof rolePermissions] ?? []));
+  // Rôles dans l'église, et comptes tenus par délégation (spec 107).
+  const { permissions: perms, delegatedReader } = await getAccountingPermissions(session, churchId);
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
   if (!perms.has("accounting:view") && !isPastoral) {
     forbidden();
@@ -33,12 +35,12 @@ export default async function AccountingRequestsPage({
   const canSubmit = perms.has("accounting:submit");
 
   // Scope des demandes visibles :
-  // - canManage ou isPastoral → toutes les demandes de l'église
+  // - canManage, isPastoral ou consultation déléguée → toutes les demandes de l'église
   // - MINISTER → tous les départements de son/ses ministère(s) + ses demandes personnelles
   // - autres → leurs départements assignés + leurs demandes personnelles
   const isMinister = roles.includes("MINISTER");
   let deptFilter: string[] | undefined;
-  if (!canManage && !isPastoral) {
+  if (!canManage && !isPastoral && !delegatedReader) {
     const userRoles = await prisma.userChurchRole.findMany({
       where: { userId: session.user.id!, churchId },
       include: { departments: { select: { departmentId: true } } },
@@ -108,7 +110,7 @@ export default async function AccountingRequestsPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Comptabilité"
-        description={canManage ? "Gestion des demandes financières" : "Mes demandes financières"}
+        description={canManage ? "Gestion des demandes financières" : delegatedReader ? "Demandes financières, en consultation" : "Mes demandes financières"}
         actions={
           canSubmit && (
             <Link href={paths.accounting.newRequest()} className={buttonClasses("primary", "md")}>
@@ -123,6 +125,8 @@ export default async function AccountingRequestsPage({
         requests={requests.map((r) => ({
           ...r,
           amount: r.amount.toString(),
+          depositReturnedAmount: r.depositReturnedAmount?.toString() ?? null,
+          depositPending: isDepositPending(r),
           payments: r.payments.map((p) => ({ ...p, amount: p.amount.toString() })),
           justification: justificationOf(r.justification),
           archived: isRequestArchived(r),

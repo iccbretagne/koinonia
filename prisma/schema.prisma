@@ -127,6 +127,9 @@ model Church {
   financialAttachments           FinancialAttachment[]
   financialJustifications        FinancialJustification[]
   financialJustificationSettings FinancialJustificationSettings?
+  // Pilotage financier délégué (spec 107)
+  financeDelegationsGiven        FinanceDelegation[]             @relation("FinanceDelegationOwner")
+  financeDelegationsReceived     FinanceDelegation[]             @relation("FinanceDelegationDelegate")
   // Module service d'accueil
   welcomeDutyFamilies            WelcomeDutyFamily[]
   welcomeDutyAssignments         WelcomeDutyAssignment[]
@@ -309,6 +312,7 @@ model User {
   careCompanions                    CareCompanion[]               @relation("CareCompanionUser")
   careCompanionsCreated             CareCompanion[]               @relation("CareCompanionCreatedBy")
   pastoralNotebookContacts          PastoralNotebookContact[]     @relation("PastoralNotebookAuthor")
+  financeDelegationMemberships      FinanceDelegationMember[]
   pastoralNotes                     PastoralNote[]                @relation("PastoralNoteAuthor")
   pastoralNotesTransmitted          PastoralNote[]                @relation("PastoralNoteTransmitter")
   personJourneysCreated             PersonJourney[]               @relation("PersonJourneyCreator")
@@ -2231,6 +2235,19 @@ model FinancialRequest {
   archivedById             String?
   /// Dernière modification par le demandeur tant que la demande était en attente (spec 098).
   editedAt                 DateTime?
+  /// Demande de la Navette (décision du 2 janvier 2027) : nature, loueur, litres, kilomètres.
+  shuttleNature            String?                @db.VarChar(20)
+  shuttleVendor            String?                @db.VarChar(100)
+  shuttleLiters            Float?
+  shuttleKm                Int?
+  /// Caution versée rendue par le loueur, notée par la compta ; nul = caution encore à rendre.
+  depositReturnedAt        DateTime?
+  depositReturnedAmount    Decimal?               @db.Decimal(10, 2)
+  depositReturnedById      String?
+  depositReturnNote        String?                @db.VarChar(500)
+  /// Reprise de l'ancien registre de la navette : ligne d'origine (unique, relance sans doublon).
+  /// Ces demandes restent hors des totaux comptables, qui ne les comptaient pas avant la reprise.
+  importedShuttleEntryId   String?                @unique
 
   church                 Church                  @relation(fields: [churchId], references: [id])
   justification          FinancialJustification? @relation("RequestJustification", fields: [justificationId], references: [id], onDelete: SetNull)
@@ -2256,6 +2273,7 @@ model FinancialRequest {
   @@index([seriesId])
   @@index([justificationId])
   @@index([overageOfJustificationId])
+  @@index([churchId, shuttleNature])
   @@map("financial_requests")
 }
 
@@ -6130,4 +6148,65 @@ model IntegrationFormDraft {
   @@index([churchId, createdAt])
   @@index([createdAt])
   @@map("integration_form_drafts")
+}
+
+// ─── Pilotage financier délégué (spec 107, ADR-0040) ─────────────────────────
+
+enum FinanceDelegationStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+}
+
+/// Une église (`owner`) confie le pilotage de ses comptes à une autre (`delegate`). Objet à deux
+/// côtés (ADR-0036) : l'église qui confie choisit les droits, celle qui pilote choisit les
+/// personnes, chacune peut y mettre fin. Aucun rôle n'est créé dans l'église pilotée.
+model FinanceDelegation {
+  id               String                  @id @default(cuid())
+  ownerChurchId    String
+  /// Nul tant que le code n'a pas été accepté.
+  delegateChurchId String?
+  status           FinanceDelegationStatus @default(PENDING)
+  /// `ownerChurchId` tant que la ligne est vivante (en attente ou active), nul ensuite : la base
+  /// garantit une seule délégation vivante par église pilotée.
+  liveKey          String?                 @unique
+  /// Clés de `delegableCapabilities` (manifestes) : tableau JSON de chaînes.
+  capabilities     Json
+  /// Empreinte SHA-256 du code à usage unique ; effacée à l'acceptation ou au retrait.
+  codeHash         String?                 @unique @db.Char(64)
+  codeExpiresAt    DateTime?
+  /// Toute l'équipe compta (rôle Comptable) de l'église qui pilote, en plus des personnes nommées.
+  allAccountants   Boolean                 @default(false)
+  createdById      String?
+  acceptedById     String?
+  activatedAt      DateTime?
+  revokedById      String?
+  revokedAt        DateTime?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  owner    Church                    @relation("FinanceDelegationOwner", fields: [ownerChurchId], references: [id], onDelete: Cascade)
+  delegate Church?                   @relation("FinanceDelegationDelegate", fields: [delegateChurchId], references: [id], onDelete: Cascade)
+  members  FinanceDelegationMember[]
+
+  @@index([ownerChurchId, status])
+  @@index([delegateChurchId, status])
+  @@map("finance_delegations")
+}
+
+/// Personne nommée par l'église qui pilote. Son droit dépend à chaque requête de son rôle dans
+/// cette église : la ligne seule n'ouvre rien.
+model FinanceDelegationMember {
+  id           String   @id @default(cuid())
+  delegationId String
+  userId       String
+  addedById    String?
+  createdAt    DateTime @default(now())
+
+  delegation FinanceDelegation @relation(fields: [delegationId], references: [id], onDelete: Cascade)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([delegationId, userId])
+  @@index([userId])
+  @@map("finance_delegation_members")
 }

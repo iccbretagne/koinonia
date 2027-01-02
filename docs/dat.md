@@ -98,6 +98,7 @@ navigation. Le registry assemble l'ensemble au démarrage.
 | `serving` | Candidatures au service et accueil des STAR | `core`, `planning`, `storage` |
 | `shuttle` | Navette : registre, dépenses, cautions, locations | `core`, `planning`, `accounting` |
 | `treasury` | Trésorerie : caisses, collectes, remises, budget, clôture | `core`, `accounting` |
+| `finance-delegation` | Pilotage des comptes d'une église par une autre : code, droits, personnes | `core` |
 | `ticketing` | Billetterie : inscriptions publiques, billets, paiements, contrôle hors ligne | `core`, `planning` |
 | `assistant` | Assistant de prise en main (fiches, questions de données) | `core` |
 | `mcp` | Connexion des assistants IA des membres (OAuth 2.1, MCP, actions confirmées) | `core`, `assistant` |
@@ -208,15 +209,16 @@ Le contrôle d'accès repose sur trois mécanismes complémentaires :
 
 ### Accès transverses entre églises
 
-Le cloisonnement par défaut est total. Trois dérogations existent, chacune délibérée et bornée :
+Le cloisonnement par défaut est total. Quatre dérogations existent, chacune délibérée et bornée :
 
 | Dérogation | Portée | Mécanisme |
 |---|---|---|
 | Super Admin | Administration de la plateforme | Court-circuit explicite en tête des helpers |
 | Profil pastoral | Lecture seule, **par personne** | Liste blanche `PASTORAL_READ_PERMISSIONS` dans `requireChurchPermission` |
 | Partage de bibliothèque audio | Écoute seule, **par église** | Helper dédié `requireAudioListenAccess`, hors du garde générique |
+| Pilotage financier délégué | Lecture et écriture des comptes, **par personne désignée**, droits choisis | `src/lib/finance-access.ts` et gardes financières, hors du garde générique ([ADR-0040](adr/0040-pilotage-financier-delegue.md)) |
 
-La troisième dérogation est volontairement **implémentée hors de `requireChurchPermission`** :
+Les deux dernières dérogations sont volontairement **implémentées hors de `requireChurchPermission`** :
 élargir le garde générique pour un besoin propre à un module exposerait tout le multi-tenant à une
 régression. Cette règle est désormais la règle générale du projet pour tout partage inter-églises
 à venir — voir [ADR-0010](adr/0010-acces-transverse-inter-eglises.md). Le détail fonctionnel est
@@ -348,6 +350,7 @@ même si la feature qui l'a motivée est totalement réécrite.*
 | [0028](adr/0028-assistant-moteur-interchangeable.md) | Assistant : moteur de réponse interchangeable, données par questions déclarées | Accepté |
 | [0029](adr/0029-serveur-autorisation-oauth-mcp.md) | Koinonia serveur d'autorisation OAuth pour ses connexions MCP | Accepté |
 | [0030](adr/0030-moteur-de-formulaires.md) | Moteur de formulaires générique et anonymat par séparation | Accepté |
+| [0040](adr/0040-pilotage-financier-delegue.md) | Pilotage financier délégué entre églises | Accepté |
 
 ## 11. Index documentaire
 

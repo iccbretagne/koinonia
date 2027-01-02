@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-utils";
+import { isDepositPending } from "./shuttle-fields";
 
 /**
  * Archives de la file de la comptabilité (spec 089). Une demande close (validée, tout remis,
@@ -12,12 +13,16 @@ export interface ArchiveInput {
   pieceRequestedAt: Date | string | null;
   payments: readonly { releasedAt: Date | string | null }[];
   justification: { status: string } | null;
+  /** Navette : une caution versée attend sa restitution tant qu'elle n'est pas notée. */
+  shuttleNature?: string | null;
+  depositReturnedAt?: Date | string | null;
 }
 
-/** La compta a quelque chose à faire : traiter, remettre une tranche, vérifier, confirmer un reliquat. */
+/** La compta a quelque chose à faire : traiter, remettre une tranche, vérifier, confirmer un reliquat ou une caution rendue. */
 export function needsAccountingAction(r: ArchiveInput): boolean {
   if (r.status === "SUBMITTED" || r.status === "PROCESSING") return true;
   if (r.payments.some((p) => !p.releasedAt)) return true;
+  if (isDepositPending(r)) return true;
   return r.justification?.status === "SUBMITTED" || r.justification?.status === "RETURN_DUE";
 }
 

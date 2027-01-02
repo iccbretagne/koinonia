@@ -38,6 +38,14 @@ on:
         description: "Note libre (raison du deploiement, ex: validation feat/X)"
         required: false
         type: string
+      seed_finance:
+        description: "Recette seulement : donnees comptables fictives apres le deploiement. « list » pour lister les eglises, ou « slug:echelle,slug:echelle » (ex. ejprn:1,vannes:0.4). Voir docs/deploiement/runbooks.md"
+        required: false
+        type: string
+      navette_reprise:
+        description: "Recette seulement : reprise de l'ancien registre de la navette en demandes comptables. « essai » (a blanc) ou « appliquer ». Voir docs/deploiement/runbooks.md"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -162,12 +170,16 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           # Unité systemd de l'instance : `koinonia` (recette) ou `koinonia-demo` (démo).
           SERVICE: ${{ inputs.target == 'demo' && 'koinonia-demo' || 'koinonia' }}
+          # Données comptables fictives (runbook recette-seed-finance), jamais sur la démo.
+          SEED_FINANCE: ${{ inputs.target == 'staging' && inputs.seed_finance || '' }}
+          # Reprise du registre de la navette (runbook navette-reprise), recette seulement.
+          NAVETTE_REPRISE: ${{ inputs.target == 'staging' && inputs.navette_reprise || '' }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           port: ${{ secrets.DEPLOY_PORT }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: VERSION,DEPLOY_PATH,SERVICE
+          envs: VERSION,DEPLOY_PATH,SERVICE,SEED_FINANCE,NAVETTE_REPRISE
           script: |
             set -e
             DEPLOY_PATH="${DEPLOY_PATH:-/opt/koinonia}"
@@ -210,3 +222,33 @@ jobs:
             ls -1dt koinonia-*/ | tail -n +4 | xargs rm -rf || true
 
             echo "Deploy ${SERVICE} v${VERSION} OK"
+
+            # 8. Recette : données comptables fictives à la demande (runbook recette-seed-finance).
+            # Valeur validée ici (liste de slug:échelle) : rien d'autre n'atteint la ligne de commande.
+            if [ -n "$SEED_FINANCE" ] && [ "$SERVICE" = "koinonia" ]; then
+              cd "$DEPLOY_PATH/current"
+              HOST=$(node -e 'try{console.log(new URL(process.env.AUTH_URL).hostname)}catch{}')
+              SEED="node dist/recette-seed-finance.mjs --confirm-host $HOST"
+              if [ "$SEED_FINANCE" = "list" ]; then
+                $SEED --list
+              elif echo "$SEED_FINANCE" | grep -Eq '^[a-z0-9-]+(:[0-9.]+)?(,[a-z0-9-]+(:[0-9.]+)?)*$'; then
+                for PAIR in $(echo "$SEED_FINANCE" | tr ',' ' '); do
+                  SLUG="${PAIR%%:*}"; SCALE=1
+                  case "$PAIR" in *:*) SCALE="${PAIR#*:}";; esac
+                  $SEED --church "$SLUG" --scale "$SCALE" --apply
+                done
+                $SEED --list
+              else
+                echo "seed_finance invalide : « list » ou « slug:echelle,slug:echelle »" && exit 1
+              fi
+            fi
+
+            # 9. Recette : reprise de l'ancien registre de la navette (relançable sans doublon).
+            if [ -n "$NAVETTE_REPRISE" ] && [ "$SERVICE" = "koinonia" ]; then
+              cd "$DEPLOY_PATH/current"
+              case "$NAVETTE_REPRISE" in
+                essai) node dist/navette-reprise.mjs --all ;;
+                appliquer) node dist/navette-reprise.mjs --all --apply ;;
+                *) echo "navette_reprise invalide : « essai » ou « appliquer »" && exit 1 ;;
+              esac
+            fi

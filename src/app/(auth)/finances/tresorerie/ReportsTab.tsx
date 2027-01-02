@@ -40,7 +40,7 @@ function Table({ title, head, rows }: { readonly title: string; readonly head: s
 }
 
 /** Rapports d'une période (spec 076) : par catégorie, par objet, par moyen, par mois. */
-export default function ReportsTab({ reports, from, to }: { readonly reports: Reports; readonly from?: string; readonly to?: string }) {
+export default function ReportsTab({ reports, from, to, canExport = true }: { readonly canExport?: boolean; readonly reports: Reports; readonly from?: string; readonly to?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const go = (f?: string, t?: string) => {
@@ -54,9 +54,11 @@ export default function ReportsTab({ reports, from, to }: { readonly reports: Re
       <div className="flex flex-wrap items-end gap-3">
         <Input label="Du" type="date" value={from ?? ""} onChange={(e) => go(e.target.value || undefined, to)} />
         <Input label="Au" type="date" value={to ?? ""} onChange={(e) => go(from, e.target.value || undefined)} />
-        <a href={exportHref} className={`ml-auto ${buttonClasses("secondary", "md")}`}>
-          <Download aria-hidden="true" className="size-4" strokeWidth={1.75} /> Exporter
-        </a>
+        {canExport && (
+          <a href={exportHref} className={`ml-auto ${buttonClasses("secondary", "md")}`}>
+            <Download aria-hidden="true" className="size-4" strokeWidth={1.75} /> Exporter
+          </a>
+        )}
       </div>
       <section className="grid grid-cols-2 gap-4">
         <div>

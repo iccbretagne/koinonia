@@ -5,14 +5,17 @@ import {
   assertOverageAllowed,
   assertAttachmentsAssignable,
   getAccountingDepartmentScope,
+  getAccountingPermissions,
   accountingScopeWhere,
   notifyAccountingNewRequest,
 } from "@/modules/accounting";
+import { shuttleFieldsFor } from "@/modules/accounting/schemas";
+import { requireDisplayedAccounting } from "../_access";
 import { createSchema } from "./contract";
 
 export async function GET(request: Request) {
   try {
-    const { session, churchId } = await requireCurrentChurchPermission("accounting:view");
+    const { session, churchId } = await requireDisplayedAccounting("accounting:view");
 
     const { searchParams } = new URL(request.url);
     const status     = searchParams.get("status") ?? undefined;
@@ -43,6 +46,16 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    // Consultation déléguée (spec 107) : ni email des demandeurs, ni clé de stockage des pièces.
+    if ((await getAccountingPermissions(session, churchId)).delegatedReader) {
+      return successResponse(
+        requests.map((r) => ({
+          ...r,
+          submittedBy: { ...r.submittedBy, email: null },
+          attachments: r.attachments.map(({ id, filename, mimeType, size }) => ({ id, filename, mimeType, size })),
+        }))
+      );
+    }
     return successResponse(requests);
   } catch (error) {
     return errorResponse(error);
@@ -56,11 +69,14 @@ export async function POST(request: Request) {
     const body = createSchema.parse(await request.json());
 
     // Vérifier que le département appartient à l'église (si fourni)
+    let departmentFunction: string | null = null;
     if (body.departmentId) {
       const dept = await prisma.department.findFirst({
         where: { id: body.departmentId, ministry: { churchId } },
+        select: { id: true, function: true },
       });
       if (!dept) throw new ApiError(404, "Département introuvable");
+      departmentFunction = dept.function;
     }
 
     // Une correction ne peut porter que sur sa propre demande rejetée, dans cette église
@@ -102,6 +118,7 @@ export async function POST(request: Request) {
           status:      "SUBMITTED",
           correctionOfId: body.correctionOfId,
           overageOfJustificationId: body.overageOfJustificationId,
+          ...shuttleFieldsFor(departmentFunction, body),
           ...(body.attachmentIds?.length
             ? { attachments: { connect: body.attachmentIds.map((id) => ({ id })) } }
             : {}),

@@ -75,6 +75,7 @@ koinonia/
 │   │   ├── assistant/           # Assistant de prise en main (spec 075) : fiches (knowledge/), moteur, questions à traiter
 │   │   ├── campaigns/           # Campagnes de collecte (spec 090) : définition JSON, import, réponses, validation, exports
 │   │   ├── portal/              # Portail d'accueil public (spec 094) : brouillon, publication, images
+│   │   ├── finance-delegation/  # Pilotage financier délégué entre églises (spec 107, ADR-0040)
 │   │   ├── bookshop/            # Librairie (spec 097, réintégration d'eLib) : droits, équipe LIBRAIRIE, accueil
 │   │   └── audio/               # Publication (ADR-0007) + bibliotheque d'ecoute (spec 021)
 │   │       ├── manifest.ts      # Manifeste : audio:listen/view/upload/review/manage
@@ -91,7 +92,7 @@ koinonia/
 │   │   │   ├── evenements/      # Calendrier de l'eglise (un seul ecran), [eventId], annonces/, gestion/,
 │   │   │   │                    #   comptes-rendus/, service-accueil/, billetterie/, formulaires/, mes-inscriptions/
 │   │   │   ├── demandes/        # Mes demandes, nouvelle/, [id]/, traitement/ (Secretariat), rendez-vous/, questionnaires/
-│   │   │   ├── finances/        # demandes/ (compta), statistiques/, navette/, tresorerie/, dons/ ; racine = redirection
+│   │   │   ├── finances/        # demandes/ (compta), statistiques/, navette/, tresorerie/, regional/, dons/ ; racine = redirection
 │   │   │   ├── medias/          # Accueil a cartes : photos/, visuels/, reseaux-sociaux/, galerie/, partages/,
 │   │   │   │                    #   audio/ (onglets ecouter/production/parametres, spec 021)
 │   │   │   ├── personnes/       # star/ (fiches STAR), discipolat/, integration/, candidatures/, mes-membres/
@@ -772,7 +773,8 @@ seule (`ENABLED_MODULES`) :
   centimes), catégories et objets d'offrandes spéciales, collecte de culte (espèces par catégorie,
   chèques un par un, deux compteurs), remise au compte commun (bordereau, chèques cochés),
   transferts entre comptes (ni recette ni dépense), budget annuel, rapports, export. La
-  Secrétaire n'y a **aucun** accès. `treasury:reopen` (Super Admin, Admin) rouvre un mois
+  Secrétaire n'y a **aucun** accès. Un profil pastoral de l'église la **consulte** (lecture seule,
+  ni export ni justificatif, `pastoralOnly` de `requireTreasuryAccess`, décision du 2 janvier 2027). `treasury:reopen` (Super Admin, Admin) rouvre un mois
   clôturé, avec un motif journalisé
 - **Mois clôturé** (`treasury_closures`) : aucune écriture datée de ce mois, y compris les
   reprises — `assertTreasuryDateOpen` est appelé par les routes de paiement et de navette
@@ -782,6 +784,29 @@ seule (`ENABLED_MODULES`) :
   la couche `src/app` ; le registre les **lit** (`listTreasuryPayments` de `accounting`, table
   `shuttle_entries` gardée par `registry.has("shuttle")`) en lecture seule. Idem pour la librairie (remises et reversements posés sur un compte, `registry.has("bookshop")`). `accounting` et
   `shuttle` n'importent jamais `treasury`. Le compte bancaire commun n'est pas suivi
+
+**Pilotage financier délégué** (spec 107, [ADR-0040](docs/adr/0040-pilotage-financier-delegue.md)),
+module `finance-delegation`, désactivable (`ENABLED_MODULES`), **aucune permission propre** :
+- Une église **confie** ses comptes à une autre : l'Admin (`church:settings`) choisit les droits et
+  obtient un code à usage unique (24 h, empreinte seule) que l'Admin de l'église qui pilote accepte
+  en désignant des personnes ou `allAccountants` (rôle Comptable) ; ou le Super Admin met en place
+  directement (`/api/finance-delegations/direct`). Une délégation vivante par église (`liveKey`),
+  révocable des deux côtés, tous les Admins prévenus, journal des deux côtés
+- **Droit effectif** relu en base à chaque requête (`listSteeredChurches`) : délégation active ∧
+  droit confié et déclaré (`delegableCapabilities` des manifestes) ∧ personne désignée ∧ même
+  permission tenue **par un rôle** dans l'église qui pilote. Non transitif. Jamais délégables :
+  `treasury:reopen`, dons, trésorerie de la librairie, `accounting:submit`, rôles, paramètres
+- Gardes : `requireAccountingAccess`/`getAccountingPermissions` (`@/modules/accounting`), `requireTreasuryAccess(église,
+  "read"|"write"|"close")` (écriture par défaut), `requireShuttleRead/Access/Manager`, toutes par
+  `@/lib/finance-access` (échec fermé ; aucun module n'importe `finance-delegation`).
+  **Jamais** `requireChurchPermission` pour `accounting:view/stats/manage` (`accounting-guard.test.ts`)
+- **Église affichée** : tout écran ou route Finances lit `getFinanceContext` / `requireFinanceChurchId`,
+  jamais `getCurrentChurchId` ; cookie `koinonia-finance-church` sans droit propre, en-tête
+  `x-finance-church` des écritures (`financeHeaders()`), écart ⇒ **412**. Objet identifié :
+  `financeChurchFor` (l'église de l'objet). `/finances/dons` et « Nouvelle demande » restent dans
+  l'église courante (`SteeringNotice`). `/finances/regional` : une carte par église, **jamais de somme**
+- `logAudit` ajoute `via: "delegation"` et l'église d'origine. Ni l'assistant ni le MCP ne voient la
+  délégation (`getShuttleAccess` reste pur)
 
 **Spécificités du module assistant** (spec 075, [ADR-0028](docs/adr/0028-assistant-moteur-interchangeable.md))
 — désactivable (`ENABLED_MODULES`), **aucune permission propre** :

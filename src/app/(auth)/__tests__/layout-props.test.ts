@@ -247,7 +247,8 @@ describe("AuthLayout — props de navigation", () => {
       // Écran ajouté par la spec 105 (carnet d'entretiens, profil pastoral lié).
       "/pastoral/suivi/entretiens",
       // Vue pastorale = filtre de la navigation commune : Familles (site externe) en fait partie.
-      ...(isPastoralReader ? ["/evenements/comptes-rendus", "/finances/demandes", "/evenements", props.famillesUrl as string] : []),
+      // Trésorerie en consultation pour le pasteur (décision du 2 janvier 2027).
+      ...(isPastoralReader ? ["/evenements/comptes-rendus", "/finances/demandes", "/finances/tresorerie", "/evenements", props.famillesUrl as string] : []),
     ];
     const added = [...after].filter(
       (href) =>

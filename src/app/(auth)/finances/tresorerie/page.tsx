@@ -1,5 +1,6 @@
 import { forbidden } from "next/navigation";
-import { getCurrentChurchId, requireAuth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
 import {
   budgetVsActual,
   getBudget,
@@ -17,8 +18,20 @@ import {
 import { requireTreasuryAccess } from "@/modules/treasury/auth";
 import { ledgerQuerySchema, periodQuerySchema } from "@/modules/treasury/schemas";
 import TreasuryClient from "./TreasuryClient";
-import { TREASURY_TABS, type TreasuryTab } from "./tabs";
+import { treasuryTabs, type TreasuryTab } from "./tabs";
 import { isOpenFlag } from "@/lib/opening-params";
+import { prisma } from "@/lib/prisma";
+import { toValidateWhere } from "@/modules/accounting";
+
+/**
+ * Demandes comptables pas encore tranchées (soumises ou en traitement), lues pour le tableau de
+ * bord : « après les demandes en attente » et « Arbitrer ». Lecture seule, la trésorerie n'importe
+ * pas la comptabilité (ADR-0027) : c'est cette page qui réunit les deux.
+ */
+async function pendingRequests(churchId: string) {
+  const agg = await prisma.financialRequest.aggregate({ where: toValidateWhere(churchId), _sum: { amount: true }, _count: { _all: true } });
+  return { count: agg._count._all, amount: Number(agg._sum.amount ?? 0) };
+}
 
 /**
  * Trésorerie de l'église (spec 076), rangée sous la comptabilité : Comptable, Admin, Super Admin.
@@ -31,11 +44,11 @@ export default async function TreasuryPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
   let access;
   try {
-    access = await requireTreasuryAccess(churchId);
+    access = await requireTreasuryAccess(churchId, "read");
   } catch {
     forbidden();
   }
@@ -43,8 +56,8 @@ export default async function TreasuryPage({
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
   // `?saisie=1` (spec 092, palette) : ouvre la saisie d'une ligne dans le registre.
-  const openEntry = isOpenFlag(one("saisie"));
-  const tab: TreasuryTab = TREASURY_TABS.find((t) => t === one("onglet")) ?? (openEntry ? "registre" : "tableau");
+  const openEntry = access.canWrite && isOpenFlag(one("saisie"));
+  const tab: TreasuryTab = treasuryTabs(access.canWrite).find((t) => t === one("onglet")) ?? (openEntry ? "registre" : "tableau");
 
   const [accounts, categories, purposes] = await Promise.all([
     listAccounts(churchId),
@@ -64,7 +77,7 @@ export default async function TreasuryPage({
   const period = periodQuerySchema.safeParse({ from: one("du"), to: one("au") });
 
   const data = {
-    dashboard: tab === "tableau" ? await getDashboard(churchId) : null,
+    dashboard: tab === "tableau" ? { ...(await getDashboard(churchId)), pending: await pendingRequests(churchId) } : null,
     ledger: tab === "registre" ? await getLedger(churchId, ledgerQuery.success ? ledgerQuery.data : {}) : null,
     reports:
       tab === "rapports" ? await getReports(churchId, period.success ? period.data.from : undefined, period.success ? period.data.to : undefined) : null,
@@ -98,6 +111,9 @@ export default async function TreasuryPage({
         accounts={accounts}
         categories={categories}
         purposes={purposes}
+        canWrite={access.canWrite}
+        canSeeReceipts={!access.pastoralOnly}
+        canClose={access.canClose}
         canReopen={access.canReopen}
         data={data}
         filters={{

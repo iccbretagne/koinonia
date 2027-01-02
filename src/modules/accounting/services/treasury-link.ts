@@ -49,6 +49,13 @@ export async function listTreasuryReturns(churchId: string) {
   }));
 }
 
+/** Église d'une tranche ; `undefined` si elle n'existe pas. */
+export async function getPaymentChurchId(id: string): Promise<string | undefined> {
+  const { prisma } = await import("@/lib/prisma");
+  const payment = await prisma.financialPayment.findUnique({ where: { id }, select: { request: { select: { churchId: true } } } });
+  return payment?.request.churchId;
+}
+
 /**
  * Change le compte d'où est partie une tranche déjà remise (spec 089) : une caisse, ou `null` pour
  * le compte commun. La validation du compte et des mois (ancien et nouveau compte) est injectée

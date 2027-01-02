@@ -4,8 +4,9 @@ import { createSession } from "@/__mocks__/auth";
 
 /** Compte d'une tranche déjà remise (spec 089). */
 let session = createSession({ id: "compta-1", churchRoles: [{ churchId: "church-1", role: "ADMIN" }] } as never);
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
-vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(async () => session), getCurrentChurchId: vi.fn(async () => "church-1") }));
+vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(async () => session), getCurrentChurchId: vi.fn(async () => "church-1"), requireChurchPermission: async () => { throw new Error("FORBIDDEN"); } }));
 vi.mock("@/lib/audit", () => ({ logAudit: vi.fn() }));
 vi.mock("@/lib/registry", () => ({
   rolePermissions: { ADMIN: ["accounting:manage"], STAR: [] },
@@ -13,6 +14,7 @@ vi.mock("@/lib/registry", () => ({
 }));
 const getActiveTreasuryAccount = vi.fn();
 const assertTreasuryDateOpen = vi.fn();
+vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess: vi.fn(async () => ({ session })) }));
 vi.mock("@/modules/treasury", () => ({
   getActiveTreasuryAccount: (...a: unknown[]) => getActiveTreasuryAccount(...a),
   assertTreasuryDateOpen: (...a: unknown[]) => assertTreasuryDateOpen(...a),
@@ -58,11 +60,11 @@ describe("PUT /api/accounting/payments/[id]/treasury-account", () => {
   });
 
   it("refuse une tranche non remise (400), d'une autre église (404), ou sans accounting:manage (403)", async () => {
-    prismaMock.financialPayment.findUnique.mockResolvedValueOnce({
+    prismaMock.financialPayment.findUnique.mockResolvedValue({
       id: "p1", releasedAt: null, treasuryAccountId: null, requestId: "r1", request: { churchId: "church-1" },
     });
     expect((await PUT(req("caisse-1"), params)).status).toBe(400);
-    prismaMock.financialPayment.findUnique.mockResolvedValueOnce({
+    prismaMock.financialPayment.findUnique.mockResolvedValue({
       id: "p1", releasedAt: released, treasuryAccountId: null, requestId: "r1", request: { churchId: "church-2" },
     });
     expect((await PUT(req("caisse-1"), params)).status).toBe(404);
