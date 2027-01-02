@@ -41,7 +41,14 @@ describe("AccountingStatsPage", () => {
 
   it("transmet les statistiques de l'année au composant", async () => {
     const page = (await Page()) as ReactElement<{ children: ReactElement<Record<string, unknown>>[] }>;
-    expect(mockCompute).toHaveBeenCalledWith("church-1", "year");
+    expect(mockCompute).toHaveBeenCalledWith("church-1", expect.objectContaining({ period: "year", offset: 0 }));
     expect(page.props.children[1].props).toEqual({ initialData: { period: "year" }, churchId: "church-1" });
+  });
+
+  it("lit la période de l'adresse, même passée, et retombe sur l'année si elle est invalide", async () => {
+    await Page({ searchParams: Promise.resolve({ period: "month", offset: "-3" }) });
+    expect(mockCompute).toHaveBeenLastCalledWith("church-1", expect.objectContaining({ period: "month", offset: -3 }));
+    await Page({ searchParams: Promise.resolve({ period: "custom", from: "2025-09-01", to: "2025-08-01" }) });
+    expect(mockCompute).toHaveBeenLastCalledWith("church-1", { period: "year" });
   });
 });

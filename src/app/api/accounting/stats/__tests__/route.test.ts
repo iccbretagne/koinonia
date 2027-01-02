@@ -115,13 +115,31 @@ describe("GET /api/accounting/stats", () => {
     expect(body.overview.approvalRate).toBeNull();
   });
 
-  it("trace la tendance des 12 derniers mois et liste les paiements en retard", async () => {
+  it("borne une période passée à sa fin, et une période libre à ses dates", async () => {
+    let body = await (await get("?churchId=church-1&period=month&offset=-2")).json();
+    expect(body.dateRange).toEqual({ from: new Date(2026, 2, 1).toISOString(), to: new Date(2026, 2, 31, 23, 59, 59, 999).toISOString() });
+    body = await (await get("?churchId=church-1&period=year&offset=-1")).json();
+    expect(body.dateRange.to).toBe(new Date(2025, 11, 31, 23, 59, 59, 999).toISOString());
+    body = await (await get("?churchId=church-1&period=custom&from=2024-09-01&to=2025-06-30")).json();
+    expect(body.dateRange).toEqual({ from: new Date(2024, 8, 1).toISOString(), to: new Date(2025, 5, 30, 23, 59, 59, 999).toISOString() });
+    expect(body.byMonth).toHaveLength(10);
+    expect(body.byMonth[0].month).toBe("2024-09");
+  });
+
+  it("refuse un décalage vers le futur ou des dates libres incohérentes", async () => {
+    for (const q of ["period=month&offset=1", "period=month&offset=x", "period=custom&from=2026-02-01", "period=custom&from=2026-02-01&to=2026-01-01", "period=custom&from=2019-01-01&to=2026-01-01"]) {
+      expect((await get(`?churchId=church-1&${q}`)).status).toBe(400);
+    }
+    expect(mockRequireChurchPermission).not.toHaveBeenCalled();
+  });
+
+  it("trace la tendance (6 mois au moins jusqu'à la fin de la période) et liste les paiements en retard", async () => {
     prismaMock.financialRequest.findMany
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([
         { createdAt: new Date(2026, 4, 2), amount: 70 },
-        { createdAt: new Date(2025, 5, 10), amount: 30 },
-        { createdAt: new Date(2025, 4, 30), amount: 999 }, // hors fenêtre
+        { createdAt: new Date(2025, 11, 10), amount: 30 },
+        { createdAt: new Date(2025, 10, 30), amount: 999 }, // hors fenêtre
       ]);
     prismaMock.financialPayment.findMany
       .mockResolvedValueOnce([
@@ -134,10 +152,11 @@ describe("GET /api/accounting/stats", () => {
       ]);
 
     const body = await (await get("?churchId=church-1")).json();
-    expect(body.byMonth).toHaveLength(12);
-    expect(body.byMonth[0]).toEqual({ month: "2025-06", submitted: 30, released: 0 });
-    expect(body.byMonth[10]).toEqual({ month: "2026-04", submitted: 0, released: 55 });
-    expect(body.byMonth[11]).toEqual({ month: "2026-05", submitted: 70, released: 0 });
+    // Année en cours (janvier → 15 mai) : 5 mois, complétés par décembre.
+    expect(body.byMonth).toHaveLength(6);
+    expect(body.byMonth[0]).toEqual({ month: "2025-12", submitted: 30, released: 0 });
+    expect(body.byMonth[4]).toEqual({ month: "2026-04", submitted: 0, released: 55 });
+    expect(body.byMonth[5]).toEqual({ month: "2026-05", submitted: 70, released: 0 });
     expect(body.overduePayments).toEqual([
       { id: "p1", requestId: "r1", requestLabel: "Sono", amount: 25, scheduledDate: "2026-05-01T00:00:00.000Z" },
     ]);

@@ -1,7 +1,14 @@
 export { assertAttachmentsAssignable, canReadAttachment } from "./services/attachments";
 export { getAccountingDepartmentScope, accountingScopeWhere } from "./services/scope";
 export { getAccountingPermissions, type AccountingPermissions } from "./services/permissions";
-export { computeAccountingStats, type Period } from "./services/stats";
+export {
+  computeAccountingStats,
+  computeAccountingReport,
+  type AccountingStats,
+  type AccountingReport,
+  type Period,
+  type PeriodSelection,
+} from "./services/stats";
 export {
   cancelOwnRequest,
   createLinkedExpenseReport,

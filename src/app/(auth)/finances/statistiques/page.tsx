@@ -3,10 +3,11 @@ import { requireAuth } from "@/lib/auth";
 import { getFinanceContext } from "@/lib/finance-access";
 import { computeAccountingStats } from "@/modules/accounting";
 import { requireAccountingAccess } from "@/modules/accounting/auth";
+import { selectionOf, type SearchParams } from "./period-params";
 import { PageHeader } from "@/components/ui";
 import AccountingStats from "./AccountingStats";
 
-export default async function AccountingStatsPage() {
+export default async function AccountingStatsPage({ searchParams }: { readonly searchParams?: SearchParams } = {}) {
   const session = await requireAuth();
   const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
@@ -17,7 +18,7 @@ export default async function AccountingStatsPage() {
     forbidden();
   }
 
-  const initialData = await computeAccountingStats(churchId, "year");
+  const initialData = await computeAccountingStats(churchId, await selectionOf(searchParams));
 
   return (
     <div className="flex flex-col gap-6">

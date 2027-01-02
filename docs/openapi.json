@@ -3124,7 +3124,7 @@
           "accounting"
         ],
         "summary": "Statistiques comptables",
-        "description": "**Accès** : permission `accounting:stats`.",
+        "description": "**Accès** : permission `accounting:stats`.\n\nUne période passée est bornée à sa fin ; la période en cours s'arrête à aujourd'hui. La tendance couvre les mois de la période, complétée par les mois d'avant jusqu'à 6 mois. Église déléguée : droit relu par requireAccountingAccess.",
         "security": [
           {
             "session": []
@@ -3146,7 +3146,8 @@
               "enum": [
                 "month",
                 "quarter",
-                "year"
+                "year",
+                "custom"
               ],
               "description": "Défaut year"
             },
@@ -3154,11 +3155,42 @@
             "description": "Défaut year",
             "name": "period",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "maximum": 0,
+              "description": "Périodes calendaires : 0 = en cours (jusqu'à aujourd'hui), -1 = précédente… (10 ans au plus)"
+            },
+            "required": false,
+            "description": "Périodes calendaires : 0 = en cours (jusqu'à aujourd'hui), -1 = précédente… (10 ans au plus)",
+            "name": "offset",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "period=custom : premier jour, AAAA-MM-JJ"
+            },
+            "required": false,
+            "description": "period=custom : premier jour, AAAA-MM-JJ",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "period=custom : dernier jour inclus, AAAA-MM-JJ (5 ans au plus)"
+            },
+            "required": false,
+            "description": "period=custom : dernier jour inclus, AAAA-MM-JJ (5 ans au plus)",
+            "name": "to",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Montants par période, type et département",
+            "description": "Montants de la période par statut, type et département ; tendance mensuelle (6 à 24 mois) ; paiements en retard",
             "content": {
               "application/json": {
                 "schema": {}

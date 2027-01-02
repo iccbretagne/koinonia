@@ -1,31 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { computeFundTracking, type TrackedJustification } from "./fund-tracking";
+import { previousSelection, resolvePeriodRange, trendWindow, type PeriodSelection } from "./stats-period";
 
 /**
  * Statistiques comptables d'une église (spec comptabilité) : vue d'ensemble, répartition par
- * statut, type et département sur la période, tendance des 12 derniers mois et paiements en
- * retard. Partagé par la page /accounting/stats (rendu initial) et GET /api/accounting/stats.
+ * statut, type et département sur la période choisie (en cours, passée ou libre), tendance
+ * mensuelle autour de la période et paiements en retard. Partagé par la page
+ * /finances/statistiques (rendu initial), GET /api/accounting/stats et le rapport exécutif.
  */
 
-export type Period = "month" | "quarter" | "year";
-
-function getPeriodRange(period: Period): { from: Date; to: Date } {
-  const now = new Date();
-  const to = new Date(now);
-  to.setHours(23, 59, 59, 999);
-
-  const from = new Date(now);
-  if (period === "month") {
-    from.setDate(1);
-  } else if (period === "quarter") {
-    from.setMonth(Math.floor(now.getMonth() / 3) * 3, 1);
-  } else {
-    from.setMonth(0, 1);
-  }
-  from.setHours(0, 0, 0, 0);
-
-  return { from, to };
-}
+export type { Period, PeriodSelection } from "./stats-period";
 
 type StatsPayment = { amount: unknown; releasedAt: Date | null; releasedAmount: unknown };
 type StatsRequest = {
@@ -88,14 +72,15 @@ function byDepartment(requests: StatsRequest[]) {
 
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
-/** Montants soumis et versés sur les 12 mois commençant à `since`. */
+/** Montants soumis et versés sur les `count` mois commençant à `since`. */
 function monthlyTrend(
   since: Date,
+  count: number,
   trendRequests: { createdAt: Date; amount: unknown }[],
   trendPayments: StatsPayment[]
 ) {
   const months = new Map<string, { submitted: number; released: number }>();
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < count; i++) {
     const d = new Date(since);
     d.setMonth(d.getMonth() + i);
     months.set(monthKey(d), { submitted: 0, released: 0 });
@@ -115,8 +100,12 @@ function monthlyTrend(
 
 
 /** Statistiques de la période (année en cours par défaut) pour l'église. */
-export async function computeAccountingStats(churchId: string, period: Period = "year") {
-  const { from, to } = getPeriodRange(period);
+export async function computeAccountingStats(
+  churchId: string,
+  selection: PeriodSelection = { period: "year" },
+  now = new Date()
+) {
+  const { from, to } = resolvePeriodRange(selection, now);
 
   // ── Demandes de la période ────────────────────────────────────────────────
   const requests = await prisma.financialRequest.findMany({
@@ -169,21 +158,18 @@ export async function computeAccountingStats(churchId: string, period: Period = 
     trackedJustifications
   );
 
-  // ── Tendance mensuelle (12 derniers mois, indépendant de la période) ──────
-  const trendSince = new Date();
-  trendSince.setMonth(trendSince.getMonth() - 11);
-  trendSince.setDate(1);
-  trendSince.setHours(0, 0, 0, 0);
+  // ── Tendance mensuelle : les mois de la période, 6 au moins, 24 au plus ─────
+  const { since: trendSince, months: trendMonths } = trendWindow({ from, to });
 
   const [trendRequests, trendPayments] = await Promise.all([
     prisma.financialRequest.findMany({
-      where: { churchId, createdAt: { gte: trendSince } },
+      where: { churchId, createdAt: { gte: trendSince, lte: to } },
       select: { createdAt: true, amount: true },
     }),
     prisma.financialPayment.findMany({
       where: {
         request: { churchId },
-        releasedAt: { gte: trendSince, not: null },
+        releasedAt: { gte: trendSince, lte: to, not: null },
       },
       select: { releasedAt: true, releasedAmount: true, amount: true },
     }),
@@ -209,13 +195,14 @@ export async function computeAccountingStats(churchId: string, period: Period = 
 
   const trackedIds = new Set(Object.values(fundTracking.requestIds).flat());
   return {
-    period,
+    period: selection.period,
+    selection: { period: selection.period, offset: selection.offset ?? 0, from: selection.from, to: selection.to },
     dateRange: { from: from.toISOString(), to: to.toISOString() },
     overview: overview(requests),
     byStatus: countAndAmountBy(requests, (r) => r.status).map(([status, v]) => ({ status, ...v })),
     byType: countAndAmountBy(requests, (r) => r.type).map(([type, v]) => ({ type, ...v })),
     byDepartment: byDepartment(requests),
-    byMonth: monthlyTrend(trendSince, trendRequests, trendPayments),
+    byMonth: monthlyTrend(trendSince, trendMonths, trendRequests, trendPayments),
     overduePayments,
     fundTracking: {
       ...fundTracking,
@@ -226,3 +213,25 @@ export async function computeAccountingStats(churchId: string, period: Period = 
     },
   };
 }
+
+export type AccountingStats = Awaited<ReturnType<typeof computeAccountingStats>>;
+
+/**
+ * Rapport exécutif d'une église sur une période : ses statistiques, celles de la période de même
+ * nature juste avant (comparaison) et le nom de l'église. Jamais de somme entre églises.
+ */
+export async function computeAccountingReport(churchId: string, selection: PeriodSelection, now = new Date()) {
+  const [church, current, previous] = await Promise.all([
+    prisma.church.findUnique({ where: { id: churchId }, select: { name: true } }),
+    computeAccountingStats(churchId, selection, now),
+    computeAccountingStats(churchId, previousSelection(selection), now),
+  ]);
+  return {
+    churchName: church?.name ?? "",
+    generatedAt: now.toISOString(),
+    current,
+    previous: { dateRange: previous.dateRange, overview: previous.overview, fundTotals: previous.fundTracking.totals },
+  };
+}
+
+export type AccountingReport = Awaited<ReturnType<typeof computeAccountingReport>>;

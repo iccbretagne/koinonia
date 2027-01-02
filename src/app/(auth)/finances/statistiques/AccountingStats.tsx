@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -12,9 +14,18 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import { FilterChip } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import FundTrackingSection, { type FundTrackingData } from "./FundTrackingSection";
 import { paths } from "@/lib/paths";
+import {
+  MIN_OFFSET,
+  periodLabel,
+  periodSelectionError,
+  selectionQuery,
+  toDay,
+  type Period,
+  type PeriodSelection,
+} from "@/modules/accounting/schemas";
 
 const MONTH_NAMES = ["Jan", "Fév", "Mar", "Avr", "Mai", "Jun", "Jul", "Aoû", "Sep", "Oct", "Nov", "Déc"];
 
@@ -33,8 +44,6 @@ const STATUS_COLORS: Record<string, string> = {
   CANCELLED: "bg-control-line",
 };
 
-type Period = "month" | "quarter" | "year";
-
 interface Overview {
   totalRequests: number;
   totalAmount: number;
@@ -48,6 +57,7 @@ interface Overview {
 
 interface StatsData {
   period: Period;
+  selection?: PeriodSelection;
   dateRange: { from: string; to: string };
   overview: Overview;
   byStatus: { status: string; count: number; amount: number }[];
@@ -119,90 +129,168 @@ export default function AccountingStats({
   readonly initialData: StatsData;
   readonly churchId: string;
 }) {
+  const router = useRouter();
   const [data, setData] = useState<StatsData>(initialData);
-  const [period, setPeriod] = useState<Period>(initialData.period);
+  const [selection, setSelection] = useState<PeriodSelection>(initialData.selection ?? { period: initialData.period });
+  const [customFrom, setCustomFrom] = useState(selection.from ?? toDay(new Date(initialData.dateRange.from)));
+  const [customTo, setCustomTo] = useState(selection.to ?? toDay(new Date(initialData.dateRange.to)));
+  const [customError, setCustomError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [now] = useState(Date.now);
 
   const fetchStats = useCallback(
-    async (p: Period) => {
+    async (sel: PeriodSelection) => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/accounting/stats?churchId=${churchId}&period=${p}`);
+        const query = new URLSearchParams({ churchId });
+        for (const [k, v] of Object.entries(selectionQuery(sel))) if (v !== undefined) query.set(k, String(v));
+        const res = await fetch(`/api/accounting/stats?${query}`);
         if (res.ok) {
           setData(await res.json());
+          // L'adresse garde la période : rechargement, partage et lien du rapport exécutif.
+          router.replace(paths.accounting.stats(selectionQuery(sel)), { scroll: false });
         }
       } finally {
         setLoading(false);
       }
     },
-    [churchId]
+    [churchId, router]
   );
 
-  const handlePeriod = (p: Period) => {
-    setPeriod(p);
-    fetchStats(p).catch(() => undefined);
+  const choose = (sel: PeriodSelection) => {
+    setSelection(sel);
+    fetchStats(sel).catch(() => undefined);
   };
+
+  const applyCustom = () => {
+    const sel: PeriodSelection = { period: "custom", from: customFrom, to: customTo };
+    const error = periodSelectionError(sel);
+    setCustomError(error);
+    if (!error) choose(sel);
+  };
+
+  const offset = selection.offset ?? 0;
+  const calendar = selection.period !== "custom";
 
   const { overview, byStatus, byType, byDepartment, byMonth, overduePayments, dateRange } = data;
 
   const PERIOD_LABELS: Record<Period, string> = {
-    month: "Ce mois",
-    quarter: "Ce trimestre",
-    year: "Cette année",
+    month: "Mois",
+    quarter: "Trimestre",
+    year: "Année",
+    custom: "Dates libres",
+  };
+  const STEP_LABELS: Record<Exclude<Period, "custom">, [string, string]> = {
+    month: ["Mois précédent", "Mois suivant"],
+    quarter: ["Trimestre précédent", "Trimestre suivant"],
+    year: ["Année précédente", "Année suivante"],
   };
 
-  const dateLabel = dateRange
-    ? `${new Date(dateRange.from).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })} – ${new Date(dateRange.to).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}`
-    : null;
+  const title = periodLabel(selection, dateRange);
+  const dateLabel = `${new Date(dateRange.from).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })} – ${new Date(dateRange.to).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}${calendar && offset === 0 ? " (en cours)" : ""}`;
 
   const pendingCount =
     (byStatus.find((s) => s.status === "SUBMITTED")?.count ?? 0) + (byStatus.find((s) => s.status === "PROCESSING")?.count ?? 0);
   const maxDeptAmount = Math.max(...byDepartment.map((d) => d.amount), 1);
 
-  const periodFrom = dateRange ? new Date(dateRange.from) : null;
-  const periodTo = dateRange ? new Date(dateRange.to) : null;
-
-  const chartData = byMonth
-    .filter((m) => {
-      if (!periodFrom || !periodTo) return true;
-      const [y, mo] = m.month.split("-");
-      const monthStart = new Date(Number.parseInt(y), Number.parseInt(mo) - 1, 1);
-      const fromMonth = new Date(periodFrom.getFullYear(), periodFrom.getMonth(), 1);
-      const toMonth = new Date(periodTo.getFullYear(), periodTo.getMonth(), 1);
-      return monthStart >= fromMonth && monthStart <= toMonth;
-    })
-    .map((m) => {
+  const chartData = byMonth.map((m) => {
       const [y, mo] = m.month.split("-");
       return {
-        label: MONTH_NAMES[Number.parseInt(mo) - 1] + (y !== String(new Date().getFullYear()) ? ` ${y.slice(2)}` : ""),
-        submitted: Math.round(m.submitted * 100) / 100,
-        released: Math.round(m.released * 100) / 100,
-      };
-    });
+      label: MONTH_NAMES[Number.parseInt(mo) - 1] + (y !== String(new Date().getFullYear()) ? ` ${y.slice(2)}` : ""),
+      submitted: Math.round(m.submitted * 100) / 100,
+      released: Math.round(m.released * 100) / 100,
+    };
+  });
 
   return (
     <div className={`flex flex-col gap-6 transition-opacity ${loading ? "pointer-events-none opacity-60" : ""}`} aria-busy={loading}>
-      {/* Sélecteur de période */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Période">
-          {(["month", "quarter", "year"] as Period[]).map((p) => (
-            <FilterChip key={p} pressed={period === p} onClick={() => handlePeriod(p)}>
-              {PERIOD_LABELS[p]}
-            </FilterChip>
-          ))}
+      {/* Période affichée : nature, pas vers le passé ou dates libres */}
+      <section className="flex flex-col gap-4 rounded-card bg-brand p-4 text-on-brand md:p-6" aria-label="Période affichée">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-1">
+            <p className="text-[13px] leading-[18px] opacity-90">Montant soumis · {title}</p>
+            <p className="font-display text-4xl font-bold tabular-nums md:text-5xl">{fmt(overview.totalAmount)}</p>
+            <p className="text-[13px] leading-[18px] opacity-90">
+              {overview.totalRequests} demande{overview.totalRequests > 1 ? "s" : ""} · {dateLabel}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Nature de la période">
+            {(["month", "quarter", "year", "custom"] as Period[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={selection.period === p}
+                onClick={() => (p === "custom" ? setSelection({ ...selection, period: "custom" }) : choose({ period: p, offset: 0 }))}
+                className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold transition-colors duration-120 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-brand ${
+                  selection.period === p ? "border-on-brand bg-on-brand text-brand-text" : "border-on-brand/60 hover:bg-on-brand/10"
+                }`}
+              >
+                {PERIOD_LABELS[p]}
+              </button>
+            ))}
+          </div>
         </div>
-        {dateLabel && <span className="text-[13px] leading-[18px] text-ink-muted">{dateLabel}</span>}
-      </div>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-control bg-surface p-2 text-ink">
+          {calendar ? (
+            <>
+              <button
+                type="button"
+                onClick={() => choose({ period: selection.period, offset: offset - 1 })}
+                disabled={offset <= MIN_OFFSET}
+                aria-label={STEP_LABELS[selection.period as Exclude<Period, "custom">][0]}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-sunken disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden />
+              </button>
+              <span className="min-w-36 text-center text-[15px] font-semibold" aria-live="polite">{title}</span>
+              <button
+                type="button"
+                onClick={() => choose({ period: selection.period, offset: offset + 1 })}
+                disabled={offset >= 0}
+                aria-label={STEP_LABELS[selection.period as Exclude<Period, "custom">][1]}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-sunken disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-focus"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden />
+              </button>
+              {offset < 0 && (
+                <Button variant="ghost" onClick={() => choose({ period: selection.period, offset: 0 })}>
+                  Revenir à la période en cours
+                </Button>
+              )}
+            </>
+          ) : (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                applyCustom();
+              }}
+            >
+              <label className="flex flex-col gap-1 text-[13px] text-ink-muted">
+                Du
+                <Input type="date" value={customFrom} max={toDay(new Date())} onChange={(e) => setCustomFrom(e.target.value)} />
+              </label>
+              <label className="flex flex-col gap-1 text-[13px] text-ink-muted">
+                Au
+                <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} />
+              </label>
+              <Button type="submit">Afficher</Button>
+              {customError && <p className="w-full text-[13px] text-danger" role="alert">{customError}</p>}
+            </form>
+          )}
+          <Link
+            href={paths.accounting.statsReport(selectionQuery(data.selection ?? { period: data.period }))}
+            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-[15px] font-semibold text-brand-text hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            <FileText className="h-4 w-4" aria-hidden />
+            Rapport exécutif
+          </Link>
+        </div>
+      </section>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KpiCard
-          label="Montant soumis"
-          value={fmt(overview.totalAmount)}
-          sub={`${overview.totalRequests} demande${overview.totalRequests > 1 ? "s" : ""}`}
-          accent
-        />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <KpiCard label="Montant versé" value={fmt(overview.releasedAmount)} sub="Paiements confirmés" />
         <KpiCard
           label="En attente"
@@ -286,9 +374,9 @@ export default function AccountingStats({
       {data.fundTracking && <FundTrackingSection data={data.fundTracking} />}
 
       {/* Tendance mensuelle */}
-      <Section title={`Tendance — montants soumis vs versés (€) · ${PERIOD_LABELS[period].toLowerCase()}`}>
+      <Section title="Tendance — montants soumis vs versés (€)">
         {chartData.every((d) => d.submitted === 0 && d.released === 0) ? (
-          <p className="text-[15px] leading-[22px] text-ink-muted">Aucune donnée sur les 12 derniers mois</p>
+          <p className="text-[15px] leading-[22px] text-ink-muted">Aucune donnée sur ces mois</p>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
