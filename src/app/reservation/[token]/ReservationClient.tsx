@@ -216,11 +216,15 @@ export default function ReservationClient({
     <div className="space-y-6">
       {justCreated && (
         <Alert tone="success" title="Réservation enregistrée.">
-          Vos billets et le lien de cette page vous ont été envoyés par email. Gardez ce lien : il permet de modifier ou d&apos;annuler
-          la réservation.
+          {view.event.ticketsEnabled ? "Vos billets et le lien de cette page vous ont été envoyés par email." : "Le lien de cette page vous a été envoyé par email. Aucun billet à présenter : votre inscription suffit."}{" "}
+          Gardez ce lien : il permet de modifier ou d&apos;annuler la réservation.
         </Alert>
       )}
-      {!active && <Alert tone="info" title="Réservation annulée.">Les billets de cette réservation ne sont plus valables.</Alert>}
+      {!active && (
+        <Alert tone="info" title="Réservation annulée.">
+          {view.event.ticketsEnabled ? "Les billets de cette réservation ne sont plus valables." : "Cette inscription n'est plus valable."}
+        </Alert>
+      )}
 
       <section>
         <CopyRow label="Référence à indiquer avec votre paiement" display={view.reference} value={view.reference} mono />
@@ -290,10 +294,10 @@ export default function ReservationClient({
         </section>
       )}
 
-      <section className="space-y-3" aria-label="Billets">
+      <section className="space-y-3" aria-label={view.event.ticketsEnabled ? "Billets" : "Participants"}>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink">Billets</h2>
-          {active && (
+          <h2 className="text-lg font-bold text-ink">{view.event.ticketsEnabled ? "Billets" : "Participants"}</h2>
+          {active && view.event.ticketsEnabled && (
             <Button type="button" variant="secondary" size="sm" onClick={() => setDialog({ kind: "qr", title: "Code de la réservation", qr: qrs.booking })}>
               <QrCode className="size-4" aria-hidden="true" /> Afficher le code de groupe
             </Button>
@@ -315,14 +319,18 @@ export default function ReservationClient({
                   </span>
                 )}
               </div>
-              {p.status === "ACTIVE" && qr && p.ticketUrl && (
+              {p.status === "ACTIVE" && (view.event.ticketsEnabled ? qr && p.ticketUrl : true) && (
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ kind: "qr", title: `Billet de ${name}`, qr })}>
-                    <QrCode className="size-4" aria-hidden="true" /> Afficher le billet
-                  </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => shareTicket(name, p.ticketUrl!)}>
-                    <Share2 className="size-4" aria-hidden="true" /> Transmettre le billet
-                  </Button>
+                  {qr && p.ticketUrl && (
+                    <>
+                      <Button type="button" size="sm" variant="secondary" onClick={() => setDialog({ kind: "qr", title: `Billet de ${name}`, qr })}>
+                        <QrCode className="size-4" aria-hidden="true" /> Afficher le billet
+                      </Button>
+                      <Button type="button" size="sm" variant="secondary" onClick={() => shareTicket(name, p.ticketUrl!)}>
+                        <Share2 className="size-4" aria-hidden="true" /> Transmettre le billet
+                      </Button>
+                    </>
+                  )}
                   {view.can.rename && (
                     <Button type="button" size="sm" variant="ghost" onClick={() => setDialog({ kind: "rename", participantId: p.id, firstName: p.firstName, lastName: p.lastName })}>
                       <Pencil className="size-4" aria-hidden="true" /> Corriger le nom
@@ -335,7 +343,7 @@ export default function ReservationClient({
                       variant="ghost"
                       onClick={() => setDialog({ kind: "cancelParticipant", participantId: p.id, name, noRefund: hasNonRefundablePaid(view, p.id) })}
                     >
-                      <X className="size-4" aria-hidden="true" /> Annuler ce billet
+                      <X className="size-4" aria-hidden="true" /> {view.event.ticketsEnabled ? "Annuler ce billet" : "Annuler cette inscription"}
                     </Button>
                   )}
                 </div>

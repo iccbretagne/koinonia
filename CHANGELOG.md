@@ -8,6 +8,7 @@ Ce projet suit [Semantic Versioning](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- **Événement de billetterie sans billets** : dans les Règles d'un événement, la case « Billets nominatifs » (cochée par défaut) peut être décochée pour un événement où l'inscription sert seulement à compter les présents. Les emails n'envoient alors plus de billet et le rappel de la veille dit « Aucun billet à présenter : votre inscription suffit » ; « Ma réservation » liste les participants sans QR code ; l'onglet « Visuel du billet » et le bouton « Billet » des inscrits disparaissent ; une ancienne adresse de billet répond « introuvable ». Réglable aussi par l'assistant IA (`update_ticketing_event`), conservé à l'export, à l'import et à la duplication (spec 106).
 - **Instance de démonstration** : jeu de données de démo (`npm run db:seed:demo`) sur la structure de la production, avec des personnes fictives aux prénoms tous différents et 5 à 10 personnes par équipe, dates relatives au jour du seed. Sur l'instance de démo seulement (`KOINONIA_DEMO=true`), un opérateur de démo connecté par Google (Super Admin d'office, ou compte désigné par un Super Admin, éventuellement jusqu'à une date) peut « Voir en tant que… » l'un des profils fictifs depuis le menu du compte, avec un bandeau pour changer de profil ou revenir à son compte ; chaque changement est journalisé. Le workflow Deploy Staging sait viser la recette ou la démo, avec un bandeau « Démo — données fictives » d'une autre couleur que celui de la recette. Mise en place : `docs/demo.md`.
 
 ## [v1.60.0] - 2026-12-31

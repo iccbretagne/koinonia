@@ -45627,6 +45627,9 @@
                   "allowWalkIns": {
                     "type": "boolean"
                   },
+                  "ticketsEnabled": {
+                    "type": "boolean"
+                  },
                   "entryRefundable": {
                     "type": "boolean"
                   },
