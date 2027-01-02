@@ -1,7 +1,7 @@
 import { getCurrentChurchId, requireAuth, requireChurchAccess, requireChurchPermission } from "@/lib/auth";
 import { ApiError, errorResponse, successResponse } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
-import { prisma } from "@/lib/prisma";
+import { resetOwnHomeLayout, saveOwnHomeLayout, saveRoleHomeLayout } from "@/lib/home-layout";
 import { putSchema } from "./contract";
 
 async function currentChurch() {
@@ -17,20 +17,11 @@ export async function PUT(request: Request) {
     const layout = { order, hidden };
     if (role) {
       const session = await requireChurchPermission("church:settings", churchId);
-      const row = await prisma.homeLayoutSetting.upsert({
-        where: { churchId_role: { churchId, role } },
-        create: { churchId, role, layout },
-        update: { layout },
-      });
+      const row = await saveRoleHomeLayout(churchId, role, layout);
       await logAudit({ userId: session.user.id, churchId, action: "UPDATE", entityType: "HomeLayout", entityId: row.id, details: { role, order, hidden } });
     } else {
       const session = await requireChurchAccess(churchId);
-      const userId = session.user.id;
-      await prisma.homeLayoutSetting.upsert({
-        where: { churchId_userId: { churchId, userId } },
-        create: { churchId, userId, layout },
-        update: { layout },
-      });
+      await saveOwnHomeLayout(churchId, session.user.id, layout);
     }
     return successResponse({ ok: true });
   } catch (error) {
@@ -42,7 +33,7 @@ export async function DELETE() {
   try {
     const churchId = await currentChurch();
     const session = await requireChurchAccess(churchId);
-    await prisma.homeLayoutSetting.deleteMany({ where: { churchId, userId: session.user.id } });
+    await resetOwnHomeLayout(churchId, session.user.id);
     return successResponse({ ok: true });
   } catch (error) {
     return errorResponse(error);
