@@ -14,7 +14,8 @@ vi.mock("@/lib/registry", () => ({
 }));
 const getActiveTreasuryAccount = vi.fn();
 const assertTreasuryDateOpen = vi.fn();
-vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess: vi.fn(async () => ({ session })) }));
+const requireTreasuryAccess = vi.fn();
+vi.mock("@/modules/treasury/auth", () => ({ requireTreasuryAccess: (...a: unknown[]) => requireTreasuryAccess(...a) }));
 vi.mock("@/modules/treasury", () => ({
   getActiveTreasuryAccount: (...a: unknown[]) => getActiveTreasuryAccount(...a),
   assertTreasuryDateOpen: (...a: unknown[]) => assertTreasuryDateOpen(...a),
@@ -56,6 +57,15 @@ describe("PUT /api/accounting/payments/[id]/treasury-account", () => {
     });
     assertTreasuryDateOpen.mockRejectedValueOnce(new ApiError(400, "Novembre 2026 est clôturé"));
     expect((await PUT(req(null), params)).status).toBe(400);
+    expect(prismaMock.financialPayment.update).not.toHaveBeenCalled();
+  });
+
+  it("sans accès à la trésorerie, ne retire pas non plus une ligne de son registre", async () => {
+    prismaMock.financialPayment.findUnique.mockResolvedValue({
+      id: "p1", releasedAt: released, treasuryAccountId: "caisse-1", requestId: "r1", request: { churchId: "church-1" },
+    });
+    requireTreasuryAccess.mockRejectedValueOnce(new Error("FORBIDDEN"));
+    expect((await PUT(req(null), params)).status).toBe(403);
     expect(prismaMock.financialPayment.update).not.toHaveBeenCalled();
   });
 

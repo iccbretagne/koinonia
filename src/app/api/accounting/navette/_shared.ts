@@ -83,8 +83,9 @@ export async function assertTreasuryLink(
   }
   if (!accountId && !existing?.treasuryAccountId) return;
   const { assertTreasuryDateOpen, getActiveTreasuryAccount } = await import("@/modules/treasury");
+  // Ajouter, changer ou retirer une ligne du registre de la trésorerie demande d'y avoir accès.
+  await (await import("@/modules/treasury/auth")).requireTreasuryAccess(churchId, "read");
   if (accountId && input) {
-    await (await import("@/modules/treasury/auth")).requireTreasuryAccess(churchId, "read");
     await getActiveTreasuryAccount(churchId, accountId);
     await assertTreasuryDateOpen(churchId, new Date(`${input.date}T00:00:00Z`));
   }

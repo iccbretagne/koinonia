@@ -28,6 +28,8 @@ export async function validatePaymentAccountChange(
   { releasedAt, previous, next }: { releasedAt: Date; previous: string | null; next: string | null }
 ) {
   if (previous && registry.has("treasury")) {
+    // Retirer une ligne du registre demande le même accès que l'y mettre.
+    await (await import("@/modules/treasury/auth")).requireTreasuryAccess(churchId, "read");
     const { assertTreasuryDateOpen } = await import("@/modules/treasury");
     await assertTreasuryDateOpen(churchId, releasedAt);
   }

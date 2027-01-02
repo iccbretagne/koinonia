@@ -32,7 +32,9 @@ transverse du projet, et le premier qui **écrit** sur des données sensibles. T
 6. **Code à usage unique** : 12 caractères tirés au hasard, 24 h, empreinte SHA-256 seule en base,
    prise conditionnelle, réponse uniforme, débit limité.
 7. **Traçabilité** : `logAudit` ajoute lui-même `via: "delegation"`, la délégation et l'église
-   d'origine à tout geste fait par une personne sans rôle dans l'église.
+   d'origine à tout geste fait par une personne sans rôle dans l'église. Si elle y a aussi un
+   autre rôle (STAR, Ministre…), ses écritures financières portent la même mention, avec
+   `localRole: true`.
 
 ## Conséquences
 

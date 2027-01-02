@@ -112,8 +112,9 @@ export async function delegateUserIds(ownerChurchId: string, capability: string)
 }
 
 /**
- * Origine d'un geste fait dans `churchId` par quelqu'un qui n'y a aucun rôle : la délégation qui
- * l'a permis, pour le journal. `null` si la personne est de l'église ou n'est pas désignée.
+ * Délégation dont dispose l'auteur d'un geste fait dans `churchId`, pour le journal ; `null` si la
+ * personne n'est pas désignée, ou traite déjà ces comptes par un rôle de l'église. `localRole` :
+ * elle a aussi un autre rôle dans l'église (STAR, Ministre…), le geste peut donc en relever.
  */
 export async function delegationOrigin(userId: string, churchId: string) {
   const delegation = await prisma.financeDelegation.findFirst({
@@ -125,7 +126,11 @@ export async function delegationOrigin(userId: string, churchId: string) {
     where: { userId, churchId: { in: [churchId, delegation.delegateChurchId] } },
     select: { churchId: true, role: true },
   });
-  if (roles.some((r) => r.churchId === churchId)) return null;
-  const designated = delegation.members.length > 0 || (delegation.allAccountants && roles.some((r) => r.role === "ACCOUNTANT"));
-  return designated && roles.length > 0 ? { delegationId: delegation.id, fromChurchId: delegation.delegateChurchId } : null;
+  const local = roles.filter((r) => r.churchId === churchId);
+  const steering = roles.filter((r) => r.churchId !== churchId);
+  const { rolePermissions } = await import("@/lib/registry");
+  if (local.some((r) => rolePermissions[r.role]?.includes("accounting:manage"))) return null;
+  const designated = delegation.members.length > 0 || (delegation.allAccountants && steering.some((r) => r.role === "ACCOUNTANT"));
+  if (!designated || steering.length === 0) return null;
+  return { delegationId: delegation.id, fromChurchId: delegation.delegateChurchId, localRole: local.length > 0 };
 }
