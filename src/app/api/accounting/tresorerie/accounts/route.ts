@@ -5,7 +5,7 @@ import { currentTreasury, limitMutation } from "../_shared";
 
 export async function GET() {
   try {
-    const { churchId } = await currentTreasury();
+    const { churchId } = await currentTreasury("read");
     return successResponse(await listAccounts(churchId));
   } catch (error) {
     return errorResponse(error);

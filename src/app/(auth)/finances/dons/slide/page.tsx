@@ -2,6 +2,8 @@ import { forbidden } from "next/navigation";
 import Link from "next/link";
 import { Presentation } from "lucide-react";
 import { requireAuth, getCurrentChurchId, requireChurchPermission } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
+import SteeringNotice from "../../SteeringNotice";
 import { getGivingSettings } from "@/modules/giving";
 import { EmptyState, PageHeader, buttonClasses } from "@/components/ui";
 import GivingSlide from "./GivingSlide";
@@ -19,6 +21,10 @@ export default async function GivingSlidePage() {
   } catch {
     forbidden();
   }
+  // Jamais déléguée (spec 106) : on n'affiche pas ses propres coordonnées bancaires sous le nom
+  // d'une autre église.
+  const { steering } = await getFinanceContext(session);
+  if (steering) return <SteeringNotice title="La page de dons ne se confie pas" churchName={steering.churchName} />;
 
   const { churchName, content, publicUrl, publicLogoSrc } = await getGivingSettings(churchId);
   const slide = toSlideProps(content, { churchName, publicUrl, logoSrc: publicLogoSrc });

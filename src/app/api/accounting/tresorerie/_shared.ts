@@ -1,18 +1,21 @@
 import { ApiError } from "@/lib/api-utils";
-import { getCurrentChurchId, requireAuth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { requireFinanceChurchId } from "@/lib/finance-access";
 import { requireRateLimit, RATE_LIMIT_MUTATION } from "@/lib/rate-limit";
-import { requireTreasuryAccess, requireTreasuryReopen } from "@/modules/treasury/auth";
+import { requireTreasuryAccess, requireTreasuryReopen, type TreasuryLevel } from "@/modules/treasury/auth";
 import { entryInputSchema, RECEIPT_MAX_BYTES } from "@/modules/treasury/schemas";
 
 /** Corps multipart : un justificatif de 10 Mo plus les données et l'enveloppe. */
 const MAX_BODY_BYTES = 11 * 1024 * 1024;
 
-/** Église courante, puis accès à la trésorerie dans cette église (spec 076). */
-export async function currentTreasury() {
+/**
+ * Église affichée par l'espace Finances (la sienne, ou celle dont on tient les comptes — spec
+ * 106), puis accès à sa trésorerie. Sans niveau, l'écriture est exigée.
+ */
+export async function currentTreasury(level: TreasuryLevel = "write") {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
-  if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
-  const access = await requireTreasuryAccess(churchId);
+  const churchId = await requireFinanceChurchId(session);
+  const access = await requireTreasuryAccess(churchId, level);
   return { churchId, ...access, actor: { id: access.session.user.id! } };
 }
 
@@ -20,9 +23,9 @@ export async function currentTreasury() {
  * Accès à un objet identifié : l'église qui fait foi est celle de l'objet, jamais le contexte
  * affiché. Un objet inconnu répond 404.
  */
-export async function treasuryOf(churchId: string | null, notFound: string, reopen = false) {
+export async function treasuryOf(churchId: string | null, notFound: string, level: TreasuryLevel | "reopen" = "write") {
   if (!churchId) throw new ApiError(404, notFound);
-  const access = reopen ? await requireTreasuryReopen(churchId) : await requireTreasuryAccess(churchId);
+  const access = level === "reopen" ? await requireTreasuryReopen(churchId) : await requireTreasuryAccess(churchId, level);
   return { churchId, session: access.session, actor: { id: access.session.user.id! } };
 }
 

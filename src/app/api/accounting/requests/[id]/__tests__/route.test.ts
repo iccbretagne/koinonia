@@ -4,9 +4,11 @@ import { createAdminSession, createDepartmentHeadSession } from "@/__mocks__/aut
 
 const mockRequireAuth = vi.fn();
 const mockGetCurrentChurchId = vi.fn();
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: () => mockRequireAuth(),
   getCurrentChurchId: () => mockGetCurrentChurchId(),
+  requireChurchPermission: async () => { throw new Error("FORBIDDEN"); },
   hasPastoralRead: (s: { user: { pastoralChurchIds?: string[] } }, c: string) => (s.user.pastoralChurchIds ?? []).includes(c),
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
@@ -18,7 +20,8 @@ vi.mock("@/lib/email", () => ({ buildAccountingStatusEmail: vi.fn().mockReturnVa
 const mockScope = vi.fn();
 const mockEditRequest = vi.fn();
 const mockNotifyAccounting = vi.fn().mockResolvedValue(undefined);
-vi.mock("@/modules/accounting", () => ({
+vi.mock("@/modules/accounting", async () => ({
+  ...(await vi.importActual<object>("@/modules/accounting/services/permissions")),
   getAccountingDepartmentScope: (...a: unknown[]) => mockScope(...a),
   editRequest: (...a: unknown[]) => mockEditRequest(...a),
   notifyAccountingNewRequest: (...a: unknown[]) => mockNotifyAccounting(...a),

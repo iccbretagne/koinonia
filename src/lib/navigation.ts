@@ -143,6 +143,11 @@ export interface NavigationInput {
   readonly hasShuttle?: boolean;
   /** Trésorerie de l'église (spec 076), rangée dans Finances : `treasury:manage`. */
   readonly hasTreasury?: boolean;
+  /**
+   * Pilotage financier délégué (spec 106) : `pages` remplace les écrans Finances quand la personne
+   * tient les comptes d'une autre église ; `null` dans ses propres comptes. Présent = vue régionale.
+   */
+  readonly financeSteering?: { readonly pages: readonly { readonly href: string; readonly label: string }[] | null };
   /** Billetterie (spec 074) : `ticketing:manage` ou un rôle sur un événement actif. */
   readonly hasTicketing?: boolean;
   /** Formulaires (spec 079, 085) : `forms:manage`, intervenant ou accès délégué dans l'église courante. */
@@ -294,6 +299,10 @@ const INTEGRATION_SHORT_LABELS: Record<string, string> = {
 /** Finances : demandes comptables, statistiques, navette, trésorerie, page de dons. */
 function financePagesFor(input: NavigationInput, giving: NavPage[]): NavPage[] {
   const pages: NavPage[] = [];
+  const steering = input.financeSteering;
+  if (steering) pages.push({ href: paths.accounting.regional(), label: "Vue régionale" });
+  // Comptes d'une autre église : ses écrans délégués seulement, jamais la page de dons.
+  if (steering?.pages) return [...pages, ...steering.pages];
   // Seul le Comptable (et l'administration) traite les demandes : le Ministre et le Resp.
   // département (accounting:view sans manage) passent par « Mes demandes ».
   if (input.hasAccountingManage) {

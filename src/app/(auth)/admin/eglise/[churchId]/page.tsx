@@ -6,7 +6,8 @@ import ChurchEditClient from "./ChurchEditClient";
 import ChurchAssistantToggle from "./ChurchAssistantToggle";
 import ChurchMcpCard from "./ChurchMcpCard";
 import ChurchSitesCard from "./ChurchSitesCard";
-import { registry } from "@/lib/registry";
+import FinanceDelegationCard from "./FinanceDelegationCard";
+import { delegableCapabilities, registry } from "@/lib/registry";
 import { ticketingSitesEnabled } from "@/lib/ticketing-sites-flag";
 import { PageHeader } from "@/components/ui";
 
@@ -73,6 +74,18 @@ export default async function ChurchDetailPage({
         .catch(() => null)
     : null;
 
+  // Pilotage financier (spec 106) : proposé si un module financier délégable est actif.
+  const finance =
+    registry.has("finance-delegation") && delegableCapabilities.length > 0
+      ? await import("@/modules/finance-delegation").then(async (m) => ({
+          ...(await m.getChurchDelegations(churchId)),
+          people: await m.listEligiblePeople(churchId),
+          otherChurches: session.user.isSuperAdmin
+            ? await prisma.church.findMany({ where: { id: { not: churchId } }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+            : null,
+        }))
+      : null;
+
   const roleLabel: Record<string, string> = {
     PASTEUR: "Pasteur",
     ASSISTANT_PASTEUR: "Assistant pasteur",
@@ -104,6 +117,17 @@ export default async function ChurchDetailPage({
           label: `${s.name} (${roleLabel[s.role]}) — ${s.church.name}`,
         }))}
       />
+      {finance && (
+        <FinanceDelegationCard
+          churchId={churchId}
+          churchName={church.name}
+          capabilities={delegableCapabilities.map(({ key, group, label, description, level, implies }) => ({ key, group, label, description, level, implies }))}
+          given={finance.given}
+          received={finance.received}
+          people={finance.people}
+          otherChurches={finance.otherChurches}
+        />
+      )}
       {assistant?.instanceEnabled && <ChurchAssistantToggle churchId={churchId} disabled={assistant.disabled} />}
       {mcp && <ChurchMcpCard churchId={churchId} enabled={mcp.enabled} connections={mcp.connections} />}
       {sites !== null && <ChurchSitesCard churchId={churchId} enabled={sites} />}

@@ -5,7 +5,7 @@ import { treasuryOf } from "../../../_shared";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    await treasuryOf(await getEntryChurchId(id), "Ligne introuvable");
+    await treasuryOf(await getEntryChurchId(id), "Ligne introuvable", "read");
     const entry = await loadTreasuryEntry(id);
     if (!entry.receiptKey) throw new ApiError(404, "Aucun justificatif");
     const bytes = await readReceipt(entry.receiptKey);

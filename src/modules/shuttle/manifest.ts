@@ -40,4 +40,25 @@ export const shuttleModule = defineModule({
       visibleWith: ["shuttle:manage"],
     },
   ],
+
+  // Ce qu'une église peut confier à une autre (spec 106)
+  delegableCapabilities: [
+    {
+      key: "shuttle.read",
+      group: "Navette",
+      label: "Consulter la navette",
+      description: "Voir le registre et ses justificatifs, les cautions et les locations, sans rien modifier.",
+      level: "read",
+      requires: "shuttle:manage",
+    },
+    {
+      key: "shuttle.manage",
+      group: "Navette",
+      label: "Gérer la navette",
+      description: "Abonder, corriger, signaler, régler le seuil de solde bas et exporter le registre.",
+      level: "full",
+      requires: "shuttle:manage",
+      implies: ["shuttle.read"],
+    },
+  ],
 });

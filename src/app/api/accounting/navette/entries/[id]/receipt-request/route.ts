@@ -8,7 +8,7 @@ type Params = { params: Promise<{ id: string }> };
 export async function PUT(request: Request, { params }: Params) {
   try {
     const { id } = await params;
-    const access = await entryAccess(id, true);
+    const access = await entryAccess(id, "manage");
     const { note } = receiptRequestSchema.parse(await request.json().catch(() => ({})));
     const entry = await requestReceipt(id, note, actorOf(access));
     return successResponse({ id: entry.id, receiptRequestCount: entry.receiptRequestCount });
@@ -20,7 +20,7 @@ export async function PUT(request: Request, { params }: Params) {
 export async function DELETE(_request: Request, { params }: Params) {
   try {
     const { id } = await params;
-    const access = await entryAccess(id, true);
+    const access = await entryAccess(id, "manage");
     await cancelReceiptRequest(id, actorOf(access));
     return successResponse({ id });
   } catch (error) {

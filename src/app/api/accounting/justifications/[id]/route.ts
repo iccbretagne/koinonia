@@ -1,5 +1,5 @@
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { getJustification, recordReturn, reviewJustification, submitJustification, waiveJustification } from "@/modules/accounting";
+import { getJustification, getJustificationChurchId, recordReturn, reviewJustification, submitJustification, waiveJustification } from "@/modules/accounting";
 import { resolveTreasuryAccount } from "../../_treasury";
 import { requireJustificationViewer } from "../_viewer";
 import { justificationActionSchema } from "./contract";
@@ -8,8 +8,8 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
   try {
-    const viewer = await requireJustificationViewer();
     const { id } = await params;
+    const viewer = await requireJustificationViewer(await getJustificationChurchId(id));
     return successResponse(await getJustification(id, viewer));
   } catch (error) {
     return errorResponse(error);
@@ -18,8 +18,8 @@ export async function GET(_request: Request, { params }: Params) {
 
 export async function PATCH(request: Request, { params }: Params) {
   try {
-    const viewer = await requireJustificationViewer();
     const { id } = await params;
+    const viewer = await requireJustificationViewer(await getJustificationChurchId(id));
     const body = justificationActionSchema.parse(await request.json());
     if (body.action !== "submit" && !viewer.manage) throw new ApiError(403, "Accès refusé");
     switch (body.action) {

@@ -1,8 +1,9 @@
 import type { Session } from "next-auth";
+import { getAccountingPermissions } from "./permissions";
 
 /**
  * Périmètre de lecture des demandes comptables dans une église :
- * - `null` : toutes les demandes (accounting:manage) ;
+ * - `null` : toutes les demandes (accounting:manage, ou consultation déléguée — spec 106) ;
  * - sinon, les départements visibles — ceux du ou des ministères d'un Ministre, ceux assignés
  *   (`user_departments`) pour les autres rôles. Chacun voit en plus ses propres demandes.
  *
@@ -13,9 +14,9 @@ export async function getAccountingDepartmentScope(
   session: Session,
   churchId: string
 ): Promise<string[] | null> {
-  const { rolePermissions } = await import("@/lib/registry");
   const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-  if (roles.flatMap((r) => rolePermissions[r] ?? []).includes("accounting:manage")) return null;
+  const { permissions, delegatedReader } = await getAccountingPermissions(session, churchId);
+  if (permissions.has("accounting:manage") || delegatedReader) return null;
 
   const { prisma } = await import("@/lib/prisma");
   const userRoles = await prisma.userChurchRole.findMany({

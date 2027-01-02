@@ -158,6 +158,22 @@ cette église. Deux mécanismes dérogent volontairement à cette règle, sur de
 | Vérifie dans | `requireChurchPermission` — garde générique du multi-tenant | `requireAudioListenAccess` — garde dédié, borné au module audio |
 | Qui l'accorde | l'administration (attribution du profil pastoral à une personne) | un Admin/Super Admin de l'église **propriétaire**, à une église entière |
 
+Troisième mécanisme, propre aux finances : le **pilotage financier délégué** (spec 106,
+[ADR-0040](adr/0040-pilotage-financier-delegue.md)).
+
+| | Pilotage financier délégué |
+|---|---|
+| Axe | **église → personnes désignées d'une autre église** — `FinanceDelegation` (personnes nommées, ou toute l'équipe compta) |
+| Portée | lecture **et écriture**, droits choisis dans une liste fermée : `accounting.read/manage`, `treasury.read/write/close`, `shuttle.read/manage` |
+| Vérifie dans | `requireAccountingAccess`, `requireTreasuryAccess(église, "read"\|"write"\|"close")`, `requireShuttleRead/Access/Manager`, par `@/lib/finance-access` — jamais `requireChurchPermission` |
+| Qui l'accorde | un Admin de l'église qui confie (code accepté par un Admin de celle qui pilote), ou le Super Admin directement |
+| Condition | la personne tient **la même permission par un rôle** dans l'église qui pilote ; relu en base à chaque requête, non transitif |
+| Jamais délégué | `treasury:reopen`, `giving:manage`, `bookshop:treasury`, `accounting:submit`, `church:settings`, rôles |
+
+Dans l'église pilotée, seul l'espace Finances s'ouvre : les autres gardes, l'assistant et le MCP ne
+voient pas la délégation. Une délégation de consultation (`delegatedReader`) lit les demandes de
+toute l'église sans email du demandeur ni pièce.
+
 Les permissions d'un profil pastoral **s'ajoutent** à celles d'un éventuel rôle classique dans la
 même église (berger également STAR, par exemple) : auparavant, la présence d'un rôle les
 écartait et la navigation proposait des pages refusées (FORBIDDEN). Elles restent bornées aux

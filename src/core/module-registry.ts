@@ -47,6 +47,27 @@ export interface NotificationDomainDescriptor {
   visibleWith?: readonly Permission[];
 }
 
+/**
+ * Droit qu'une église peut confier à une autre (spec 106, ADR-0040). Le module qui possède les
+ * données déclare ce qui est délégable ; **tout ce qui n'est pas déclaré ne l'est pas**. La clé
+ * (`treasury.write`) porte un point pour ne jamais se confondre avec une permission.
+ */
+export interface DelegableCapabilityDescriptor {
+  /** Identifiant stable, unique entre les modules (ex. "treasury.write"). */
+  key: string;
+  /** Domaine affiché en tête de groupe (ex. « Trésorerie »). */
+  group: string;
+  label: string;
+  /** Ce que la personne pourra faire, montré à l'Admin qui confie ses comptes. */
+  description: string;
+  /** Préréglage le plus bas qui le contient : consultation, pilotage partiel, complet. */
+  level: "read" | "partial" | "full";
+  /** Permission exigée de la personne **dans son église** pour exercer ce droit ailleurs. */
+  requires: Permission;
+  /** Droits sans lesquels celui-ci n'a pas de sens (ajoutés d'office). */
+  implies?: readonly string[];
+}
+
 export interface ModuleRoutes {
   authenticated?: RouteDescriptor[];
   public?: RouteDescriptor[];
@@ -62,6 +83,7 @@ export interface ModuleManifest {
   permissions?: Record<Permission, readonly RoleName[]>;
   jobs?: JobDescriptor[];
   notificationDomains?: NotificationDomainDescriptor[];
+  delegableCapabilities?: DelegableCapabilityDescriptor[];
 }
 
 export function defineModule(manifest: ModuleManifest): ModuleManifest {
@@ -178,6 +200,29 @@ export class ModuleRegistry {
         }
         owners.set(domain.key, mod.name);
         result.push(domain);
+      }
+    }
+
+    return result;
+  }
+
+  /**
+   * Agrège les droits délégables des modules enregistrés (spec 106), dans l'ordre de déclaration :
+   * un module désactivé n'en propose plus. Throw si deux modules déclarent la même clé.
+   */
+  collectDelegableCapabilities(): DelegableCapabilityDescriptor[] {
+    const result: DelegableCapabilityDescriptor[] = [];
+    const owners = new Map<string, string>();
+
+    for (const mod of this.modules.values()) {
+      for (const capability of mod.delegableCapabilities ?? []) {
+        if (owners.has(capability.key)) {
+          throw new Error(
+            `Conflit de droit délégable "${capability.key}" entre les modules "${owners.get(capability.key)}" et "${mod.name}"`
+          );
+        }
+        owners.set(capability.key, mod.name);
+        result.push(capability);
       }
     }
 

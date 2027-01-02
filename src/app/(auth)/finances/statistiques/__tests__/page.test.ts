@@ -10,6 +10,8 @@ vi.mock("@/lib/auth", () => ({
   requireChurchPermission: (...a: unknown[]) => mockRequire(...a),
 }));
 const mockCompute = vi.fn();
+vi.mock("@/lib/finance-access", () => ({ getFinanceContext: async () => ({ churchId: (await mockChurchId()) ?? undefined, steering: null }) }));
+vi.mock("@/modules/accounting/auth", () => ({ requireAccountingAccess: (...a: unknown[]) => mockRequire(...a) }));
 vi.mock("@/modules/accounting", () => ({ computeAccountingStats: (...a: unknown[]) => mockCompute(...a) }));
 vi.mock("next/navigation", () => ({
   forbidden: () => {

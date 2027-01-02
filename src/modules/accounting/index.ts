@@ -1,5 +1,6 @@
 export { assertAttachmentsAssignable, canReadAttachment } from "./services/attachments";
 export { getAccountingDepartmentScope, accountingScopeWhere } from "./services/scope";
+export { getAccountingPermissions, type AccountingPermissions } from "./services/permissions";
 export { computeAccountingStats, type Period } from "./services/stats";
 export {
   cancelOwnRequest,
@@ -19,6 +20,7 @@ export {
   claimJustification,
   countOpenJustifications,
   getJustification,
+  getJustificationChurchId,
   getJustificationSettings,
   getRequestJustification,
   listJustifications,

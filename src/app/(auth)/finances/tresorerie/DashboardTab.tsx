@@ -78,7 +78,7 @@ function AmountBars({ rows, tone }: {
  * chiffres, six mois d'entrées et de sorties, ce qu'il reste à faire, la dernière collecte et les
  * dernières sorties, puis le solde de chaque compte.
  */
-export default function DashboardTab({ dashboard: d }: { readonly dashboard: Dashboard }) {
+export default function DashboardTab({ dashboard: d, canWrite = true }: { readonly dashboard: Dashboard; readonly canWrite?: boolean }) {
   const afterPending = d.total - d.pending.amount;
   const todo: { key: string; href: string; tone: Tone; title: string; text: string }[] = [
     ...(d.pending.count > 0
@@ -202,9 +202,11 @@ export default function DashboardTab({ dashboard: d }: { readonly dashboard: Das
               ))}
             </ul>
           )}
-          <Link href={paths.accounting.tresorerie({ onglet: "collecte" })} className={buttonClasses("primary", "md")}>
-            Saisir une collecte
-          </Link>
+          {canWrite && (
+            <Link href={paths.accounting.tresorerie({ onglet: "collecte" })} className={buttonClasses("primary", "md")}>
+              Saisir une collecte
+            </Link>
+          )}
         </section>
       </div>
 

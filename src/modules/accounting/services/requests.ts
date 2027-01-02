@@ -43,7 +43,9 @@ export async function notifyAccountingNewRequest(
     where: { churchId, role: "ACCOUNTANT" },
     select: { userId: true },
   });
-  const accountantIds = accountants.map((a) => a.userId);
+  // La compta qui tient ces comptes depuis une autre église (spec 106) est prévenue au même titre.
+  const { delegatedRecipients } = await import("@/lib/finance-access");
+  const accountantIds = [...new Set([...accountants.map((a) => a.userId), ...(await delegatedRecipients(churchId, "accounting.manage"))])];
   const emails = parseEmailList(church?.accountingEmails);
   if (emails.length === 0 && accountantIds.length === 0) return;
 

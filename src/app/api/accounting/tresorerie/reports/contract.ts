@@ -6,7 +6,7 @@ export const contract = defineContract({
     summary: "Rapports de trésorerie d'une période",
     description: "Totaux des entrées et des sorties par catégorie (offrandes spéciales détaillées par objet), par moyen et par mois, calculés depuis le registre (transferts exclus) : ils se recoupent avec lui.",
     access: "treasury:manage",
-    accessNote: "dans l'église courante",
+    accessNote: "dans l'église dont Finances affiche les comptes (spec 106)",
     query: periodQuerySchema,
     response: "Rapports",
   },

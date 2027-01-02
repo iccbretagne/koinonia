@@ -1,3 +1,5 @@
+import { getFinanceContext } from "@/lib/finance-access";
+import SteeringNotice from "../../SteeringNotice";
 import { requireAuth, getCurrentChurchId } from "@/lib/auth";
 import { rolePermissions } from "@/lib/registry";
 import { prisma } from "@/lib/prisma";
@@ -154,6 +156,9 @@ export default async function NewAccountingRequestPage({
   const session = await requireAuth();
   const churchId = await getCurrentChurchId(session);
   if (!churchId) redirect(paths.accounting.requests());
+  // Une demande se dépose dans sa propre église, jamais dans celle dont on tient les comptes (spec 106).
+  const { steering } = await getFinanceContext(session);
+  if (steering) return <SteeringNotice title="Une demande se dépose dans votre église" churchName={steering.churchName} />;
   const { from, correctionOf, modifier, complement: complementOf } = await searchParams;
   const fromRequests = from === "requests";
 

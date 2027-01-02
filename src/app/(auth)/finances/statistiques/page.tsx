@@ -1,16 +1,18 @@
 import { forbidden } from "next/navigation";
-import { requireAuth, getCurrentChurchId, requireChurchPermission } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
 import { computeAccountingStats } from "@/modules/accounting";
+import { requireAccountingAccess } from "@/modules/accounting/auth";
 import { PageHeader } from "@/components/ui";
 import AccountingStats from "./AccountingStats";
 
 export default async function AccountingStatsPage() {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
   try {
-    await requireChurchPermission("accounting:stats", churchId);
+    await requireAccountingAccess("accounting:stats", churchId);
   } catch {
     forbidden();
   }

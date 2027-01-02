@@ -28,6 +28,7 @@ export const SCREENS = {
   "accounting.newRequest": "/finances/demandes/nouvelle",
   "accounting.stats": "/finances/statistiques",
   "accounting.tresorerie": "/finances/tresorerie",
+  "accounting.regional": "/finances/regional",
   accueil: "/accueil",
   admin: "/admin",
   "admin.access": "/admin/access",
@@ -235,6 +236,7 @@ export const SCREEN_META: Record<ScreenKey, ScreenMeta> = {
   "accounting.newRequest": m("finances", "accounting.requests", "Nouvelle demande comptable"),
   "accounting.stats": m("finances", null, "Statistiques"),
   "accounting.tresorerie": m("finances", null, "Trésorerie"),
+  "accounting.regional": m("finances", null, "Vue régionale"),
   accueil: m("home", null, "Accueil"),
   admin: m("admin", null, "Administration"),
   "admin.access": m("admin", null, "Accès & rôles"),
@@ -497,6 +499,7 @@ export const paths = {
     newRequest: s0("accounting.newRequest"),
     stats: s0("accounting.stats"),
     tresorerie: s0("accounting.tresorerie"),
+    regional: s0("accounting.regional"),
   },
   accueil: s0("accueil"),
   admin: Object.assign(s0("admin"), {

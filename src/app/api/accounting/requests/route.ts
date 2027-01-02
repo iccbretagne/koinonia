@@ -5,14 +5,16 @@ import {
   assertOverageAllowed,
   assertAttachmentsAssignable,
   getAccountingDepartmentScope,
+  getAccountingPermissions,
   accountingScopeWhere,
   notifyAccountingNewRequest,
 } from "@/modules/accounting";
+import { requireDisplayedAccounting } from "../_access";
 import { createSchema } from "./contract";
 
 export async function GET(request: Request) {
   try {
-    const { session, churchId } = await requireCurrentChurchPermission("accounting:view");
+    const { session, churchId } = await requireDisplayedAccounting("accounting:view");
 
     const { searchParams } = new URL(request.url);
     const status     = searchParams.get("status") ?? undefined;
@@ -43,6 +45,16 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
+    // Consultation déléguée (spec 106) : ni email des demandeurs, ni clé de stockage des pièces.
+    if ((await getAccountingPermissions(session, churchId)).delegatedReader) {
+      return successResponse(
+        requests.map((r) => ({
+          ...r,
+          submittedBy: { ...r.submittedBy, email: null },
+          attachments: r.attachments.map(({ id, filename, mimeType, size }) => ({ id, filename, mimeType, size })),
+        }))
+      );
+    }
     return successResponse(requests);
   } catch (error) {
     return errorResponse(error);

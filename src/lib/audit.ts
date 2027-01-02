@@ -19,6 +19,21 @@ interface AuditLogEntry {
   details?: Record<string, unknown>;
 }
 
+/**
+ * Geste fait par quelqu'un qui n'est pas de l'église (pilotage financier délégué, spec 106) : la
+ * délégation et l'église d'origine sont ajoutées ici, une fois pour toutes les écritures.
+ */
+async function delegatedDetails(userId: string, churchId: string | undefined) {
+  if (!churchId) return null;
+  try {
+    const { financeAuditOrigin } = await import("./finance-access");
+    const origin = await financeAuditOrigin(userId, churchId);
+    return origin && { via: "delegation", ...origin };
+  } catch {
+    return null;
+  }
+}
+
 function withContext(details: Record<string, unknown> | undefined) {
   const extra = auditContext.getStore();
   const merged = extra ? { ...details, ...extra } : details;
@@ -27,6 +42,7 @@ function withContext(details: Record<string, unknown> | undefined) {
 
 export async function logAudit(entry: AuditLogEntry) {
   try {
+    const delegated = await delegatedDetails(entry.userId, entry.churchId);
     await prisma.auditLog.create({
       data: {
         userId: entry.userId,
@@ -34,7 +50,7 @@ export async function logAudit(entry: AuditLogEntry) {
         action: entry.action,
         entityType: entry.entityType,
         entityId: entry.entityId,
-        details: withContext(entry.details),
+        details: withContext(delegated ? { ...entry.details, ...delegated } : entry.details),
       },
     });
   } catch {

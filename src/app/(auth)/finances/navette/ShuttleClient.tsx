@@ -17,6 +17,7 @@ import {
   useToast,
 } from "@/components/ui";
 import type { LedgerLine, LedgerSummary } from "@/modules/shuttle";
+import { financeHeaders } from "@/lib/finance-church-client";
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL } from "@/modules/shuttle/schemas";
 import type { ShuttleExpenseCategory } from "@/generated/prisma/enums";
 import EntryDetail, { ReimbursementChip } from "./EntryDetail";
@@ -108,6 +109,7 @@ export default function ShuttleClient({
   rentals,
   settings,
   manager,
+  canWrite = true,
   userId,
   view,
   from,
@@ -119,6 +121,8 @@ export default function ShuttleClient({
   readonly rentals: RentalOption[];
   readonly settings: { lowBalanceThreshold: number | null } | null;
   readonly manager: boolean;
+  /** Faux en consultation déléguée (spec 106) : aucun geste d'écriture. */
+  readonly canWrite?: boolean;
   readonly userId: string;
   readonly view: ShuttleView;
   readonly from?: string;
@@ -167,7 +171,7 @@ export default function ShuttleClient({
   async function json(url: string, init: RequestInit, success: string) {
     setBusy(true);
     try {
-      const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json" } });
+      const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...financeHeaders() } });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(body.error ?? "Action impossible. Réessayez dans un instant.");
@@ -197,7 +201,7 @@ export default function ShuttleClient({
         title="Navette"
         description="Suivi du budget de la navette : abondements, dépenses et justificatifs."
         actions={
-          <div className="flex flex-wrap gap-2">
+          canWrite && <div className="flex flex-wrap gap-2">
             <Button onClick={() => setFormSeed({ mode: "create", kind: "EXPENSE" })}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={2} /> Déclarer une dépense
             </Button>
@@ -433,7 +437,7 @@ export default function ShuttleClient({
 
       {view === "locations" && (
         <div className="flex flex-col gap-6">
-          <form
+          {canWrite && <form
             className="grid gap-3 sm:grid-cols-5 sm:items-end"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -455,9 +459,9 @@ export default function ShuttleClient({
             <Button type="submit" variant="secondary" disabled={busy}>
               {busy ? "Ajout…" : "Ajouter la location"}
             </Button>
-          </form>
+          </form>}
           {rentals.length === 0 ? (
-            <EmptyState title="Aucune location" description="Créez une location pour y rattacher ses dépenses." />
+            <EmptyState title="Aucune location" description={canWrite ? "Créez une location pour y rattacher ses dépenses." : undefined} />
           ) : (
             <ul className="divide-y divide-line rounded-card border border-line bg-surface">
               {rentals.map((r) => {

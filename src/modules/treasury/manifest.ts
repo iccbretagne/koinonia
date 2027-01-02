@@ -31,4 +31,35 @@ export const treasuryModule = defineModule({
     // Rouvrir un mois clôturé (avec motif)
     "treasury:reopen": ["SUPER_ADMIN", "ADMIN"],
   },
+
+  // Ce qu'une église peut confier à une autre (spec 106). Rouvrir un mois clôturé
+  // (`treasury:reopen`) n'y figure pas : ce geste reste à l'administration de l'église.
+  delegableCapabilities: [
+    {
+      key: "treasury.read",
+      group: "Trésorerie",
+      label: "Consulter la trésorerie",
+      description: "Voir les comptes, le registre et ses justificatifs, le budget et les rapports, sans rien saisir ni exporter.",
+      level: "read",
+      requires: "treasury:manage",
+    },
+    {
+      key: "treasury.write",
+      group: "Trésorerie",
+      label: "Saisir et exporter",
+      description: "Enregistrer et corriger les entrées, sorties, collectes, remises et transferts, tenir les comptes et le budget.",
+      level: "full",
+      requires: "treasury:manage",
+      implies: ["treasury.read"],
+    },
+    {
+      key: "treasury.close",
+      group: "Trésorerie",
+      label: "Clôturer un mois",
+      description: "Figer un mois terminé. Le rouvrir reste réservé à l'administration de votre église.",
+      level: "full",
+      requires: "treasury:manage",
+      implies: ["treasury.read"],
+    },
+  ],
 });

@@ -54,10 +54,12 @@ function categoryOf(l: LedgerLine) {
 /** Détail d'une ligne : justificatif, historique, actions (les lignes reprises sont en lecture seule). */
 function EntryDetail({
   line,
+  canWrite,
   onClose,
   onEdit,
   onEditTransfer,
 }: {
+  readonly canWrite: boolean;
   readonly line: LedgerLine;
   readonly onClose: () => void;
   readonly onEdit: () => void;
@@ -146,7 +148,7 @@ function EntryDetail({
           </div>
         )}
         {error && <Alert tone="danger">{error}</Alert>}
-        {own && (
+        {own && canWrite && (
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="danger" onClick={() => setConfirm(true)}>Supprimer</Button>
             {line.kind === "STANDARD" && <Button variant="secondary" onClick={onEdit}>Corriger</Button>}
@@ -179,6 +181,7 @@ export default function LedgerTab({
   filters,
   highlightId,
   openEntry = false,
+  canWrite = true,
 }: {
   readonly ledger: LedgerResult;
   readonly accounts: AccountView[];
@@ -189,6 +192,7 @@ export default function LedgerTab({
   readonly highlightId?: string;
   /** `?saisie=1` : ouvre le formulaire « Nouvelle ligne » à l'arrivée (un compte actif requis). */
   readonly openEntry?: boolean;
+  readonly canWrite?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -250,7 +254,7 @@ export default function LedgerTab({
           onChange={(e) => setFilter("moyen", e.target.value)}
           options={[{ value: "", label: "Tous" }, ...METHODS.map((m) => ({ value: m, label: METHOD_LABEL[m] }))]}
         />
-        <div className="ml-auto flex flex-wrap gap-2">
+        {canWrite && <div className="ml-auto flex flex-wrap gap-2">
           <a href={exportHref} className={buttonClasses("secondary", "md")}>
             <Download aria-hidden="true" className="size-4" strokeWidth={1.75} /> Exporter
           </a>
@@ -262,7 +266,7 @@ export default function LedgerTab({
           <Button onClick={() => setEditing("new")}>
             <Plus aria-hidden="true" className="size-4" strokeWidth={2} /> Ajouter un mouvement
           </Button>
-        </div>
+        </div>}
       </div>
 
       {ledger.warnings.map((w) => (
@@ -288,7 +292,7 @@ export default function LedgerTab({
       <DataTable
         data={ledger.lines}
         highlightedId={highlightId}
-        emptyState={<EmptyState title="Aucune ligne sur cette période" description="Ajoutez un mouvement ou saisissez une collecte." />}
+        emptyState={<EmptyState title="Aucune ligne sur cette période" description={canWrite ? "Ajoutez un mouvement ou saisissez une collecte." : undefined} />}
         columns={[
           { header: "Date", accessor: (l) => frDate(l.date) },
           {
@@ -318,6 +322,7 @@ export default function LedgerTab({
 
       {detail && (
         <EntryDetail
+          canWrite={canWrite}
           key={detail.id}
           line={detail}
           onClose={() => setDetailId(null)}

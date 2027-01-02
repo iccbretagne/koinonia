@@ -5,7 +5,7 @@ import { currentTreasury, limitMutation, queryOf } from "../_shared";
 
 export async function GET(request: Request) {
   try {
-    const { churchId } = await currentTreasury();
+    const { churchId } = await currentTreasury("read");
     const now = new Date();
     const year = queryOf(request, yearQuerySchema).year ?? now.getUTCFullYear();
     const month = year === now.getUTCFullYear() ? now.getUTCMonth() + 1 : 12;

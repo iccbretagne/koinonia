@@ -2297,6 +2297,17 @@ de bénéficiaire, d'IBAN, de BIC, de lien de don en ligne, de l'affichage du vi
 ligne, le dépôt, le remplacement ou le retrait du logo, ou la désactivation de la page, alerte `churches.accountingEmails` (à défaut les Admins,
 domaine de notification `giving`).
 
+### Module Pilotage financier (`finance-delegation`)
+
+Spec 106, ADR-0040. Aucune écriture comptable n'y est gardée : elles restent dans l'église pilotée.
+
+- `finance_delegations` : `ownerChurchId` (confie), `delegateChurchId` (pilote, nul tant que le code
+  n'est pas accepté), `status` (`PENDING`, `ACTIVE`, `REVOKED`), `liveKey` (unique, = église qui
+  confie tant que la ligne est vivante : une seule à la fois), `capabilities` (tableau JSON de clés),
+  `codeHash` (SHA-256, effacé à l'acceptation) et `codeExpiresAt`, `allAccountants`, dates et auteurs.
+- `finance_delegation_members` : personnes nommées, une fois par délégation. Seules, elles
+  n'ouvrent rien : le rôle dans l'église qui pilote est relu à chaque requête.
+
 ### Module Formulaires (`forms`)
 
 Spec 079, ADR-0030. Questions typées en lignes, réponses en JSON par question, validées par un

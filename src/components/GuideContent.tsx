@@ -581,6 +581,14 @@ const FEATURES: Feature[] = [
     screenshotFile: "guide-tresorerie.png",
     access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "edit" },
   },
+  {
+    name: "Pilotage financier d'une autre église",
+    description: "Une église peut confier ses comptes à la compta d'une autre, sans y créer de rôle. Son Admin ouvre « Paramètres de l'église », bloc « Pilotage financier », « Confier les comptes », choisit les droits (Consultation, Pilotage partiel, Pilotage complet, ou à la carte) et transmet le code affiché, valable 24 heures et une seule fois. L'Admin de l'autre église touche « Saisir un code reçu », lit ce qui lui est confié, puis choisit des personnes ou toute l'équipe compta. Dans « Finances », le bandeau « Vous tenez les comptes de… » dit toujours quels comptes sont affichés et permet d'en changer ; « Vue régionale » montre ce qui attend dans chaque église. Chaque église peut y mettre fin à tout moment : l'accès cesse aussitôt et les écritures restent dans l'église. Rouvrir un mois clôturé, la page de dons et la trésorerie de la librairie ne se confient jamais.",
+    category: "Comptabilité",
+    screenshotTitle: "Vue régionale",
+    screenshotFile: "guide-pilotage-financier.png",
+    access: { SUPER_ADMIN: "edit", ADMIN: "edit", SECRETARY: "none", MINISTER: "none", DEPARTMENT_HEAD: "none", DISCIPLE_MAKER: "none", REPORTER: "none", STAR: "none", PASTORAL_CARE_REFERENT: "none", ACCOUNTANT: "edit" },
+  },
   // ── Candidatures au service ─────────────────────────────────────────────
   {
     name: "Candidatures au service (Vie des STAR)",

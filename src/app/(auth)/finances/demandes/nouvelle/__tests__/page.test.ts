@@ -5,6 +5,7 @@ import { createSession, createAdminSession, createDepartmentHeadSession } from "
 import { prismaMock } from "@/__mocks__/prisma";
 
 const mockSession = vi.fn();
+vi.mock("next/headers", () => ({ cookies: async () => new Map(), headers: async () => new Headers() }));
 vi.mock("@/lib/auth", () => ({
   requireAuth: () => mockSession(),
   getCurrentChurchId: async () => "church-1",

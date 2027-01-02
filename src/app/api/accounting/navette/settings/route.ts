@@ -5,7 +5,7 @@ import { currentChurchAccess } from "../_shared";
 
 export async function GET() {
   try {
-    const { churchId } = await currentChurchAccess(true);
+    const { churchId } = await currentChurchAccess("manage");
     return successResponse(await getShuttleSettings(churchId));
   } catch (error) {
     return errorResponse(error);
@@ -14,7 +14,7 @@ export async function GET() {
 
 export async function PUT(request: Request) {
   try {
-    const { churchId, session } = await currentChurchAccess(true);
+    const { churchId, session } = await currentChurchAccess("manage");
     const { lowBalanceThreshold } = settingsInputSchema.parse(await request.json());
     return successResponse(await updateLowBalanceThreshold(churchId, lowBalanceThreshold, session.user.id!));
   } catch (error) {

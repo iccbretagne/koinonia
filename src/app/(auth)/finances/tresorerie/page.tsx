@@ -1,5 +1,6 @@
 import { forbidden } from "next/navigation";
-import { getCurrentChurchId, requireAuth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
 import {
   budgetVsActual,
   getBudget,
@@ -17,7 +18,7 @@ import {
 import { requireTreasuryAccess } from "@/modules/treasury/auth";
 import { ledgerQuerySchema, periodQuerySchema } from "@/modules/treasury/schemas";
 import TreasuryClient from "./TreasuryClient";
-import { TREASURY_TABS, type TreasuryTab } from "./tabs";
+import { treasuryTabs, type TreasuryTab } from "./tabs";
 import { isOpenFlag } from "@/lib/opening-params";
 import { prisma } from "@/lib/prisma";
 import { toValidateWhere } from "@/modules/accounting";
@@ -43,11 +44,11 @@ export default async function TreasuryPage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
   let access;
   try {
-    access = await requireTreasuryAccess(churchId);
+    access = await requireTreasuryAccess(churchId, "read");
   } catch {
     forbidden();
   }
@@ -55,8 +56,8 @@ export default async function TreasuryPage({
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
   // `?saisie=1` (spec 092, palette) : ouvre la saisie d'une ligne dans le registre.
-  const openEntry = isOpenFlag(one("saisie"));
-  const tab: TreasuryTab = TREASURY_TABS.find((t) => t === one("onglet")) ?? (openEntry ? "registre" : "tableau");
+  const openEntry = access.canWrite && isOpenFlag(one("saisie"));
+  const tab: TreasuryTab = treasuryTabs(access.canWrite).find((t) => t === one("onglet")) ?? (openEntry ? "registre" : "tableau");
 
   const [accounts, categories, purposes] = await Promise.all([
     listAccounts(churchId),
@@ -110,6 +111,8 @@ export default async function TreasuryPage({
         accounts={accounts}
         categories={categories}
         purposes={purposes}
+        canWrite={access.canWrite}
+        canClose={access.canClose}
         canReopen={access.canReopen}
         data={data}
         filters={{

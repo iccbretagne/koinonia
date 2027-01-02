@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { rolePermissions, registry } from "@/lib/registry";
 import { buildMediaSpaceCards, type MediaSpaceAccess } from "@/lib/media-space";
 import { primaryRole } from "@/lib/roles";
+import { getFinanceContext, steeredChurches } from "@/lib/finance-access";
+import { steeringPages } from "@/lib/finance-pages";
 import { isShuttleVisible } from "@/modules/shuttle/auth";
 import { visibleBookshopScreens } from "@/modules/bookshop/auth";
 import { isGuideVisible } from "@/modules/integration/auth";
@@ -396,6 +398,16 @@ export interface LoadedNavigation {
   readonly hasAnyNavigation: boolean;
 }
 
+/** Comptes d'autres églises tenus au titre de l'église courante (spec 106) ; rien à afficher sinon. */
+async function financeSteeringOf(session: Session, currentChurchId: string | null | undefined): Promise<NavigationInput["financeSteering"]> {
+  if (!currentChurchId || !registry.has("finance-delegation")) return undefined;
+  if ((await steeredChurches(session, currentChurchId)).length === 0) return undefined;
+  const { churchId, steering } = await getFinanceContext(session).catch(() => ({ churchId: undefined, steering: null }));
+  if (!steering) return { pages: null };
+  const hasShuttle = await isShuttleVisible(session, churchId);
+  return { pages: steeringPages(steering.capabilities, { hasShuttle }) };
+}
+
 /** Réservations de billetterie et réponses à des formulaires du compte : un nombre, rien de plus (spec 092). */
 async function myRegistrations(userId: string) {
   const [reservations, responses] = await Promise.all([
@@ -473,6 +485,7 @@ export async function loadNavigationInput(
   const hasAccountingStats = userPermissions.has("accounting:stats");
   const hasShuttle = await isShuttleVisible(session, currentChurchId);
   const hasTreasury = await isTreasuryVisible(session, currentChurchId).catch(() => false);
+  const financeSteering = await financeSteeringOf(session, currentChurchId);
   const hasTicketing = await isTicketingVisible(session, currentChurchId);
   // Formulaires : la gestion, un intervenant désigné sur un formulaire en cours (spec 079, lot 2) ou un accès délégué (spec 085).
   const hasForms =
@@ -568,6 +581,7 @@ export async function loadNavigationInput(
       hasAccountingStats,
       hasShuttle,
       hasTreasury,
+      ...(financeSteering && { financeSteering }),
       hasTicketing,
       hasForms,
       hasCampaigns,

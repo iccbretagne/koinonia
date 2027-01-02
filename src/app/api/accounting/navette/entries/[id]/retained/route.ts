@@ -6,7 +6,7 @@ import { actorOf, entryAccess } from "../../../_shared";
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const access = await entryAccess(id, true);
+    const access = await entryAccess(id, "manage");
     const { note } = noteSchema.parse(await request.json());
     const entry = await markDepositRetained(id, note, actorOf(access));
     return successResponse({ id: entry.id });

@@ -70,14 +70,19 @@ async function audit(
   await logAudit({ userId: actor.id, churchId, action, entityType: "ShuttleEntry", entityId: entryId, details });
 }
 
-/** Comptables de l'église, à défaut ses Admins : la « compta » prévenue par la navette. */
+/**
+ * La « compta » prévenue par la navette : Comptables de l'église et compta qui tient ses comptes
+ * par délégation (spec 106) ; à défaut des uns et des autres, ses Admins.
+ */
 export async function shuttleManagerRecipients(churchId: string): Promise<string[]> {
   const prisma = await db();
   const accountants = await prisma.userChurchRole.findMany({
     where: { churchId, role: "ACCOUNTANT" },
     select: { userId: true },
   });
-  if (accountants.length > 0) return [...new Set(accountants.map((a) => a.userId))];
+  const { delegatedRecipients } = await import("@/lib/finance-access");
+  const ids = new Set([...accountants.map((a) => a.userId), ...(await delegatedRecipients(churchId, "shuttle.manage"))]);
+  if (ids.size > 0) return [...ids];
   const admins = await prisma.userChurchRole.findMany({ where: { churchId, role: "ADMIN" }, select: { userId: true } });
   return [...new Set(admins.map((a) => a.userId))];
 }

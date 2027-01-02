@@ -1,8 +1,9 @@
-import { requireAuth, getCurrentChurchId } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
-import { rolePermissions } from "@/lib/registry";
 import { notifyJustificationOpened, openJustificationIfDue } from "@/modules/accounting";
+import { accountingAccessFor } from "../../_access";
 import { resolveTreasuryAccount } from "../../_treasury";
 import { buildAccountingPaymentEmail } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
@@ -16,17 +17,12 @@ export async function PATCH(
   try {
     const session = await requireAuth();
     const { id } = await params;
-    const churchId = await getCurrentChurchId(session);
-    if (!churchId) throw new ApiError(400, "Aucune église sélectionnée");
-
-    const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
-    const perms = roles.flatMap((r) => rolePermissions[r] ?? []);
-    if (!perms.includes("accounting:manage")) throw new ApiError(403, "Accès refusé");
-
     const payment = await prisma.financialPayment.findUnique({
       where: { id },
       include: { request: { select: { churchId: true, label: true, submittedById: true, amount: true } } },
     });
+    const { churchId, permissions } = await accountingAccessFor(session, payment?.request.churchId);
+    if (!permissions.has("accounting:manage")) throw new ApiError(403, "Accès refusé");
     if (payment?.request.churchId !== churchId) throw new ApiError(404, "Paiement introuvable");
     if (payment.releasedAt) throw new ApiError(400, "Ce paiement a déjà été confirmé");
 
@@ -72,6 +68,15 @@ export async function PATCH(
       const opened = await openJustificationIfDue(payment.requestId, tx);
 
       return { updated, residual, opened };
+    });
+
+    await logAudit({
+      userId: session.user.id!,
+      churchId,
+      action: "UPDATE",
+      entityType: "FinancialRequest",
+      entityId: payment.requestId,
+      details: { action: "release", paymentId: id, releasedAmount: released, plannedAmount: planned, treasuryAccountId },
     });
 
     // Notif demandeur : in-app + email détaillé (un seul), selon sa préférence du domaine

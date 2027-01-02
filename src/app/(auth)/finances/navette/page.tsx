@@ -1,8 +1,10 @@
 import { forbidden } from "next/navigation";
-import { getCurrentChurchId, requireAuth } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
+import { getFinanceContext } from "@/lib/finance-access";
 import { registry } from "@/lib/registry";
 import { getLedger, getShuttleSettings, listRentals } from "@/modules/shuttle";
-import { requireShuttleAccess } from "@/modules/shuttle/auth";
+import { requireShuttleRead } from "@/modules/shuttle/auth";
+import { requireTreasuryAccess } from "@/modules/treasury/auth";
 import { ledgerQuerySchema } from "@/modules/shuttle/schemas";
 import ShuttleClient, { type ShuttleView } from "./ShuttleClient";
 
@@ -18,12 +20,12 @@ export default async function ShuttlePage({
   readonly searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const session = await requireAuth();
-  const churchId = await getCurrentChurchId(session);
+  const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
   let access;
   try {
-    access = await requireShuttleAccess(churchId);
+    access = await requireShuttleRead(churchId);
   } catch {
     forbidden();
   }
@@ -42,7 +44,7 @@ export default async function ShuttlePage({
 
   // Comptes de trésorerie proposés pour un abondement (spec 076), à la compta si le module est actif.
   const treasuryAccounts =
-    access.manager && registry.has("treasury")
+    access.manager && registry.has("treasury") && (await requireTreasuryAccess(churchId, "read").then(() => true, () => false))
       ? (await import("@/modules/treasury").then((m) => m.listAccounts(churchId, { includeArchived: false }))).map((a) => ({ id: a.id, name: a.name }))
       : [];
 
@@ -53,6 +55,7 @@ export default async function ShuttlePage({
         rentals={rentals}
         settings={settings}
         manager={access.manager}
+        canWrite={access.manager || access.member}
         userId={session.user.id!}
         view={view}
         from={period.from}
