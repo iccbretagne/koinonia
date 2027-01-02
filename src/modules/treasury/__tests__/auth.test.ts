@@ -3,6 +3,8 @@ import type { Role } from "@/generated/prisma/client";
 import { createSession } from "@/__mocks__/auth";
 
 let session = createSession();
+// Aucune délégation (spec 106) : ces droits viennent des seuls rôles.
+vi.mock("@/modules/finance-delegation", () => ({ listSteeredChurches: async () => [] }));
 vi.mock("@/lib/auth", () => ({ requireAuth: vi.fn(async () => session) }));
 let enabled = true;
 vi.mock("@/lib/registry", async () => {
