@@ -161,7 +161,7 @@ export async function claimJustification(requestId: string, v: Viewer): Promise<
     if (request?.churchId !== v.churchId) throw new ApiError(404, "Demande introuvable");
     if (request.justificationId) throw new ApiError(400, "Les justificatifs de cette demande sont déjà demandés");
     const result = await openJustificationIfDue(requestId, tx, { claimedAt: new Date() });
-    if (!result) throw new ApiError(400, "Cette demande n'attend pas de justificatif (pas entièrement versée, Navette, ou pièce déjà jointe)");
+    if (!result) throw new ApiError(400, "Cette demande n'attend pas de justificatif (pas entièrement versée, issue du registre de la navette, ou pièce déjà jointe)");
     return result;
   });
   await audit(v.userId, v.churchId, opened.id, { action: "claim", requestId });

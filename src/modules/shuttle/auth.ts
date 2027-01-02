@@ -104,13 +104,12 @@ export async function requireShuttleManager(churchId: string) {
 }
 
 /**
- * Entrée « Navette » visible (spec 073) : membre de l'équipe, ou gestionnaire d'une église qui a
- * un département Navette. Faux si le module est désactivé ou en cas d'erreur de lecture.
+ * Entrée « Navette » des menus (spec 073) : plus proposée. Les demandes de la navette passent par
+ * les demandes comptables, comme celles des autres départements (décision du 2 janvier 2027). Le
+ * registre reste ouvert à son adresse pour l'historique, avec ses droits inchangés
+ * (`requireShuttleRead`). Remettre l'entrée = rétablir la règle : membre de l'équipe, ou
+ * gestionnaire d'une église qui a un département Navette.
  */
-export async function isShuttleVisible(session: Session, churchId: string | null | undefined): Promise<boolean> {
-  if (!churchId) return false;
-  const { registry } = await import("@/lib/registry");
-  if (!registry.has("shuttle")) return false;
-  const access = await getEffectiveShuttleAccess(session, churchId).catch(() => null);
-  return !!access && (access.member || (access.reader && access.hasTeam));
+export async function isShuttleVisible(_session: Session, _churchId: string | null | undefined): Promise<boolean> {
+  return false;
 }

@@ -102,9 +102,8 @@ describe("openJustificationIfDue", () => {
     expect(prismaMock.financialJustification.create.mock.calls[0][0].data).toMatchObject({ releasedAmount: 300, releasedMonth: "2026-03", period: null });
   });
 
-  it("n'ouvre rien pour la navette, une note issue de la navette, une note liée ou une note avec pièce", async () => {
+  it("n'ouvre rien pour une note issue du registre de la navette, une note liée ou une note avec pièce", async () => {
     for (const p of [
-      { department: { function: "NAVETTE" } },
       { type: "EXPENSE_REPORT", shuttleImportedEntry: { id: "e" } },
       { type: "EXPENSE_REPORT", overageOfJustificationId: "j-0" },
       { type: "EXPENSE_REPORT", _count: { attachments: 1 } },
@@ -279,7 +278,7 @@ describe("claimJustification (arriéré)", () => {
     await expect(svc.claimJustification("req-1", accountant)).rejects.toMatchObject({ statusCode: 400 });
     prismaMock.financialRequest.findUnique
       .mockResolvedValueOnce({ churchId: "church-1", justificationId: null })
-      .mockResolvedValueOnce(request({ department: { function: "NAVETTE" } }));
+      .mockResolvedValueOnce(request({ type: "EXPENSE_REPORT", shuttleImportedEntry: { id: "e" } }));
     await expect(svc.claimJustification("req-1", accountant)).rejects.toMatchObject({ statusCode: 400 });
     expect(prismaMock.financialJustification.create).not.toHaveBeenCalled();
   });
