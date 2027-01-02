@@ -214,7 +214,7 @@ describe("réservations (spec 074)", () => {
     it("l'email de confirmation ne contient aucun lien de billet", async () => {
       prismaMock.ticketingBooking.findUnique.mockResolvedValue(bookingRow({ event: { ...eventRow(), ticketsEnabled: false } }));
       await createBooking("ev-1", input());
-      const html = mailMocks.sendEmail.mock.calls[0][0].html as string;
+      const html = (mailMocks.sendEmail.mock.calls[0] as unknown as [{ html: string }])[0].html;
       expect(html).not.toContain("/billet/");
       expect(html).not.toContain("Billet de");
     });
