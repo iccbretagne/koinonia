@@ -935,6 +935,10 @@ collectent ni adresse ni géocodage et ne suggèrent aucune famille ; ces demand
   nommé), à l'inscription comme à la modification d'une réservation. Contrôle de cohérence à
   l'enregistrement (écran, MCP, import), conservé à l'export/import/duplication (clés `oN`).
   Sans réglage : facultative et toujours proposée (rétrocompatible)
+- **Événement sans billets** (spec 106) : `TicketingEvent.ticketsEnabled` (défaut vrai), case « Billets
+  nominatifs » des Règles. Faux : aucun lien de billet dans les emails (`bookingMail.withTickets`),
+  « Ma réservation » sans QR, `getTicket` en 404, pas d'onglet « Visuel du billet » ; écrans de
+  terrain inchangés. MCP `update_ticketing_event`, export/import/duplication (absent = vrai)
 - **Options par tranche d'âge** (spec 104) : `ageGroups` d'une option par participant (vide :
   toutes). `openToAge` (`@/modules/ticketing/schemas`) filtre le formulaire et la page de
   réservation ; `planSelections(…, ageGroup)` refuse en 400 une option fermée à la tranche et

@@ -538,6 +538,7 @@ export async function getPublicEvent(churchSlug: string, eventSlug: string, anyS
     questions: readQuestions(event.questions),
     methods: enabledMethods(readPaymentMethods(event.paymentMethods)),
     allowUnaccompaniedMinors: event.allowUnaccompaniedMinors,
+    ticketsEnabled: event.ticketsEnabled,
     optionPaymentDeadline: event.optionPaymentDeadline?.toISOString() ?? null,
   };
 }

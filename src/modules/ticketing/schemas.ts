@@ -201,6 +201,7 @@ export const eventUpdateSchema = z
     allowOnsitePayment: z.boolean(),
     allowUnaccompaniedMinors: z.boolean(),
     allowWalkIns: z.boolean(),
+    ticketsEnabled: z.boolean(),
     entryRefundable: z.boolean(),
     entryRefundDeadline: isoDate.nullable(),
     questions: questionsSchema,
@@ -478,6 +479,8 @@ export interface PublicEvent {
   questions: TicketingQuestion[];
   methods: TicketingPaymentMethod[];
   allowUnaccompaniedMinors: boolean;
+  /** Faux : événement sans billets (spec 106). */
+  ticketsEnabled: boolean;
   optionPaymentDeadline: string | null;
 }
 
@@ -817,6 +820,8 @@ export const eventExportSchema = z
         allowOnsitePayment: z.boolean(),
         allowUnaccompaniedMinors: z.boolean(),
         allowWalkIns: z.boolean(),
+        /** Absent des exports antérieurs à la spec 106 : billets actifs. */
+        ticketsEnabled: z.boolean().optional(),
         entryRefundable: z.boolean(),
         entryRefundDeadline: isoDate.nullable(),
         questions: questionsSchema,

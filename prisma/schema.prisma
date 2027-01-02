@@ -3885,6 +3885,9 @@ model TicketingEvent {
   allowOnsitePayment       Boolean                @default(false)
   allowUnaccompaniedMinors Boolean                @default(false)
   allowWalkIns             Boolean                @default(false)
+  /// Billets nominatifs (QR, page /billet, lien dans les emails) : désactivés, la réservation suffit,
+  /// sans rien à présenter à l'entrée (spec 106).
+  ticketsEnabled           Boolean                @default(true)
   /// Remboursement de l'entrée payante en cas d'annulation, et sa date limite.
   entryRefundable          Boolean                @default(true)
   entryRefundDeadline      DateTime?

@@ -80,6 +80,7 @@ export default function SettingsTab({ event }: { readonly event: EventDetail }) 
     allowOnsitePayment: event.allowOnsitePayment,
     allowUnaccompaniedMinors: event.allowUnaccompaniedMinors,
     allowWalkIns: event.allowWalkIns,
+    ticketsEnabled: event.ticketsEnabled,
     entryRefundable: event.entryRefundable,
     entryRefundDeadline: toLocalInput(event.entryRefundDeadline),
     referencePrefix: event.referencePrefix,
@@ -130,6 +131,7 @@ export default function SettingsTab({ event }: { readonly event: EventDetail }) 
         allowOnsitePayment: f.allowOnsitePayment,
         allowUnaccompaniedMinors: f.allowUnaccompaniedMinors,
         allowWalkIns: f.allowWalkIns,
+        ticketsEnabled: f.ticketsEnabled,
         entryRefundable: f.entryRefundable,
         entryRefundDeadline: fromLocalInput(f.entryRefundDeadline),
         questions: questions.filter((q) => q.label.trim()),
@@ -237,7 +239,13 @@ export default function SettingsTab({ event }: { readonly event: EventDetail }) 
         )}
       </Section>
 
-      <Section title="Règles" summary="Mineurs, ajout sur place, références, conservation">
+      <Section title="Règles" summary="Billets, mineurs, ajout sur place, références, conservation">
+        <Toggle
+          label="Billets nominatifs"
+          hint="Décoché : aucun billet ni QR code, rien à présenter à l'entrée ; la réservation suffit pour compter les inscrits."
+          checked={f.ticketsEnabled}
+          onChange={(v) => set("ticketsEnabled", v)}
+        />
         <Toggle
           label="Mineurs non accompagnés autorisés"
           hint="Un responsable légal (nom, téléphone, autorisation) est alors exigé."
