@@ -14,7 +14,7 @@ export {
   type LinkedExpenseReportInput,
 } from "./services/requests";
 export { cancelPieceRequest, PIECE_MAX_FILES, requestPiece, submitPieces, getRequestChurchId, type PieceActor } from "./services/piece-requests";
-export { listTreasuryPayments, listTreasuryReturns, setPaymentTreasuryAccount } from "./services/treasury-link";
+export { listTreasuryPayments, listTreasuryReturns, getPaymentChurchId, setPaymentTreasuryAccount } from "./services/treasury-link";
 export {
   assertOverageAllowed,
   claimJustification,

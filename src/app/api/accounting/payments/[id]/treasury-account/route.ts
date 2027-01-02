@@ -1,7 +1,6 @@
 import { requireAuth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { ApiError, errorResponse, successResponse } from "@/lib/api-utils";
-import { setPaymentTreasuryAccount } from "@/modules/accounting";
+import { getPaymentChurchId, setPaymentTreasuryAccount } from "@/modules/accounting";
 import { accountingAccessFor } from "../../../_access";
 import { validatePaymentAccountChange } from "../../../_treasury";
 import { treasuryAccountSchema } from "./contract";
@@ -10,8 +9,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   try {
     const session = await requireAuth();
     const { id } = await params;
-    const payment = await prisma.financialPayment.findUnique({ where: { id }, select: { request: { select: { churchId: true } } } });
-    const { churchId, permissions } = await accountingAccessFor(session, payment?.request.churchId);
+    const { churchId, permissions } = await accountingAccessFor(session, await getPaymentChurchId(id));
     if (!permissions.has("accounting:manage")) throw new ApiError(403, "Accès refusé");
 
     const body = treasuryAccountSchema.parse(await request.json());
