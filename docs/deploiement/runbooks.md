@@ -174,6 +174,10 @@ node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --s
 node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --purge --apply      # retrait
 ```
 
+Sans accès au serveur : workflow **Deploy Staging** (cible `staging`), champ `seed_finance` = `list`
+(liste des églises dans le journal du déploiement) ou `slug:échelle,slug:échelle` (écriture après
+le déploiement, par exemple `ejprn:1,vannes:0.4`). Jamais proposé pour la démo.
+
 ## Ajouter un runbook
 
 Un runbook manuel est un script `scripts/NNN-….ts` compilé par `npm run build:scripts` en
