@@ -9,9 +9,9 @@ import { assertOverageAllowed } from "@/modules/accounting";
 import NewRequestForm from "./NewRequestForm";
 import { paths } from "@/lib/paths";
 
-type SelectableDepartment = { id: string; name: string; ministry: { name: string } };
+type SelectableDepartment = { id: string; name: string; function: string | null; ministry: { name: string } };
 
-const departmentSelect = { id: true, name: true, ministry: { select: { name: true } } } as const;
+const departmentSelect = { id: true, name: true, function: true, ministry: { select: { name: true } } } as const;
 const departmentOrder = [{ ministry: { name: "asc" as const } }, { name: "asc" as const }];
 
 async function churchDepartments(churchId: string): Promise<SelectableDepartment[]> {
@@ -116,6 +116,10 @@ async function loadEdit(requestId: string | undefined, churchId: string, userId:
       amount: true,
       seriesId: true,
       overageOfJustificationId: true,
+      shuttleNature: true,
+      shuttleVendor: true,
+      shuttleLiters: true,
+      shuttleKm: true,
       shuttleReimbursedEntry: { select: { id: true } },
       shuttleImportedEntry: { select: { id: true } },
     },
@@ -132,6 +136,10 @@ async function loadEdit(requestId: string | undefined, churchId: string, userId:
     fromShuttle: !!(req.shuttleReimbursedEntry || req.shuttleImportedEntry),
     inSeries: !!req.seriesId,
     isComplement: !!req.overageOfJustificationId,
+    shuttleNature: req.shuttleNature,
+    shuttleVendor: req.shuttleVendor,
+    shuttleLiters: req.shuttleLiters,
+    shuttleKm: req.shuttleKm,
   };
 }
 

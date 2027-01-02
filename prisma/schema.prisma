@@ -2235,6 +2235,19 @@ model FinancialRequest {
   archivedById             String?
   /// Dernière modification par le demandeur tant que la demande était en attente (spec 098).
   editedAt                 DateTime?
+  /// Demande de la Navette (décision du 2 janvier 2027) : nature, loueur, litres, kilomètres.
+  shuttleNature            String?                @db.VarChar(20)
+  shuttleVendor            String?                @db.VarChar(100)
+  shuttleLiters            Float?
+  shuttleKm                Int?
+  /// Caution versée rendue par le loueur, notée par la compta ; nul = caution encore à rendre.
+  depositReturnedAt        DateTime?
+  depositReturnedAmount    Decimal?               @db.Decimal(10, 2)
+  depositReturnedById      String?
+  depositReturnNote        String?                @db.VarChar(500)
+  /// Reprise de l'ancien registre de la navette : ligne d'origine (unique, relance sans doublon).
+  /// Ces demandes restent hors des totaux comptables, qui ne les comptaient pas avant la reprise.
+  importedShuttleEntryId   String?                @unique
 
   church                 Church                  @relation(fields: [churchId], references: [id])
   justification          FinancialJustification? @relation("RequestJustification", fields: [justificationId], references: [id], onDelete: SetNull)
@@ -2260,6 +2273,7 @@ model FinancialRequest {
   @@index([seriesId])
   @@index([justificationId])
   @@index([overageOfJustificationId])
+  @@index([churchId, shuttleNature])
   @@map("financial_requests")
 }
 

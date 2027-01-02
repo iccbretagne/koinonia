@@ -85,6 +85,7 @@ export default async function AccountingRequestDetailPage({
         }
       : {}),
     amount: req.amount.toString(),
+    depositReturnedAmount: req.depositReturnedAmount?.toString() ?? null,
     payments: req.payments.map((p) => ({
       ...p,
       amount:         p.amount.toString(),

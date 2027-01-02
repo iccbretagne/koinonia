@@ -55,3 +55,4 @@ export {
   setRequestArchived,
   type ArchiveInput,
 } from "./services/archive";
+export { recordDepositReturn, cancelDepositReturn, type DepositReturnInput } from "./services/deposit";

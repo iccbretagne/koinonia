@@ -14,19 +14,22 @@ export type RequestFilter =
   | "CANCELLED"
   | "ARCHIVED"
   | "ARREARS"
+  | "DEPOSIT"
   | "ALL";
 
 export interface FilterableRequest {
   status: string;
   archived?: boolean;
   claimable?: boolean;
+  /** Navette : caution versée pas encore rendue par le loueur. */
+  depositPending?: boolean;
   pieceRequestedAt?: string | Date | null;
   justification: { status: string; late: boolean } | null;
   payments: { releasedAt: string | Date | null }[];
 }
 
 export const REQUEST_FILTERS: readonly RequestFilter[] = [
-  "TODO", "TO_PAY", "PIECE", "JUSTIFY", "APPROVED", "REJECTED", "CANCELLED", "ARCHIVED", "ARREARS", "ALL",
+  "TODO", "TO_PAY", "PIECE", "JUSTIFY", "APPROVED", "REJECTED", "CANCELLED", "ARCHIVED", "ARREARS", "DEPOSIT", "ALL",
 ];
 
 export function isRequestFilter(value: string): value is RequestFilter {
@@ -40,6 +43,7 @@ export function isRequestFilter(value: string): value is RequestFilter {
 export function matchesRequestFilter(r: FilterableRequest, filter: RequestFilter): boolean {
   if (filter === "ARCHIVED") return !!r.archived;
   if (filter === "ARREARS") return !!r.claimable;
+  if (filter === "DEPOSIT") return !!r.depositPending;
   if (r.archived) return false;
   switch (filter) {
     case "TODO": return r.status === "SUBMITTED" || r.status === "PROCESSING";

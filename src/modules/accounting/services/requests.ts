@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api-utils";
 import { sendEmail, buildAccountingNewRequestEmail, parseEmailList } from "@/lib/email";
 import { paths } from "@/lib/paths";
 import { assertOverageAllowed } from "./justifications";
+import { shuttleFieldsFor, type ShuttleFieldsInput } from "./shuttle-fields";
 
 /**
  * Création et notification des demandes financières, partagées par la route
@@ -168,9 +169,11 @@ export interface EditRequestInput {
   amount: number;
   /** `null` = note de frais personnelle, sans département. */
   departmentId: string | null;
+  /** Précisions de la Navette : absentes = inchangées ; ignorées hors de la Navette. */
+  shuttle?: ShuttleFieldsInput;
 }
 
-const EDITED_FIELDS = ["type", "label", "description", "amount", "departmentId"] as const;
+const EDITED_FIELDS = ["type", "label", "description", "amount", "departmentId", "shuttleNature", "shuttleVendor", "shuttleLiters", "shuttleKm"] as const;
 
 /**
  * Le demandeur modifie sa demande tant que la compta ne l'a pas prise en charge (spec 098).
@@ -190,27 +193,37 @@ export async function editRequest(requestId: string, actor: { userId: string; ch
   if (existing.submittedById !== actor.userId) throw new ApiError(403, "Accès refusé");
   if (existing.status !== "SUBMITTED") throw new ApiError(400, "Seule une demande en attente peut être modifiée");
 
-  const next = {
+  const before = { ...existing, amount: Number(existing.amount) };
+  const base = {
     type: input.type,
     label: input.label,
     description: input.description || null,
     amount: input.amount,
     departmentId: input.departmentId,
   };
-  const before = { ...existing, amount: Number(existing.amount) };
 
   if (existing.shuttleReimbursedEntry || existing.shuttleImportedEntry) {
-    if (next.type !== before.type || next.amount !== before.amount || next.departmentId !== before.departmentId) {
+    if (base.type !== before.type || base.amount !== before.amount || base.departmentId !== before.departmentId) {
       throw new ApiError(400, "Une note issue de la navette ne change que d'intitulé et de description");
     }
   }
 
-  if (next.departmentId) {
-    const dept = await prisma.department.findFirst({ where: { id: next.departmentId, ministry: { churchId: actor.churchId } } });
+  let departmentFunction: string | null = null;
+  if (base.departmentId) {
+    const dept = await prisma.department.findFirst({ where: { id: base.departmentId, ministry: { churchId: actor.churchId } } });
     if (!dept) throw new ApiError(404, "Département introuvable");
+    departmentFunction = dept.function;
   } else if (existing.seriesId) {
     throw new ApiError(400, "Une demande récurrente garde un département");
   }
+  // Précisions de la Navette : effacées si la demande quitte la Navette.
+  const shuttle = input.shuttle ?? {
+    shuttleNature: existing.shuttleNature,
+    shuttleVendor: existing.shuttleVendor,
+    shuttleLiters: existing.shuttleLiters,
+    shuttleKm: existing.shuttleKm,
+  };
+  const next = { ...base, ...shuttleFieldsFor(departmentFunction, shuttle) };
 
   if (existing.overageOfJustificationId) {
     if (next.type !== "EXPENSE_REPORT") throw new ApiError(400, "Un complément est une note de frais");

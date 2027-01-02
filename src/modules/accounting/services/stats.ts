@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { computeFundTracking, type TrackedJustification } from "./fund-tracking";
+import { SHUTTLE_NATURE_LABELS, isShuttleNature } from "./shuttle-fields";
 import { previousSelection, resolvePeriodRange, trendWindow, type PeriodSelection } from "./stats-period";
 
 /**
@@ -70,6 +71,30 @@ function byDepartment(requests: StatsRequest[]) {
   return [...deptMap.values()].sort((a, b) => b.amount - a.amount);
 }
 
+/**
+ * Navette par nature (décision du 2 janvier 2027) : demandes non annulées ni rejetées, litres et
+ * kilomètres cumulés. L'historique repris de l'ancien registre y figure, marqué à part, mais
+ * reste hors des autres totaux.
+ */
+export function shuttleByNature(
+  rows: readonly { status: string; amount: unknown; shuttleNature: string | null; shuttleLiters: number | null; shuttleKm: number | null; imported: boolean }[]
+) {
+  const map = new Map<string, { nature: string; label: string; count: number; amount: number; importedAmount: number; liters: number; km: number }>();
+  for (const r of rows) {
+    if (!isShuttleNature(r.shuttleNature) || r.status === "CANCELLED" || r.status === "REJECTED") continue;
+    const e = map.get(r.shuttleNature) ?? { nature: r.shuttleNature, label: SHUTTLE_NATURE_LABELS[r.shuttleNature], count: 0, amount: 0, importedAmount: 0, liters: 0, km: 0 };
+    e.count++;
+    e.amount += Number(r.amount);
+    if (r.imported) e.importedAmount += Number(r.amount);
+    e.liters += r.shuttleLiters ?? 0;
+    e.km += r.shuttleKm ?? 0;
+    map.set(r.shuttleNature, e);
+  }
+  return [...map.values()]
+    .map((e) => ({ ...e, amount: Math.round(e.amount * 100) / 100, importedAmount: Math.round(e.importedAmount * 100) / 100, liters: Math.round(e.liters * 100) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
 const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 
 /** Montants soumis et versés sur les `count` mois commençant à `since`. */
@@ -108,8 +133,9 @@ export async function computeAccountingStats(
   const { from, to } = resolvePeriodRange(selection, now);
 
   // ── Demandes de la période ────────────────────────────────────────────────
+  // L'historique repris de l'ancien registre de la navette reste hors des totaux.
   const requests = await prisma.financialRequest.findMany({
-    where: { churchId, createdAt: { gte: from, lte: to } },
+    where: { churchId, createdAt: { gte: from, lte: to }, importedShuttleEntryId: null },
     include: {
       department: { select: { id: true, name: true, function: true } },
       payments: {
@@ -163,7 +189,7 @@ export async function computeAccountingStats(
 
   const [trendRequests, trendPayments] = await Promise.all([
     prisma.financialRequest.findMany({
-      where: { churchId, createdAt: { gte: trendSince, lte: to } },
+      where: { churchId, createdAt: { gte: trendSince, lte: to }, importedShuttleEntryId: null },
       select: { createdAt: true, amount: true },
     }),
     prisma.financialPayment.findMany({
@@ -193,6 +219,11 @@ export async function computeAccountingStats(
     scheduledDate: p.scheduledDate.toISOString(),
   }));
 
+  const shuttleRows = await prisma.financialRequest.findMany({
+    where: { churchId, createdAt: { gte: from, lte: to }, shuttleNature: { not: null } },
+    select: { status: true, amount: true, shuttleNature: true, shuttleLiters: true, shuttleKm: true, importedShuttleEntryId: true },
+  });
+
   const trackedIds = new Set(Object.values(fundTracking.requestIds).flat());
   return {
     period: selection.period,
@@ -204,6 +235,7 @@ export async function computeAccountingStats(
     byDepartment: byDepartment(requests),
     byMonth: monthlyTrend(trendSince, trendMonths, trendRequests, trendPayments),
     overduePayments,
+    shuttleByNature: shuttleByNature(shuttleRows.map((r) => ({ ...r, imported: !!r.importedShuttleEntryId }))),
     fundTracking: {
       ...fundTracking,
       /** Libellés des demandes rangées dans une case, pour ouvrir la liste depuis un montant. */

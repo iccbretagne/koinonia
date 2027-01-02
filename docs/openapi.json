@@ -2492,7 +2492,7 @@
           "accounting"
         ],
         "summary": "Soumission d'une demande financière",
-        "description": "**Accès** : permission `accounting:submit` — dans l'église courante.\n\nUne correction ne peut porter que sur sa propre demande rejetée. Les comptables sont notifiés (domaine `accounting`) et les adresses comptables de l'église reçoivent un email.",
+        "description": "**Accès** : permission `accounting:submit` — dans l'église courante.\n\nUne correction ne peut porter que sur sa propre demande rejetée. Les comptables sont notifiés (domaine `accounting`) et les adresses comptables de l'église reçoivent un email. Pour un département de fonction Navette, `shuttleNature` (nature de la dépense), `shuttleVendor` (loueur), `shuttleLiters` (carburant) et `shuttleKm` (frais kilométriques) sont enregistrés ; ils sont ignorés pour tout autre département.",
         "security": [
           {
             "session": []
@@ -2543,6 +2543,41 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 40
+                  },
+                  "shuttleNature": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "FUEL",
+                      "MILEAGE",
+                      "RENTAL",
+                      "DEPOSIT",
+                      "TOLL_PARKING",
+                      "CLEANING",
+                      "DAMAGE_FINE",
+                      "INSURANCE",
+                      "OTHER",
+                      null
+                    ]
+                  },
+                  "shuttleVendor": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100
+                  },
+                  "shuttleLiters": {
+                    "type": "number",
+                    "nullable": true,
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 10000
+                  },
+                  "shuttleKm": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 100000
                   }
                 },
                 "required": [
@@ -2620,7 +2655,7 @@
           "accounting"
         ],
         "summary": "Action sur une demande financière",
-        "description": "**Accès** : toute personne connectée — `cancel`, `edit` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`.\n\nCycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `edit` : le demandeur modifie type, intitulé, description, montant et département tant que la compta ne l'a pas prise en charge (400 sinon) ; un complément reste une note de frais dans la limite du dépassement, une occurrence de série garde un département. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée.",
+        "description": "**Accès** : toute personne connectée — `cancel`, `edit` : le demandeur, demande `SUBMITTED` ; `process`, `approve`, `reject`, `claimJustification`, `requestPiece`, `cancelPieceRequest`, `archive`, `unarchive` : `accounting:manage`.\n\nCycle SUBMITTED → PROCESSING → APPROVED/REJECTED. Approuver une demande récurrente crée l'occurrence suivante. Le demandeur est notifié à chaque étape. `edit` : le demandeur modifie type, intitulé, description, montant et département tant que la compta ne l'a pas prise en charge (400 sinon) ; un complément reste une note de frais dans la limite du dépassement, une occurrence de série garde un département. `claimJustification` (spec 078) réclame les justificatifs d'une demande entièrement versée avant la mise en service du suivi : relances comme après une remise, première échéance comptée à partir d'aujourd'hui ; 400 si la demande n'en attend pas ou en a déjà. `requestPiece` (spec 086) demande ou relance une pièce au demandeur (message facultatif, notification, journalisé) ; 400 si la demande est annulée ou rejetée ou si le demandeur n'est plus membre ; `cancelPieceRequest` retire la mention. `archive` / `unarchive` (spec 089) archivent à la main une demande validée, rejetée ou annulée (400 sinon) ou retirent cet archivage, journalisés ; une demande qui attend une action de la compta reste dans la file même archivée. `recordDepositReturn` note la restitution d'une caution versée par la Navette (montant rendu, date, note ; 400 si la demande n'est pas une caution validée), `cancelDepositReturn` l'efface ; journalisés. Tant qu'elle n'est pas notée, la caution reste « à rendre » dans la file de la compta. `edit` accepte aussi les précisions de la Navette.",
         "security": [
           {
             "session": []
@@ -2776,6 +2811,41 @@
                         "type": "string",
                         "nullable": true,
                         "minLength": 1
+                      },
+                      "shuttleNature": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "FUEL",
+                          "MILEAGE",
+                          "RENTAL",
+                          "DEPOSIT",
+                          "TOLL_PARKING",
+                          "CLEANING",
+                          "DAMAGE_FINE",
+                          "INSURANCE",
+                          "OTHER",
+                          null
+                        ]
+                      },
+                      "shuttleVendor": {
+                        "type": "string",
+                        "nullable": true,
+                        "maxLength": 100
+                      },
+                      "shuttleLiters": {
+                        "type": "number",
+                        "nullable": true,
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 10000
+                      },
+                      "shuttleKm": {
+                        "type": "integer",
+                        "nullable": true,
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 100000
                       }
                     },
                     "required": [
@@ -2853,6 +2923,49 @@
                         "type": "string",
                         "enum": [
                           "unarchive"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "recordDepositReturn"
+                        ]
+                      },
+                      "amount": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      "returnedAt": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "amount",
+                      "returnedAt"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "cancelDepositReturn"
                         ]
                       }
                     },

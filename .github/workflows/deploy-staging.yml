@@ -42,6 +42,10 @@ on:
         description: "Recette seulement : donnees comptables fictives apres le deploiement. « list » pour lister les eglises, ou « slug:echelle,slug:echelle » (ex. ejprn:1,vannes:0.4). Voir docs/deploiement/runbooks.md"
         required: false
         type: string
+      navette_reprise:
+        description: "Recette seulement : reprise de l'ancien registre de la navette en demandes comptables. « essai » (a blanc) ou « appliquer ». Voir docs/deploiement/runbooks.md"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -168,12 +172,14 @@ jobs:
           SERVICE: ${{ inputs.target == 'demo' && 'koinonia-demo' || 'koinonia' }}
           # Données comptables fictives (runbook recette-seed-finance), jamais sur la démo.
           SEED_FINANCE: ${{ inputs.target == 'staging' && inputs.seed_finance || '' }}
+          # Reprise du registre de la navette (runbook navette-reprise), recette seulement.
+          NAVETTE_REPRISE: ${{ inputs.target == 'staging' && inputs.navette_reprise || '' }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           port: ${{ secrets.DEPLOY_PORT }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: VERSION,DEPLOY_PATH,SERVICE,SEED_FINANCE
+          envs: VERSION,DEPLOY_PATH,SERVICE,SEED_FINANCE,NAVETTE_REPRISE
           script: |
             set -e
             DEPLOY_PATH="${DEPLOY_PATH:-/opt/koinonia}"
@@ -235,4 +241,14 @@ jobs:
               else
                 echo "seed_finance invalide : « list » ou « slug:echelle,slug:echelle »" && exit 1
               fi
+            fi
+
+            # 9. Recette : reprise de l'ancien registre de la navette (relançable sans doublon).
+            if [ -n "$NAVETTE_REPRISE" ] && [ "$SERVICE" = "koinonia" ]; then
+              cd "$DEPLOY_PATH/current"
+              case "$NAVETTE_REPRISE" in
+                essai) node dist/navette-reprise.mjs --all ;;
+                appliquer) node dist/navette-reprise.mjs --all --apply ;;
+                *) echo "navette_reprise invalide : « essai » ou « appliquer »" && exit 1 ;;
+              esac
             fi

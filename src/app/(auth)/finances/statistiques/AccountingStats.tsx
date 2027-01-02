@@ -65,6 +65,8 @@ interface StatsData {
   byDepartment: { name: string; count: number; amount: number; released: number }[];
   byMonth: { month: string; submitted: number; released: number }[];
   overduePayments: { id: string; requestId: string; requestLabel: string; amount: number; scheduledDate: string }[];
+  /** Navette par nature (décision du 2 janvier 2027). */
+  shuttleByNature?: { nature: string; label: string; count: number; amount: number; importedAmount: number; liters: number; km: number }[];
   fundTracking?: FundTrackingData;
 }
 
@@ -419,6 +421,41 @@ export default function AccountingStats({
           </div>
         )}
       </Section>
+
+      {/* Navette par nature */}
+      {(data.shuttleByNature?.length ?? 0) > 0 && (
+        <Section title="Navette par nature">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[28rem] text-[14px] leading-5">
+              <thead>
+                <tr className="border-b border-line text-left text-[13px] text-ink-muted">
+                  <th scope="col" className="py-2 pr-3 font-semibold">Nature</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Demandes</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-semibold">Montant</th>
+                  <th scope="col" className="py-2 text-right font-semibold">Litres / km</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.shuttleByNature!.map((n) => (
+                  <tr key={n.nature} className="border-b border-line last:border-0">
+                    <th scope="row" className="py-2 pr-3 text-left font-semibold text-ink">{n.label}</th>
+                    <td className="py-2 pr-3 text-right tabular-nums text-ink-muted">{n.count}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums text-ink">{fmt(n.amount)}</td>
+                    <td className="py-2 text-right tabular-nums text-ink-muted">
+                      {[n.liters > 0 ? `${n.liters.toLocaleString("fr-FR")} L` : "", n.km > 0 ? `${n.km.toLocaleString("fr-FR")} km` : ""].filter(Boolean).join(" · ") || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.shuttleByNature!.some((n) => n.importedAmount > 0) && (
+            <p className="mt-2 text-[13px] leading-[18px] text-ink-muted">
+              Comprend l&apos;historique repris de l&apos;ancien registre de la navette, qui reste hors des autres totaux.
+            </p>
+          )}
+        </Section>
+      )}
 
       {/* Paiements en retard */}
       {overduePayments.length > 0 && (

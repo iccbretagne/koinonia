@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { PageHeader, buttonClasses } from "@/components/ui";
 import AccountingDashboard from "./AccountingDashboard";
 import { accountingQueueCounts, getAccountingPermissions, getJustificationSettings, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { isDepositPending } from "@/modules/accounting/schemas";
 import { accountingFilterFromParam } from "@/lib/opening-params";
 import JustificationSettingsCard from "./JustificationSettingsCard";
 import { paths } from "@/lib/paths";
@@ -124,6 +125,8 @@ export default async function AccountingRequestsPage({
         requests={requests.map((r) => ({
           ...r,
           amount: r.amount.toString(),
+          depositReturnedAmount: r.depositReturnedAmount?.toString() ?? null,
+          depositPending: isDepositPending(r),
           payments: r.payments.map((p) => ({ ...p, amount: p.amount.toString() })),
           justification: justificationOf(r.justification),
           archived: isRequestArchived(r),

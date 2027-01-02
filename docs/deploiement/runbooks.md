@@ -178,6 +178,34 @@ Sans accès au serveur : workflow **Deploy Staging** (cible `staging`), champ `s
 (liste des églises dans le journal du déploiement) ou `slug:échelle,slug:échelle` (écriture après
 le déploiement, par exemple `ejprn:1,vannes:0.4`). Jamais proposé pour la démo.
 
+## Reprise du registre de la navette en demandes comptables
+
+Script `scripts/navette-reprise.ts` (`dist/navette-reprise.mjs`), essai à blanc par défaut. Chaque
+dépense du registre (non supprimée, pas déjà liée à une demande) devient une demande **validée et
+archivée** du département de fonction Navette, datée du jour de la dépense, avec nature, loueur,
+litres, kilomètres et justificatif (même fichier). Une caution rendue ou retenue est notée rendue ;
+sinon elle reste « à rendre » dans la file de la compta. Abondements, solde de départ et
+remboursements du loueur restent dans le registre, qui n'est pas modifié.
+
+**Sans double compte** : aucune tranche de versement n'est créée (la trésorerie est inchangée) et les
+demandes reprises (`importedShuttleEntryId`) sont exclues des totaux des statistiques et du
+rapport exécutif ; le script compare ces totaux avant et après et sort en erreur s'ils diffèrent.
+**Relançable** : une ligne déjà reprise est ignorée (colonne unique). Une église sans département
+Navette est signalée et laissée de côté ; une ligne sans auteur est rattachée à un Admin de l'église.
+
+```bash
+cd /opt/koinonia/current
+node --env-file=../shared/.env dist/navette-reprise.mjs --list                    # ce qui serait repris
+node --env-file=../shared/.env dist/navette-reprise.mjs --church <slug> --apply   # une église
+node --env-file=../shared/.env dist/navette-reprise.mjs --all --apply             # toutes
+```
+
+Sur la recette sans accès au serveur : workflow **Deploy Staging**, champ `navette_reprise` =
+`essai` ou `appliquer`. **Retour arrière** : `DELETE FROM financial_attachments WHERE requestId IN
+(SELECT id FROM financial_requests WHERE importedShuttleEntryId IS NOT NULL)` puis `DELETE FROM
+financial_requests WHERE importedShuttleEntryId IS NOT NULL` (les fichiers restent, ils
+appartiennent au registre).
+
 ## Ajouter un runbook
 
 Un runbook manuel est un script `scripts/NNN-….ts` compilé par `npm run build:scripts` en

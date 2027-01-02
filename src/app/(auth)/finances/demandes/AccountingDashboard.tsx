@@ -59,6 +59,8 @@ interface Request {
   pieceRequestedAt?: string | Date | null;
   /** Archivée (spec 089) : close d'office, ou à la main sans action de la compta en attente. */
   archived?: boolean;
+  /** Navette : caution versée pas encore rendue par le loueur. */
+  depositPending?: boolean;
 }
 
 interface Stats {
@@ -136,6 +138,7 @@ const LIST_TITLES: Record<RequestFilter, string> = {
   CANCELLED: "Annulées",
   ARCHIVED: "Archivées",
   ARREARS: "Arriéré",
+  DEPOSIT: "Cautions à rendre",
   ALL: "Toutes les demandes",
 };
 
@@ -188,7 +191,11 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
   }, [requests, statusFilter, typeFilter, search]);
 
   const tiles = tilesFor(canManage);
-  const moreLists: RequestFilter[] = ["ALL", "CANCELLED", "ARCHIVED", ...(arrears.length > 0 ? ["ARREARS" as const] : [])];
+  const moreLists: RequestFilter[] = [
+    "ALL", "CANCELLED", "ARCHIVED",
+    ...(arrears.length > 0 ? ["ARREARS" as const] : []),
+    ...(counts.DEPOSIT > 0 ? ["DEPOSIT" as const] : []),
+  ];
   const narrowing = typeFilter !== "" || search.trim() !== "";
   const total = counts[statusFilter];
 
@@ -301,6 +308,7 @@ export default function AccountingDashboard({ requests, stats, canManage, curren
                     {r.priority === "URGENT" && <StatusChip tone="danger">Urgent</StatusChip>}
                     {isOwn && <StatusChip tone="brand">Vous</StatusChip>}
                     <JustificationPill j={r.justification} claimable={r.claimable} />
+                    {r.depositPending && <StatusChip tone="warning">Caution à rendre</StatusChip>}
                     {r._count.attachments > 0 && (
                       <span className="inline-flex items-center gap-1 text-[13px] font-normal leading-[18px] text-ink-muted">
                         <Paperclip aria-hidden="true" className="size-3.5" strokeWidth={1.75} />

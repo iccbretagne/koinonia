@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { buildAccountingStatusEmail } from "@/lib/email";
 import { createNotification } from "@/lib/notifications";
-import { cancelPieceRequest, claimJustification, editRequest, notifyAccountingNewRequest, getAccountingDepartmentScope, requestPiece, setRequestArchived } from "@/modules/accounting";
+import { cancelPieceRequest, claimJustification, editRequest, notifyAccountingNewRequest, getAccountingDepartmentScope, requestPiece, setRequestArchived, recordDepositReturn, cancelDepositReturn } from "@/modules/accounting";
 import type { z } from "zod";
 import { accountingAccessFor } from "../../_access";
 import { patchSchema } from "./contract";
@@ -94,8 +94,9 @@ async function cancelRequest({ id, existing, userId, churchId }: ActionContext) 
 
 /** Le demandeur modifie sa demande en attente (spec 098) ; la compta est prévenue à chaque fois. */
 async function editOwnRequest({ id, userId, churchId }: ActionContext, body: Extract<PatchBody, { action: "edit" }>) {
-  const { type, label, description, amount, departmentId } = body;
-  const updated = await editRequest(id, { userId, churchId }, { type, label, description, amount, departmentId });
+  const { type, label, description, amount, departmentId, shuttleNature, shuttleVendor, shuttleLiters, shuttleKm } = body;
+  const shuttle = shuttleNature === undefined ? undefined : { shuttleNature, shuttleVendor, shuttleLiters, shuttleKm };
+  const updated = await editRequest(id, { userId, churchId }, { type, label, description, amount, departmentId, shuttle });
   notifyAccountingNewRequest(churchId, updated, { edited: true }).catch(() => {});
   return updated;
 }
@@ -191,6 +192,10 @@ function manageAction(context: ActionContext, body: Exclude<PatchBody, { action:
     case "archive":
     case "unarchive":
       return setRequestArchived(context.id, body.action === "archive", { id: context.userId, churchId: context.churchId });
+    case "recordDepositReturn":
+      return recordDepositReturn(context.id, body, { id: context.userId, churchId: context.churchId });
+    case "cancelDepositReturn":
+      return cancelDepositReturn(context.id, { id: context.userId, churchId: context.churchId });
   }
 }
 

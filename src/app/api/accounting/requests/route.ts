@@ -9,6 +9,7 @@ import {
   accountingScopeWhere,
   notifyAccountingNewRequest,
 } from "@/modules/accounting";
+import { shuttleFieldsFor } from "@/modules/accounting/schemas";
 import { requireDisplayedAccounting } from "../_access";
 import { createSchema } from "./contract";
 
@@ -68,11 +69,14 @@ export async function POST(request: Request) {
     const body = createSchema.parse(await request.json());
 
     // Vérifier que le département appartient à l'église (si fourni)
+    let departmentFunction: string | null = null;
     if (body.departmentId) {
       const dept = await prisma.department.findFirst({
         where: { id: body.departmentId, ministry: { churchId } },
+        select: { id: true, function: true },
       });
       if (!dept) throw new ApiError(404, "Département introuvable");
+      departmentFunction = dept.function;
     }
 
     // Une correction ne peut porter que sur sa propre demande rejetée, dans cette église
@@ -114,6 +118,7 @@ export async function POST(request: Request) {
           status:      "SUBMITTED",
           correctionOfId: body.correctionOfId,
           overageOfJustificationId: body.overageOfJustificationId,
+          ...shuttleFieldsFor(departmentFunction, body),
           ...(body.attachmentIds?.length
             ? { attachments: { connect: body.attachmentIds.map((id) => ({ id })) } }
             : {}),
