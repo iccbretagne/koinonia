@@ -773,7 +773,8 @@ seule (`ENABLED_MODULES`) :
   centimes), catégories et objets d'offrandes spéciales, collecte de culte (espèces par catégorie,
   chèques un par un, deux compteurs), remise au compte commun (bordereau, chèques cochés),
   transferts entre comptes (ni recette ni dépense), budget annuel, rapports, export. La
-  Secrétaire n'y a **aucun** accès. `treasury:reopen` (Super Admin, Admin) rouvre un mois
+  Secrétaire n'y a **aucun** accès. Un profil pastoral de l'église la **consulte** (lecture seule,
+  ni export ni justificatif, `pastoralOnly` de `requireTreasuryAccess`, décision du 2 janvier 2027). `treasury:reopen` (Super Admin, Admin) rouvre un mois
   clôturé, avec un motif journalisé
 - **Mois clôturé** (`treasury_closures`) : aucune écriture datée de ce mois, y compris les
   reprises — `assertTreasuryDateOpen` est appelé par les routes de paiement et de navette

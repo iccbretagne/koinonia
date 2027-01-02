@@ -16,6 +16,7 @@ elles se jouent à la main, dans l'ordre indiqué, avec leur retour arrière.
 | Mettre à jour les captures du guide | Évolution de l'interface | [exploitation.md](exploitation.md#captures-du-guide-utilisateur) |
 | Campagne de collecte F9 2026 | Bilan annuel (échéances décembre 2026) | [campagnes-f9-2026.md](../campagnes-f9-2026.md) |
 | Reprise des données d'eLib (spec 097, lot 2) | Mise en service de la librairie d'une église venant d'eLib | [ci-dessous](#reprise-des-données-delib-spec-097-lot-2) |
+| Données comptables fictives sur la recette | Alimenter la comptabilité et la trésorerie d'églises de recette | [ci-dessous](#données-comptables-fictives-sur-la-recette) |
 | Recette du formulaire de candidature paramétrable (spec 103) | Avant la mise en production de la spec 103 | [ci-dessous](#recette-du-formulaire-de-candidature-paramétrable-spec-103) |
 
 Règle commune : **sauvegarder la base avant** (`sudo systemctl start koinonia-backup.service`,
@@ -152,6 +153,26 @@ avant la mise en production.
 **Retour arrière** : la version précédente de l'application lit encore les anciennes colonnes (non
 supprimées) ; les candidatures reçues après la bascule y apparaîtraient sans leurs réponses hors
 identité. Restaurer la sauvegarde si un retour complet est nécessaire.
+
+## Données comptables fictives sur la recette
+
+Script `scripts/recette-seed-finance.ts`, compilé dans le paquet (`dist/recette-seed-finance.mjs`).
+**Refusé hors recette** : `AUTH_URL` doit contenir `recette`, `staging`, `demo` ou `localhost`, sinon
+`--confirm-host <hôte>`. Pour chaque église : départements (sous un « Ministère central » si
+l'église n'a aucun ministère, réutilisés s'il y en a au moins quatre), demandes comptables sur six
+mois (tous états, tranches versées, retards), trésorerie complète si l'église n'en tient pas encore
+(trois comptes, collectes du dimanche avec chèques, remises, transferts, dépenses, budget, mois
+clôturés). Tout est saisi par des comptes fictifs `@recette.invalid`, sans rôle : `--purge` retire
+exactement ces données (la trésorerie seulement si elle ne contient aucune saisie réelle).
+
+```bash
+cd /opt/koinonia/current
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --list                       # églises et contenu
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug>               # essai à blanc
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --apply       # écriture
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --scale 0.4 --apply  # petite église
+node --env-file=../shared/.env dist/recette-seed-finance.mjs --church <slug> --purge --apply      # retrait
+```
 
 ## Ajouter un runbook
 
