@@ -1,4 +1,5 @@
 import { requireChurchPermission, getCurrentChurchId, requireAuth } from "@/lib/auth";
+import { managedMinistryIds } from "@/lib/ministry-management";
 import { prisma } from "@/lib/prisma";
 import MinistriesClient from "./MinistriesClient";
 import { PageHeader } from "@/components/ui";
@@ -9,11 +10,9 @@ export default async function MinistriesPage() {
   if (!churchId) return <p className="text-ink-muted">Aucune église sélectionnée.</p>;
   await requireChurchPermission("departments:manage", churchId);
 
-  const churchRoles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  const isSuperAdmin = session.user.churchRoles.some((r) => r.role === "SUPER_ADMIN");
-  const isMinisterOnly = !churchRoles.some((r) =>
-    ["SUPER_ADMIN", "ADMIN"].includes(r.role)
-  );
+  const isSuperAdmin = session.user.isSuperAdmin;
+  // Lecture seule pour un Ministre ; jamais pour un Admin ou un Super Admin qui l'est aussi.
+  const readOnly = managedMinistryIds(session, churchId) !== null;
 
   const church = await prisma.church.findUnique({
     where: { id: churchId },
@@ -32,7 +31,7 @@ export default async function MinistriesPage() {
       <MinistriesClient
         initialMinistries={ministries}
         churches={church ? [{ id: church.id, name: church.name }] : []}
-        readOnly={isMinisterOnly}
+        readOnly={readOnly}
         isSuperAdmin={isSuperAdmin}
       />
     </div>

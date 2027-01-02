@@ -37708,7 +37708,7 @@
           "planning"
         ],
         "summary": "Création d'un ministère",
-        "description": "**Accès** : permission `departments:manage`.\n\nJournalisé.",
+        "description": "**Accès** : permission `departments:manage` — Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères.\n\nJournalisé.",
         "security": [
           {
             "session": []
@@ -37763,7 +37763,7 @@
           "planning"
         ],
         "summary": "Action groupée sur des ministères",
-        "description": "**Accès** : permission `departments:manage`.\n\n`delete` supprime les ministères en cascade (départements, planning, appartenances, STAR rattachés uniquement à ces départements) et détache les rôles `ministryId` concernés ; `update` modifie le nom. Tous les ministères doivent appartenir à la même église (400 sinon) ; déplacer un ministère vers une autre église est refusé (403). Journalisé par ministère.",
+        "description": "**Accès** : permission `departments:manage` — Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères.\n\n`delete` supprime les ministères en cascade (départements, planning, appartenances, STAR rattachés uniquement à ces départements) et détache les rôles `ministryId` concernés ; `update` modifie le nom. Tous les ministères doivent appartenir à la même église (400 sinon) ; déplacer un ministère vers une autre église est refusé (403). Journalisé par ministère.",
         "security": [
           {
             "session": []
@@ -37839,7 +37839,7 @@
           "planning"
         ],
         "summary": "Modification d'un ministère",
-        "description": "**Accès** : permission `departments:manage`.\n\nUn ministère système n'est modifiable que par un Super Admin. Journalisé.",
+        "description": "**Accès** : permission `departments:manage` — Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères.\n\nUn ministère système n'est modifiable que par un Super Admin. Journalisé.",
         "security": [
           {
             "session": []
@@ -37899,7 +37899,7 @@
           "planning"
         ],
         "summary": "Suppression d'un ministère",
-        "description": "**Accès** : permission `departments:manage`.\n\nRefusée (400) si le ministère contient encore des départements. Un ministère système n'est supprimable que par un Super Admin. Journalisé.",
+        "description": "**Accès** : permission `departments:manage` — Super Admin et Admin de l'église ; un Ministre gère ses départements, pas les ministères.\n\nRefusée (400) si le ministère contient encore des départements. Un ministère système n'est supprimable que par un Super Admin. Journalisé.",
         "security": [
           {
             "session": []

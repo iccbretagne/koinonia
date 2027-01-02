@@ -1108,6 +1108,14 @@ const canManage = session.user.isSuperAdmin || session.user.churchRoles
 
 L'endpoint `PATCH /api/departments/[departmentId]` qui assigne une fonction départementale (String) est protégé par `events:manage`, et par `access:admins` en plus pour les fonctions qui ouvrent des dossiers de personnes ou de l'argent (`ADMIN_ONLY_FUNCTIONS`, `src/lib/department-functions.ts`), à donner comme à retirer. Ce choix reflète que la configuration des fonctions est liée au workflow des annonces et événements, non à la gestion structurelle des départements.
 
+### Cumul de rôles
+
+Le droit le plus large l'emporte. Un Super Admin porte en session le rôle `SUPER_ADMIN` dans chaque
+église (entrée `virtual`, non persistée), même s'il y est aussi Ministre ou Responsable. Les écrans et
+routes Ministères et Départements lisent `managedMinistryIds` (`src/lib/ministry-management.ts`) :
+`null` pour Super Admin et Admin, sinon les ministères du Ministre. Créer, renommer ou supprimer un
+ministère est réservé au Super Admin et à l'Admin.
+
 ### Visibilité des départements
 
 - **Super Admin / Admin / Secrétaire** : voient tous les départements de leur église (lecture globale)

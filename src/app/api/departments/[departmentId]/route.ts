@@ -2,23 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { hasChurchPermission, requireChurchPermission, resolveChurchId } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
+import { managedMinistryIds } from "@/lib/ministry-management";
 import { DEPT_FN, isAdminOnlyFunction } from "@/lib/department-functions";
 import type { Session } from "next-auth";
 import { updateSchema, patchFunctionSchema } from "./contract";
 
-function getMinisterMinistryIds(session: Session, churchId: string): string[] | null {
-  const churchRoles = session.user.churchRoles.filter((r) => r.churchId === churchId);
-  const isGlobal = session.user.isSuperAdmin || churchRoles.some((r) =>
-    ["SUPER_ADMIN", "ADMIN"].includes(r.role)
-  );
-  if (isGlobal) return null;
-  return churchRoles
-    .filter((r) => r.role === "MINISTER" && r.ministryId)
-    .map((r) => r.ministryId as string);
-}
-
 async function checkDepartmentScope(session: Session, departmentId: string, churchId: string) {
-  const allowedMinistries = getMinisterMinistryIds(session, churchId);
+  const allowedMinistries = managedMinistryIds(session, churchId);
   if (allowedMinistries === null) return;
   const dept = await prisma.department.findUnique({
     where: { id: departmentId },
@@ -48,7 +38,7 @@ export async function PUT(
     const body = await request.json();
     const data = updateSchema.parse(body);
 
-    const allowedMinistries = getMinisterMinistryIds(session, churchId);
+    const allowedMinistries = managedMinistryIds(session, churchId);
     if (allowedMinistries !== null && !allowedMinistries.includes(data.ministryId)) {
       throw new ApiError(403, "Vous ne pouvez déplacer un département que vers votre ministère");
     }

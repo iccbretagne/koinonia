@@ -5,7 +5,7 @@ import { rolePermissions } from "@/lib/registry";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui";
-import { assertOverageAllowed } from "@/modules/accounting";
+import { assertOverageAllowed, responsibleDepartmentIds } from "@/modules/accounting";
 import NewRequestForm from "./NewRequestForm";
 import { paths } from "@/lib/paths";
 
@@ -22,35 +22,10 @@ async function churchDepartments(churchId: string): Promise<SelectableDepartment
   });
 }
 
-/**
- * Départements proposés hors administration :
- * - MINISTER → tous les départements de ses ministères
- * - DEPARTMENT_HEAD → ses départements assignés uniquement
- */
-async function assignedDepartments(userId: string, churchId: string, isMinister: boolean): Promise<SelectableDepartment[]> {
-  const userRoles = await prisma.userChurchRole.findMany({
-    where: { userId, churchId },
-    include: {
-      departments: {
-        include: {
-          department: { select: departmentSelect },
-        },
-      },
-    },
-  });
-
-  if (!isMinister) {
-    // DEPARTMENT_HEAD : ses départements assignés
-    return userRoles
-      .flatMap((r) => r.departments.map((d) => d.department))
-      .filter((d, i, arr) => arr.findIndex((x) => x.id === d.id) === i)
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }
-  // Ministères assignés à cet utilisateur
-  const ministryIds = userRoles.map((r) => r.ministryId).filter(Boolean) as string[];
-  if (ministryIds.length === 0) return [];
+/** Départements proposés hors administration : ceux dont la personne répond. */
+async function assignedDepartments(userId: string, churchId: string): Promise<SelectableDepartment[]> {
   return prisma.department.findMany({
-    where: { ministryId: { in: ministryIds } },
+    where: { id: { in: await responsibleDepartmentIds(userId, churchId) } },
     select: departmentSelect,
     orderBy: departmentOrder,
   });
@@ -60,9 +35,9 @@ async function assignedDepartments(userId: string, churchId: string, isMinister:
  * Départements disponibles : tous ceux de l'église pour l'administration ou un profil pastoral,
  * sinon ceux du rôle — et, à défaut d'en trouver, tous ceux de l'église.
  */
-async function selectableDepartments(userId: string, churchId: string, isAdmin: boolean, isMinister: boolean) {
+async function selectableDepartments(userId: string, churchId: string, isAdmin: boolean) {
   if (isAdmin) return churchDepartments(churchId);
-  const departments = await assignedDepartments(userId, churchId, isMinister);
+  const departments = await assignedDepartments(userId, churchId);
   // Fallback : si aucun département trouvé, tous les départements de l'église
   return departments.length > 0 ? departments : churchDepartments(churchId);
 }
@@ -185,7 +160,7 @@ export default async function NewAccountingRequestPage({
   }
 
   const isAdmin = perms.has("accounting:manage") || isPastoral;
-  const departments = await selectableDepartments(session.user.id!, churchId, isAdmin, roles.includes("MINISTER"));
+  const departments = await selectableDepartments(session.user.id!, churchId, isAdmin);
   const correction = edit ? null : await loadCorrection(correctionOf, churchId, session.user.id!);
   const complement = edit || correction ? null : await loadComplement(complementOf, churchId, session.user.id!);
 

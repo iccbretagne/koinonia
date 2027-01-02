@@ -493,6 +493,12 @@ transmission = **copie** rechiffrée chez un autre accompagnant, notifiée sans 
 d'audit sans contenu ; jamais dans l'assistant ni le MCP. Toute future garde ou exportation
 générique doit laisser ces tables de côté.
 
+**Cumul de rôles** : le droit le plus large l'emporte toujours. Un Super Admin porte en session le rôle
+`SUPER_ADMIN` dans **chaque** église (entrée `virtual`, `addVirtualSuperAdminRoles`, `src/lib/auth.ts`),
+même s'il y est aussi Ministre ou Responsable. Un filtre de ministère passe par `managedMinistryIds`
+(`src/lib/ministry-management.ts`, `null` = sans restriction), jamais par la seule présence d'un rôle
+Ministre ; créer, renommer ou supprimer un ministère est réservé au Super Admin et à l'Admin.
+
 **Visibilité des départements** :
 - Super Admin / Admin / Secrétaire : tous les départements de l'église (lecture globale)
 - Ministre : départements du ministère assigné

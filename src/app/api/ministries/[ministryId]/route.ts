@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireChurchPermission, resolveChurchId } from "@/lib/auth";
 import { successResponse, errorResponse, ApiError } from "@/lib/api-utils";
 import { logAudit } from "@/lib/audit";
+import { assertCanManageMinistries } from "@/lib/ministry-management";
 import { updateSchema } from "./contract";
 
 export async function PUT(
@@ -12,6 +13,7 @@ export async function PUT(
     const { ministryId } = await params;
     const churchId = await resolveChurchId("ministry", ministryId);
     const session = await requireChurchPermission("departments:manage", churchId);
+    assertCanManageMinistries(session, churchId);
 
     const existing = await prisma.ministry.findUnique({ where: { id: ministryId }, select: { isSystem: true } });
     if (!existing) throw new ApiError(404, "Ministère introuvable");
@@ -44,6 +46,7 @@ export async function DELETE(
     const { ministryId } = await params;
     const delChurchId = await resolveChurchId("ministry", ministryId);
     const session = await requireChurchPermission("departments:manage", delChurchId);
+    assertCanManageMinistries(session, delChurchId);
 
     const ministry = await prisma.ministry.findUnique({
       where: { id: ministryId },

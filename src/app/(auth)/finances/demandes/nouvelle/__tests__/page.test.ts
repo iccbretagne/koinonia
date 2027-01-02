@@ -65,7 +65,9 @@ describe("NewAccountingRequestPage", () => {
   it("propose à un Ministre les départements de ses ministères", async () => {
     mockSession.mockResolvedValue(ministerSession());
     prismaMock.userChurchRole.findMany.mockResolvedValue([{ ministryId: "min-1", departments: [] }, { ministryId: null, departments: [] }] as never);
-    prismaMock.department.findMany.mockResolvedValueOnce([dept("m-1", "Choristes")] as never);
+    prismaMock.department.findMany
+      .mockResolvedValueOnce([{ id: "m-1" }] as never)
+      .mockResolvedValueOnce([dept("m-1", "Choristes")] as never);
     expect((await formProps()).departments).toEqual([dept("m-1", "Choristes")]);
     expect(prismaMock.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { ministryId: { in: ["min-1"] } } }));
   });
@@ -76,14 +78,15 @@ describe("NewAccountingRequestPage", () => {
     expect((await formProps()).departments).toEqual([dept("all-1", "Tous")]);
   });
 
-  it("propose à un responsable ses départements, dédoublonnés et triés", async () => {
+  it("propose à un responsable ses départements seulement", async () => {
     mockSession.mockResolvedValue(createDepartmentHeadSession([{ id: "d", name: "D" }]));
     prismaMock.userChurchRole.findMany.mockResolvedValue([
-      { ministryId: null, departments: [{ department: dept("d-2", "Son") }, { department: dept("d-1", "Accueil") }] },
-      { ministryId: null, departments: [{ department: dept("d-2", "Son") }] },
+      { ministryId: null, departments: [{ departmentId: "d-2" }, { departmentId: "d-1" }] },
     ] as never);
+    prismaMock.department.findMany.mockResolvedValueOnce([dept("d-1", "Accueil"), dept("d-2", "Son")] as never);
     expect((await formProps()).departments).toEqual([dept("d-1", "Accueil"), dept("d-2", "Son")]);
-    expect(prismaMock.department.findMany).not.toHaveBeenCalled();
+    expect(prismaMock.department.findMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.department.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: { in: ["d-2", "d-1"] } } }));
   });
 
   it("préremplit la correction d'une demande rejetée, depuis « Mes demandes »", async () => {

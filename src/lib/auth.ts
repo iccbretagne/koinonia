@@ -71,9 +71,9 @@ declare module "next-auth" {
           department: { id: string; name: string };
         }[];
         /**
-         * Entrée non persistée en base (spec 045) : injectée pour un membre d'un
-         * département de fonction Secrétariat, afin qu'il obtienne la parité des
-         * droits du rôle Secrétaire sans qu'un `UserChurchRole` existe. Ne jamais
+         * Entrée non persistée en base : rôle Secrétaire d'un membre d'un département de
+         * fonction Secrétariat (spec 045), ou rôle Super Admin dans une église où le
+         * Super Admin n'a pas de ligne `UserChurchRole` à ce titre. Ne jamais
          * proposer au retrait/à la modification comme un rôle réel.
          */
         virtual?: boolean;
@@ -201,6 +201,7 @@ async function fillSessionUser(target: Session["user"], userId: string, email: s
     departments: withExtraDepartments(cr.departments, ministerDeptMap.get(cr.id) ?? starDeptMap.get(cr.id)),
   }));
   addVirtualSecretaryRoles(target.churchRoles, churchRoles, secretariatChurchIds);
+  if (target.isSuperAdmin) await addVirtualSuperAdminRoles(target.churchRoles);
 }
 
 /**
@@ -391,6 +392,33 @@ export async function requireAuth() {
 type DepartmentScope =
   | { scoped: false }
   | { scoped: true; departmentIds: string[] };
+
+/**
+ * Le droit le plus large l'emporte : un Super Admin porte le rôle SUPER_ADMIN dans **chaque**
+ * église, même s'il n'y a aucun rôle, ou seulement un rôle au périmètre restreint (Ministre,
+ * Responsable). Sans cette entrée, une église sans ligne `SUPER_ADMIN` en base manquait à son
+ * sélecteur, et les écrans qui calculent leurs boutons depuis `churchRoles` le bornaient à son
+ * autre rôle. Ajoutée en fin de liste : l'église par défaut reste celle de ses rôles réels.
+ */
+async function addVirtualSuperAdminRoles(sessionRoles: Session["user"]["churchRoles"]) {
+  const covered = sessionRoles.filter((cr) => cr.role === "SUPER_ADMIN").map((cr) => cr.churchId);
+  const churches = await prisma.church.findMany({
+    where: { id: { notIn: covered } },
+    select: { id: true, name: true, slug: true },
+    orderBy: { name: "asc" },
+  });
+  for (const church of churches) {
+    sessionRoles.push({
+      id: `virtual-super-admin-${church.id}`,
+      churchId: church.id,
+      role: "SUPER_ADMIN",
+      ministryId: null,
+      church,
+      departments: [],
+      virtual: true,
+    });
+  }
+}
 
 const GLOBAL_ROLES: ReadonlySet<Role> = new Set<Role>(["SUPER_ADMIN", "ADMIN", "SECRETARY"]);
 

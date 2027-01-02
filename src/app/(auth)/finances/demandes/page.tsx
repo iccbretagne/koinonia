@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader, buttonClasses } from "@/components/ui";
 import AccountingDashboard from "./AccountingDashboard";
-import { accountingQueueCounts, getAccountingPermissions, getJustificationSettings, isJustificationClaimable, isRequestArchived } from "@/modules/accounting";
+import { accountingQueueCounts, getAccountingPermissions, getJustificationSettings, isJustificationClaimable, isRequestArchived, responsibleDepartmentIds } from "@/modules/accounting";
 import { isDepositPending } from "@/modules/accounting/schemas";
 import { accountingFilterFromParam } from "@/lib/opening-params";
 import JustificationSettingsCard from "./JustificationSettingsCard";
@@ -21,7 +21,6 @@ export default async function AccountingRequestsPage({
   const { churchId } = await getFinanceContext(session);
   if (!churchId) return <p className="p-4 text-ink-muted">Aucune église sélectionnée.</p>;
 
-  const roles = session.user.churchRoles.filter((r) => r.churchId === churchId).map((r) => r.role);
   // Rôles dans l'église, et comptes tenus par délégation (spec 107).
   const { permissions: perms, delegatedReader } = await getAccountingPermissions(session, churchId);
   const isPastoral = (session.user.pastoralChurchIds ?? []).includes(churchId);
@@ -36,30 +35,10 @@ export default async function AccountingRequestsPage({
 
   // Scope des demandes visibles :
   // - canManage, isPastoral ou consultation déléguée → toutes les demandes de l'église
-  // - MINISTER → tous les départements de son/ses ministère(s) + ses demandes personnelles
-  // - autres → leurs départements assignés + leurs demandes personnelles
-  const isMinister = roles.includes("MINISTER");
-  let deptFilter: string[] | undefined;
-  if (!canManage && !isPastoral && !delegatedReader) {
-    const userRoles = await prisma.userChurchRole.findMany({
-      where: { userId: session.user.id!, churchId },
-      include: { departments: { select: { departmentId: true } } },
-    });
-    if (isMinister) {
-      const ministryIds = userRoles.map((r) => r.ministryId).filter(Boolean) as string[];
-      if (ministryIds.length > 0) {
-        const depts = await prisma.department.findMany({
-          where: { ministryId: { in: ministryIds } },
-          select: { id: true },
-        });
-        deptFilter = depts.map((d) => d.id);
-      } else {
-        deptFilter = [];
-      }
-    } else {
-      deptFilter = userRoles.flatMap((r) => r.departments.map((d) => d.departmentId));
-    }
-  }
+  // - sinon → les départements dont la personne répond (ministères dirigés et départements
+  //   assignés) + ses demandes personnelles
+  const deptFilter =
+    canManage || isPastoral || delegatedReader ? undefined : await responsibleDepartmentIds(session.user.id!, churchId);
 
   const scopeCondition = deptFilter !== undefined
     ? { OR: [{ departmentId: { in: deptFilter } }, { submittedById: session.user.id!, departmentId: null }] }

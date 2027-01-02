@@ -1,5 +1,5 @@
 export { assertAttachmentsAssignable, canReadAttachment } from "./services/attachments";
-export { getAccountingDepartmentScope, accountingScopeWhere } from "./services/scope";
+export { getAccountingDepartmentScope, accountingScopeWhere, responsibleDepartmentIds } from "./services/scope";
 export { getAccountingPermissions, type AccountingPermissions } from "./services/permissions";
 export {
   computeAccountingStats,

@@ -314,3 +314,37 @@ describe("anti-escalade — l'équipe Secrétariat n'obtient jamais plus qu'un S
     await expect(requireChurchPermission("users:manage", churchId)).rejects.toThrow("FORBIDDEN");
   });
 });
+
+describe("callback session — Super Admin : le droit le plus large dans chaque église", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const church = (id: string) => ({ id, name: id, slug: id });
+  const minister = { id: "r-min", churchId: CHURCH_A, role: "MINISTER", ministryId: "m1", ministry: { id: "m1" }, church: church(CHURCH_A), departments: [] };
+
+  function mockUser(isSuperAdmin: boolean) {
+    prismaMock.user.findUnique.mockResolvedValue({ displayName: null, isSuperAdmin, hasSeenTour: true });
+    prismaMock.userChurchRole.findMany.mockResolvedValue([minister]);
+    prismaMock.department.findMany.mockResolvedValue([]);
+    prismaMock.memberUserLink.findUnique.mockResolvedValue(null);
+    prismaMock.pastoralProfile.findMany.mockResolvedValue([]);
+    prismaMock.church.findMany.mockResolvedValue([church(CHURCH_A), church(CHURCH_B)]);
+  }
+
+  it("aussi Ministre : rôle Super Admin dans son église et dans les autres, sans changer l'église par défaut", async () => {
+    mockUser(true);
+    const { user } = await sessionCallback({ session: baseSessionShell(), user: { id: USER_ID } });
+    expect(user.churchRoles[0]).toMatchObject({ churchId: CHURCH_A, role: "MINISTER" });
+    for (const churchId of [CHURCH_A, CHURCH_B]) {
+      const roles = user.churchRoles.filter((r) => r.churchId === churchId);
+      expect(roles).toContainEqual(expect.objectContaining({ role: "SUPER_ADMIN", virtual: true }));
+      expect(new Set(roles.flatMap((r) => rolePermissions[r.role] ?? [])).has("departments:manage")).toBe(true);
+    }
+  });
+
+  it("n'ajoute rien pour un Ministre qui n'est pas Super Admin", async () => {
+    mockUser(false);
+    const { user } = await sessionCallback({ session: baseSessionShell(), user: { id: USER_ID } });
+    expect(user.churchRoles.map((r) => r.role)).toEqual(["MINISTER"]);
+    expect(prismaMock.church.findMany).not.toHaveBeenCalled();
+  });
+});
