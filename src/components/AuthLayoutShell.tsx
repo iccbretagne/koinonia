@@ -32,6 +32,11 @@ import {
 import type { RoleKey } from "@/lib/tour-steps";
 import type { ChurchLogoSources } from "@/modules/core/schemas";
 import { paths } from "@/lib/paths";
+import MenuSheet from "@/components/v2/MenuSheet";
+import { UxProvider } from "@/components/v2/UxContext";
+import { bottomDestinationsV2 } from "@/lib/ux-v2/bottom";
+import { buildIntents } from "@/lib/ux-v2/intents";
+import { buildResponsibilities } from "@/lib/ux-v2/responsibilities";
 
 /** Vue pastorale sur téléphone : le bandeau (2,5rem) s'ajoute sous la barre du haut. */
 const PASTORAL_STICKY_TOP_CLASS =
@@ -58,6 +63,8 @@ interface AuthLayoutShellProps extends Omit<NavigationInput, "jobsUnseenCount" |
   readonly footer: React.ReactNode;
   /** Bandeau des messages système (spec 071), sous la barre supérieure. */
   readonly banner?: React.ReactNode;
+  /** Instance où l'interface 2.0 est ouverte (spec 108) ; absent ailleurs, rien ne change. */
+  readonly ui?: { readonly v2: boolean; readonly roles: readonly RoleKey[]; readonly switchAction: ServerAction };
   /** Assistant de prise en main (spec 075) ; absent ou inactif : aucune bulle, le guide reste au menu du compte. */
   readonly assistant?: AssistantShellProps;
 }
@@ -93,6 +100,7 @@ export default function AuthLayoutShell({
   children,
   footer,
   banner,
+  ui,
   assistant = { enabled: false, persona: "NIA", firstName: null },
   ...navInput
 }: AuthLayoutShellProps) {
@@ -157,12 +165,35 @@ export default function AuthLayoutShell({
     [navInputKey, isPastoral, jobsUnseenCount]
   );
   const active = resolveActive(spaces, pathname, searchParams.get("dept"));
-  const destinations = useMemo(() => bottomDestinations(spaces, { role: userRole, isPastoral }), [spaces, userRole, isPastoral]);
+  const v2 = ui?.v2 === true;
+  const rolesKey = ui?.roles.join(",") ?? "";
+  const destinations = useMemo(
+    () =>
+      v2 && !isPastoral
+        ? bottomDestinationsV2(spaces, rolesKey.split(",") as RoleKey[])
+        : bottomDestinations(spaces, { role: userRole, isPastoral }),
+    [v2, rolesKey, spaces, userRole, isPastoral]
+  );
+  const responsibilities = useMemo(
+    () => (v2 ? buildResponsibilities(spaces, { hasAbsences: !isPastoral && navInput.hasAbsences === true }) : []),
+    [v2, spaces, isPastoral, navInput.hasAbsences]
+  );
   const pages = useMemo(() => searchablePages(spaces), [spaces]);
   const actions = useMemo(
     () => paletteActions(navInput),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [navInputKey]
+  );
+  const intents = useMemo(() => (v2 ? buildIntents(spaces, actions) : undefined), [v2, spaces, actions]);
+  const ux = useMemo(
+    () => ({
+      v2,
+      openSearch: () => {
+        setPaletteLoaded(true);
+        setSearchOpen(true);
+      },
+    }),
+    [v2, setPaletteLoaded, setSearchOpen]
   );
   const moreBadge = spaces
     .filter((s) => !destinations.some((d) => d.space === s.key))
@@ -197,9 +228,10 @@ export default function AuthLayoutShell({
     };
   }, [viewport, pref]);
 
-  const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction, demoSwitch };
+  const accountActions = { hasBothRoles, isInPastoralMode: isPastoral, switchViewAction, signOutAction, demoSwitch, uiSwitch: ui ? { v2, action: ui.switchAction } : undefined };
 
   return (
+    <UxProvider value={ux}>
     <div
       className={`min-h-dvh bg-bg md:flex ${isPastoral ? PASTORAL_STICKY_TOP_CLASS : "[--k-sticky-top:var(--k-sticky-base)]"}`}
       style={{ "--k-sticky-base": STICKY_TOP_OFFSET } as CSSProperties}
@@ -226,10 +258,7 @@ export default function AuthLayoutShell({
           churchName={churchName}
           churchColor={headerColor}
           churchLogo={churchLogo}
-          onOpenSearch={() => {
-            setPaletteLoaded(true);
-            setSearchOpen(true);
-          }}
+          onOpenSearch={ux.openSearch}
           stickyClassName={STAGING_BUILD_VERSION ? STAGING_BANNER_HEADER_OFFSET_CLASS : "top-0"}
           {...accountActions}
         />
@@ -254,12 +283,23 @@ export default function AuthLayoutShell({
         moreBadge={moreBadge > 0 ? moreBadge : undefined}
         moreOpen={moreOpen}
         onMoreOpen={() => setMoreOpen(true)}
+        moreText={v2 ? "Menu" : undefined}
       />
 
       {/* Bulle de l'assistant (spec 075), en bas à droite, au-dessus de la barre du bas */}
       <AssistantLauncher {...assistant} />
 
-      <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} spaces={spaces} active={active} {...accountActions} />
+      {v2 ? (
+        <MenuSheet
+          open={moreOpen}
+          onClose={() => setMoreOpen(false)}
+          groups={responsibilities}
+          activePage={active.page}
+          {...accountActions}
+        />
+      ) : (
+        <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} spaces={spaces} active={active} {...accountActions} />
+      )}
 
       {paletteLoaded && (
         <CommandPalette
@@ -267,6 +307,7 @@ export default function AuthLayoutShell({
           onClose={() => setSearchOpen(false)}
           pages={pages}
           actions={actions}
+          intents={intents}
           destinations={destinations}
           churchId={currentChurchId}
           canSearchMembers={!!navInput.hasMembersAccess}
@@ -277,5 +318,6 @@ export default function AuthLayoutShell({
       {/* Interactive guided tour */}
       <GuidedTour userRole={userRole} />
     </div>
+    </UxProvider>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Alert, Button, EmptyState, FilterChip, SearchInput, StatusChip, buttonClasses, type StatusTone } from "@/components/ui";
 import { paths } from "@/lib/paths";
+import { useUx } from "@/components/v2/UxContext";
 
 const STATUS_LABELS: Record<string, string> = {
   SUBMITTED:      "Reçue",
@@ -135,6 +136,7 @@ export default function IntegrationDashboard({
   churchId,
   currentUserId,
 }: Props) {
+  const { v2 } = useUx();
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -272,6 +274,8 @@ export default function IntegrationDashboard({
       <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap gap-2">
         {STATUS_FILTERS.map((f) => {
           const count = f.value ? (counts[f.value] ?? 0) : requests.length;
+          // Interface 2.0 : un état où il n'y a personne n'est pas un filtre utile.
+          if (v2 && count === 0 && statusFilter !== f.value) return null;
           return (
             <FilterChip key={f.value} pressed={statusFilter === f.value} onClick={() => setStatusFilter(f.value)}>
               {f.label}

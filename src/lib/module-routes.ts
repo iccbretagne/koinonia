@@ -24,7 +24,7 @@ export const NOYAU_ROUTES: NoyauRoutes = {
     // Mes inscriptions : réservations (billetterie) et réponses (formulaires), onglet masqué si le module est coupé.
     "/evenements/mes-inscriptions",
   ],
-  api: ["/api/auth", "/api/health", "/api/current-church", "/api/user", "/api/cron", "/api/csp-report", "/api/internal"],
+  api: ["/api/auth", "/api/health", "/api/home-layout", "/api/current-church", "/api/user", "/api/cron", "/api/csp-report", "/api/internal"],
 };
 
 /**

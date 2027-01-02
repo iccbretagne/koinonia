@@ -23,8 +23,10 @@ import {
 import { EVENT_TYPE_OPTIONS, getEventTypeLabel } from "@/lib/event-types";
 import { eventTypeTone } from "@/components/event-type-tone";
 import { paths } from "@/lib/paths";
+import { useUx } from "@/components/v2/UxContext";
+import EventListV2 from "./EventListV2";
 
-interface EventItem {
+export interface EventItem {
   id: string;
   title: string;
   type: string;
@@ -245,6 +247,7 @@ function SeriesScopeChoice({
 }
 
 export default function EventsClient({ initialEvents, churches, initialCreate = false }: Props) {
+  const { v2 } = useUx();
   const [events, setEvents] = useState(initialEvents);
   const [modalOpen, setModalOpen] = useState(initialCreate);
   const toast = useToast();
@@ -479,6 +482,23 @@ export default function EventsClient({ initialEvents, churches, initialCreate = 
 
   return (
     <>
+      {v2 ? (
+        <EventListV2
+          events={filteredEvents}
+          month={monthFilter}
+          onMonthChange={handleMonthChange}
+          query={searchQuery}
+          onQueryChange={handleSearchChange}
+          selectedIds={selectedIds}
+          onToggle={toggleSelect}
+          onClearSelection={() => setSelectedIds(new Set())}
+          onCreate={openCreate}
+          onEdit={openEdit}
+          onCopyPlanning={openDuplicate}
+          onDelete={setPendingDelete}
+        />
+      ) : (
+      <>
       {/* Toolbar */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Button onClick={openCreate}>Créer un événement</Button>
@@ -596,6 +616,9 @@ export default function EventsClient({ initialEvents, churches, initialCreate = 
           );
         })}
       </div>
+
+      </>
+      )}
 
       <BulkActionBar
         count={selectedIds.size}

@@ -21,6 +21,8 @@ import {
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import { isValidPhone, PHONE_INVALID_MESSAGE } from "@/lib/phone";
 import PhoneInput from "@/components/ui/PhoneInput";
+import { useUx } from "@/components/v2/UxContext";
+import CompactRows from "@/components/v2/CompactRows";
 
 /** Membre existant (id) ou nouveau disciple saisi par son nom. */
 type DiscipleSelection = string | { firstName: string; lastName: string } | null;
@@ -516,6 +518,7 @@ function RelationsTab({ churchId, members, allAssignedDiscipleIds, canManage, ca
     }
   }
 
+  const { v2 } = useUx();
   const displayedRows = filterMine && linkedMemberId
     ? rows.filter((r) => r.discipleMakerId === linkedMemberId)
     : rows;
@@ -594,7 +597,32 @@ function RelationsTab({ churchId, members, allAssignedDiscipleIds, canManage, ca
             </div>
 
             {/* Mobile cards */}
-            <div className="md:hidden divide-y divide-line">
+            {v2 && (
+              <CompactRows
+                className="rounded-none border-0 md:hidden"
+                rows={displayedRows.map((row) => ({
+                  id: row.id,
+                  title: fullName(row.disciple),
+                  meta: [
+                    getDept(row.disciple.departments)?.name,
+                    filterMine ? null : `suivi par ${fullName(row.discipleMaker)}`,
+                    row.startedAt ? `depuis le ${new Date(row.startedAt).toLocaleDateString("fr-FR")}` : null,
+                    row.firstMaker && row.firstMakerId !== row.discipleMakerId ? `premier FD : ${fullName(row.firstMaker)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                  actions: canManage
+                    ? [
+                        { label: "Modifier le profil", onSelect: () => openEditProfile(row) },
+                        ...(canEditRelation ? [{ label: "Modifier la relation", onSelect: () => openEditRelation(row) }] : []),
+                        ...(isFD ? [{ label: "Changer de faiseur de disciples", onSelect: () => openChangeFD(row) }] : []),
+                        { label: isFD ? "Détacher" : "Supprimer", tone: "danger" as const, onSelect: () => setPendingDelete(row) },
+                      ]
+                    : [],
+                }))}
+              />
+            )}
+            <div className={v2 ? "hidden" : "md:hidden divide-y divide-line"}>
               {displayedRows.map((row) => (
                 <div key={row.id} className="p-4 space-y-2">
                   <div>

@@ -5,6 +5,8 @@ import { Users } from "lucide-react";
 import SwitchChurchLink from "@/components/SwitchChurchLink";
 import { PageHeader, StatusChip, buttonClasses } from "@/components/ui";
 import { paths } from "@/lib/paths";
+import { isUxV2 } from "@/lib/ux-v2/server";
+import SearchTrigger from "@/components/v2/SearchTrigger";
 
 const roleLabel: Record<string, string> = {
   PASTEUR: "Pasteur",
@@ -129,6 +131,8 @@ export default async function PastoralDashboard({
         title={`Bonjour, ${session.user.displayName ?? session.user.name}`}
         description={`${roleLabel[profile.role]} · ${profile.church.name}`}
       />
+
+      {(await isUxV2()) && <SearchTrigger />}
 
       {/* Cartes d'églises */}
       {churchCards.length > 0 && (

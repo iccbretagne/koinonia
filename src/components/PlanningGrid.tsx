@@ -14,12 +14,14 @@ import { SERVICE_STATUS, SERVICE_STATUS_ORDER, serviceStatusDescriptor } from "@
 import { useToast } from "@/components/ui/Toast";
 import type { ServiceStatus } from "@/generated/prisma/client";
 import TaskPanel from "./TaskPanel";
+import PlanningRosterV2, { type OtherDate } from "./v2/PlanningRosterV2";
+import { useUx } from "./v2/UxContext";
 import { paths } from "@/lib/paths";
 
 type AvailabilityState = "AVAILABLE" | "IF_NEEDED" | "UNAVAILABLE" | "NO_RESPONSE" | "NOT_ASKED";
 
 /** Disponibilité dérivée d'un STAR pour l'événement (spec 058, ADR-0020) — jamais un statut de planning. */
-interface MemberAvailability {
+export interface MemberAvailability {
   state: AvailabilityState;
   overdue: boolean;
   source: "response" | "period" | "asked" | "none";
@@ -27,7 +29,7 @@ interface MemberAvailability {
   busyElsewhere: string[];
 }
 
-interface MemberPlanning {
+export interface MemberPlanning {
   id: string;
   firstName: string;
   lastName: string;
@@ -46,7 +48,7 @@ interface AvailabilityCounts {
 }
 
 /** Désistement en attente sur ce service (spec 061) : le STAR n'est plus planifié. */
-interface GridWithdrawal {
+export interface GridWithdrawal {
   id: string;
   memberId: string;
   memberName: string;
@@ -70,12 +72,12 @@ function rank(a: MemberAvailability | null | undefined): number {
 }
 
 /** Statuts qui placent le STAR sur le service. */
-function isPlacedStatus(status: string | null | undefined): boolean {
+export function isPlacedStatus(status: string | null | undefined): boolean {
   return status === "EN_SERVICE" || status === "EN_SERVICE_DEBRIEF" || status === "REMPLACANT";
 }
 
 /** Raison affichée quand on place un STAR indisponible (avertissement, jamais un blocage). */
-function unavailabilityReason(a: MemberAvailability | null | undefined): string | null {
+export function unavailabilityReason(a: MemberAvailability | null | undefined): string | null {
   if (!a) return null;
   if (a.state === "UNAVAILABLE") {
     return a.source === "period" ? "Période d'indisponibilité déclarée" : "A répondu « Pas disponible »";
@@ -114,6 +116,10 @@ interface PlanningGridProps {
   readonly eventId: string;
   readonly departmentId: string;
   readonly readOnly?: boolean;
+  /** Interface 2.0 : date suivante de la même équipe, pour enchaîner sans revenir à la liste. */
+  readonly nextHref?: string;
+  /** Interface 2.0 : autres dates de l'équipe déjà remplies, dont on peut reprendre les personnes. */
+  readonly otherDates?: readonly OtherDate[];
 }
 
 /** Statuts que l'on peut poser : `INDISPONIBLE` n'est plus un statut de planning (spec 058). */
@@ -284,8 +290,11 @@ export default function PlanningGrid({
   eventId,
   departmentId,
   readOnly = false,
+  nextHref,
+  otherDates = [],
 }: PlanningGridProps) {
   const toast = useToast();
+  const { v2 } = useUx();
   const [members, setMembers] = useState<MemberPlanning[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -406,12 +415,49 @@ export default function PlanningGrid({
       return m;
     });
 
+    commitMembers(updated);
+  };
+
+  const commitMembers = (updated: MemberPlanning[]) => {
     setMembers(updated);
     setDirty(true);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => savePlanning(updated), 1000);
   };
+
+  /**
+   * Interface 2.0 : reprend les personnes placées à une autre date, pour cette équipe seulement.
+   * Une personne indisponible, déjà prise ailleurs ou partie de l'équipe n'est pas reprise ; les
+   * personnes déjà placées ici ne bougent pas.
+   */
+  async function copyFrom(source: OtherDate) {
+    try {
+      const res = await fetch(`/api/events/${source.eventId}/departments/${departmentId}/planning`);
+      if (!res.ok) throw new Error();
+      const data = (await res.json()) as { members: MemberPlanning[] };
+      const placed = new Map(data.members.filter((m) => isPlacedStatus(m.status)).map((m) => [m.id, m.status]));
+      const hasDebrief = members.some((m) => m.status === "EN_SERVICE_DEBRIEF");
+      const skipped: string[] = [];
+      let copied = 0;
+      const updated = members.map((m) => {
+        const status = placed.get(m.id);
+        if (!status || isPlacedStatus(m.status)) return m;
+        if (unavailabilityReason(m.availability) || (m.availability?.busyElsewhere ?? []).length > 0) {
+          skipped.push(m.firstName);
+          return m;
+        }
+        copied += 1;
+        return { ...m, status: status === "EN_SERVICE_DEBRIEF" && hasDebrief ? "EN_SERVICE" : status };
+      });
+      if (copied > 0) commitMembers(updated);
+      const left = skipped.length > 0 ? ` Pas disponible : ${skipped.join(", ")}.` : "";
+      if (copied > 0) toast.success(`${plural(copied, "personne reprise", "personnes reprises")}.${left}`);
+      else toast.error(`Personne à reprendre.${left}`);
+    } catch {
+      toast.error("Cette date n'a pas pu être lue. Réessayez.");
+    }
+  }
 
   async function runTeamAction(action: "ask" | "relance") {
     setActing(true);
@@ -512,7 +558,7 @@ export default function PlanningGrid({
       {/* Légende (docs/design-system/components/PlanningGrid.md) : le contrôle segmenté
           ci-dessous n'affiche qu'une icône par bouton, illisible sans elle. Lecture seule :
           chaque ligne affiche déjà son statut en texte (ReadOnlyStatus), pas besoin de légende. */}
-      {!isReadOnly && (
+      {!v2 && !isReadOnly && (
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[13px] leading-[18px] text-ink-muted">
           {PLANNABLE_STATUSES.map((status) => {
             const Icon = SEGMENT_ICON[status];
@@ -541,7 +587,7 @@ export default function PlanningGrid({
         </Alert>
       )}
 
-      {canAskTeam && !isReadOnly && availCounts && (
+      {!v2 && canAskTeam && !isReadOnly && availCounts && (
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={() => setConfirmAction("ask")}>
             Interroger l&apos;équipe sur leurs disponibilités
@@ -587,59 +633,77 @@ export default function PlanningGrid({
         onCancel={() => setPendingConflict(null)}
       />
 
-      <section aria-label="Planning de l'équipe" className="overflow-hidden rounded-card border border-line bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-sunken px-4 py-2.5">
-          <p className="font-display text-[11px] font-bold uppercase leading-4 tracking-[0.08em] text-ink-muted">
-            {plural(members.length, "STAR", "STAR")} · {enService} en service
-          </p>
-          {availabilitySummary && (
-            <p className="w-full text-[13px] leading-[18px] text-ink-muted" aria-label="Disponibilités">
-              {availabilitySummary}
+      {v2 ? (
+        <PlanningRosterV2
+          members={sortedMembers}
+          withdrawals={withdrawals}
+          isReadOnly={isReadOnly}
+          onStatusChange={handleStatusChange}
+          saveState={
+            <SaveState isShort isReadOnly={isReadOnly} deadlinePassed={deadlinePassed} saving={saving} dirty={dirty} saveError={saveError} />
+          }
+          onAsk={canAskTeam && !isReadOnly ? () => setConfirmAction("ask") : undefined}
+          onRemind={canAskTeam && !isReadOnly ? () => setConfirmAction("relance") : undefined}
+          canRemindToday={relanceAvailable}
+          nextHref={nextHref}
+          otherDates={otherDates}
+          onCopyFrom={copyFrom}
+        />
+      ) : (
+        <section aria-label="Planning de l'équipe" className="overflow-hidden rounded-card border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line bg-surface-sunken px-4 py-2.5">
+            <p className="font-display text-[11px] font-bold uppercase leading-4 tracking-[0.08em] text-ink-muted">
+              {plural(members.length, "STAR", "STAR")} · {enService} en service
             </p>
-          )}
-          <SaveState
-            isReadOnly={isReadOnly}
-            deadlinePassed={deadlinePassed}
-            saving={saving}
-            dirty={dirty}
-            saveError={saveError}
-          />
-        </div>
-
-        <ul className="divide-y divide-line">
-          {sortedMembers.map((member) => (
-            <MemberRow
-              key={member.id}
-              member={member}
-              withdrawal={withdrawals.find((w) => w.memberId === member.id)}
+            {availabilitySummary && (
+              <p className="w-full text-[13px] leading-[18px] text-ink-muted" aria-label="Disponibilités">
+                {availabilitySummary}
+              </p>
+            )}
+            <SaveState
               isReadOnly={isReadOnly}
-              onStatusChange={handleStatusChange}
+              deadlinePassed={deadlinePassed}
+              saving={saving}
+              dirty={dirty}
+              saveError={saveError}
             />
-          ))}
-        </ul>
-
-        <div className="flex flex-wrap gap-2 border-t border-line bg-surface-sunken px-4 py-3" aria-label="Décompte par statut">
-          {counts.filter(({ count }) => count > 0).map(({ status, count }) => {
-            const { tone } = SERVICE_STATUS[status];
-            const [singular, pluralForm] = COUNT_LABELS[status];
-            return (
-              <StatusChip key={status} tone={tone} icon={SEGMENT_ICON[status]}>
-                {plural(count, singular, pluralForm)}
+          </div>
+  
+          <ul className="divide-y divide-line">
+            {sortedMembers.map((member) => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                withdrawal={withdrawals.find((w) => w.memberId === member.id)}
+                isReadOnly={isReadOnly}
+                onStatusChange={handleStatusChange}
+              />
+            ))}
+          </ul>
+  
+          <div className="flex flex-wrap gap-2 border-t border-line bg-surface-sunken px-4 py-3" aria-label="Décompte par statut">
+            {counts.filter(({ count }) => count > 0).map(({ status, count }) => {
+              const { tone } = SERVICE_STATUS[status];
+              const [singular, pluralForm] = COUNT_LABELS[status];
+              return (
+                <StatusChip key={status} tone={tone} icon={SEGMENT_ICON[status]}>
+                  {plural(count, singular, pluralForm)}
+                </StatusChip>
+              );
+            })}
+            {unset > 0 && (
+              <StatusChip tone="neutral" icon={CircleDashed}>
+                {plural(unset, "non renseigné", "non renseignés")}
               </StatusChip>
-            );
-          })}
-          {unset > 0 && (
-            <StatusChip tone="neutral" icon={CircleDashed}>
-              {plural(unset, "non renseigné", "non renseignés")}
-            </StatusChip>
-          )}
-          {withdrawals.length > 0 && (
-            <StatusChip tone="warning" icon={UserMinus}>
-              {plural(withdrawals.length, "à remplacer", "à remplacer")}
-            </StatusChip>
-          )}
-        </div>
-      </section>
+            )}
+            {withdrawals.length > 0 && (
+              <StatusChip tone="warning" icon={UserMinus}>
+                {plural(withdrawals.length, "à remplacer", "à remplacer")}
+              </StatusChip>
+            )}
+          </div>
+        </section>
+      )}
 
       <TaskPanel
         eventId={eventId}
@@ -660,7 +724,10 @@ function SaveState({
   saving,
   dirty,
   saveError,
+  isShort = false,
 }: {
+  /** Libellé court, pour la barre du bas de l'interface 2.0. */
+  readonly isShort?: boolean;
   readonly isReadOnly: boolean;
   readonly deadlinePassed: boolean;
   readonly saving: boolean;
@@ -677,7 +744,7 @@ function SaveState({
   } else if (dirty) {
     content = { icon: CircleDashed, text: "Modifications en attente…", className: "text-ink-muted" };
   } else {
-    content = { icon: CircleCheck, text: "Enregistré automatiquement", className: "text-success" };
+    content = { icon: CircleCheck, text: isShort ? "Enregistré" : "Enregistré automatiquement", className: "text-success" };
   }
   const Icon = content.icon;
   return (

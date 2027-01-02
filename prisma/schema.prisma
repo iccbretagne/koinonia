@@ -208,6 +208,7 @@ model Church {
   bookshopClientSales    BookshopSale[]          @relation("BookshopSaleClient")
   integrationFormDrafts  IntegrationFormDraft[]
   journeyMilestones      JourneyMilestone[]
+  homeLayouts            HomeLayoutSetting[]
 
   @@map("churches")
 }
@@ -366,6 +367,7 @@ model User {
   bookshopOrdersCreated       BookshopOrder[]        @relation("BookshopOrderBy")
   bookshopSettlements         BookshopSettlement[]   @relation("BookshopSettlementBy")
   bookshopCashMovements       BookshopCashMovement[] @relation("BookshopCashMovementBy")
+  homeLayouts                 HomeLayoutSetting[]
 
   @@map("users")
 }
@@ -3528,10 +3530,10 @@ model ServingApplication {
   consentAt              DateTime
 
   /// Formulaire rempli (spec 103) : version mise en ligne, null = formulaire par défaut (version 0).
-  formVersionId          String?
+  formVersionId String?
   /// Réponses par clé de question (valeurs du moteur de formulaires), photo exclue. Prénom, nom,
   /// date de naissance, téléphone et email y figurent aussi, recopiés dans les colonnes ci-dessus.
-  answers                Json
+  answers       Json
 
   /// Fiche STAR liée (existante ou créée au premier accueil)
   memberId        String?
@@ -6148,6 +6150,24 @@ model IntegrationFormDraft {
   @@index([churchId, createdAt])
   @@index([createdAt])
   @@map("integration_form_drafts")
+}
+
+/// Accueil 2.0 (spec 108) : ordre et blocs masqués, par rôle (modèle de l'administration) ou par
+/// personne. Exactement un de `userId` / `role` est renseigné ; présentation seule, aucun droit.
+model HomeLayoutSetting {
+  id        String   @id @default(cuid())
+  churchId  String
+  userId    String?
+  role      Role?
+  layout    Json
+  updatedAt DateTime @updatedAt
+
+  church Church @relation(fields: [churchId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([churchId, userId])
+  @@unique([churchId, role])
+  @@map("home_layout_settings")
 }
 
 // ─── Pilotage financier délégué (spec 107, ADR-0040) ─────────────────────────

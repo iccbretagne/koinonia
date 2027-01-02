@@ -369,6 +369,17 @@ menu de l'avatar et panneau « Plus ») affiche une ligne **contextuelle** « In
 l'application », absente une fois installée ; la carte d'Accueil se masque 30 jours par appareil
 (`localStorage`).
 
+**Interface 2.0** (spec 108, [ADR-0041](docs/adr/0041-interface-2-derriere-un-drapeau.md)) : seconde
+présentation, **coupée par défaut** (`NEXT_PUBLIC_UX_V2` posé au build de la démo, ou `UX_V2=true`),
+mêmes adresses, mêmes API, mêmes droits. Serveur : `isUxV2()` (`src/lib/ux-v2/server.ts`) ; client :
+`useUx().v2` (`src/components/v2/UxContext.tsx`). Chacun revient à l'interface actuelle sur son
+appareil (cookie `koinonia-ui`). `src/lib/ux-v2/` est pur : `buildResponsibilities` range les pages de
+`buildSpaces` par responsabilité (une page nouvelle y reçoit un emplacement dans `PLACEMENTS`, sinon
+celui de son espace), `buildIntents` les propose en « Je veux… », `bottomDestinationsV2` fait la barre
+du bas. Ordre et blocs masqués : `home_layout_settings` (modèle par rôle par `church:settings`, puis
+réglage de chacun, `/accueil/ajuster`), jamais un droit. Un écran modifié garde ses deux rendus tant
+que l'ADR n'est pas close.
+
 **Accueil** (`/accueil`, `TODAY_HREF` dans `navigation.ts`) : page d'accueil commune à tous les
 rôles (« Aujourd'hui »), qui rassemble prochains services, événements à venir, demandes en attente
 et raccourcis à partir des données et fonctions déjà existantes — aucune nouvelle route ni règle
